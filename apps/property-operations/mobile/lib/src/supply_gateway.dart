@@ -69,6 +69,16 @@ class SupplySite {
     if (t['currency'] != 'NGN' || !validAmount(t['amount_minor'])) {
       throw Problem.contract;
     }
+    if (r['handover'] != null) {
+      final h = _object(r['handover']);
+      _id(h, 'assignment_id');
+      _id(h, 'manager_id');
+      _revision(h, 'permission_version');
+      DateTime.parse(_text(h, 'expires_at'));
+      if (r['direct'] == true || r['action'] == 'SUPPLY_RETURN') {
+        throw Problem.contract;
+      }
+    }
     if (r['provider'] != null) {
       final s = _object(r['provider']);
       _revision(s, 'version');
@@ -343,11 +353,35 @@ extension SupplyGateway on Gateway {
       throw Problem.conflict;
     }
     final sync = command['action'] == 'SYNC';
+    final transfer = ['GRANT', 'REVOKE'].contains(command['action']);
+    bool matches(dynamic target) =>
+        target != null &&
+        [
+          'assignment_id',
+          'manager_id',
+          'permission_version',
+          'expires_at',
+        ].every(
+          (k) => k == 'expires_at'
+              ? DateTime.parse(
+                  target[k],
+                ).isAtSameMomentAs(DateTime.parse(command['target'][k]))
+              : target[k] == command['target'][k],
+        );
+    if (transfer &&
+        (current['direct'] == true ||
+            current['action'] == 'SUPPLY_RETURN' ||
+            command['digest'] != current['digest'] ||
+            command['action'] == 'REVOKE' && !matches(current['handover']))) {
+      throw Problem.conflict;
+    }
     if (sync ? (!site.write || current['state'] == 'PENDING') : !site.approve) {
       throw Problem.denied;
     }
     final result = await _request(
-      '$path/${sync
+      '$path/${transfer
+          ? "handover"
+          : sync
           ? "reconcile"
           : site.company
           ? "approve"
@@ -357,6 +391,12 @@ extension SupplyGateway on Gateway {
       body: {if (!sync) ...command, 'version': before['version']},
     );
     site.validate(result, reference: id);
+    if (transfer &&
+        (command['action'] == 'GRANT'
+            ? !matches(result['handover'])
+            : result['handover'] != null)) {
+      throw Problem.contract;
+    }
     if (result['version'] <= current['version'] ||
         result['digest'] != current['digest']) {
       throw Problem.contract;

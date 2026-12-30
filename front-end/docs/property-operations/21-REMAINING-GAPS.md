@@ -93,3 +93,5 @@ No positive signed browser handover, aftercare, site photo, defect or certified 
 J17/J18 need successful signed personal and company charges, payment sandbox approval and native lifecycle checks. Wallet and policy selection currently require verified references. Refund lookup requires a reference. No funds moved. The c99e52d0 simulator screenshot showed splash only. The new CI check requires visible sign-in fields and action.
 
 Orders and suppliers needs actual stocked vendor, approved artisan and equipment lifecycle signed testing, company grant/approval coverage and device tests. A supply invoice lacks a beneficiary identity for the required confirmation, so no client PAY or checkout is sent. No payment action is inferred from work approval. Tendering, replacement management visibility, site entry, report review and feedback remain separate workflows.
+
+Site entry, delegated manager changes and private review decisions still need signed positive and denial cases across accounts and native devices. Origin SQL suites and UI fixtures cannot certify these journeys.

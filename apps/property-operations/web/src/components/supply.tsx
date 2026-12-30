@@ -8,6 +8,8 @@ import type {Workspace} from "@/lib/contracts";
 import type {SupplySites,SupplySite,SupplyOrder,SupplyEntry,SupplyPage,SupplyPayment} from "@/lib/supply-data";
 import {Button,Field,Problem} from "./ui";
 import {ContactStepUp} from "./account-security";
+import {useSupplyTime} from "./use-supply-time";
+import {SupplierVisit} from "./supplier-visit";
 import {words} from "./dashboard";
 
 const label=(p:SupplySite)=>p.name||"Property · "+p.source_property_id.slice(-8);
@@ -19,7 +21,7 @@ const symbols={products:PackageCheck,services:HardHat,equipment:Drill,vendors:St
 const categories={products:"Materials",services:"Artisan services",equipment:"Equipment hire",vendors:"Vendors",wholesale:"Wholesale"};
 const filters={orders:"All orders",rentals:"Rentals","service-bookings":"Service bookings",returns:"Returns",warranties:"Warranties"};
 const names={SUPPLY_PURCHASE:"Material purchase",SUPPLY_RENTAL:"Equipment hire",SUPPLY_SERVICE:"Artisan request",SUPPLY_RETURN:"Return or warranty"};
-const actions={AUTHORIZE:"Authorise order",ACCEPT_QUOTE:"Accept quote",ACCEPT:"Accept delivery or remedy",DISPUTE:"Dispute",CANCEL:"Cancel reservation",CONFIRM_RENTAL:"Confirm rental",RETURN_RENTAL:"Record equipment return",SYNC:"Send and reconcile"};
+const actions={GRANT:"Share order status",REVOKE:"Revoke status access",AUTHORIZE:"Authorise order",ACCEPT_QUOTE:"Accept quote",ACCEPT:"Accept delivery or remedy",DISPUTE:"Dispute",CANCEL:"Cancel reservation",CONFIRM_RENTAL:"Confirm rental",RETURN_RENTAL:"Record equipment return",SYNC:"Send and reconcile"};
 type Creation={action:keyof typeof names;entry?:SupplyEntry;claim?:string};
 type Choice={key:keyof typeof actions;digest:string};
 export function Supply({workspace:w}:{workspace:Workspace}){
@@ -45,27 +47,33 @@ export function Supply({workspace:w}:{workspace:Workspace}){
   </>}
  </section>;
 }
-function decisions(o:SupplyOrder):Choice[]{
+function decisions(o:SupplyOrder,now:number):Choice[]{
  const list:Choice[]=[],p=o.provider,q=p?.quote,d=p?.deliveries?.[0],invoice=p?.invoice,pay=o.payment;
  const offer=(key:Choice["key"],digest=o.digest)=>list.push({key,digest});
+ if(!o.direct&&o.action!=="SUPPLY_RETURN"){
+  if(o.handover)list.push({key:"REVOKE",digest:o.digest});
+  if(!o.handover||Date.parse(o.handover.expires_at)<=now)list.push({key:"GRANT",digest:o.digest});
+ }
  if(o.pending)return list;
- if(o.direct&&o.state==="PENDING"&&Date.parse(o.terms.deadline)>Date.now())offer("AUTHORIZE");
+ if(o.direct&&o.state==="PENDING"&&Date.parse(o.terms.deadline)>now)offer("AUTHORIZE");
  if(!p)return list;
- if(p.state==="QUOTED"&&q&&q.total_minor>0&&q.total_minor<=o.terms.amount_minor&&Date.parse(q.valid_until)>Date.now()&&Date.parse(o.terms.deadline)>Date.now())offer("ACCEPT_QUOTE",q.digest);
+ if(p.state==="QUOTED"&&q&&q.total_minor>0&&q.total_minor<=o.terms.amount_minor&&Date.parse(q.valid_until)>now&&Date.parse(o.terms.deadline)>now)offer("ACCEPT_QUOTE",q.digest);
  const remedy=["CLAIM_OFFERED","CLAIM_DECLINED"].includes(p.state)?p.claim_history?.at(-1)?.digest:undefined;
  const delivery=p.state==="DISPATCHED"&&d&&!d.decision?d.digest:remedy;
  if(delivery){offer("ACCEPT",delivery);offer("DISPUTE",delivery);}
  if(!d&&(p.state==="RESERVED"||o.action==="SUPPLY_RENTAL"&&p.state==="HELD"&&!invoice))offer("CANCEL");
  if(invoice?.rental){
   if(["OUT","OVERDUE","BREAKDOWN"].includes(p.state))offer("RETURN_RENTAL",invoice.digest);
-  if(p.state==="PAYMENT_PENDING"&&o.payment_approval_id&&o.payment_digest===invoice.digest&&Date.parse(o.terms.starts_at!)>Date.now()&&
+  if(p.state==="PAYMENT_PENDING"&&o.payment_approval_id&&o.payment_digest===invoice.digest&&Date.parse(o.terms.starts_at!)>now&&
    pay?.funding_confirmed&&pay.amount_minor===o.terms.amount_minor&&pay.state==="VERIFIED_SUCCESS"&&!pay.review_required&&!pay.refunded_minor&&!pay.reversed_minor&&
    pay.allocation?.released_minor===0&&pay.allocation.seller_minor===invoice.rental.rent_minor-invoice.fee_minor)offer("CONFIRM_RENTAL",invoice.digest);
  }
  return list;
 }
 function Desk({p,w,back}:{p:SupplySite;w:Workspace;back:()=>void}){
+ const now=useSupplyTime();
  const business=w.kind==="BUSINESS",scope={workspaceId:w.id,sourceId:p.source_property_id};
+ const [visit,booking]=useState(false);
  const [orders,ledger]=useState(p.read),[kind,category]=useState("products"),[filter,narrow]=useState("orders"),[search,find]=useState({q:"",region:""});
  const [history,move]=useState<string[]>([]),[o,show]=useState<SupplyOrder>(),[pay,status]=useState<SupplyPayment>();
  const [draft,prepare]=useState<Creation>(),[choice,choose]=useState<Choice>(),[error,fail]=useState<unknown>(),[note,tell]=useState("");
@@ -97,6 +105,12 @@ function Desk({p,w,back}:{p:SupplySite;w:Workspace;back:()=>void}){
   const f=new FormData(e.currentTarget),v=(k:string)=>String(f.get(k)||"").trim(),minor=(k:string)=>{const [a,b=""]=v(k).split(".");return Number(a+b.padEnd(2,"0"));};
   if(choice&&o){
    const current={reference:o.id,version:o.version};
+   if(choice.key==="GRANT"||choice.key==="REVOKE"){
+    const deadline=Date.parse(v("expires"));
+    if(choice.key==="GRANT"&&!(deadline>Date.now()&&deadline<=Date.now()+90*86400000))return tell("Choose a future expiry within 90 days.");
+    return run("handover",{...current,digest:o.digest,action:choice.key,target:choice.key==="REVOKE"?o.handover:
+      {manager_id:v("manager"),assignment_id:v("assignment"),permission_version:Number(v("permission")),expires_at:new Date(deadline).toISOString()}},true);
+   }
    if(choice.key==="SYNC")return run("reconcile",current,true);
    return run("review",{...current,digest:choice.digest,action:choice.key,reason:v("reason")||undefined,approval_id:v("approval")||undefined,usage_minutes:Number(v("usage"))||undefined},true);
   }
@@ -117,6 +131,7 @@ function Desk({p,w,back}:{p:SupplySite;w:Workspace;back:()=>void}){
   return run("create",{action,terms,budget_id:v("budget")||undefined,budget_line_no:Number(v("line"))||undefined},true);
  }
  const r=draft?.entry,t=o?.terms,s=o?.provider,q=s?.quote,i=s?.invoice,payment=pay||o?.payment;
+ if(visit&&o&&s?.booking_id)return <SupplierVisit order={o} context={{...scope,reference:o.id,booking:s.booking_id}} canApprove={p.work} back={()=>{booking(false);run("order",{reference:o.id});}}/>;
  const canCreate=p.read&&p.create;
  const SymbolIcon=symbols[kind as keyof typeof symbols];
  const newOrder=(action:Creation["action"],entry?:SupplyEntry,claim?:string)=>{clear();prepare({action,entry,claim});};
@@ -167,6 +182,9 @@ function Desk({p,w,back}:{p:SupplySite;w:Workspace;back:()=>void}){
  {t.starts_at&&<p>From {when(t.starts_at)} · {t.duration_units} hire units · Deposit {money(t.rental_deposit_minor??0)} · Tax {money(t.rental_tax_minor??0)}</p>}
  {t.claim_kind&&<p>{words(t.claim_kind)} · Original order {t.original_command_id}</p>}
  <p>Deadline · {when(t.deadline)}</p><p>{o.observed_at?"Last checked with supplier · "+when(o.observed_at):s?"Supplier receipt available. Check time unavailable.":"No supplier receipt yet."}</p>
+ {o.handover&&<div><h3>Replacement manager · {Date.parse(o.handover.expires_at)>now?"Status shared":"Expired"}</h3>
+ <p>Manager · {o.handover.manager_id}</p><p>Assignment · {o.handover.assignment_id}</p>
+ <p>Permission revision {o.handover.permission_version} · Ends {when(o.handover.expires_at)}</p></div>}
  {o.pending&&<p>Waiting to send · {words(o.pending.action)}</p>}
  </div>
  {q&&<article className="stack customer-row"><h3>Artisan quote · {money(q.total_minor)}</h3><p>{q.assessment} · {q.scope}</p>
@@ -185,7 +203,8 @@ function Desk({p,w,back}:{p:SupplySite;w:Workspace;back:()=>void}){
  {payment.allocation&&<p>Allocated to seller {money(payment.allocation.seller_minor)} · Released {money(payment.allocation.released_minor)}</p>}
  <Button disabled={busy} variant="secondary" onClick={()=>run("payment",{reference:o.id})}>Check payment status</Button></div>}
  {!choice&&<div className="cluster">
- {p.approve&&decisions(o).map(d=><Button disabled={busy} key={d.key} variant="secondary" onClick={()=>{clear();choose(d);}}>{actions[d.key]}</Button>)}
+ {p.write&&o.action==="SUPPLY_SERVICE"&&o.state==="ACCEPTED"&&!o.pending&&s?.booking_id&&<Button disabled={busy} onClick={()=>booking(true)}>Manage visit</Button>}
+ {p.approve&&decisions(o,now).map(d=><Button disabled={busy} key={d.key} variant="secondary" onClick={()=>{clear();choose(d);}}>{actions[d.key]}</Button>)}
  {p.write&&o.state!=="PENDING"&&(o.direct||s)&&<Button disabled={busy} onClick={()=>{clear();choose({key:"SYNC",digest:o.digest});}}>Send and reconcile</Button>}</div>}
  </>}
  {(draft||choice)&&<form className="stack" onSubmit={submit} onChange={e=>{if(e.target instanceof HTMLInputElement&&e.target.type==="checkbox")return;const consent=e.currentTarget.querySelector<HTMLInputElement>('input[type="checkbox"]');if(consent)consent.checked=false;}}>
@@ -214,7 +233,12 @@ function Desk({p,w,back}:{p:SupplySite;w:Workspace;back:()=>void}){
  </>}
  {choice&&<>
  <h3>{actions[choice.key]}</h3>
- {choice.key==="SYNC"?<p>This sends the authorised request or pending decision to the supplier. It can reserve stock or equipment and request allocation of an already funded payment.</p>:<p>Check this revision before confirming. The supplier receives your decision when you send and reconcile.</p>}
+ {choice.key==="GRANT"?<>
+ <p>Only share order status with an active replacement manager after the old appointment has ended. Prices, private evidence and approval rights stay private.</p>
+ {reference("manager","Replacement manager reference")}{reference("assignment","New assignment reference")}
+ <Field label="Permission revision" type="number" min={1} required name="permission"/>
+ <Field label="Share until (local time)" type="datetime-local" required name="expires"/>
+ </>:choice.key==="REVOKE"?<p>Remove access to this order for the replacement assignment shown above.</p>:choice.key==="SYNC"?<p>This sends the authorised request or pending decision to the supplier. It can reserve stock or equipment and request allocation of an already funded payment.</p>:<p>Check this revision before confirming. The supplier receives your decision when you send and reconcile.</p>}
  {business&&["AUTHORIZE","ACCEPT_QUOTE"].includes(choice.key)&&reference("approval","Commercial expense approval")}
  {["RETURN_RENTAL","CANCEL","DISPUTE"].includes(choice.key)&&<Field label="Decision reason" name="reason" minLength={5} maxLength={500} required/>}
  {choice.key==="RETURN_RENTAL"&&<Field name="usage" label="Usage in minutes" type="number" min={0} required/>}

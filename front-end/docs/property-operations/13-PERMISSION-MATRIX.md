@@ -75,3 +75,5 @@ Site review uses scoped project authority. Business acceptance requires finance:
 Project payments require the scoped property authority and grant. Company controls additionally check projects:write and finance:write and retain commercial expense approval. A grant or handover decision alone never initiates a payment.
 
 Supply orders use the primary verified ownership version in Personal. Company catalogue uses maintenance:read, order reads add company finance:read. Commands use maintenance:write with finance:write or finance:approve, and commercial approval where required. Proposals resolve the active inventory node under property:read and bind the chosen budget line. Amount-limited or indirectly inherited permissions outside this conservative projection still require fuller coverage.
+
+Supplier site actions require personal ownership authority or current company finance:write and maintenance:write. Handover additionally checks finance:approve for companies. Review of submitted work checks maintenance:approve. Server authority, recent verification and current order state remain mandatory.

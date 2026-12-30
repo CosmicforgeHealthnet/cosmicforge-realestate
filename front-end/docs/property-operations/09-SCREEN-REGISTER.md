@@ -129,3 +129,5 @@ Construction projects → Review handover, or Find handover by reference for his
 Construction projects → Open project → Project payments. Personal and company users can inspect payable references, preview a charge, separately authorise it and follow checkout or an external receipt through allocation, release and refund lookup. Retain the charge reference to resume.
 
 Orders and suppliers → choose property → Order history or Find suppliers. Materials, artisans, equipment and vendors across both contexts, with conditionally available wholesale, rental, service, return and warranty ledgers in companies. Refresh an order, read supplier delivery, remaining quantity, quote, invoice or payment, and submit a decision against the exact revision.
+
+Orders and suppliers → order detail → manager handover or Manage visit → access, evidence and work decisions → case and review history on web and Flutter.

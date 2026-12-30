@@ -1,10 +1,16 @@
 import 'dart:convert';
+import 'dart:async';
+import 'dart:math';
+import 'dart:typed_data';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'gateway.dart';
 import 'models.dart';
 import 'session_controller.dart';
 import 'security_proof.dart';
+
+part 'supplier_visit.dart';
 
 class Supply extends StatefulWidget {
   const Supply({
@@ -40,10 +46,20 @@ const actions = {
   'CONFIRM_RENTAL': 'Confirm rental',
   'RETURN_RENTAL': 'Record equipment return',
   'SYNC': 'Send and reconcile',
+  'GRANT': 'Share order status',
+  'REVOKE': 'Revoke status access',
 };
 
 Map<String, String> supplyChoices(InboxRow o) {
   final decisions = <String, String>{};
+  if (o['direct'] == false && o['action'] != 'SUPPLY_RETURN') {
+    final old = o['handover'];
+    if (old != null) decisions['REVOKE'] = o['digest'];
+    if (old == null ||
+        !DateTime.parse(old['expires_at']).isAfter(DateTime.now())) {
+      decisions['GRANT'] = o['digest'];
+    }
+  }
   if (o['pending'] != null) return decisions;
   final p = o['provider'],
       t = o['terms'],
@@ -101,7 +117,22 @@ Map<String, String> supplyChoices(InboxRow o) {
   return decisions;
 }
 
-class _SupplyState extends State<Supply> {
+class _SupplyState extends State<Supply> with WidgetsBindingObserver {
+  bool visiting = false;
+  InboxRow? visit, feedback;
+  Uint8List? bytes;
+  CancelToken? transfer;
+  Timer? hide;
+  VisitTask? task;
+  String? code, secret, parent;
+  void update(VoidCallback fn) => setState(fn);
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && mounted) {
+      setState(hidePrivate);
+    }
+  }
+
   Gateway get api => widget.api;
   SessionController get session => widget.session;
   bool get active => mounted && session.current == widget.workspace;
@@ -132,6 +163,7 @@ class _SupplyState extends State<Supply> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (active) load();
     });
@@ -139,6 +171,8 @@ class _SupplyState extends State<Supply> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    hidePrivate();
     for (final c in fields.values) {
       c.dispose();
     }
@@ -151,6 +185,9 @@ class _SupplyState extends State<Supply> {
   }
 
   void clear() {
+    hidePrivate();
+    task = null;
+    secret = parent = null;
     for (final c in fields.values) {
       c.clear();
     }
@@ -192,6 +229,8 @@ class _SupplyState extends State<Supply> {
       if (e == Problem.denied || e == Problem.revoked) {
         clear();
         order = null;
+        visiting = false;
+        visit = feedback = null;
         page = null;
         sites = null;
         selected = null;
@@ -276,7 +315,15 @@ class _SupplyState extends State<Supply> {
       context: context,
       initialDate: initial,
       firstDate: now,
-      lastDate: now.add(Duration(days: first ? 365 : 30)),
+      lastDate: now.add(
+        Duration(
+          days: first
+              ? 365
+              : choice == 'GRANT'
+              ? 90
+              : 30,
+        ),
+      ),
     );
     if (!mounted || !active || d == null) return;
     final time = await showTimePicker(
@@ -425,6 +472,21 @@ class _SupplyState extends State<Supply> {
             if (business && ['AUTHORIZE', 'ACCEPT_QUOTE'].contains(key))
               'approval_id': ref('approval'),
           };
+    if (key == 'GRANT') {
+      if (deadline == null ||
+          !deadline!.isAfter(DateTime.now()) ||
+          deadline!.isAfter(DateTime.now().add(const Duration(days: 90)))) {
+        throw Problem.invalid;
+      }
+      body['target'] = {
+        'assignment_id': ref('assignment'),
+        'manager_id': ref('manager'),
+        'permission_version': number('permission'),
+        'expires_at': deadline!.toUtc().toIso8601String(),
+      };
+    } else if (key == 'REVOKE') {
+      body['target'] = order!['handover'];
+    }
     final sig = jsonEncode([
       site.place.source,
       order?['id'],
@@ -576,10 +638,25 @@ class _SupplyState extends State<Supply> {
       ] else ...[
         title(actions[choice]!),
         Text(
-          choice == 'SYNC'
+          choice == 'GRANT'
+              ? 'Share status only after the previous appointment ends. Prices, private evidence and approval rights stay private.'
+              : choice == 'REVOKE'
+              ? 'End status access for this replacement assignment.'
+              : choice == 'SYNC'
               ? 'Send this request or pending decision to the supplier. This can reserve stock or equipment and request allocation of an already funded payment.'
               : 'Check this revision before confirming. The supplier receives your decision when you send and reconcile.',
         ),
+        if (choice == 'GRANT') ...[
+          field('manager', 'Replacement manager reference'),
+          field('assignment', 'New assignment reference'),
+          field('permission', 'Permission revision', numeric: true),
+          button(
+            deadline == null
+                ? 'Share until (within 90 days)'
+                : 'Share until ${_when(deadline!.toIso8601String())}',
+            () => date(false),
+          ),
+        ],
         if (business && ['AUTHORIZE', 'ACCEPT_QUOTE'].contains(choice))
           field('approval', 'Commercial expense approval'),
         if (['CANCEL', 'DISPUTE', 'RETURN_RENTAL'].contains(choice))
@@ -647,6 +724,15 @@ class _SupplyState extends State<Supply> {
                   : 'Supplier receipt available. Check time unavailable.'
             : 'Last checked with supplier · ${_when(o["observed_at"])}',
       ),
+      if (o['handover'] != null) ...[
+        title('Replacement manager'),
+        SelectableText(
+          'Manager · ${o["handover"]["manager_id"]}\nAssignment · ${o["handover"]["assignment_id"]}',
+        ),
+        Text(
+          'Permission revision ${o["handover"]["permission_version"]} · Ends ${_when(o["handover"]["expires_at"])}',
+        ),
+      ],
       if (o['pending'] != null)
         Text('Waiting to send · ${_words(o["pending"]["action"])}'),
       if (q != null) ...[
@@ -711,6 +797,19 @@ class _SupplyState extends State<Supply> {
       ],
       button('Refresh order', () => read(o['id'])),
       if (choice == null) ...[
+        if (site.write &&
+            o['action'] == 'SUPPLY_SERVICE' &&
+            o['state'] == 'ACCEPTED' &&
+            o['pending'] == null &&
+            p?['booking_id'] != null)
+          button(
+            'Manage visit',
+            () => update(() {
+              clear();
+              visiting = true;
+              visit = feedback = null;
+            }),
+          ),
         if (site.approve)
           for (final c in supplyChoices(o).entries)
             button(
@@ -908,7 +1007,9 @@ class _SupplyState extends State<Supply> {
               load(sites!.next);
             }),
         ],
-      ] else if (access != null) ...[
+      ] else if (visiting && access != null && order != null)
+        ...visitView()
+      else if (access != null) ...[
         if (order == null && draft == null) ...directory(),
         if (order != null && draft == null) ...details(order!),
         if (draft != null || choice != null) ...form(),

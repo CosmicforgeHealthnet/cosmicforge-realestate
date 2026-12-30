@@ -73,3 +73,5 @@ The handover receipt must match the requested project and reconcile each supply 
 Project collection requires a deliberate launch of the checkout URL returned by the payment flow. Display its host and reject insecure URLs, credentials and fragments. Re-read the service receipt before allocation and before release. Never infer payment success from opening a link or receiving a callback.
 
 Verify the source property, authority version, grant, receipt command and digest on each supply decision. Keep reading an order distinct from sending it to the supplier. Reconciliation can submit a reservation, transmit a pending decision or request allocation on verified funds. It requires a separate explicit confirmation.
+
+Supplier visit codes use secure randomness, a short display window and expiry enforcement. Leaving the active view hides new codes. Evidence review ties decisions to a report version and both photo sets. Never persist codes, signed photo links or instructions in guide state or logs.

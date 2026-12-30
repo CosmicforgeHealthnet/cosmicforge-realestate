@@ -272,6 +272,46 @@ export const fixture=createServer(async (req, res) => {
         if(kind==="vendors")return output(200,{items:[{product_id:uuid(982),title:entry.title,vendor_ref:"e".repeat(64),version:2,region:"LAGOS"}]});
         return output(200,{items:[entry]});
       }
+      for(const testId of [970,971,972,973]){
+       const command=uuid(testId),base="orders/"+command,scheduled=testId===971;
+       if(item!==base&&!item.startsWith(base+"/"))continue;
+       const order=chatState[command]??={id:command,action:"SUPPLY_SERVICE",version:2,direct:testId!==972,property_id:site,digest:"c".repeat(64),state:"ACCEPTED",
+         terms:{scope:"Inspect kitchen plumbing",property_type:"APARTMENT",region:"LAGOS",listing_id:uuid(928),listing_version:1,source_version:4,
+          deadline:"2035-09-10T08:30:00Z",amount_minor:580000,currency:"NGN"},
+         provider:{booking_id:uuid(974),id:uuid(975),version:3,source_digest:"c".repeat(64),command_id:command,state:"ACCEPTED"}};
+       if(item===base)return output(200,order);
+       if(item===base+"/handover"){
+        assert.equal(input.version,order.version);assert.equal(input.digest,order.digest);
+        if(input.action==="GRANT")order.handover={...input.target,expires_at:input.target.expires_at.replace(".000Z","Z")};
+        else{assert.deepEqual(input.target,order.handover);delete order.handover;}
+        order.version++;return output(200,order);
+       }
+       const visit=chatState["visit"+command]??={booking_id:uuid(974),request_id:uuid(975),source_digest:order.digest,
+        command_id:command,version:4,state:scheduled?"SCHEDULED":"SUBMITTED",before_count:scheduled?0:1,after_count:scheduled?0:1,
+        starts_at:scheduled?"2035-09-10T08:30:00Z":"2026-03-01T10:00:00Z",ends_at:scheduled?"2035-09-10T09:30:00Z":"2026-03-01T11:00:00Z",
+        ...(!scheduled&&{report_digest:"d".repeat(64),report_detail:"Supply pipe inspected and replaced"})};
+       if(req.method==="GET"&&item===base+"/visit")return output(200,visit);
+       if(item===base+"/visit/evidence"){
+        assert.equal(input.index,0);assert.equal(input.report_digest,visit.report_digest);
+        return output(200,{url:testId===973?"http://files.example.test/insecure":"https://files.example.test/restricted",expires_at:"2035-09-10T09:30:00Z"});
+       }
+       if(item===base+"/visit/feedback"){
+        const rows=chatState["history"+command]??=[];
+        if(req.method==="GET")return output(200,{...visit,items:rows});
+        assert.equal(input.report_digest,visit.report_digest);assert.equal(input.version,visit.version);
+        if(input.kind==="REVIEW"){assert.equal(input.dimensions.quality,5);assert.equal(input.independent,true);}
+        const row={kind:input.kind,state:input.kind==="COMPLAINT"?"CLEARED":"PENDING",reason:input.reason,id:uuid(992+rows.length),
+         created_at:new Date().toISOString(),parent_id:input.parent_id};
+        rows.push(row);
+        return output(202,{...visit,items:[row]});
+       }
+       assert.equal(item,base+"/visit");assert.equal(input.version,visit.version);
+       if(input.action==="AUTHORIZE")assert.match(input.code,/^[0-9a-f]{16}$/);
+       if(["ACCEPT","REWORK"].includes(input.action))assert.equal(input.report_digest,visit.report_digest);
+       visit.state={AUTHORIZE:"SCHEDULED",REVOKE:"SCHEDULED",ACCEPT:"COMPLETED",REWORK:"REWORK"}[input.action];
+       visit.version++;order.version++;
+       return output(200,{id:visit.booking_id,state:visit.state,version:visit.version});
+      }
       const saved=chatState[site];
       if(req.method==="GET"&&!item.includes("/")){
         assert.equal(url.searchParams.get("property_id"),site);

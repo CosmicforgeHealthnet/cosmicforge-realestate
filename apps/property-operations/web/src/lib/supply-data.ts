@@ -1,10 +1,11 @@
+import {siteVisit,visitActions} from "./supplier-visit";
 import {z} from "zod";
 import {id,type Workspace} from "./contracts";
 import {checked,gateway,GatewayError,prefix} from "./gateway";
 import {governance,type Authority} from "./governance";
 import {permits} from "./customer-data";
 
-export const supplyActions=new Set(["supply-sites","supply-catalogue","supply-ledger","supply-order","supply-create","supply-review","supply-reconcile","supply-payment"]);
+export const supplyActions=new Set([...visitActions,"supply-handover","supply-sites","supply-catalogue","supply-ledger","supply-order","supply-create","supply-review","supply-reconcile","supply-payment"]);
 const pos=z.int().positive(), minor=z.int().nonnegative().max(9000000000000000), digest=z.string().regex(/^[a-f0-9]{64}$/);
 const instant=z.iso.datetime({offset:true}),currency=z.literal("NGN"),text=z.string();
 const base=z.strictObject({workspaceId:id}),site=base.extend({sourceId:id}),read=site.extend({reference:id});
@@ -33,7 +34,8 @@ const provider=z.object({id,source_digest:digest,command_id:id,state:text,versio
  invoice:z.object({order_id:id,command_id:id,source_digest:digest,amount_minor:minor,tax_minor:minor,fee_minor:minor,currency,digest,expires_at:instant,
   rental:z.object({rent_minor:minor,deposit_minor:minor}).optional()}).optional(),
  claim_history:z.array(z.object({action:text,state:text,reason:text.optional(),reference:text.optional(),at:instant,digest})).optional()});
-const order=z.object({id,version:pos,property_id:id,action,terms,digest,state:text,direct:z.boolean(),budget_id:id.optional(),observed_at:instant.optional(),
+const target=z.strictObject({assignment_id:id,manager_id:id,permission_version:pos,expires_at:instant});
+const order=z.object({handover:target.optional(),id,version:pos,property_id:id,action,terms,digest,state:text,direct:z.boolean(),budget_id:id.optional(),observed_at:instant.optional(),
  provider:provider.optional(),pending:z.object({action:text}).optional(),payment:payment.optional(),payment_approval_id:id.optional(),payment_digest:digest.optional()})
 .refine(o=>{
  const p=o.provider,i=p?.invoice;
@@ -42,7 +44,7 @@ const order=z.object({id,version:pos,property_id:id,action,terms,digest,state:te
 });
 export type SupplyOrder=z.infer<typeof order>;
 export type SupplyEntry=z.infer<typeof entry>;
-export type SupplySite={source_property_id:string;name?:string;read:boolean;write:boolean;approve:boolean;create:boolean};
+export type SupplySite={source_property_id:string;name?:string;read:boolean;write:boolean;approve:boolean;work:boolean;create:boolean};
 export type SupplySites={items:SupplySite[];next_cursor?:string};
 export type SupplyPage<T>={items:T[];next?:string};
 export type SupplyPayment=z.infer<typeof payment>;
@@ -60,7 +62,7 @@ export async function supplyData(operation:string,value:unknown,scope:{workspace
  };
  const rights=(source:string)=>{
   const write=finance("write")&&permits(member,"maintenance:write",source);
-  return {read:finance("read"),write,create:write&&permits(member,"property:read",source),approve:finance("approve")&&permits(member,"maintenance:write",source)};
+  return {read:finance("read"),write,work:write&&permits(member,"maintenance:approve",source),create:write&&permits(member,"property:read",source),approve:finance("approve")&&permits(member,"maintenance:write",source)};
  };
  if(operation==="supply-sites"){
    const {after}=base.extend({after:id.optional()}).parse(value);
@@ -120,6 +122,11 @@ export async function supplyData(operation:string,value:unknown,scope:{workspace
  const {reference}=read.strip().parse(value),path="orders/"+reference;
  const bound=match.refine(o=>o.id===reference);
  const fresh=checked(bound,await get("/supply/"+path));
+ if(visitActions.has(operation)){
+  if(!auth.write)throw deny();
+  return siteVisit(operation,value,fresh,auth.work,suffix=>get("/supply/"+path+"/visit"+suffix),
+    (suffix,data,key)=>send(path+"/visit"+suffix,data,key));
+ }
  if(operation==="supply-order"){read.parse(value);return fresh;}
  if(operation==="supply-payment"){
   read.parse(value);
@@ -130,6 +137,15 @@ export async function supplyData(operation:string,value:unknown,scope:{workspace
  const {intent,version}=write.strip().parse(value);
  if(fresh.version!==version)throw changed();
  const updated=bound.refine(o=>o.version>version&&o.digest===fresh.digest);
+ if(operation==="supply-handover"){
+  if(!auth.approve||fresh.direct||fresh.action==="SUPPLY_RETURN")throw deny();
+  const data=write.extend({action:z.enum(["GRANT","REVOKE"]),target,digest}).parse(value);
+  const old=fresh.handover,expiry=Date.parse(data.target.expires_at);
+  const same=(h?:z.infer<typeof target>)=>h&&h.assignment_id===data.target.assignment_id&&h.manager_id===data.target.manager_id&&h.permission_version===data.target.permission_version&&Date.parse(h.expires_at)===Date.parse(data.target.expires_at);
+  if(fresh.digest!==data.digest||(data.action==="REVOKE"?!same(old):
+    old&&Date.parse(old.expires_at)>Date.now()||expiry<=Date.now()||expiry>Date.now()+90*86400000))throw changed();
+  return checked(updated.refine(o=>data.action==="REVOKE"?!o.handover:!!same(o.handover)),await send(path+"/handover",{version,digest:data.digest,action:data.action,target:data.target},intent));
+ }
  if(operation==="supply-reconcile"){
   write.parse(value);
   if(!auth.write||fresh.state==="PENDING")throw deny();

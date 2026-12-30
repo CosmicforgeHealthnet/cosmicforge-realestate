@@ -275,3 +275,11 @@ Parent 04578c3bd23c9cd8fc0b9e1d0f43eceb63421ff6. Resolve delivery with `git log 
 ### Acquisition, equipment and supplier decisions
 
 Parent b141c0ec56f9163145c8f2d9bec7d2986fd3d98e. Resolve delivery with `git log -1 --diff-filter=A --format=%H -- apps/property-operations/web/src/lib/supply-data.ts`. Integrated 19 operations in web and Flutter. Signed personal browser 171.77 s including refused unknown listing, ten Chromium fixtures, four Flutter tests, analysis, lint, production build and matrix check passed. Reconciled manager OpenAPI changes. Next implement scoped order handover, artisan visit, private evidence and feedback, then tendering. Continue remaining rows in 12, evidence in 19 and gaps in 21. INTERNAL_BLOCKER_REMAINS.
+
+### Artisan visits and delegated handover
+
+Base 4cb4eedc5b34f2b1c0e44e84cc45415945190b01. Resolve this checkpoint with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/lib/supplier-visit.ts`.
+
+Orders and suppliers now covers temporary manager handover and revocation, short-lived artisan access, missed visits, private evidence review, acceptance or rework, complaints, eligible appeals and completed work reviews. Entry secrets are transient. Acceptance is separate from payment. Added 12 mappings for J11, J13 and J23. Across 4,960 classified operations, 1,949 are required, 525 mapped on web, 526 on Flutter, 1,423 missing both and 318 with gateway evidence. Web lint and production build passed. Desktop and mobile Chromium visit fixtures passed 10/10 in 41s. Flutter analysis and six focused tests passed. Disposable PostgreSQL supply suites passed seven owner tests in 35.536s and six company tests in 88.506s. Signed browser and device confirmation for populated visits remains open.
+
+Next implement requests for quotes and awards under J14, then continue remaining unmapped workflows, device and gateway verification and CI.

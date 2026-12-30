@@ -1684,3 +1684,75 @@ for(const variant of ["material","company","rental","artisan","restricted"]){
   expect(calls.filter(v=>v!=="ledger")).toEqual(["create","review","reconcile","review","reconcile","create"]);
  });
 }
+
+for(const variant of ["visit","entry","handover","unsafe","company"]){
+ test("supplier visits protect "+variant+" decisions",async({page},run)=>{
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  const company=variant==="company";
+  const ref=(n:number)=>"0193bc5e-f780-7000-8000-000000000"+n;
+  const calls:string[]=[];
+  page.on("request",r=>{if(/supplier-(submit|decide)|supply-(checkout|handover|reconcile)/.test(r.url()))calls.push(r.url().split("-").at(-1)!);});
+  await enter(page);await confirm(page);
+  await page.getByRole("button",{name:company?/^Iroko Estates Company/:/^Personal Personal/}).click();
+  await button("Orders and suppliers").click();
+  await button(company?"Supplies for Marina Tower":"Supplies for Acacia Court").click();
+  await page.getByText("Open an order by reference").click();
+  await page.getByLabel("Order reference",{exact:true}).fill(ref(variant==="handover"?972:variant==="unsafe"?973:variant==="entry"?971:970));
+  await button("Open order").click();
+  if(variant==="handover"){
+    const check=page.getByLabel(/I have checked the property and supplier/);
+    await button("Share order status").click();
+    await page.getByLabel("Replacement manager reference").fill(ref(976));
+    await page.getByLabel("New assignment reference").fill(ref(977));
+    await page.getByLabel("Permission revision").fill("3");
+    await page.getByLabel(/Share until/).fill(new Date(Date.now()+4*86400000).toISOString().slice(0,16));
+    await check.check();await button("Confirm share order status").click();
+    await expect(page.getByText(/Replacement manager · Status shared/)).toBeVisible();
+    await button("Revoke status access").click();await check.check();await button("Confirm revoke status access").click();
+    await expect(button("Share order status")).toBeVisible();
+    expect(calls).toEqual(["handover","handover"]);return;
+  }
+  await button("Manage visit").click();await button("Refresh visit").click();
+  const confirmTask=async(name:string,detail="")=>{
+   if(detail)await page.getByLabel("Visit details or reason").fill(detail);
+   await page.getByRole("checkbox").check();await button("Confirm "+name.toLowerCase()).click();
+  };
+  if(variant==="entry"){
+    await button("Issue entry code").click();
+    await page.getByRole("combobox",{name:"On-site contact"}).selectOption("SECURITY_POST");
+    await page.getByLabel("On-site directions (optional)").fill("North gate");
+    await confirmTask("Issue entry code");
+    await expect(page.getByText("One-time entry code")).toBeVisible();
+    await button("Hide code").click();await expect(page.getByText("One-time entry code")).toHaveCount(0);
+    await button("Refresh visit").click();await button("Revoke entry").click();await confirmTask("Revoke entry");
+    await expect(page.getByText(/Decision recorded/)).toBeVisible();
+    expect(calls).toEqual(["decide","decide"]);return;
+  }
+  await expect(page.getByText("Supply pipe inspected and replaced")).toBeVisible();
+  if(company){
+    await expect(page.getByText(/Work decisions require/)).toBeVisible();
+    await expect(button("Accept work")).toHaveCount(0);expect(calls).toEqual([]);return;
+  }
+  await button("Before photo 1").click();
+  const link=page.getByRole("link",{name:/Open private photo/});
+  if(variant==="unsafe"){
+   await expect(page.getByRole("alert").first()).toBeVisible();
+   await expect(link).toHaveCount(0);expect(calls).toEqual([]);return;
+  }
+  await expect(link).toHaveAttribute("referrerpolicy","no-referrer");
+  await capture(page,run.project.name+"-supplier-visit");
+  await button("Accept work").click();await confirmTask("Accept work","The repair matches the report");
+  await expect(page.getByText(/Completed · Decision recorded/)).toBeVisible();
+  await button("Refresh visit").click();await button("Review artisan").click();
+  await page.getByRole("combobox",{name:/Quality/}).selectOption("5");
+  await confirmTask("Review artisan","Completed repair and left the area clean.");
+  await expect(page.getByText(/Review · Pending/)).toBeVisible();
+  await button("Submit complaint").click();await page.getByRole("combobox",{name:"Complaint reason"}).selectOption("WARRANTY");
+  await confirmTask("Submit complaint","Warranty terms missing on the report");
+  await expect(page.getByText(/Complaint · Cleared/)).toBeVisible();
+  await button("Check feedback").click();await expect(page.getByText(/Review · Pending/)).toBeVisible();
+  await button("Appeal decision").click();await confirmTask("Appeal decision","Please review the warranty evidence.");
+  await expect(page.getByText(/Appeal · Pending/)).toBeVisible();
+  expect(calls).toEqual(["decide","submit","submit","submit"]);
+ });
+}

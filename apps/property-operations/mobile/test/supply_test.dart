@@ -357,4 +357,147 @@ void main() {
       expect(writes, 1);
     },
   );
+  test(
+    'Delegated orders share status only. Replacement managers receive no payment authority.',
+    () {
+      expect(supplyChoices(delivered).containsKey('GRANT'), isFalse);
+      final managed = {...delivered, 'direct': false};
+      expect(supplyChoices(managed)['GRANT'], delivered['digest']);
+      final shared = {
+        ...managed,
+        'handover': {
+          'manager_id': other,
+          'assignment_id': record,
+          'permission_version': 1,
+          'expires_at': '2035-09-10T10:00:00Z',
+        },
+      };
+      site.validate(shared);
+      expect(supplyChoices(shared).containsKey('GRANT'), isFalse);
+      expect(supplyChoices(shared)['REVOKE'], delivered['digest']);
+      expect(
+        () => site.validate({...shared, 'direct': true}),
+        throwsA(Problem.contract),
+      );
+    },
+  );
+  test(
+    'Entry, work and feedback remain bound to the exact supplier booking and current report',
+    () async {
+      final visit = SupplierVisit(site, {
+        ...pending,
+        'state': 'ACCEPTED',
+        'action': 'SUPPLY_SERVICE',
+        'provider': {...provider, 'state': 'ACCEPTED', 'booking_id': record},
+      });
+      final data = <String, dynamic>{
+        'booking_id': record,
+        'request_id': id,
+        'source_digest': pending['digest'],
+        'command_id': record,
+        'version': 4,
+        'state': 'SUBMITTED',
+        'before_count': 1,
+        'after_count': 1,
+        'starts_at': '2026-03-01T10:00:00Z',
+        'ends_at': '2026-03-01T11:00:00Z',
+        'report_digest': 'd' * 64,
+      };
+      expect(visit.allowed(data, VisitTask.accept), isTrue);
+      expect(visit.allowed(data, VisitTask.entry), isFalse);
+      expect(visit.allowed(data, VisitTask.review), isFalse);
+      expect(
+        visit.allowed({...data, 'state': 'COMPLETED'}, VisitTask.review),
+        isTrue,
+      );
+      expect(
+        () => visit.check({...data, 'booking_id': other}),
+        throwsA(Problem.contract),
+      );
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final client = Gateway('http://127.0.0.1:${server.port}');
+      addTearDown(client.close);
+      addTearDown(() => server.close(force: true));
+      final writes = <String>[];
+      server.listen((req) async {
+        final path = req.uri.path;
+        req.response.headers.contentType = ContentType.json;
+        Object result = data;
+        if (path.endsWith('/origin-access')) {
+          result = {'origin': 'OWNER', 'access_token': 'fixture'};
+        } else if (req.method == 'POST') {
+          final body = jsonDecode(await utf8.decoder.bind(req).join());
+          expect(req.headers.value('Idempotency-Key'), isNotNull);
+          expect(body['report_digest'], data['report_digest']);
+          writes.add(path);
+          if (path.endsWith('/feedback')) {
+            expect(body['kind'], 'COMPLAINT');
+            result = {
+              ...data,
+              'items': [
+                {
+                  'kind': 'COMPLAINT',
+                  'id': id,
+                  'state': 'PENDING',
+                  'created_at': '2026-03-02T10:00:00Z',
+                },
+              ],
+            };
+          } else {
+            expect(body['version'], 4);
+            expect(body['action'], 'ACCEPT');
+            result = {'id': record, 'version': 5, 'state': 'COMPLETED'};
+          }
+        }
+        req.response.write(jsonEncode({'data': result}));
+        await req.response.close();
+      });
+      final before = await client.supplierVisit(account, visit);
+      await expectLater(
+        client.supplierVisit(
+          account,
+          visit,
+          before: {...before, 'report_digest': 'b' * 64},
+          task: VisitTask.accept,
+          body: {'detail': 'Complete'},
+          intent: id,
+        ),
+        throwsA(Problem.conflict),
+      );
+      await expectLater(
+        client.supplierVisit(
+          account,
+          visit,
+          before: before,
+          phase: 'AFTER',
+          index: 1,
+          intent: other,
+        ),
+        throwsA(Problem.invalid),
+      );
+      expect(writes, isEmpty);
+      final receipt = await client.supplierVisit(
+        account,
+        visit,
+        before: before,
+        task: VisitTask.accept,
+        body: {'detail': 'Checked report'},
+        intent: id,
+      );
+      expect(receipt['state'], 'COMPLETED');
+      final feedback = await client.supplierVisit(
+        account,
+        visit,
+        before: before,
+        task: VisitTask.complaint,
+        body: {'detail': 'Missing warranty', 'reason': 'WARRANTY'},
+        intent: other,
+      );
+      expect(feedback['items'].single['state'], 'PENDING');
+      expect(writes, [
+        '/api/v1/owner/supply/orders/$record/visit',
+        '/api/v1/owner/supply/orders/$record/visit/feedback',
+      ]);
+    },
+  );
 }
