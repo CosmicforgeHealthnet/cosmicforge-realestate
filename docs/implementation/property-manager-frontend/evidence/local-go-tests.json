@@ -14334,5 +14334,40 @@
     "Test": "TestDelegatedCommandsAgainstOwnerSource",
     "Action": "pass",
     "Elapsed": 2.39
+  },
+  {
+    "run": "pm-keys2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestRoutesAreUniqueAndServed",
+    "Action": "pass",
+    "Elapsed": 0
+  },
+  {
+    "run": "pm-keys2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestClientDefinitions",
+    "Action": "pass",
+    "Elapsed": 0.06
+  },
+  {
+    "run": "pm-keys2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestDelegatedCommandsAgainstOwnerSource",
+    "Action": "pass",
+    "Elapsed": 3.52
+  },
+  {
+    "run": "pm-keys2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestHandoverKeysBalancesAndLegalHolds",
+    "Action": "pass",
+    "Elapsed": 2.39
+  },
+  {
+    "run": "pm-keys2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestHandoverKeysPrivacyClosurePreferencesAndIncidents",
+    "Action": "pass",
+    "Elapsed": 2.3
   }
 ]

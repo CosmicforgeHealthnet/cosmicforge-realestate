@@ -83,7 +83,7 @@ func (m *Module) Routes() []api.Route {
 		a(g, "/warranties", 200, nil, m.listSupply(domainkit.ManagedReturn), "My return and warranty requests under a current mandate.", api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
 		a(g, "/delegated-actions", 200, nil, m.listActions, "The typed delegated-action registry: firm and source capabilities, required fields, MFA, approval and amount rules per action. Supply both mandate selectors for current scoped actions.", api.Param{Name: "mandate_source"}, api.Param{Name: "mandate_id"}),
 		a(p, "/delegated-commands", 201, commandInput{}, m.create, "Perform a typed action under a mandate. PM checks the actor, firm staff scope, mandate state and capability; the source re-authorizes and commits or rejects. Header Idempotency-Key = command key."),
-		a(g, "/delegated-commands", 200, nil, m.list, "The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history.", api.Param{Name: "command_key"}, api.Param{Name: "mandate_source"}, api.Param{Name: "mandate_id"}),
+		a(g, "/delegated-commands", 200, nil, m.list, "The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history. Supply key_id with the OWNER mandate for custody decisions.", api.Param{Name: "key_id"}, api.Param{Name: "command_key"}, api.Param{Name: "mandate_source"}, api.Param{Name: "mandate_id"}),
 		a(g, "/delegated-commands/{command_id}", 200, nil, m.get, "One command; an unknown outcome is read back from the source first."),
 		a(p, "/approval-requests", 201, approvalInput{}, m.createApproval, "Ask the source owner/organisation to approve an exact action (digest-bound); later commands cite it."),
 		a(g, "/approval-requests", 200, nil, m.listApprovals, "The actor's approval requests with their last known source state (the single read refreshes it live).",
@@ -411,6 +411,9 @@ func (m *Module) submit(w http.ResponseWriter, r *http.Request, in commandInput)
 			err = apperrors.Conflict("MANDATE_STALE", "Refresh mandate authority before submitting.")
 		} else {
 			err = check(a, md, in.Payload)
+			if err == nil && a.Key == "ACCESS_KEY_TRANSFER" {
+				err = m.checkCustody(ctx, md, in.Payload)
+			}
 		}
 	}
 	digest := Digest(a.Key, md.AssignmentID, in.Payload)
@@ -653,7 +656,20 @@ func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 		}
 		mandate = &id
 	}
-	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+cmdCols+` FROM delegated_commands WHERE actor_account_id=$1 AND ($2::text='' OR command_key=$2) AND ($3::uuid IS NULL OR (mandate_id=$3 AND mandate_source=$4)) ORDER BY created_at DESC,id DESC LIMIT 200`, domainkit.ActorID(r.Context()), key, mandate, source)
+	var keyID *ids.ID
+	if q.Has("key_id") {
+		id, err := ids.ParseV7(q.Get("key_id"))
+		if err != nil || source != "OWNER" || mandate == nil {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a key on an OWNER mandate."))
+			return
+		}
+		if _, err = m.resolve(r.Context(), m.rt.Pool, source, *mandate, firms.CapInspection); err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		keyID = &id
+	}
+	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+cmdCols+` FROM delegated_commands WHERE actor_account_id=$1 AND ($2::text='' OR command_key=$2) AND ($3::uuid IS NULL OR (mandate_id=$3 AND mandate_source=$4)) AND ($5::uuid IS NULL OR (action='ACCESS_KEY_TRANSFER' AND payload->>'key_id'=$5::uuid::text)) ORDER BY created_at DESC,id DESC LIMIT 200`, domainkit.ActorID(r.Context()), key, mandate, source, keyID)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
@@ -792,6 +808,9 @@ func (m *Module) createApproval(w http.ResponseWriter, r *http.Request) {
 			err = apperrors.Conflict("MANDATE_STALE", "Refresh mandate authority before submitting.")
 		} else {
 			err = check(a, md, in.Payload)
+			if err == nil && a.Key == "ACCESS_KEY_TRANSFER" {
+				err = m.checkCustody(ctx, md, in.Payload)
+			}
 		}
 	}
 	if err != nil {
@@ -1295,4 +1314,35 @@ func (m *Module) controls(w http.ResponseWriter, r *http.Request) {
 		rows = []Choice{}
 	}
 	domainkit.Data(w, http.StatusOK, map[string]any{"items": rows, "mandate_id": id, "mandate_source": "OWNER", "control": control, "property_id": md.PropertyID})
+}
+
+// Approval and dispatch must both refer to the current custodian's exact record.
+// The final physical handoff repeats the recipient and authority checks in a locked transaction.
+func (m *Module) checkCustody(ctx context.Context, md Mandate, p map[string]any) error {
+	var in struct {
+		Key     ids.ID `json:"key_id"`
+		To      ids.ID `json:"to"`
+		Version int64  `json:"version"`
+	}
+	raw, err := json.Marshal(p)
+	if err != nil || len(p) != 3 || json.Unmarshal(raw, &in) != nil || in.Version < 1 || in.Key.String() != p["key_id"] || in.To.String() != p["to"] || in.To == domainkit.ActorID(ctx) {
+		return apperrors.InvalidRequest("Choose a key and a different recipient.")
+	}
+	var held bool
+	if err = m.rt.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM key_references WHERE id=$1 AND mandate_source='OWNER' AND mandate_id=$2 AND property_id=$3 AND custodian_id=$4 AND version=$5 AND state='IN_CUSTODY')`, in.Key, md.ID, md.PropertyID, domainkit.ActorID(ctx), in.Version).Scan(&held); err != nil {
+		return err
+	}
+	if !held {
+		return apperrors.Conflict("KEY_NOT_IN_CUSTODY", "Check the key's current custodian and version.")
+	}
+	if md.FirmID != nil {
+		d, err := firms.Authorize(ctx, m.rt.Pool, *md.FirmID, in.To, firms.CapInspection, &firms.MandateRef{Source: md.Source, ID: md.ID}, m.rt.Now())
+		if err != nil {
+			return err
+		}
+		if d.Allowed {
+			return nil
+		}
+	}
+	return apperrors.Unprocessable("CUSTODIAN_NOT_IN_SCOPE", "Select an authorised member of the firm.")
 }

@@ -8,6 +8,60 @@ import 'package:property_manager/gateway.dart';
 import 'package:property_manager/generated.dart';
 
 void main() {
+  test('only an exact committed key receipt enables a physical transfer', () {
+    const item = P120ResultItemsItem({
+      'id': 'key',
+      'version': 2,
+      'property_id': 'prop',
+      'mandate_id': 'm',
+      'mandate_source': 'OWNER',
+      'custodian_id': 'staff',
+      'state': 'IN_CUSTODY',
+    });
+    const c = {
+      'actor_account_id': 'staff',
+      'action': 'ACCESS_KEY_TRANSFER',
+      'approval_request_id': 'approved',
+      'source_assignment_id': 'assignment',
+      'property_id': 'prop',
+      'mandate_id': 'm',
+      'mandate_source': 'OWNER',
+      'payload': {'key_id': 'key', 'version': 2, 'to': 'recipient'},
+      'result': {
+        'state': 'APPROVED_BY_OWNER',
+        'key_id': 'key',
+        'to': 'recipient',
+      },
+      'state': 'COMMITTED',
+    };
+    bool allowed(Json patch) => transferConfirmed(
+      P058ResultItemsItem({...c, ...patch}),
+      item,
+      'assignment',
+      'recipient',
+      'staff',
+    );
+    expect(allowed({}), isTrue);
+    for (final patch in <Json>[
+      {'state': 'UNKNOWN_PENDING_READBACK'},
+      {'approval_request_id': null},
+      {'actor_account_id': 'other'},
+      {'property_id': 'other'},
+      {
+        'payload': {'key_id': 'key', 'version': 1, 'to': 'recipient'},
+      },
+      {
+        'result': {
+          'state': 'APPROVED_BY_OWNER',
+          'key_id': 'key',
+          'to': 'other',
+        },
+      },
+    ]) {
+      expect(allowed(patch), isFalse);
+    }
+  });
+
   test(
     'temporary access can only refer to an eligible record during its window',
     () {

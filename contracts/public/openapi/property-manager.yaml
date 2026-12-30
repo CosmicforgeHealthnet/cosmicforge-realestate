@@ -18937,6 +18937,15 @@
         "parameters": [
           {
             "in": "query",
+            "name": "key_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "command_key",
             "required": false,
             "schema": {
@@ -19141,7 +19150,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history."
+        "summary": "The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history. Supply key_id with the OWNER mandate for custody decisions."
       },
       "post": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
@@ -36521,7 +36530,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Transfer custody to an account within scope on the mandate."
+        "summary": "Transfer a held key within the mandate. OWNER requires a committed ACCESS_KEY_TRANSFER for this exact key, recipient and version."
       }
     },
     "/api/v1/property-manager/land": {

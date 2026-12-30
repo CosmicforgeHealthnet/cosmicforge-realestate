@@ -45,3 +45,5 @@ Commercial service charge controls are limited to BILLED proposals. No ACTUAL, P
 54 delegated actions have partial editors on web and native plus two related workflows. The Business hotel test executed signed service commands. The separate browser simulations cancelled before dispatch.
 
 P290 brings the current count to 290 public and 43 internal operations, with 32 migrations. All three source registers contain 290 references. 57 delegated actions have partial editors, two related workflows and two missing editors. The signed access tests run at the Owner boundary. Signed client operation counts are unchanged.
+
+C57 brings the partial editor count to 58, plus two related workflows. The exact owner receipt and physical handover are separate steps. Sales offer review remains open.

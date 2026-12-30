@@ -435,6 +435,7 @@
     "auth": true,
     "keyed": false,
     "query": [
+      "key_id",
       "command_key",
       "mandate_source",
       "mandate_id"

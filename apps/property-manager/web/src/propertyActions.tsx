@@ -859,6 +859,7 @@ export function recordFacts(r: Data) {
   );
 }
 const approved = [
+  "ACCESS_KEY_TRANSFER",
   "COMMERCIAL_SERVICE_CHARGE",
   "SUPPLY_PURCHASE",
   "SUPPLY_RENTAL",

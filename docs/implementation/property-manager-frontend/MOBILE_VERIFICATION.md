@@ -51,3 +51,5 @@ Shared Flutter dashboard settings now use P288 and P289, with a bottom sheet for
 50 Flutter tests and analysis passed including stale reservation and wrong-room status checks. Native hotel commands have no signed device evidence yet.
 
 Access and insurance increment passed flutter analyze and 52 Flutter tests. The claim test caught and corrected locale dependence when serialising the local calendar day. Device execution for these forms is pending.
+
+53 tests passed including an exact key receipt and refusals for uncertain command, wrong party, wrong key version or missing approval. Flutter analysis passed. Procurement also uses local ISO days without loading locale data.

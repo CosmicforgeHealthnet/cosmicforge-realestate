@@ -408,6 +408,65 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 		t.Fatalf("commands are the actor's own: %d", g.Status)
 	}
 
+	// Approval does not itself hand over the key. A transfer requires the exact
+	// current-version receipt and cannot be reused for a second key.
+	inv, tok := invite(t, k, admin, firm, "femi@staff.test", roleID(t, k, admin, firm, "FIELD_INSPECTOR"), "inv-femi")
+	femi := k.accountAs("femi@staff.test", identity.TypeStaff, map[string]any{"invitation_token": tok})
+	mem := k.Actor(femi, "POST", "/staff-invitations/"+inv+"/accept", "accept-femi", map[string]any{"token": tok}).Data()["membership_id"]
+	if r := k.Actor(admin, "POST", "/firms/"+firm+"/scope-grants", "g-femi", map[string]any{"membership_id": mem, "mandate_source": "OWNER", "mandate_id": mandate, "assignment_type": "BACKUP", "capabilities": []string{"inspection.perform"}}); r.Status != 201 {
+		t.Fatalf("recipient scope %s", r.Raw)
+	}
+	receive := func(label string) string {
+		r := k.Actor(admin, "POST", "/keys", "key-"+label, map[string]any{"mandate_source": "OWNER", "mandate_id": mandate, "kind": "PHYSICAL_KEY", "label": label})
+		if r.Status != 201 {
+			t.Fatalf("receive %s", r.Raw)
+		}
+		return r.Data()["id"].(string)
+	}
+	gateKey, second := receive("Gate"), receive("Garage")
+	transfer := func(id, key string) domaintest.Response {
+		return k.Actor(admin, "POST", "/keys/"+id+"/transfer", key, map[string]any{"version": 1, "to_account_id": femi})
+	}
+	if r := transfer(gateKey, "attempt"); errCode(r) != "APPROVAL_REQUIRED" {
+		t.Fatalf("missing approval %s", r.Raw)
+	}
+	terms := map[string]any{"key_id": gateKey, "to": femi.String(), "version": 1}
+	propose := func(key string) domaintest.Response {
+		return k.Actor(admin, "POST", "/approval-requests", key, map[string]any{"mandate_source": "OWNER", "mandate_id": mandate, "action": "ACCESS_KEY_TRANSFER", "payload": terms, "summary": "Delegate gate key to field inspector"})
+	}
+	terms["version"] = 2
+	if r := propose("old-key"); errCode(r) != "KEY_NOT_IN_CUSTODY" {
+		t.Fatalf("stale key %s", r.Raw)
+	}
+	terms["version"] = 1
+	rk := propose("gate-key")
+	if rk.Status != 201 {
+		t.Fatalf("propose key %s", rk.Raw)
+	}
+	src.answer["ACCESS_KEY_TRANSFER"] = committed(map[string]any{"state": "APPROVED_BY_OWNER", "key_id": gateKey, "to": femi.String()})
+	ck := cmd(admin, "confirm-gate", "ACCESS_KEY_TRANSFER", terms, rk.Data()["id"].(string))
+	if ck.Data()["state"] != "COMMITTED" {
+		t.Fatalf("verify key %s", ck.Raw)
+	}
+	if r := k.Actor(admin, "GET", "/delegated-commands?mandate_id="+mandate+"&mandate_source=OWNER&key_id="+gateKey, "", nil); r.Status != 200 || len(r.Items()) != 1 {
+		t.Fatalf("key history %s", r.Raw)
+	}
+	if r := transfer(second, "other-gate"); errCode(r) != "APPROVAL_REQUIRED" {
+		t.Fatalf("different key %s", r.Raw)
+	}
+	if r := transfer(gateKey, "hand-gate"); r.Status != 200 || r.Data()["custodian_id"] != femi.String() {
+		t.Fatalf("transfer %s", r.Raw)
+	}
+	if r := transfer(gateKey, "again-gate"); errCode(r) != "VERSION_CONFLICT" {
+		t.Fatalf("replayed gate %s", r.Raw)
+	}
+	if r := k.Actor(femi, "GET", "/keys", "", nil); r.Status != 200 || len(r.Items()) != 1 {
+		t.Fatalf("current custodian %s", r.Raw)
+	}
+	k.scalar(`UPDATE key_references SET created_by=$1 WHERE id=$2 RETURNING id::text`, tolu, gateKey)
+	if r := k.Actor(tolu, "GET", "/keys", "", nil); r.Status != 200 || len(r.Items()) != 0 {
+		t.Fatalf("former recorder without inspection scope %s", r.Raw)
+	}
 	// A revoked mandate stops commands at once.
 	if err := k.Deliver(delegationConsumer(), delegationHandler(k.Kit), ownerEvent(t, "manager.assignment.revoked.v1", assignment, assignmentPayload(assignment, property, admin, "REVOKED", 2, ends))); err != nil {
 		t.Fatal(err)

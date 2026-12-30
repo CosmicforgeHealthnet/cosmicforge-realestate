@@ -95,7 +95,10 @@ class _CustodyState extends State<CustodyPanel> {
                 children: [
                   if (k.state == 'IN_CUSTODY' &&
                       k.custodian_id == widget.user) ...[
-                    if (x.firm_id != null)
+                    if (x.firm_id != null && x.mandate_source == 'OWNER')
+                      _KeyApproval(widget.g, widget.user, x, k, widget.reload)
+                    else if (x.firm_id != null &&
+                        x.mandate_source == 'BUSINESS')
                       ExpansionTile(
                         title: const Text('Transfer custody'),
                         children: [
@@ -295,4 +298,156 @@ class _TrustPanelState extends State<TrustPanel> {
       ),
     ],
   );
+}
+
+bool _transferMatches(
+  P058ResultItemsItem c,
+  P120ResultItemsItem k,
+  String assignment,
+  String to,
+  String user,
+) {
+  final p = c.payload;
+  return k.state == 'IN_CUSTODY' &&
+      k.custodian_id == user &&
+      k.mandate_source == 'OWNER' &&
+      c.mandate_source == 'OWNER' &&
+      c.mandate_id == k.mandate_id &&
+      c.property_id == k.property_id &&
+      c.source_assignment_id == assignment &&
+      c.actor_account_id == user &&
+      c.action == 'ACCESS_KEY_TRANSFER' &&
+      p is Json &&
+      p['key_id'] == k.id &&
+      p['to'] == to &&
+      p['version'] == k.version;
+}
+
+bool transferConfirmed(
+  P058ResultItemsItem c,
+  P120ResultItemsItem k,
+  String assignment,
+  String to,
+  String user,
+) {
+  final result = c.result;
+  return _transferMatches(c, k, assignment, to, user) &&
+      c.state == 'COMMITTED' &&
+      c.approval_request_id != null &&
+      result is Json &&
+      result['state'] == 'APPROVED_BY_OWNER' &&
+      result['key_id'] == k.id &&
+      result['to'] == to;
+}
+
+class _KeyApproval extends StatelessWidget {
+  const _KeyApproval(this.g, this.user, this.x, this.k, this.reload);
+  final Gateway g;
+  final String user;
+  final P167ResultItemsItem x;
+  final P120ResultItemsItem k;
+  final VoidCallback reload;
+  @override
+  Widget build(BuildContext context) {
+    final log = CommandJournal(g, user, x);
+    final sdk = g.sdk;
+    return ExpansionTile(
+      title: const Text('Transfer custody'),
+      children: [
+        Load(() => sdk.p057(query: P057Query(log.scope)), (registry) {
+          if (!registry.items.any((r) => r.action == 'ACCESS_KEY_TRANSFER')) {
+            return const Text(
+              'Refresh the mandate and check transfer permission.',
+            );
+          }
+          return Load(
+            () => sdk.p058(query: P058Query({...log.scope, 'key_id': k.id})),
+            (
+              history,
+            ) => Load(() => sdk.p095(path: P095Path({'firm_id': x.firm_id})), (
+              team,
+            ) {
+              final now = DateTime.now();
+              return Column(
+                children: [
+                  const Text(
+                    'Request owner approval. Submit the approved action in Manage this property. Return here when the recipient is ready for the key.',
+                  ),
+                  records(
+                    team.items
+                        .where(
+                          (a) =>
+                              a.account_id != user &&
+                              a.state == 'ACTIVE' &&
+                              !DateTime.parse(a.effective_from).isAfter(now) &&
+                              (a.effective_to == null ||
+                                  DateTime.parse(a.effective_to!).isAfter(now)),
+                        )
+                        .map((a) {
+                          final to = a.account_id, name = a.display_name;
+                          final latest = history.items
+                              .where(
+                                (c) => _transferMatches(
+                                  c,
+                                  k,
+                                  x.source_assignment_id,
+                                  to,
+                                  user,
+                                ),
+                              )
+                              .firstOrNull;
+                          if (latest != null &&
+                              transferConfirmed(
+                                latest,
+                                k,
+                                x.source_assignment_id,
+                                to,
+                                user,
+                              )) {
+                            return NativeDecision(
+                              'Confirm physical transfer of ${k.label} to $name',
+                              (key) async {
+                                await sdk.p124(
+                                  key: key,
+                                  path: P124Path({'key_id': k.id}),
+                                  body: P124Body({
+                                    'version': k.version,
+                                    'to_account_id': to,
+                                  }),
+                                );
+                              },
+                              reload,
+                            );
+                          }
+                          if (latest != null &&
+                              !['CONFLICT', 'DENIED'].contains(latest.state)) {
+                            return ListTile(
+                              title: Text(name),
+                              subtitle: const Text(
+                                'Check the original transfer decision in Request history before continuing.',
+                              ),
+                            );
+                          }
+                          return _Proposal(
+                            log,
+                            'ACCESS_KEY_TRANSFER',
+                            'Ask for transfer to $name',
+                            (_) => {
+                              'key_id': k.id,
+                              'version': k.version,
+                              'to': to,
+                            },
+                            reload,
+                            key: ValueKey(to),
+                          );
+                        }),
+                  ),
+                ],
+              );
+            }),
+          );
+        }),
+      ],
+    );
+  }
 }

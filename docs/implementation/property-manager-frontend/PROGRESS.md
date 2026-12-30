@@ -68,3 +68,5 @@ P045 approved budget readback and billed charge approval requests added. Next im
 P246 serves property-scoped Business room status and reservation-specific options. 54 partial editors plus two related workflows per client. Five remaining editors are access issue and revocation, key transfers, insurance incidents and sale offers. Next implement minimum necessary property control projections and validation.
 
 P290 added scoped choices for temporary access, revocation and recorded insurance policies. Web and Flutter have 290 public references each. Gateway process coverage is still 99 distinct web references, seven Android and zero iOS. Continue with key approval binding and sales authority, signed screen tests and device verification.
+
+Owner key custody now requires the exact approval and command receipt. Added P058 key filtering, scoped P120 visibility and version-bound C57. Five targeted Go tests, 53 Flutter tests, Flutter analysis, web production build, lint and nine browser simulations passed. Next close the sale recommendation gap.

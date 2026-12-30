@@ -62,3 +62,5 @@ pm-budget2 and pm-charge passed on the updated service budget base. The source e
 pm-hotel2 used a real Business service harness and database, signed PM calls, confirmed reservation and active manager. Readiness without step-up was rejected, dirty to clean to inspected succeeded, a stale version failed and the current version assigned the room. Options no longer included this slot. pm-hotelread covered PM access denial and scoped forwarding with a Business double. Targeted Playwright simulations passed on Chromium, Firefox and WebKit.
 
 pm-controls3 exercised the signed Owner receiver. The grant remained REQUESTED, a stale version failed and the current version revoked it. Neither receipt exposed the guest. The access fixture checked a contractor window beyond 14 days and compromise options. No physical lock, insurance settlement or end-to-end client claim was tested.
+
+pm-keys2 completed a transfer through PM with a source double after missing approval and wrong-version refusals. The second key and replay were denied. The recipient could see the key and an out-of-scope former recorder could not. No signed client transfer or physical handover was executed.
