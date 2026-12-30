@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { call } from "@/lib/browser-api";
 import type { Challenge, Preferences } from "@/lib/contracts";
 import { IdentityVerification } from "./identity-verification";
+import { PreviousIdentity } from "./previous-identity";
 import { DeviceSettings } from "./device-settings";
 import { Button, CodeForm, Field, Problem } from "./ui";
 
@@ -38,6 +39,7 @@ export function AccountSettings({ accountId }: { accountId?: string }) {
       </section>
       {accountId && <>
         <IdentityVerification accountId={accountId} />
+        <PreviousIdentity key={accountId} />
         <section className="panel stack">
           <h2>Contact information</h2>
           {profile.isPending && <p role="status">Loading contacts…</p>}

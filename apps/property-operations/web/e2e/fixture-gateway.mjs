@@ -53,6 +53,18 @@ createServer(async (req, res) => {
       return output(200, { status: "AUTHENTICATED", tokens });
     }
     if (!auth) return output(401, "SIGN_IN_REQUIRED");
+    if (path === root + "/auth/step-up") return output(200, { verified: input.code === "123456" });
+    if (path === root + "/auth/identities/login") {
+      return output(202, { challenge_id: challengeId, channel: "EMAIL", expires_at: "2035-01-01T00:00:00Z" });
+    }
+    if (path === root + "/auth/identities/verify") {
+      assert.equal(input.consent, true);
+      if (input.challenge_id === challengeId) return output(200, { status: "MFA_REQUIRED", mfa_token: "fixture-link", methods: ["EMAIL", "RECOVERY_CODE"] });
+      assert.equal(input.method, "EMAIL");
+      assert.equal(input.mfa_token, "fixture-link");
+      if (input.code !== "123456") return output(422, "INVALID_CODE");
+      return output(200, { status: "LINKED" });
+    }
     if (path === root + "/account") return output(200, { id: account, state: "ACTIVE", origins: ["OWNER", "BUSINESS"] });
     if (path === root + "/companies" && req.method === "POST") {
       const key = req.headers["idempotency-key"];
@@ -93,7 +105,8 @@ createServer(async (req, res) => {
       assert.equal(auth, "Bearer fixture-owner-token");
       return output(200, {
         properties: 1, active_tenancies: 0, listings_by_status: {},
-        action_items: { overdue_rent: 0 }, portfolio: { properties_by_status: { DRAFT: 1 }, identity_verification: "VERIFIED" },
+        preferences: { widgets: [] }, shortlet_revenue_30d: {},
+        action_items: { overdue_rent: 0 }, portfolio: { property_verification: { NOT_STARTED: 1 }, pipeline: {}, operations: {}, properties_by_status: { DRAFT: 1 }, identity_verification: "VERIFIED" },
         rent_collected_30d: {}, arrears: {}, deposits_held: {}, obligations_due_next_30d: {},
         money_basis: "Payment and obligation projections.", upcoming: [],
       });

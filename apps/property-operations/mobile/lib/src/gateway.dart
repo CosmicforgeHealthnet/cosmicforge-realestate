@@ -8,6 +8,8 @@ import 'package:flutter/foundation.dart';
 import 'canonical_models.dart';
 import 'models.dart';
 
+part 'dashboard_data.dart';
+part 'identity_link.dart';
 part 'evidence_gateway.dart';
 
 typedef _Json = Map<String, dynamic>;
@@ -482,11 +484,8 @@ class Gateway
 
   String newIntent() => _idempotencyKey();
 
-  Future<String> _ownerBearer(
-    Session scope, {
-    bool requireWorkspace = true,
-  }) async {
-    if (requireWorkspace && scope.workspaceId == null) throw Problem.denied;
+  Future<String> _ownerBearer(Session scope) async {
+    if (scope.workspaceId != null) throw Problem.denied;
     final grant = await _request(
       '$_po/auth/origin-access',
       bearer: scope.accessToken,
@@ -499,7 +498,7 @@ class Gateway
       _request(
         '/api/v1/owner/me',
         method: 'GET',
-        bearer: await _ownerBearer(session, requireWorkspace: false),
+        bearer: await _ownerBearer(session),
       );
 
   Future<Map<String, dynamic>> startContactChange(
@@ -543,7 +542,7 @@ class Gateway
       _request(
         '/api/v1/notifications/preferences',
         method: 'GET',
-        bearer: await _ownerBearer(session, requireWorkspace: false),
+        bearer: await _ownerBearer(session),
       );
 
   Future<Map<String, dynamic>> saveNotificationPreferences(
@@ -551,7 +550,7 @@ class Gateway
     List<Map<String, dynamic>> preferences,
     Map<String, dynamic>? quietHours,
   ) async {
-    final bearer = await _ownerBearer(session, requireWorkspace: false);
+    final bearer = await _ownerBearer(session);
     await _request(
       '/api/v1/notifications/preferences',
       method: 'PUT',
@@ -576,12 +575,13 @@ class Gateway
   Future<({List<OwnerRecord> items, String? cursor})> ownerProperties(
     Session scope, {
     String? cursor,
+    String? status,
   }) async {
     final result = await _request(
       '/api/v1/owner/properties',
       method: 'GET',
       bearer: await _ownerBearer(scope),
-      filters: {'cursor': ?cursor, 'limit': 20},
+      filters: {'cursor': ?cursor, 'status': ?status, 'limit': 20},
       paginated: true,
     );
     final page = _object(result['page']);

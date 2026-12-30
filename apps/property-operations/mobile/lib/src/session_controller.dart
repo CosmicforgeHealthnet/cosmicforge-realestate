@@ -104,13 +104,10 @@ class SessionController extends ChangeNotifier {
     if (scope == null || _current?.kind != WorkspaceKind.individual) {
       return null;
     }
-    T? value;
-    await _run((epoch) async {
-      final result = await _authorized(epoch, action, replayRead: false);
-      _guard(epoch);
-      if (_scope == scope) value = result;
-    });
-    return value;
+    // Origin grants require the account credential. The workspace token is
+    // restricted to canonical property routes and cannot mint owner grants.
+    final result = await canonicalRequest(action);
+    return _scope == scope ? result : null;
   }
 
   Future<T?> canonicalRequest<T>(Future<T> Function(Session) action) async {
@@ -793,7 +790,11 @@ class SessionController extends ChangeNotifier {
     }
     scope._selected = null;
     scope._clearDetails();
-    if (area == Area.properties) {
+    // The canonical personal app loads one filtered origin page in OwnerPortfolio.
+    // Avoid also traversing every page of canonical mappings on that screen.
+    if (area == Area.properties &&
+        (_accountCredential == null ||
+            active.kind != WorkspaceKind.individual)) {
       scope._properties = null;
       _emit();
       final list = await _authorized(epoch, _api.properties);

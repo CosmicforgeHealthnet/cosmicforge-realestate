@@ -168,3 +168,25 @@ test("reuses the company creation request key after an uncertain result", async 
   await submit.click();
   await expect(page.getByRole("status").filter({ hasText: "Company created." })).toBeVisible();
 });
+
+test("links a previous identity only with consent and the requested company factor", async ({ page }) => {
+  await enter(page);
+  await confirm(page);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Link previous identity" }).click();
+  await page.getByLabel("One-time code").fill("123456");
+  await page.getByRole("button", { name: "Confirm current account" }).click();
+  await page.getByLabel("Previous company email").fill("old@example.test");
+  await page.getByRole("button", { name: "Send verification code" }).click();
+  await expect(page.getByRole("button", { name: "Confirm and link" })).toHaveCount(0);
+  await page.getByLabel(/I authorise Ownesto/).check();
+  await page.getByLabel("One-time code").fill("123456");
+  await page.getByRole("button", { name: "Confirm and link" }).click();
+  await expect(page.getByLabel("Security method")).toHaveValue("EMAIL");
+  await page.getByLabel("One-time code").fill("987654");
+  await page.getByRole("button", { name: "Finish linking" }).click();
+  await expect(page.getByText(/couldn’t be confirmed/)).toBeVisible();
+  await page.getByLabel("One-time code").fill("123456");
+  await page.getByRole("button", { name: "Finish linking" }).click();
+  await expect(page.getByText(/Identity linked/)).toBeVisible();
+});

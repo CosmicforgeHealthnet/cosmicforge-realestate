@@ -65,7 +65,7 @@ extension EvidenceGateway on Gateway {
     final response = await _request(
       _reviewPath(property),
       method: 'GET',
-      bearer: await _ownerBearer(account, requireWorkspace: false),
+      bearer: await _ownerBearer(account),
       filters: {'limit': 20, 'cursor': ?cursor},
       paginated: true,
     );
@@ -97,7 +97,7 @@ extension EvidenceGateway on Gateway {
     final result = ReviewCase(
       await _request(
         '/api/v1/owner/verification/$id/sync',
-        bearer: await _ownerBearer(account, requireWorkspace: false),
+        bearer: await _ownerBearer(account),
         body: {},
         key: key,
       ),
@@ -118,7 +118,7 @@ extension EvidenceGateway on Gateway {
     final result = await _request(
       submit ? path : path.replaceFirst('/verification', '/ownership'),
       method: key == null ? 'GET' : 'POST',
-      bearer: await _ownerBearer(account, requireWorkspace: false),
+      bearer: await _ownerBearer(account),
       key: key,
       body: key == null
           ? null
@@ -166,7 +166,7 @@ extension EvidenceGateway on Gateway {
         _reviewPath(null),
         body: body,
         key: key,
-        bearer: await _ownerBearer(account, requireWorkspace: false),
+        bearer: await _ownerBearer(account),
       ),
       'IDENTITY',
     );
@@ -183,7 +183,7 @@ extension EvidenceGateway on Gateway {
       method: completion == null ? 'GET' : 'POST',
       key: completion,
       body: completion == null ? null : {},
-      bearer: await _ownerBearer(account, requireWorkspace: false),
+      bearer: await _ownerBearer(account),
     );
     if (_id(result, 'media_id') != id) throw Problem.contract;
     return (
@@ -201,7 +201,7 @@ extension EvidenceGateway on Gateway {
     CancelToken cancel,
     ProgressCallback progress,
   ) async {
-    final bearer = await _ownerBearer(account, requireWorkspace: false);
+    final bearer = await _ownerBearer(account);
     if (cancel.isCancelled) throw Problem.network;
     final result = await _request(
       '/api/v1/media/uploads',

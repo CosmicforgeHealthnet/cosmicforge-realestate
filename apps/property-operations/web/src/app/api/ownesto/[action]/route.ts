@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { accountToken, createSession, removeSession } from "@/lib/browser-session";
 import {
-  challenge, credentials, email, factor, factorCode, id, login, notificationPreference,
+  affiliation, challenge, credentials, email, factor, factorCode, id, login, notificationPreference,
   origin, otp, phone, preferences, property, quietHours, registration, signInResult,
   workspace, workspaceSource,
 } from "@/lib/contracts";
@@ -155,8 +155,22 @@ async function dispatch(request: NextRequest, action: string) {
   }
   if (action === "step-up") {
     const input = z.strictObject({ method: z.enum(["TOTP", "RECOVERY_CODE"]), code: factorCode }).parse(await body(request));
-    await accountCall(prefix + "/auth/step-up", "POST", input);
+    checked(z.object({ verified: z.literal(true) }), await accountCall(prefix + "/auth/step-up", "POST", input));
     return reply({ data: null });
+  }
+  if (action === "identity-link-start") {
+    const input = z.strictObject({ email }).parse(await body(request));
+    const result = await accountCall(prefix + "/auth/identities/login", "POST", input);
+    return reply({ data: checked(challenge, result) });
+  }
+  if (action === "identity-link-confirm") {
+    const consent = z.literal(true);
+    const input = z.union([
+      z.strictObject({ challenge_id: id, code: otp, consent }),
+      z.strictObject({ mfa_token: token, method: factor, code: factorCode, consent }),
+    ]).parse(await body(request));
+    const result = await accountCall(prefix + "/auth/identities/verify", "POST", input);
+    return reply({ data: checked(z.union([affiliation, z.object({ status: z.literal("LINKED") })]), result) });
   }
   if (action === "change-email" || action === "change-phone") {
     const kind = action === "change-email" ? "email" : "phone";

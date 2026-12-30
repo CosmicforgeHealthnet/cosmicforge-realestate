@@ -13,6 +13,7 @@ export class ApiProblem extends Error {
     if (this.code === "GATEWAY_NOT_CONFIGURED") return "This preview needs a configured API gateway before you can sign in.";
     if (this.code === "EVIDENCE_NOT_READY") return "The files are still being checked. Wait before submitting again.";
     if (this.code === "RECOVERY_FILE_INVALID") return "Choose a PDF, JPEG or PNG file no larger than 15 MB.";
+    if (this.code === "COMPANY_IDENTITY_ATTACHED") return "This account already has a company identity. Check your workspace list.";
     if (this.code === "STEP_UP_REQUIRED") return "Confirm your identity to continue.";
     if (this.code === "SESSION_CHANGED") return "Your account changed in another tab. Reload Ownesto to continue.";
     if (this.code === "INVITATION_UNAVAILABLE") return "This invitation is unavailable. Ask your company for a new one.";

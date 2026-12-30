@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'gateway.dart';
+import 'previous_identity.dart';
 import 'models.dart';
 import 'session_controller.dart';
 
@@ -103,6 +104,27 @@ class _MobileAccountSettingsState extends State<MobileAccountSettings> {
               ),
             ),
           ],
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Link previous identity'),
+            subtitle: const Text(
+              'Access earlier company memberships with this account.',
+            ),
+            trailing: const Icon(Icons.link),
+            onTap: widget.controller.busy
+                ? null
+                : () => showModalBottomSheet<void>(
+                    context: context,
+                    useSafeArea: true,
+                    isScrollControlled: true,
+                    isDismissible: false,
+                    enableDrag: false,
+                    builder: (_) => PreviousIdentity(
+                      controller: widget.controller,
+                      api: widget.gateway,
+                    ),
+                  ),
+          ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Notification preferences'),
