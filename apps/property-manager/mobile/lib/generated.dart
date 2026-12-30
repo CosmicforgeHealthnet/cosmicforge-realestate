@@ -6455,6 +6455,38 @@ class P074ResultItemsItemHistoryItem {
   String get source => data['source'] as String;
   String get to_state => data['to_state'] as String;
 }
+class P074ResultItemsItemInspectionItemsItem {
+  final Json data;
+  const P074ResultItemsItemInspectionItemsItem(this.data);
+  String get key => data['key'] as String;
+  String get label => data['label'] as String;
+  bool get required => data['required'] as bool;
+  String get type => data['type'] as String;
+}
+class P074ResultItemsItemInspectionResponsesItem {
+  final Json data;
+  const P074ResultItemsItemInspectionResponsesItem(this.data);
+  List<String> get evidence_media => (data['evidence_media'] as List).map<String>((item) => item as String).toList();
+  String get item_key => data['item_key'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String get recorded_at => data['recorded_at'] as String;
+  String get result => data['result'] as String;
+  String get severity => data['severity'] as String;
+  String? get value => data['value'] == null ? null : data['value'] as String;
+}
+class P074ResultItemsItemInspection {
+  final Json data;
+  const P074ResultItemsItemInspection(this.data);
+  String get checklist_version_id => data['checklist_version_id'] as String;
+  String? get finished_at => data['finished_at'] == null ? null : data['finished_at'] as String;
+  String get id => data['id'] as String;
+  String get inspector_id => data['inspector_id'] as String;
+  List<P074ResultItemsItemInspectionItemsItem> get items => (data['items'] as List).map<P074ResultItemsItemInspectionItemsItem>((item) => P074ResultItemsItemInspectionItemsItem(item as Json)).toList();
+  bool get location_consented => data['location_consented'] as bool;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  List<P074ResultItemsItemInspectionResponsesItem> get responses => (data['responses'] as List).map<P074ResultItemsItemInspectionResponsesItem>((item) => P074ResultItemsItemInspectionResponsesItem(item as Json)).toList();
+  String get started_at => data['started_at'] as String;
+}
 class P074ResultItemsItem {
   final Json data;
   const P074ResultItemsItem(this.data);
@@ -6470,7 +6502,7 @@ class P074ResultItemsItem {
   List<P074ResultItemsItemEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P074ResultItemsItemEvidenceItem>((item) => P074ResultItemsItemEvidenceItem(item as Json)).toList();
   List<P074ResultItemsItemHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P074ResultItemsItemHistoryItem>((item) => P074ResultItemsItemHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
-  Object? get inspection => data['inspection'];
+  P074ResultItemsItemInspection? get inspection => data['inspection'] == null ? null : P074ResultItemsItemInspection(data['inspection'] as Json);
   String get kind => data['kind'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
@@ -6528,6 +6560,38 @@ class P075ResultHistoryItem {
   String get source => data['source'] as String;
   String get to_state => data['to_state'] as String;
 }
+class P075ResultInspectionItemsItem {
+  final Json data;
+  const P075ResultInspectionItemsItem(this.data);
+  String get key => data['key'] as String;
+  String get label => data['label'] as String;
+  bool get required => data['required'] as bool;
+  String get type => data['type'] as String;
+}
+class P075ResultInspectionResponsesItem {
+  final Json data;
+  const P075ResultInspectionResponsesItem(this.data);
+  List<String> get evidence_media => (data['evidence_media'] as List).map<String>((item) => item as String).toList();
+  String get item_key => data['item_key'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String get recorded_at => data['recorded_at'] as String;
+  String get result => data['result'] as String;
+  String get severity => data['severity'] as String;
+  String? get value => data['value'] == null ? null : data['value'] as String;
+}
+class P075ResultInspection {
+  final Json data;
+  const P075ResultInspection(this.data);
+  String get checklist_version_id => data['checklist_version_id'] as String;
+  String? get finished_at => data['finished_at'] == null ? null : data['finished_at'] as String;
+  String get id => data['id'] as String;
+  String get inspector_id => data['inspector_id'] as String;
+  List<P075ResultInspectionItemsItem> get items => (data['items'] as List).map<P075ResultInspectionItemsItem>((item) => P075ResultInspectionItemsItem(item as Json)).toList();
+  bool get location_consented => data['location_consented'] as bool;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  List<P075ResultInspectionResponsesItem> get responses => (data['responses'] as List).map<P075ResultInspectionResponsesItem>((item) => P075ResultInspectionResponsesItem(item as Json)).toList();
+  String get started_at => data['started_at'] as String;
+}
 class P075Result {
   final Json data;
   const P075Result(this.data);
@@ -6543,7 +6607,7 @@ class P075Result {
   List<P075ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P075ResultEvidenceItem>((item) => P075ResultEvidenceItem(item as Json)).toList();
   List<P075ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P075ResultHistoryItem>((item) => P075ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
-  Object? get inspection => data['inspection'];
+  P075ResultInspection? get inspection => data['inspection'] == null ? null : P075ResultInspection(data['inspection'] as Json);
   String get kind => data['kind'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
@@ -6583,6 +6647,38 @@ class P076ResultHistoryItem {
   String get source => data['source'] as String;
   String get to_state => data['to_state'] as String;
 }
+class P076ResultInspectionItemsItem {
+  final Json data;
+  const P076ResultInspectionItemsItem(this.data);
+  String get key => data['key'] as String;
+  String get label => data['label'] as String;
+  bool get required => data['required'] as bool;
+  String get type => data['type'] as String;
+}
+class P076ResultInspectionResponsesItem {
+  final Json data;
+  const P076ResultInspectionResponsesItem(this.data);
+  List<String> get evidence_media => (data['evidence_media'] as List).map<String>((item) => item as String).toList();
+  String get item_key => data['item_key'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String get recorded_at => data['recorded_at'] as String;
+  String get result => data['result'] as String;
+  String get severity => data['severity'] as String;
+  String? get value => data['value'] == null ? null : data['value'] as String;
+}
+class P076ResultInspection {
+  final Json data;
+  const P076ResultInspection(this.data);
+  String get checklist_version_id => data['checklist_version_id'] as String;
+  String? get finished_at => data['finished_at'] == null ? null : data['finished_at'] as String;
+  String get id => data['id'] as String;
+  String get inspector_id => data['inspector_id'] as String;
+  List<P076ResultInspectionItemsItem> get items => (data['items'] as List).map<P076ResultInspectionItemsItem>((item) => P076ResultInspectionItemsItem(item as Json)).toList();
+  bool get location_consented => data['location_consented'] as bool;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  List<P076ResultInspectionResponsesItem> get responses => (data['responses'] as List).map<P076ResultInspectionResponsesItem>((item) => P076ResultInspectionResponsesItem(item as Json)).toList();
+  String get started_at => data['started_at'] as String;
+}
 class P076Result {
   final Json data;
   const P076Result(this.data);
@@ -6598,7 +6694,7 @@ class P076Result {
   List<P076ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P076ResultEvidenceItem>((item) => P076ResultEvidenceItem(item as Json)).toList();
   List<P076ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P076ResultHistoryItem>((item) => P076ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
-  Object? get inspection => data['inspection'];
+  P076ResultInspection? get inspection => data['inspection'] == null ? null : P076ResultInspection(data['inspection'] as Json);
   String get kind => data['kind'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
@@ -6644,6 +6740,38 @@ class P077ResultHistoryItem {
   String get source => data['source'] as String;
   String get to_state => data['to_state'] as String;
 }
+class P077ResultInspectionItemsItem {
+  final Json data;
+  const P077ResultInspectionItemsItem(this.data);
+  String get key => data['key'] as String;
+  String get label => data['label'] as String;
+  bool get required => data['required'] as bool;
+  String get type => data['type'] as String;
+}
+class P077ResultInspectionResponsesItem {
+  final Json data;
+  const P077ResultInspectionResponsesItem(this.data);
+  List<String> get evidence_media => (data['evidence_media'] as List).map<String>((item) => item as String).toList();
+  String get item_key => data['item_key'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String get recorded_at => data['recorded_at'] as String;
+  String get result => data['result'] as String;
+  String get severity => data['severity'] as String;
+  String? get value => data['value'] == null ? null : data['value'] as String;
+}
+class P077ResultInspection {
+  final Json data;
+  const P077ResultInspection(this.data);
+  String get checklist_version_id => data['checklist_version_id'] as String;
+  String? get finished_at => data['finished_at'] == null ? null : data['finished_at'] as String;
+  String get id => data['id'] as String;
+  String get inspector_id => data['inspector_id'] as String;
+  List<P077ResultInspectionItemsItem> get items => (data['items'] as List).map<P077ResultInspectionItemsItem>((item) => P077ResultInspectionItemsItem(item as Json)).toList();
+  bool get location_consented => data['location_consented'] as bool;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  List<P077ResultInspectionResponsesItem> get responses => (data['responses'] as List).map<P077ResultInspectionResponsesItem>((item) => P077ResultInspectionResponsesItem(item as Json)).toList();
+  String get started_at => data['started_at'] as String;
+}
 class P077Result {
   final Json data;
   const P077Result(this.data);
@@ -6659,7 +6787,7 @@ class P077Result {
   List<P077ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P077ResultEvidenceItem>((item) => P077ResultEvidenceItem(item as Json)).toList();
   List<P077ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P077ResultHistoryItem>((item) => P077ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
-  Object? get inspection => data['inspection'];
+  P077ResultInspection? get inspection => data['inspection'] == null ? null : P077ResultInspection(data['inspection'] as Json);
   String get kind => data['kind'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
@@ -6705,6 +6833,38 @@ class P078ResultHistoryItem {
   String get source => data['source'] as String;
   String get to_state => data['to_state'] as String;
 }
+class P078ResultInspectionItemsItem {
+  final Json data;
+  const P078ResultInspectionItemsItem(this.data);
+  String get key => data['key'] as String;
+  String get label => data['label'] as String;
+  bool get required => data['required'] as bool;
+  String get type => data['type'] as String;
+}
+class P078ResultInspectionResponsesItem {
+  final Json data;
+  const P078ResultInspectionResponsesItem(this.data);
+  List<String> get evidence_media => (data['evidence_media'] as List).map<String>((item) => item as String).toList();
+  String get item_key => data['item_key'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String get recorded_at => data['recorded_at'] as String;
+  String get result => data['result'] as String;
+  String get severity => data['severity'] as String;
+  String? get value => data['value'] == null ? null : data['value'] as String;
+}
+class P078ResultInspection {
+  final Json data;
+  const P078ResultInspection(this.data);
+  String get checklist_version_id => data['checklist_version_id'] as String;
+  String? get finished_at => data['finished_at'] == null ? null : data['finished_at'] as String;
+  String get id => data['id'] as String;
+  String get inspector_id => data['inspector_id'] as String;
+  List<P078ResultInspectionItemsItem> get items => (data['items'] as List).map<P078ResultInspectionItemsItem>((item) => P078ResultInspectionItemsItem(item as Json)).toList();
+  bool get location_consented => data['location_consented'] as bool;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  List<P078ResultInspectionResponsesItem> get responses => (data['responses'] as List).map<P078ResultInspectionResponsesItem>((item) => P078ResultInspectionResponsesItem(item as Json)).toList();
+  String get started_at => data['started_at'] as String;
+}
 class P078Result {
   final Json data;
   const P078Result(this.data);
@@ -6720,7 +6880,7 @@ class P078Result {
   List<P078ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P078ResultEvidenceItem>((item) => P078ResultEvidenceItem(item as Json)).toList();
   List<P078ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P078ResultHistoryItem>((item) => P078ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
-  Object? get inspection => data['inspection'];
+  P078ResultInspection? get inspection => data['inspection'] == null ? null : P078ResultInspection(data['inspection'] as Json);
   String get kind => data['kind'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
@@ -6766,6 +6926,38 @@ class P079ResultHistoryItem {
   String get source => data['source'] as String;
   String get to_state => data['to_state'] as String;
 }
+class P079ResultInspectionItemsItem {
+  final Json data;
+  const P079ResultInspectionItemsItem(this.data);
+  String get key => data['key'] as String;
+  String get label => data['label'] as String;
+  bool get required => data['required'] as bool;
+  String get type => data['type'] as String;
+}
+class P079ResultInspectionResponsesItem {
+  final Json data;
+  const P079ResultInspectionResponsesItem(this.data);
+  List<String> get evidence_media => (data['evidence_media'] as List).map<String>((item) => item as String).toList();
+  String get item_key => data['item_key'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String get recorded_at => data['recorded_at'] as String;
+  String get result => data['result'] as String;
+  String get severity => data['severity'] as String;
+  String? get value => data['value'] == null ? null : data['value'] as String;
+}
+class P079ResultInspection {
+  final Json data;
+  const P079ResultInspection(this.data);
+  String get checklist_version_id => data['checklist_version_id'] as String;
+  String? get finished_at => data['finished_at'] == null ? null : data['finished_at'] as String;
+  String get id => data['id'] as String;
+  String get inspector_id => data['inspector_id'] as String;
+  List<P079ResultInspectionItemsItem> get items => (data['items'] as List).map<P079ResultInspectionItemsItem>((item) => P079ResultInspectionItemsItem(item as Json)).toList();
+  bool get location_consented => data['location_consented'] as bool;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  List<P079ResultInspectionResponsesItem> get responses => (data['responses'] as List).map<P079ResultInspectionResponsesItem>((item) => P079ResultInspectionResponsesItem(item as Json)).toList();
+  String get started_at => data['started_at'] as String;
+}
 class P079Result {
   final Json data;
   const P079Result(this.data);
@@ -6781,7 +6973,7 @@ class P079Result {
   List<P079ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P079ResultEvidenceItem>((item) => P079ResultEvidenceItem(item as Json)).toList();
   List<P079ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P079ResultHistoryItem>((item) => P079ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
-  Object? get inspection => data['inspection'];
+  P079ResultInspection? get inspection => data['inspection'] == null ? null : P079ResultInspection(data['inspection'] as Json);
   String get kind => data['kind'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
@@ -6829,6 +7021,38 @@ class P080ResultHistoryItem {
   String get source => data['source'] as String;
   String get to_state => data['to_state'] as String;
 }
+class P080ResultInspectionItemsItem {
+  final Json data;
+  const P080ResultInspectionItemsItem(this.data);
+  String get key => data['key'] as String;
+  String get label => data['label'] as String;
+  bool get required => data['required'] as bool;
+  String get type => data['type'] as String;
+}
+class P080ResultInspectionResponsesItem {
+  final Json data;
+  const P080ResultInspectionResponsesItem(this.data);
+  List<String> get evidence_media => (data['evidence_media'] as List).map<String>((item) => item as String).toList();
+  String get item_key => data['item_key'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String get recorded_at => data['recorded_at'] as String;
+  String get result => data['result'] as String;
+  String get severity => data['severity'] as String;
+  String? get value => data['value'] == null ? null : data['value'] as String;
+}
+class P080ResultInspection {
+  final Json data;
+  const P080ResultInspection(this.data);
+  String get checklist_version_id => data['checklist_version_id'] as String;
+  String? get finished_at => data['finished_at'] == null ? null : data['finished_at'] as String;
+  String get id => data['id'] as String;
+  String get inspector_id => data['inspector_id'] as String;
+  List<P080ResultInspectionItemsItem> get items => (data['items'] as List).map<P080ResultInspectionItemsItem>((item) => P080ResultInspectionItemsItem(item as Json)).toList();
+  bool get location_consented => data['location_consented'] as bool;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  List<P080ResultInspectionResponsesItem> get responses => (data['responses'] as List).map<P080ResultInspectionResponsesItem>((item) => P080ResultInspectionResponsesItem(item as Json)).toList();
+  String get started_at => data['started_at'] as String;
+}
 class P080Result {
   final Json data;
   const P080Result(this.data);
@@ -6844,7 +7068,7 @@ class P080Result {
   List<P080ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P080ResultEvidenceItem>((item) => P080ResultEvidenceItem(item as Json)).toList();
   List<P080ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P080ResultHistoryItem>((item) => P080ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
-  Object? get inspection => data['inspection'];
+  P080ResultInspection? get inspection => data['inspection'] == null ? null : P080ResultInspection(data['inspection'] as Json);
   String get kind => data['kind'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
@@ -6891,6 +7115,38 @@ class P081ResultHistoryItem {
   String get source => data['source'] as String;
   String get to_state => data['to_state'] as String;
 }
+class P081ResultInspectionItemsItem {
+  final Json data;
+  const P081ResultInspectionItemsItem(this.data);
+  String get key => data['key'] as String;
+  String get label => data['label'] as String;
+  bool get required => data['required'] as bool;
+  String get type => data['type'] as String;
+}
+class P081ResultInspectionResponsesItem {
+  final Json data;
+  const P081ResultInspectionResponsesItem(this.data);
+  List<String> get evidence_media => (data['evidence_media'] as List).map<String>((item) => item as String).toList();
+  String get item_key => data['item_key'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String get recorded_at => data['recorded_at'] as String;
+  String get result => data['result'] as String;
+  String get severity => data['severity'] as String;
+  String? get value => data['value'] == null ? null : data['value'] as String;
+}
+class P081ResultInspection {
+  final Json data;
+  const P081ResultInspection(this.data);
+  String get checklist_version_id => data['checklist_version_id'] as String;
+  String? get finished_at => data['finished_at'] == null ? null : data['finished_at'] as String;
+  String get id => data['id'] as String;
+  String get inspector_id => data['inspector_id'] as String;
+  List<P081ResultInspectionItemsItem> get items => (data['items'] as List).map<P081ResultInspectionItemsItem>((item) => P081ResultInspectionItemsItem(item as Json)).toList();
+  bool get location_consented => data['location_consented'] as bool;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  List<P081ResultInspectionResponsesItem> get responses => (data['responses'] as List).map<P081ResultInspectionResponsesItem>((item) => P081ResultInspectionResponsesItem(item as Json)).toList();
+  String get started_at => data['started_at'] as String;
+}
 class P081Result {
   final Json data;
   const P081Result(this.data);
@@ -6906,7 +7162,7 @@ class P081Result {
   List<P081ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P081ResultEvidenceItem>((item) => P081ResultEvidenceItem(item as Json)).toList();
   List<P081ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P081ResultHistoryItem>((item) => P081ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
-  Object? get inspection => data['inspection'];
+  P081ResultInspection? get inspection => data['inspection'] == null ? null : P081ResultInspection(data['inspection'] as Json);
   String get kind => data['kind'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
@@ -6946,6 +7202,38 @@ class P082ResultHistoryItem {
   String get source => data['source'] as String;
   String get to_state => data['to_state'] as String;
 }
+class P082ResultInspectionItemsItem {
+  final Json data;
+  const P082ResultInspectionItemsItem(this.data);
+  String get key => data['key'] as String;
+  String get label => data['label'] as String;
+  bool get required => data['required'] as bool;
+  String get type => data['type'] as String;
+}
+class P082ResultInspectionResponsesItem {
+  final Json data;
+  const P082ResultInspectionResponsesItem(this.data);
+  List<String> get evidence_media => (data['evidence_media'] as List).map<String>((item) => item as String).toList();
+  String get item_key => data['item_key'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String get recorded_at => data['recorded_at'] as String;
+  String get result => data['result'] as String;
+  String get severity => data['severity'] as String;
+  String? get value => data['value'] == null ? null : data['value'] as String;
+}
+class P082ResultInspection {
+  final Json data;
+  const P082ResultInspection(this.data);
+  String get checklist_version_id => data['checklist_version_id'] as String;
+  String? get finished_at => data['finished_at'] == null ? null : data['finished_at'] as String;
+  String get id => data['id'] as String;
+  String get inspector_id => data['inspector_id'] as String;
+  List<P082ResultInspectionItemsItem> get items => (data['items'] as List).map<P082ResultInspectionItemsItem>((item) => P082ResultInspectionItemsItem(item as Json)).toList();
+  bool get location_consented => data['location_consented'] as bool;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  List<P082ResultInspectionResponsesItem> get responses => (data['responses'] as List).map<P082ResultInspectionResponsesItem>((item) => P082ResultInspectionResponsesItem(item as Json)).toList();
+  String get started_at => data['started_at'] as String;
+}
 class P082Result {
   final Json data;
   const P082Result(this.data);
@@ -6961,7 +7249,7 @@ class P082Result {
   List<P082ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P082ResultEvidenceItem>((item) => P082ResultEvidenceItem(item as Json)).toList();
   List<P082ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P082ResultHistoryItem>((item) => P082ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
-  Object? get inspection => data['inspection'];
+  P082ResultInspection? get inspection => data['inspection'] == null ? null : P082ResultInspection(data['inspection'] as Json);
   String get kind => data['kind'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
@@ -7012,6 +7300,38 @@ class P083ResultHistoryItem {
   String get source => data['source'] as String;
   String get to_state => data['to_state'] as String;
 }
+class P083ResultInspectionItemsItem {
+  final Json data;
+  const P083ResultInspectionItemsItem(this.data);
+  String get key => data['key'] as String;
+  String get label => data['label'] as String;
+  bool get required => data['required'] as bool;
+  String get type => data['type'] as String;
+}
+class P083ResultInspectionResponsesItem {
+  final Json data;
+  const P083ResultInspectionResponsesItem(this.data);
+  List<String> get evidence_media => (data['evidence_media'] as List).map<String>((item) => item as String).toList();
+  String get item_key => data['item_key'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String get recorded_at => data['recorded_at'] as String;
+  String get result => data['result'] as String;
+  String get severity => data['severity'] as String;
+  String? get value => data['value'] == null ? null : data['value'] as String;
+}
+class P083ResultInspection {
+  final Json data;
+  const P083ResultInspection(this.data);
+  String get checklist_version_id => data['checklist_version_id'] as String;
+  String? get finished_at => data['finished_at'] == null ? null : data['finished_at'] as String;
+  String get id => data['id'] as String;
+  String get inspector_id => data['inspector_id'] as String;
+  List<P083ResultInspectionItemsItem> get items => (data['items'] as List).map<P083ResultInspectionItemsItem>((item) => P083ResultInspectionItemsItem(item as Json)).toList();
+  bool get location_consented => data['location_consented'] as bool;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  List<P083ResultInspectionResponsesItem> get responses => (data['responses'] as List).map<P083ResultInspectionResponsesItem>((item) => P083ResultInspectionResponsesItem(item as Json)).toList();
+  String get started_at => data['started_at'] as String;
+}
 class P083Result {
   final Json data;
   const P083Result(this.data);
@@ -7027,7 +7347,7 @@ class P083Result {
   List<P083ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P083ResultEvidenceItem>((item) => P083ResultEvidenceItem(item as Json)).toList();
   List<P083ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P083ResultHistoryItem>((item) => P083ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
-  Object? get inspection => data['inspection'];
+  P083ResultInspection? get inspection => data['inspection'] == null ? null : P083ResultInspection(data['inspection'] as Json);
   String get kind => data['kind'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
@@ -7074,6 +7394,38 @@ class P084ResultHistoryItem {
   String get source => data['source'] as String;
   String get to_state => data['to_state'] as String;
 }
+class P084ResultInspectionItemsItem {
+  final Json data;
+  const P084ResultInspectionItemsItem(this.data);
+  String get key => data['key'] as String;
+  String get label => data['label'] as String;
+  bool get required => data['required'] as bool;
+  String get type => data['type'] as String;
+}
+class P084ResultInspectionResponsesItem {
+  final Json data;
+  const P084ResultInspectionResponsesItem(this.data);
+  List<String> get evidence_media => (data['evidence_media'] as List).map<String>((item) => item as String).toList();
+  String get item_key => data['item_key'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String get recorded_at => data['recorded_at'] as String;
+  String get result => data['result'] as String;
+  String get severity => data['severity'] as String;
+  String? get value => data['value'] == null ? null : data['value'] as String;
+}
+class P084ResultInspection {
+  final Json data;
+  const P084ResultInspection(this.data);
+  String get checklist_version_id => data['checklist_version_id'] as String;
+  String? get finished_at => data['finished_at'] == null ? null : data['finished_at'] as String;
+  String get id => data['id'] as String;
+  String get inspector_id => data['inspector_id'] as String;
+  List<P084ResultInspectionItemsItem> get items => (data['items'] as List).map<P084ResultInspectionItemsItem>((item) => P084ResultInspectionItemsItem(item as Json)).toList();
+  bool get location_consented => data['location_consented'] as bool;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  List<P084ResultInspectionResponsesItem> get responses => (data['responses'] as List).map<P084ResultInspectionResponsesItem>((item) => P084ResultInspectionResponsesItem(item as Json)).toList();
+  String get started_at => data['started_at'] as String;
+}
 class P084Result {
   final Json data;
   const P084Result(this.data);
@@ -7089,7 +7441,7 @@ class P084Result {
   List<P084ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P084ResultEvidenceItem>((item) => P084ResultEvidenceItem(item as Json)).toList();
   List<P084ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P084ResultHistoryItem>((item) => P084ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
-  Object? get inspection => data['inspection'];
+  P084ResultInspection? get inspection => data['inspection'] == null ? null : P084ResultInspection(data['inspection'] as Json);
   String get kind => data['kind'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
@@ -7134,6 +7486,38 @@ class P085ResultHistoryItem {
   String get source => data['source'] as String;
   String get to_state => data['to_state'] as String;
 }
+class P085ResultInspectionItemsItem {
+  final Json data;
+  const P085ResultInspectionItemsItem(this.data);
+  String get key => data['key'] as String;
+  String get label => data['label'] as String;
+  bool get required => data['required'] as bool;
+  String get type => data['type'] as String;
+}
+class P085ResultInspectionResponsesItem {
+  final Json data;
+  const P085ResultInspectionResponsesItem(this.data);
+  List<String> get evidence_media => (data['evidence_media'] as List).map<String>((item) => item as String).toList();
+  String get item_key => data['item_key'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String get recorded_at => data['recorded_at'] as String;
+  String get result => data['result'] as String;
+  String get severity => data['severity'] as String;
+  String? get value => data['value'] == null ? null : data['value'] as String;
+}
+class P085ResultInspection {
+  final Json data;
+  const P085ResultInspection(this.data);
+  String get checklist_version_id => data['checklist_version_id'] as String;
+  String? get finished_at => data['finished_at'] == null ? null : data['finished_at'] as String;
+  String get id => data['id'] as String;
+  String get inspector_id => data['inspector_id'] as String;
+  List<P085ResultInspectionItemsItem> get items => (data['items'] as List).map<P085ResultInspectionItemsItem>((item) => P085ResultInspectionItemsItem(item as Json)).toList();
+  bool get location_consented => data['location_consented'] as bool;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  List<P085ResultInspectionResponsesItem> get responses => (data['responses'] as List).map<P085ResultInspectionResponsesItem>((item) => P085ResultInspectionResponsesItem(item as Json)).toList();
+  String get started_at => data['started_at'] as String;
+}
 class P085Result {
   final Json data;
   const P085Result(this.data);
@@ -7149,7 +7533,7 @@ class P085Result {
   List<P085ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P085ResultEvidenceItem>((item) => P085ResultEvidenceItem(item as Json)).toList();
   List<P085ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P085ResultHistoryItem>((item) => P085ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
-  Object? get inspection => data['inspection'];
+  P085ResultInspection? get inspection => data['inspection'] == null ? null : P085ResultInspection(data['inspection'] as Json);
   String get kind => data['kind'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
@@ -7194,6 +7578,38 @@ class P086ResultHistoryItem {
   String get source => data['source'] as String;
   String get to_state => data['to_state'] as String;
 }
+class P086ResultInspectionItemsItem {
+  final Json data;
+  const P086ResultInspectionItemsItem(this.data);
+  String get key => data['key'] as String;
+  String get label => data['label'] as String;
+  bool get required => data['required'] as bool;
+  String get type => data['type'] as String;
+}
+class P086ResultInspectionResponsesItem {
+  final Json data;
+  const P086ResultInspectionResponsesItem(this.data);
+  List<String> get evidence_media => (data['evidence_media'] as List).map<String>((item) => item as String).toList();
+  String get item_key => data['item_key'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String get recorded_at => data['recorded_at'] as String;
+  String get result => data['result'] as String;
+  String get severity => data['severity'] as String;
+  String? get value => data['value'] == null ? null : data['value'] as String;
+}
+class P086ResultInspection {
+  final Json data;
+  const P086ResultInspection(this.data);
+  String get checklist_version_id => data['checklist_version_id'] as String;
+  String? get finished_at => data['finished_at'] == null ? null : data['finished_at'] as String;
+  String get id => data['id'] as String;
+  String get inspector_id => data['inspector_id'] as String;
+  List<P086ResultInspectionItemsItem> get items => (data['items'] as List).map<P086ResultInspectionItemsItem>((item) => P086ResultInspectionItemsItem(item as Json)).toList();
+  bool get location_consented => data['location_consented'] as bool;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  List<P086ResultInspectionResponsesItem> get responses => (data['responses'] as List).map<P086ResultInspectionResponsesItem>((item) => P086ResultInspectionResponsesItem(item as Json)).toList();
+  String get started_at => data['started_at'] as String;
+}
 class P086Result {
   final Json data;
   const P086Result(this.data);
@@ -7209,7 +7625,7 @@ class P086Result {
   List<P086ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P086ResultEvidenceItem>((item) => P086ResultEvidenceItem(item as Json)).toList();
   List<P086ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P086ResultHistoryItem>((item) => P086ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
-  Object? get inspection => data['inspection'];
+  P086ResultInspection? get inspection => data['inspection'] == null ? null : P086ResultInspection(data['inspection'] as Json);
   String get kind => data['kind'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
@@ -7254,6 +7670,38 @@ class P087ResultHistoryItem {
   String get source => data['source'] as String;
   String get to_state => data['to_state'] as String;
 }
+class P087ResultInspectionItemsItem {
+  final Json data;
+  const P087ResultInspectionItemsItem(this.data);
+  String get key => data['key'] as String;
+  String get label => data['label'] as String;
+  bool get required => data['required'] as bool;
+  String get type => data['type'] as String;
+}
+class P087ResultInspectionResponsesItem {
+  final Json data;
+  const P087ResultInspectionResponsesItem(this.data);
+  List<String> get evidence_media => (data['evidence_media'] as List).map<String>((item) => item as String).toList();
+  String get item_key => data['item_key'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String get recorded_at => data['recorded_at'] as String;
+  String get result => data['result'] as String;
+  String get severity => data['severity'] as String;
+  String? get value => data['value'] == null ? null : data['value'] as String;
+}
+class P087ResultInspection {
+  final Json data;
+  const P087ResultInspection(this.data);
+  String get checklist_version_id => data['checklist_version_id'] as String;
+  String? get finished_at => data['finished_at'] == null ? null : data['finished_at'] as String;
+  String get id => data['id'] as String;
+  String get inspector_id => data['inspector_id'] as String;
+  List<P087ResultInspectionItemsItem> get items => (data['items'] as List).map<P087ResultInspectionItemsItem>((item) => P087ResultInspectionItemsItem(item as Json)).toList();
+  bool get location_consented => data['location_consented'] as bool;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  List<P087ResultInspectionResponsesItem> get responses => (data['responses'] as List).map<P087ResultInspectionResponsesItem>((item) => P087ResultInspectionResponsesItem(item as Json)).toList();
+  String get started_at => data['started_at'] as String;
+}
 class P087Result {
   final Json data;
   const P087Result(this.data);
@@ -7269,7 +7717,7 @@ class P087Result {
   List<P087ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P087ResultEvidenceItem>((item) => P087ResultEvidenceItem(item as Json)).toList();
   List<P087ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P087ResultHistoryItem>((item) => P087ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
-  Object? get inspection => data['inspection'];
+  P087ResultInspection? get inspection => data['inspection'] == null ? null : P087ResultInspection(data['inspection'] as Json);
   String get kind => data['kind'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
@@ -7314,6 +7762,38 @@ class P088ResultHistoryItem {
   String get source => data['source'] as String;
   String get to_state => data['to_state'] as String;
 }
+class P088ResultInspectionItemsItem {
+  final Json data;
+  const P088ResultInspectionItemsItem(this.data);
+  String get key => data['key'] as String;
+  String get label => data['label'] as String;
+  bool get required => data['required'] as bool;
+  String get type => data['type'] as String;
+}
+class P088ResultInspectionResponsesItem {
+  final Json data;
+  const P088ResultInspectionResponsesItem(this.data);
+  List<String> get evidence_media => (data['evidence_media'] as List).map<String>((item) => item as String).toList();
+  String get item_key => data['item_key'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String get recorded_at => data['recorded_at'] as String;
+  String get result => data['result'] as String;
+  String get severity => data['severity'] as String;
+  String? get value => data['value'] == null ? null : data['value'] as String;
+}
+class P088ResultInspection {
+  final Json data;
+  const P088ResultInspection(this.data);
+  String get checklist_version_id => data['checklist_version_id'] as String;
+  String? get finished_at => data['finished_at'] == null ? null : data['finished_at'] as String;
+  String get id => data['id'] as String;
+  String get inspector_id => data['inspector_id'] as String;
+  List<P088ResultInspectionItemsItem> get items => (data['items'] as List).map<P088ResultInspectionItemsItem>((item) => P088ResultInspectionItemsItem(item as Json)).toList();
+  bool get location_consented => data['location_consented'] as bool;
+  String? get overall_severity => data['overall_severity'] == null ? null : data['overall_severity'] as String;
+  List<P088ResultInspectionResponsesItem> get responses => (data['responses'] as List).map<P088ResultInspectionResponsesItem>((item) => P088ResultInspectionResponsesItem(item as Json)).toList();
+  String get started_at => data['started_at'] as String;
+}
 class P088Result {
   final Json data;
   const P088Result(this.data);
@@ -7329,7 +7809,7 @@ class P088Result {
   List<P088ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P088ResultEvidenceItem>((item) => P088ResultEvidenceItem(item as Json)).toList();
   List<P088ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P088ResultHistoryItem>((item) => P088ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
-  Object? get inspection => data['inspection'];
+  P088ResultInspection? get inspection => data['inspection'] == null ? null : P088ResultInspection(data['inspection'] as Json);
   String get kind => data['kind'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;

@@ -16,7 +16,7 @@ def references(files):
 
 web_refs, native_refs = references(web), references(native)
 signed = set("P035 P039 P142 P269 P270".split())
-fixture = set("P002 P003 P004 P006 P011 P032 P034 P035 P056 P074 P076 P089 P142 P144 P167 P269 P270".split())
+fixture = set("P002 P003 P004 P006 P011 P032 P034 P035 P056 P074 P076 P081 P082 P083 P086 P089 P142 P144 P167 P269 P270".split())
 records = list(csv.DictReader((here / "routes.csv").open()))
 for audience, spec in [("P", "public/openapi/property-manager"), ("I", "internal/openapi/property-manager-service-domain")]:
     paths = json.loads(Path("contracts/" + spec + ".yaml").read_text(encoding="utf-8"))["paths"]

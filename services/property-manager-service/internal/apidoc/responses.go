@@ -204,6 +204,9 @@ func outputType(t reflect.Type) schema {
 				name = f.Name
 			}
 			props[name] = outputType(f.Type)
+			if t == reflect.TypeOf(fieldwork.Task{}) && name == "inspection" {
+				props[name] = obj(schema{"id": api.UUID, "checklist_version_id": api.UUID, "inspector_id": api.UUID, "started_at": timestamp, "finished_at": nullable(timestamp), "location_consented": schema{"type": "boolean"}, "overall_severity": nullable(api.Str), "items": array(model(fieldwork.ChecklistItem{})), "responses": array(obj(schema{"item_key": api.Str, "result": api.Str, "severity": api.Str, "value": nullable(api.Str), "note": nullable(api.Str), "evidence_media": array(api.UUID), "recorded_at": timestamp}))})
+			}
 			if t == reflect.TypeOf(workspace.Handover{}) {
 				switch name {
 				case "items":

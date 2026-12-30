@@ -20640,7 +20640,146 @@
                                 "format": "uuid",
                                 "type": "string"
                               },
-                              "inspection": {},
+                              "inspection": {
+                                "properties": {
+                                  "checklist_version_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "finished_at": {
+                                    "anyOf": [
+                                      {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "inspector_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "items": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "label": {
+                                          "type": "string"
+                                        },
+                                        "required": {
+                                          "type": "boolean"
+                                        },
+                                        "type": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "label",
+                                        "type",
+                                        "required"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "location_consented": {
+                                    "type": "boolean"
+                                  },
+                                  "overall_severity": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "responses": {
+                                    "items": {
+                                      "properties": {
+                                        "evidence_media": {
+                                          "items": {
+                                            "format": "uuid",
+                                            "type": "string"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "item_key": {
+                                          "type": "string"
+                                        },
+                                        "note": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "recorded_at": {
+                                          "format": "date-time",
+                                          "type": "string"
+                                        },
+                                        "result": {
+                                          "type": "string"
+                                        },
+                                        "severity": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "evidence_media",
+                                        "item_key",
+                                        "note",
+                                        "recorded_at",
+                                        "result",
+                                        "severity",
+                                        "value"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "started_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "checklist_version_id",
+                                  "finished_at",
+                                  "id",
+                                  "inspector_id",
+                                  "items",
+                                  "location_consented",
+                                  "overall_severity",
+                                  "responses",
+                                  "started_at"
+                                ],
+                                "type": "object"
+                              },
                               "kind": {
                                 "type": "string"
                               },
@@ -21090,7 +21229,146 @@
                           "format": "uuid",
                           "type": "string"
                         },
-                        "inspection": {},
+                        "inspection": {
+                          "properties": {
+                            "checklist_version_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "finished_at": {
+                              "anyOf": [
+                                {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "inspector_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "items": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "required": {
+                                    "type": "boolean"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "label",
+                                  "type",
+                                  "required"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "location_consented": {
+                              "type": "boolean"
+                            },
+                            "overall_severity": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "responses": {
+                              "items": {
+                                "properties": {
+                                  "evidence_media": {
+                                    "items": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "item_key": {
+                                    "type": "string"
+                                  },
+                                  "note": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "recorded_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "result": {
+                                    "type": "string"
+                                  },
+                                  "severity": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "evidence_media",
+                                  "item_key",
+                                  "note",
+                                  "recorded_at",
+                                  "result",
+                                  "severity",
+                                  "value"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "started_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "checklist_version_id",
+                            "finished_at",
+                            "id",
+                            "inspector_id",
+                            "items",
+                            "location_consented",
+                            "overall_severity",
+                            "responses",
+                            "started_at"
+                          ],
+                          "type": "object"
+                        },
                         "kind": {
                           "type": "string"
                         },
@@ -21442,7 +21720,146 @@
                           "format": "uuid",
                           "type": "string"
                         },
-                        "inspection": {},
+                        "inspection": {
+                          "properties": {
+                            "checklist_version_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "finished_at": {
+                              "anyOf": [
+                                {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "inspector_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "items": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "required": {
+                                    "type": "boolean"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "label",
+                                  "type",
+                                  "required"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "location_consented": {
+                              "type": "boolean"
+                            },
+                            "overall_severity": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "responses": {
+                              "items": {
+                                "properties": {
+                                  "evidence_media": {
+                                    "items": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "item_key": {
+                                    "type": "string"
+                                  },
+                                  "note": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "recorded_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "result": {
+                                    "type": "string"
+                                  },
+                                  "severity": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "evidence_media",
+                                  "item_key",
+                                  "note",
+                                  "recorded_at",
+                                  "result",
+                                  "severity",
+                                  "value"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "started_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "checklist_version_id",
+                            "finished_at",
+                            "id",
+                            "inspector_id",
+                            "items",
+                            "location_consented",
+                            "overall_severity",
+                            "responses",
+                            "started_at"
+                          ],
+                          "type": "object"
+                        },
                         "kind": {
                           "type": "string"
                         },
@@ -21826,7 +22243,146 @@
                           "format": "uuid",
                           "type": "string"
                         },
-                        "inspection": {},
+                        "inspection": {
+                          "properties": {
+                            "checklist_version_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "finished_at": {
+                              "anyOf": [
+                                {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "inspector_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "items": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "required": {
+                                    "type": "boolean"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "label",
+                                  "type",
+                                  "required"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "location_consented": {
+                              "type": "boolean"
+                            },
+                            "overall_severity": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "responses": {
+                              "items": {
+                                "properties": {
+                                  "evidence_media": {
+                                    "items": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "item_key": {
+                                    "type": "string"
+                                  },
+                                  "note": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "recorded_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "result": {
+                                    "type": "string"
+                                  },
+                                  "severity": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "evidence_media",
+                                  "item_key",
+                                  "note",
+                                  "recorded_at",
+                                  "result",
+                                  "severity",
+                                  "value"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "started_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "checklist_version_id",
+                            "finished_at",
+                            "id",
+                            "inspector_id",
+                            "items",
+                            "location_consented",
+                            "overall_severity",
+                            "responses",
+                            "started_at"
+                          ],
+                          "type": "object"
+                        },
                         "kind": {
                           "type": "string"
                         },
@@ -22211,7 +22767,146 @@
                           "format": "uuid",
                           "type": "string"
                         },
-                        "inspection": {},
+                        "inspection": {
+                          "properties": {
+                            "checklist_version_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "finished_at": {
+                              "anyOf": [
+                                {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "inspector_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "items": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "required": {
+                                    "type": "boolean"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "label",
+                                  "type",
+                                  "required"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "location_consented": {
+                              "type": "boolean"
+                            },
+                            "overall_severity": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "responses": {
+                              "items": {
+                                "properties": {
+                                  "evidence_media": {
+                                    "items": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "item_key": {
+                                    "type": "string"
+                                  },
+                                  "note": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "recorded_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "result": {
+                                    "type": "string"
+                                  },
+                                  "severity": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "evidence_media",
+                                  "item_key",
+                                  "note",
+                                  "recorded_at",
+                                  "result",
+                                  "severity",
+                                  "value"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "started_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "checklist_version_id",
+                            "finished_at",
+                            "id",
+                            "inspector_id",
+                            "items",
+                            "location_consented",
+                            "overall_severity",
+                            "responses",
+                            "started_at"
+                          ],
+                          "type": "object"
+                        },
                         "kind": {
                           "type": "string"
                         },
@@ -22596,7 +23291,146 @@
                           "format": "uuid",
                           "type": "string"
                         },
-                        "inspection": {},
+                        "inspection": {
+                          "properties": {
+                            "checklist_version_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "finished_at": {
+                              "anyOf": [
+                                {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "inspector_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "items": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "required": {
+                                    "type": "boolean"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "label",
+                                  "type",
+                                  "required"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "location_consented": {
+                              "type": "boolean"
+                            },
+                            "overall_severity": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "responses": {
+                              "items": {
+                                "properties": {
+                                  "evidence_media": {
+                                    "items": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "item_key": {
+                                    "type": "string"
+                                  },
+                                  "note": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "recorded_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "result": {
+                                    "type": "string"
+                                  },
+                                  "severity": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "evidence_media",
+                                  "item_key",
+                                  "note",
+                                  "recorded_at",
+                                  "result",
+                                  "severity",
+                                  "value"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "started_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "checklist_version_id",
+                            "finished_at",
+                            "id",
+                            "inspector_id",
+                            "items",
+                            "location_consented",
+                            "overall_severity",
+                            "responses",
+                            "started_at"
+                          ],
+                          "type": "object"
+                        },
                         "kind": {
                           "type": "string"
                         },
@@ -22995,7 +23829,146 @@
                           "format": "uuid",
                           "type": "string"
                         },
-                        "inspection": {},
+                        "inspection": {
+                          "properties": {
+                            "checklist_version_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "finished_at": {
+                              "anyOf": [
+                                {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "inspector_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "items": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "required": {
+                                    "type": "boolean"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "label",
+                                  "type",
+                                  "required"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "location_consented": {
+                              "type": "boolean"
+                            },
+                            "overall_severity": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "responses": {
+                              "items": {
+                                "properties": {
+                                  "evidence_media": {
+                                    "items": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "item_key": {
+                                    "type": "string"
+                                  },
+                                  "note": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "recorded_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "result": {
+                                    "type": "string"
+                                  },
+                                  "severity": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "evidence_media",
+                                  "item_key",
+                                  "note",
+                                  "recorded_at",
+                                  "result",
+                                  "severity",
+                                  "value"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "started_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "checklist_version_id",
+                            "finished_at",
+                            "id",
+                            "inspector_id",
+                            "items",
+                            "location_consented",
+                            "overall_severity",
+                            "responses",
+                            "started_at"
+                          ],
+                          "type": "object"
+                        },
                         "kind": {
                           "type": "string"
                         },
@@ -23377,7 +24350,146 @@
                           "format": "uuid",
                           "type": "string"
                         },
-                        "inspection": {},
+                        "inspection": {
+                          "properties": {
+                            "checklist_version_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "finished_at": {
+                              "anyOf": [
+                                {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "inspector_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "items": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "required": {
+                                    "type": "boolean"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "label",
+                                  "type",
+                                  "required"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "location_consented": {
+                              "type": "boolean"
+                            },
+                            "overall_severity": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "responses": {
+                              "items": {
+                                "properties": {
+                                  "evidence_media": {
+                                    "items": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "item_key": {
+                                    "type": "string"
+                                  },
+                                  "note": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "recorded_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "result": {
+                                    "type": "string"
+                                  },
+                                  "severity": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "evidence_media",
+                                  "item_key",
+                                  "note",
+                                  "recorded_at",
+                                  "result",
+                                  "severity",
+                                  "value"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "started_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "checklist_version_id",
+                            "finished_at",
+                            "id",
+                            "inspector_id",
+                            "items",
+                            "location_consented",
+                            "overall_severity",
+                            "responses",
+                            "started_at"
+                          ],
+                          "type": "object"
+                        },
                         "kind": {
                           "type": "string"
                         },
@@ -23737,7 +24849,146 @@
                           "format": "uuid",
                           "type": "string"
                         },
-                        "inspection": {},
+                        "inspection": {
+                          "properties": {
+                            "checklist_version_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "finished_at": {
+                              "anyOf": [
+                                {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "inspector_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "items": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "required": {
+                                    "type": "boolean"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "label",
+                                  "type",
+                                  "required"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "location_consented": {
+                              "type": "boolean"
+                            },
+                            "overall_severity": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "responses": {
+                              "items": {
+                                "properties": {
+                                  "evidence_media": {
+                                    "items": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "item_key": {
+                                    "type": "string"
+                                  },
+                                  "note": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "recorded_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "result": {
+                                    "type": "string"
+                                  },
+                                  "severity": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "evidence_media",
+                                  "item_key",
+                                  "note",
+                                  "recorded_at",
+                                  "result",
+                                  "severity",
+                                  "value"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "started_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "checklist_version_id",
+                            "finished_at",
+                            "id",
+                            "inspector_id",
+                            "items",
+                            "location_consented",
+                            "overall_severity",
+                            "responses",
+                            "started_at"
+                          ],
+                          "type": "object"
+                        },
                         "kind": {
                           "type": "string"
                         },
@@ -24157,7 +25408,146 @@
                           "format": "uuid",
                           "type": "string"
                         },
-                        "inspection": {},
+                        "inspection": {
+                          "properties": {
+                            "checklist_version_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "finished_at": {
+                              "anyOf": [
+                                {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "inspector_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "items": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "required": {
+                                    "type": "boolean"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "label",
+                                  "type",
+                                  "required"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "location_consented": {
+                              "type": "boolean"
+                            },
+                            "overall_severity": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "responses": {
+                              "items": {
+                                "properties": {
+                                  "evidence_media": {
+                                    "items": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "item_key": {
+                                    "type": "string"
+                                  },
+                                  "note": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "recorded_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "result": {
+                                    "type": "string"
+                                  },
+                                  "severity": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "evidence_media",
+                                  "item_key",
+                                  "note",
+                                  "recorded_at",
+                                  "result",
+                                  "severity",
+                                  "value"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "started_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "checklist_version_id",
+                            "finished_at",
+                            "id",
+                            "inspector_id",
+                            "items",
+                            "location_consented",
+                            "overall_severity",
+                            "responses",
+                            "started_at"
+                          ],
+                          "type": "object"
+                        },
                         "kind": {
                           "type": "string"
                         },
@@ -24548,7 +25938,146 @@
                           "format": "uuid",
                           "type": "string"
                         },
-                        "inspection": {},
+                        "inspection": {
+                          "properties": {
+                            "checklist_version_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "finished_at": {
+                              "anyOf": [
+                                {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "inspector_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "items": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "required": {
+                                    "type": "boolean"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "label",
+                                  "type",
+                                  "required"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "location_consented": {
+                              "type": "boolean"
+                            },
+                            "overall_severity": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "responses": {
+                              "items": {
+                                "properties": {
+                                  "evidence_media": {
+                                    "items": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "item_key": {
+                                    "type": "string"
+                                  },
+                                  "note": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "recorded_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "result": {
+                                    "type": "string"
+                                  },
+                                  "severity": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "evidence_media",
+                                  "item_key",
+                                  "note",
+                                  "recorded_at",
+                                  "result",
+                                  "severity",
+                                  "value"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "started_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "checklist_version_id",
+                            "finished_at",
+                            "id",
+                            "inspector_id",
+                            "items",
+                            "location_consented",
+                            "overall_severity",
+                            "responses",
+                            "started_at"
+                          ],
+                          "type": "object"
+                        },
                         "kind": {
                           "type": "string"
                         },
@@ -24927,7 +26456,146 @@
                           "format": "uuid",
                           "type": "string"
                         },
-                        "inspection": {},
+                        "inspection": {
+                          "properties": {
+                            "checklist_version_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "finished_at": {
+                              "anyOf": [
+                                {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "inspector_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "items": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "required": {
+                                    "type": "boolean"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "label",
+                                  "type",
+                                  "required"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "location_consented": {
+                              "type": "boolean"
+                            },
+                            "overall_severity": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "responses": {
+                              "items": {
+                                "properties": {
+                                  "evidence_media": {
+                                    "items": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "item_key": {
+                                    "type": "string"
+                                  },
+                                  "note": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "recorded_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "result": {
+                                    "type": "string"
+                                  },
+                                  "severity": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "evidence_media",
+                                  "item_key",
+                                  "note",
+                                  "recorded_at",
+                                  "result",
+                                  "severity",
+                                  "value"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "started_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "checklist_version_id",
+                            "finished_at",
+                            "id",
+                            "inspector_id",
+                            "items",
+                            "location_consented",
+                            "overall_severity",
+                            "responses",
+                            "started_at"
+                          ],
+                          "type": "object"
+                        },
                         "kind": {
                           "type": "string"
                         },
@@ -25306,7 +26974,146 @@
                           "format": "uuid",
                           "type": "string"
                         },
-                        "inspection": {},
+                        "inspection": {
+                          "properties": {
+                            "checklist_version_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "finished_at": {
+                              "anyOf": [
+                                {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "inspector_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "items": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "required": {
+                                    "type": "boolean"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "label",
+                                  "type",
+                                  "required"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "location_consented": {
+                              "type": "boolean"
+                            },
+                            "overall_severity": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "responses": {
+                              "items": {
+                                "properties": {
+                                  "evidence_media": {
+                                    "items": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "item_key": {
+                                    "type": "string"
+                                  },
+                                  "note": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "recorded_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "result": {
+                                    "type": "string"
+                                  },
+                                  "severity": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "evidence_media",
+                                  "item_key",
+                                  "note",
+                                  "recorded_at",
+                                  "result",
+                                  "severity",
+                                  "value"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "started_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "checklist_version_id",
+                            "finished_at",
+                            "id",
+                            "inspector_id",
+                            "items",
+                            "location_consented",
+                            "overall_severity",
+                            "responses",
+                            "started_at"
+                          ],
+                          "type": "object"
+                        },
                         "kind": {
                           "type": "string"
                         },
@@ -25685,7 +27492,146 @@
                           "format": "uuid",
                           "type": "string"
                         },
-                        "inspection": {},
+                        "inspection": {
+                          "properties": {
+                            "checklist_version_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "finished_at": {
+                              "anyOf": [
+                                {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "inspector_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "items": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "required": {
+                                    "type": "boolean"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "label",
+                                  "type",
+                                  "required"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "location_consented": {
+                              "type": "boolean"
+                            },
+                            "overall_severity": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "responses": {
+                              "items": {
+                                "properties": {
+                                  "evidence_media": {
+                                    "items": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "item_key": {
+                                    "type": "string"
+                                  },
+                                  "note": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "recorded_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "result": {
+                                    "type": "string"
+                                  },
+                                  "severity": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "evidence_media",
+                                  "item_key",
+                                  "note",
+                                  "recorded_at",
+                                  "result",
+                                  "severity",
+                                  "value"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "started_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "checklist_version_id",
+                            "finished_at",
+                            "id",
+                            "inspector_id",
+                            "items",
+                            "location_consented",
+                            "overall_severity",
+                            "responses",
+                            "started_at"
+                          ],
+                          "type": "object"
+                        },
                         "kind": {
                           "type": "string"
                         },
@@ -26064,7 +28010,146 @@
                           "format": "uuid",
                           "type": "string"
                         },
-                        "inspection": {},
+                        "inspection": {
+                          "properties": {
+                            "checklist_version_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "finished_at": {
+                              "anyOf": [
+                                {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "inspector_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "items": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "required": {
+                                    "type": "boolean"
+                                  },
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "label",
+                                  "type",
+                                  "required"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "location_consented": {
+                              "type": "boolean"
+                            },
+                            "overall_severity": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "responses": {
+                              "items": {
+                                "properties": {
+                                  "evidence_media": {
+                                    "items": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "item_key": {
+                                    "type": "string"
+                                  },
+                                  "note": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "recorded_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "result": {
+                                    "type": "string"
+                                  },
+                                  "severity": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "evidence_media",
+                                  "item_key",
+                                  "note",
+                                  "recorded_at",
+                                  "result",
+                                  "severity",
+                                  "value"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "started_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "checklist_version_id",
+                            "finished_at",
+                            "id",
+                            "inspector_id",
+                            "items",
+                            "location_consented",
+                            "overall_severity",
+                            "responses",
+                            "started_at"
+                          ],
+                          "type": "object"
+                        },
                         "kind": {
                           "type": "string"
                         },

@@ -111,15 +111,19 @@ function Action({
   const [busy, wait] = useState(false),
     [error, fail] = useState("");
   const intent = useRef({ data: "", key: "" });
+  const dialog = useRef<HTMLDialogElement>(null);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy || !navigator.onLine) return;
     if (
-      busy ||
-      !navigator.onLine ||
-      (confirm &&
-        !window.confirm(name + "? Review the details before proceeding."))
-    )
+      confirm &&
+      (e.nativeEvent as SubmitEvent).submitter?.getAttribute("data-confirm") !==
+        "yes"
+    ) {
+      dialog.current?.showModal();
       return;
+    }
+    dialog.current?.close();
     const values = Object.fromEntries(new FormData(e.currentTarget)) as Record<
       string,
       string
@@ -148,6 +152,20 @@ function Action({
       >
         {busy ? "Checking…" : name}
       </button>
+      {confirm && (
+        <dialog ref={dialog} aria-label={name}>
+          <h2>{name}?</h2>
+          <p>Check that the details are correct before you continue.</p>
+          <div className="actions">
+            <button type="button" onClick={() => dialog.current?.close()}>
+              Go back
+            </button>
+            <button type="submit" className="primary" data-confirm="yes">
+              Confirm
+            </button>
+          </div>
+        </dialog>
+      )}
     </form>
   );
 }
@@ -432,6 +450,145 @@ function Mandate({
     </>
   );
 }
+function Inspection({
+  task: t,
+  ctx,
+  mine,
+}: {
+  task: Result<"P076">;
+  ctx: Context;
+  mine: boolean;
+}) {
+  const path = { task_id: t.id },
+    current = t.inspection;
+  const editable = mine && ["IN_PROGRESS", "REWORK"].includes(t.state);
+  if (!current)
+    return editable ? (
+      <Action
+        name="Open inspection"
+        done={ctx.refresh}
+        run={(_, key) =>
+          call("P081", { key, path, body: { location_consented: false } })
+        }
+      >
+        <p>Use the assigned checklist without sharing location.</p>
+      </Action>
+    ) : null;
+  return (
+    <section>
+      <h2>Inspection checklist</h2>
+      <p>
+        {current.responses.length} of {current.items.length} recorded · Started{" "}
+        {date(current.started_at)}
+      </p>
+      {current.items.map((item) => {
+        const r = current.responses.find((v) => v.item_key === item.key);
+        return (
+          <details key={item.key}>
+            <summary>
+              {item.label} {item.required ? "· Required" : ""} ·{" "}
+              {r ? label(r.result) : "Pending"}
+            </summary>
+            {r && (
+              <p>
+                {r.value} {r.note} · {label(r.severity)} · {date(r.recorded_at)}
+              </p>
+            )}
+            {editable && (!current.finished_at || t.state === "REWORK") && (
+              <Action
+                name="Save observation"
+                done={ctx.refresh}
+                run={(v, key) =>
+                  call("P083", {
+                    path,
+                    key,
+                    body: {
+                      item_key: item.key,
+                      result: v.result as Operations["P083"]["body"]["result"],
+                      severity:
+                        v.severity as Operations["P083"]["body"]["severity"],
+                      note: v.note,
+                      value: v.value,
+                      evidence_media: r?.evidence_media || [],
+                    },
+                  })
+                }
+              >
+                <label>
+                  Result
+                  <select
+                    aria-label="Result"
+                    required
+                    name="result"
+                    defaultValue={r?.result || ""}
+                  >
+                    <option value="" disabled>
+                      Choose an outcome
+                    </option>
+                    {["PASS", "FAIL", "OBSERVATION", "NOT_APPLICABLE"].map(
+                      (v) => (
+                        <option key={v} value={v}>
+                          {label(v)}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </label>
+                <label>
+                  Severity (required for failures)
+                  <select name="severity" defaultValue={r?.severity || "NONE"}>
+                    {["NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL"].map((v) => (
+                      <option key={v} value={v}>
+                        {label(v)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {item.type === "READING"
+                    ? "Meter reading and units"
+                    : "Observed value"}
+                  <input
+                    name="value"
+                    defaultValue={r?.value || ""}
+                    maxLength={200}
+                  />
+                </label>
+                <label>
+                  Notes
+                  <textarea
+                    name="note"
+                    defaultValue={r?.note || ""}
+                    maxLength={1000}
+                  />
+                </label>
+              </Action>
+            )}
+          </details>
+        );
+      })}
+      {current.finished_at ? (
+        <p>
+          Finished {date(current.finished_at)} ·{" "}
+          {label(current.overall_severity || "NONE")}
+        </p>
+      ) : (
+        editable &&
+        current.items.every(
+          (i) =>
+            !i.required || current.responses.some((r) => r.item_key === i.key),
+        ) && (
+          <Action
+            name="Finish inspection"
+            confirm
+            done={ctx.refresh}
+            run={(_, key) => call("P082", { key, path })}
+          />
+        )
+      )}
+    </section>
+  );
+}
 function Work({
   ctx,
   id,
@@ -463,7 +620,10 @@ function Work({
                 {t.scheduled_start && date(t.scheduled_start)} · {t.timezone} ·{" "}
                 {label(t.priority)}
               </p>
-              {t.blocked_reason && <p>{t.blocked_reason}</p>}
+              {t.blocked_reason && <p>{t.blocked_reason}</p>}{" "}
+              {t.kind === "INSPECTION" && (
+                <Inspection task={t} ctx={ctx} mine={mine} />
+              )}
               <div className="actions">
                 {mine && ["ASSIGNED", "REWORK"].includes(t.state) && (
                   <Action
@@ -479,14 +639,16 @@ function Work({
                     done={ctx.refresh}
                   />
                 )}
-                {mine && t.state === "IN_PROGRESS" && (
-                  <Action
-                    name="Submit for review"
-                    confirm
-                    run={(_, key) => call("P087", { key, path, body })}
-                    done={ctx.refresh}
-                  />
-                )}
+                {mine &&
+                  t.state === "IN_PROGRESS" &&
+                  (t.kind !== "INSPECTION" || t.inspection?.finished_at) && (
+                    <Action
+                      name="Submit for review"
+                      confirm
+                      run={(_, key) => call("P087", { key, path, body })}
+                      done={ctx.refresh}
+                    />
+                  )}
                 {!mine && t.state === "EVIDENCE_SUBMITTED" && (
                   <Action
                     name="Start review"

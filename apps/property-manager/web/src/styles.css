@@ -796,3 +796,20 @@ details[open] {
 details + details {
   border-top: 1px solid var(--border);
 }
+
+dialog {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 24px;
+  width: min(420px, 92vw);
+  max-height: 90dvh;
+  overflow: auto;
+}
+dialog::backdrop {
+  background: #071d18aa;
+}
+dialog .actions {
+  justify-content: flex-end;
+}

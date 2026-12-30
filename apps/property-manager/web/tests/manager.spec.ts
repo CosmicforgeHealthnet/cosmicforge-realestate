@@ -118,6 +118,36 @@ test.beforeAll(async () => {
       });
     if (req.headers.authorization !== "Bearer fixture-access")
       return send({}, 401);
+    const route = "field-tasks/" + task;
+    const t = tasks[0];
+    if (path === route + "/start") {
+      t.state = "IN_PROGRESS";
+      t.version++;
+      return send(t);
+    }
+    if (path === route + "/inspection") {
+      t.inspection = {
+        items: [
+          {
+            key: "roof",
+            type: "PASS_FAIL",
+            label: "Roof condition",
+            required: true,
+          },
+        ],
+        responses: [],
+        started_at: now,
+      };
+      return send(t, 201);
+    }
+    if (path === route + "/inspection/responses") {
+      t.inspection.responses.push({ ...JSON.parse(body), recorded_at: now });
+      return send(t);
+    }
+    if (path === route + "/inspection/finish") {
+      t.inspection.finished_at = now;
+      return send(t);
+    }
     if (path === "agreements") return send({ items: [agreement] });
     if (path === "agreements/" + agreement.id) return send(agreement);
     if (path === "agreements/" + agreement.id + "/accept") {
@@ -159,7 +189,13 @@ test.beforeAll(async () => {
     };
     send(replies[path] || { items: [] });
   });
-  await new Promise<void>((ok) => server.listen(43719, "127.0.0.1", ok));
+  await new Promise<void>((ok) =>
+    server.listen(
+      Number(process.env.PM_TEST_PORT || 4189) + 1,
+      "127.0.0.1",
+      ok,
+    ),
+  );
 });
 test.afterAll(async () => {
   server.closeAllConnections();
@@ -169,6 +205,7 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   page,
   browserName,
 }) => {
+  page.setDefaultTimeout(45000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/manager/home");
@@ -216,6 +253,28 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await page.getByText(tasks[0].title).click();
   await expect(page.getByText("Start work")).toBeVisible();
   await shot("task");
+  await page.getByText("Start work").click();
+  await page.getByText("Open inspection").click();
+  await page.getByText(/Roof condition/).click();
+  await expect(page.getByRole("button",{name:"Finish inspection"})).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Result" }).selectOption("FAIL");
+  await page
+    .getByLabel("Severity (required for failures)")
+    .selectOption("HIGH");
+  await page.getByLabel("Notes", { exact: true }).fill("Blocked gutter");
+  await shot("checklist");
+  await page.getByText("Save observation").click();
+  await expect(
+    page.getByText("1 of 1 recorded", { exact: false }),
+  ).toBeVisible();
+  await page.getByRole("button",{name:"Finish inspection"}).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Confirm" })
+    .click();
+  await expect(page.getByRole("button",{name:"Submit for review"})).toBeVisible();
+  await shot("inspection");
+
   await page.getByRole("button", { name: "Appointments", exact: true }).click();
   await page
     .getByText("Owner · " + agreement.id.slice(-8).toUpperCase())
@@ -223,11 +282,15 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await expect(page.getByText("Lettings support")).toBeVisible();
   await expect(page.getByText(/Total NGN.2,500.99/)).toBeVisible();
   const accept = page.getByRole("button", { name: "Accept agreement" });
+  await shot("agreement");
   await accept.click();
   expect(signed).toBe("");
   await page.getByRole("checkbox").check();
-  page.once("dialog", (dialog) => dialog.accept());
   await accept.click();
+  await page.getByRole("dialog").getByText("Go back").click();
+  expect(signed).toBe("");
+  await accept.click();
+  await page.getByRole("dialog").getByText("Confirm", { exact: true }).click();
   await expect(page.getByText("Signed", { exact: true })).toBeVisible();
   expect(signed).toBe(agreement.digest);
   expect(acceptKey).not.toBe("");

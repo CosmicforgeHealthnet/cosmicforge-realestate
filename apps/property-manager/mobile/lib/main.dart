@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'generated.dart';
 import 'gateway.dart';
+import 'field_queue.dart';
+import 'field_views.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -436,6 +438,7 @@ class Workspace extends StatefulWidget {
 }
 
 class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
+  late final FieldQueue visits = FieldQueue(widget.g, widget.me.id);
   int tab = 0;
   int epoch = 0;
   String filter = '';
@@ -452,17 +455,24 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(visits.restore());
   }
 
   @override
   void dispose() {
+    visits.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) reload();
+    if (state == AppLifecycleState.resumed && mounted) {
+      reload();
+      if (visits.records.isNotEmpty) {
+        unawaited(visits.sync());
+      }
+    }
   }
 
   void reload() => setState(() => epoch++);
@@ -752,6 +762,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                           ],
                         ),
                       ),
+                    if (tab == 2) FieldDownloads(visits, reload),
                     if (tab == 2)
                       Load(
                         () => sdk.p074(),
@@ -927,6 +938,35 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                       ),
                       Text('${title(t.kind)} · ${title(t.state)}'),
                       Text(t.description),
+                      if (t.assignee_id == widget.me.id &&
+                          [
+                            'ASSIGNED',
+                            'IN_PROGRESS',
+                            'REWORK',
+                          ].contains(t.state))
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.download_for_offline_outlined),
+                          label: const Text('Save for offline work'),
+                          onPressed: () async {
+                            await visits.download(t);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    visits.error ??
+                                        (visits.records.containsKey(t.id)
+                                            ? 'Saved on this device'
+                                            : 'Try again once sync finishes'),
+                                  ),
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                      if (t.assignee_id == widget.me.id &&
+                          t.state == 'IN_PROGRESS' &&
+                          t.kind == 'INSPECTION')
+                        LiveInspection(sdk, t),
                       if (t.scheduled_start != null)
                         Text(when(t.scheduled_start!)),
                       if (t.assignee_id == widget.me.id &&
