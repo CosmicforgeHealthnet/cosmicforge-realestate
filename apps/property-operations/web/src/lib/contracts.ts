@@ -56,15 +56,15 @@ export const login = z.strictObject({
 });
 export const notificationPreference = z.object({
   category: z.enum(["ACCOUNT", "TRANSACTIONAL", "ACTIVITY"]),
-  channel: z.enum(["PUSH", "EMAIL", "SMS", "WHATSAPP"]),
+  channel: z.enum(["PUSH", "EMAIL", "SMS"]),
   enabled: z.boolean(),
 });
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
-export const quietHours = z.object({ start: time, end: time, timezone: z.string().min(1).max(80) });
+export const quietHours = z.object({ start: time, end: time, timezone: z.string().trim().min(1).max(80) }).refine(v=>v.start!==v.end&&v.timezone!=="Local");
 export const preferences = z.object({
-  preferences: z.array(notificationPreference).max(12),
+  preferences: z.array(notificationPreference).length(9).refine(rows=>new Set(rows.map(v=>v.category+"/"+v.channel)).size===9),
   quiet_hours: quietHours.nullable(),
-  always_on_categories: z.array(z.literal("SECURITY")),
+  always_on_categories: z.array(z.literal("SECURITY")).min(1),
 });
 export const property = z.object({
   id, state: z.string().min(1), version: z.number().int().positive(),

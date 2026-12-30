@@ -84,6 +84,13 @@
     "scope": "personal"
   },
   {
+    "key": "inbox",
+    "title": "Customer inbox",
+    "detail": "Property conversations and reviews",
+    "keywords": "messages contacts calls customer reviews challenges",
+    "scope": "workspace"
+  },
+  {
     "key": "authority",
     "title": "My authority",
     "detail": "Company access, limits and approvals",

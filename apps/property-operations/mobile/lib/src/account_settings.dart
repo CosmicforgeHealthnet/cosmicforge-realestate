@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -452,7 +453,6 @@ class _NotificationSheetState extends State<_NotificationSheet> {
     'PUSH': 'Push',
     'EMAIL': 'Email',
     'SMS': 'Text message',
-    'WHATSAPP': 'WhatsApp',
   };
 
   @override
@@ -463,17 +463,148 @@ class _NotificationSheetState extends State<_NotificationSheet> {
     });
   }
 
+  final zone = TextEditingController();
+  final _scroll = ScrollController();
+  String? _validation;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    zone.dispose();
+    super.dispose();
+  }
+
+  void _editHours(Map<String, dynamic>? value) {
+    setState(() {
+      _quietHours = value;
+      _saved = false;
+      _changed = true;
+      _validation = null;
+    });
+  }
+
+  Future<void> _time(String name) async {
+    final quiet = _quietHours;
+    if (quiet == null) return;
+    final value = (quiet[name] as String).split(':');
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: int.parse(value.first),
+        minute: int.parse(value.last),
+      ),
+      helpText: name == 'start' ? 'Start quiet hours' : 'End quiet hours',
+    );
+    if (!mounted || time == null || _quietHours != quiet) return;
+    String two(int v) => v.toString().padLeft(2, '0');
+    _editHours({...quiet, name: '${two(time.hour)}:${two(time.minute)}'});
+  }
+
+  List<Widget> quietControls() => [
+    const Divider(height: 28),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: const Text('Quiet hours'),
+      subtitle: const Text(
+        'Delay non-critical push alerts and text messages during a daily time window.',
+      ),
+      value: _quietHours != null,
+      onChanged: _busy
+          ? null
+          : (active) {
+              zone.text = active ? 'Africa/Lagos' : '';
+              _editHours(
+                active
+                    ? {'start': '22:00', 'end': '07:00', 'timezone': zone.text}
+                    : null,
+              );
+            },
+    ),
+    if (_quietHours case final quiet?) ...[
+      Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          for (final name in ['start', 'end'])
+            OutlinedButton.icon(
+              onPressed: _busy ? null : () => _time(name),
+              icon: const Icon(Icons.schedule),
+              label: Text(
+                '${name == "start" ? "Start" : "End"} · ${quiet[name]}',
+              ),
+            ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: zone,
+        enabled: !_busy,
+        autocorrect: false,
+        enableSuggestions: false,
+        maxLength: 80,
+        decoration: const InputDecoration(
+          labelText: 'Quiet hours time zone',
+          helperText: 'Use a time zone such as Africa/Lagos.',
+        ),
+        onChanged: (value) => _editHours({...quiet, 'timezone': value.trim()}),
+      ),
+      if (_validation != null)
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            _validation!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ),
+    ],
+    const SizedBox(height: 12),
+  ];
+
   void _apply(Map<String, dynamic> result) {
     final preferences = result['preferences'];
-    if (preferences is! List) {
+    final quiet = result['quiet_hours'];
+    final clock = RegExp(r'^([01]\d|2[0-3]):[0-5]\d$');
+    final seen = <String>{};
+    if (preferences is! List ||
+        preferences.length != 9 ||
+        preferences.any(
+          (item) =>
+              item is! Map<String, dynamic> ||
+              !_categories.containsKey(item['category']) ||
+              !_labels.containsKey(item['channel']) ||
+              item['enabled'] is! bool ||
+              !seen.add('${item["category"]}/${item["channel"]}'),
+        ) ||
+        quiet != null &&
+            (quiet is! Map<String, dynamic> ||
+                quiet["start"] is! String ||
+                quiet["end"] is! String ||
+                !clock.hasMatch(quiet['start'].toString()) ||
+                !clock.hasMatch(quiet['end'].toString()) ||
+                quiet['start'] == quiet['end'] ||
+                quiet['timezone'] is! String ||
+                (quiet['timezone'] as String).trim().isEmpty)) {
       _error = Problem.contract;
+      _draft = null;
       return;
     }
     _draft = preferences
-        .whereType<Map<String, dynamic>>()
-        .map((entry) => Map<String, dynamic>.of(entry))
+        .cast<Map<String, dynamic>>()
+        .map(
+          (entry) => <String, dynamic>{
+            'category': entry['category'],
+            'channel': entry['channel'],
+            'enabled': entry['enabled'],
+          },
+        )
         .toList();
-    _quietHours = result['quiet_hours'] as Map<String, dynamic>?;
+    _quietHours = quiet == null
+        ? null
+        : <String, dynamic>{
+            for (final key in ['start', 'end', 'timezone']) key: quiet[key],
+          };
+    zone.text = _quietHours?['timezone'] ?? '';
+    _validation = null;
     _changed = false;
   }
 
@@ -498,6 +629,17 @@ class _NotificationSheetState extends State<_NotificationSheet> {
 
   Future<void> _save() async {
     if (_busy || !_changed || _draft == null) return;
+    if (_quietHours case final quiet?) {
+      if (quiet['start'] == quiet['end'] ||
+          zone.text.trim().isEmpty ||
+          zone.text.trim() == 'Local') {
+        setState(
+          () => _validation =
+              'Choose different start and end times and enter a time zone.',
+        );
+        return;
+      }
+    }
     setState(() {
       _busy = true;
       _saved = false;
@@ -513,19 +655,30 @@ class _NotificationSheetState extends State<_NotificationSheet> {
     if (!mounted) return;
     setState(() {
       if (result != null) {
+        final intended = _draft!;
+        final window = _quietHours;
         _apply(result);
+        if (_error == null &&
+            (!mapEquals(window, _quietHours) ||
+                !intended.every(
+                  (setting) => _draft!.any((item) => mapEquals(item, setting)),
+                ))) {
+          _error = Problem.conflict;
+        }
         _saved = _error == null;
       } else {
         _error = widget.controller.problem;
       }
       _busy = false;
     });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
   @override
   Widget build(BuildContext context) => FractionallySizedBox(
     heightFactor: .85,
     child: ListView(
+      controller: _scroll,
       padding: const EdgeInsets.all(24),
       children: [
         Text(
@@ -566,6 +719,7 @@ class _NotificationSheetState extends State<_NotificationSheet> {
                       }),
               ),
           ],
+          ...quietControls(),
           FilledButton(
             onPressed: _busy || !_changed ? null : _save,
             child: const Text('Save preferences'),

@@ -104,11 +104,41 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 			w.WriteHeader(res.status)
 			return
 		}
-		if r.Method == http.MethodPost && (r.URL.Path == "/marketplace-application" || r.URL.Path == "/marketplace-accept" || r.URL.Path == "/marketplace-confirm-signature") {
+		if r.Method == http.MethodPost && (r.URL.Path == "/marketplace-works" || r.URL.Path == "/marketplace-conversation" || r.URL.Path == "/marketplace-application" || r.URL.Path == "/marketplace-accept" || r.URL.Path == "/marketplace-confirm-signature") {
 			body, err := io.ReadAll(io.LimitReader(r.Body, 37))
 			id, invalid := ids.Parse(string(body))
 			if err != nil || invalid != nil || len(body) != 36 {
 				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			if r.URL.Path == "/marketplace-conversation" || r.URL.Path == "/marketplace-works" {
+				token, authErr := p.signers[platform.MarketplaceService].TokenFor(string(platform.PropertyOperationsService), visitor)
+				if authErr != nil {
+					w.WriteHeader(http.StatusInternalServerError)
+					return
+				}
+				desk := p.internal[platform.PropertyOperationsService] + "/internal/v1/property-operations/desk/"
+				if r.URL.Path == "/marketplace-works" {
+					request := send(t, "POST", desk+"works-permissions", token, "", map[string]any{
+						"tenancy_id": id, "works": "Fit reversible shelves in the study.",
+					}, ids.New().String())
+					w.WriteHeader(request.status)
+					return
+				}
+				opened := send(t, "POST", desk+"conversations", token, "", map[string]any{
+					"source_domain": "individual-owner", "kind": "viewing", "record_id": id,
+					"customer_name": "Test Visitor", "text": "Could you confirm the floor plan?",
+				}, ids.New().String())
+				if opened.status != http.StatusCreated {
+					t.Logf("Marketplace conversation creation returned %d", opened.status)
+					w.WriteHeader(opened.status)
+					return
+				}
+				review := send(t, "POST", desk+"reviews", token, "", map[string]any{
+					"source_domain": "individual-owner", "kind": "viewing", "record_id": id,
+					"overall": 4, "accuracy": 5, "body": "Helpful viewing and clear directions.",
+				}, ids.New().String())
+				w.WriteHeader(review.status)
 				return
 			}
 			if r.URL.Path == "/marketplace-confirm-signature" {

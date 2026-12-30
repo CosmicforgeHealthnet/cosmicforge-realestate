@@ -72,6 +72,12 @@ enum WorkspaceTool {
     "occupancy summary downloads",
     "personal",
   ),
+  inbox(
+    "Customer inbox",
+    "Property conversations and reviews",
+    "messages contacts calls customer reviews challenges",
+    "workspace",
+  ),
   authority(
     "My authority",
     "Company access, limits and approvals",

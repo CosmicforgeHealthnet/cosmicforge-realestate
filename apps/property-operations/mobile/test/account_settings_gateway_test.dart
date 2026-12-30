@@ -15,6 +15,7 @@ void main() {
       addTearDown(() => server.close(force: true));
       final paths = <String>[];
       var enabled = true;
+      Map<String, dynamic>? quiet;
       server.listen((request) async {
         final path = request.uri.path;
         paths.add('${request.method} $path');
@@ -42,6 +43,7 @@ void main() {
               request.method == 'PUT') {
             final preferences = body['preferences'] as List;
             enabled = preferences.first['enabled'] as bool;
+            quiet = body['quiet_hours'] as Map<String, dynamic>?;
           }
           final data = switch (path) {
             '/api/v1/property-operations/auth/origin-access' => {
@@ -63,7 +65,7 @@ void main() {
                   'enabled': enabled,
                 },
               ],
-              'quiet_hours': null,
+              'quiet_hours': quiet,
             },
             _ => throw StateError('Unexpected fixture request'),
           };
@@ -96,6 +98,19 @@ void main() {
         {'category': 'ACTIVITY', 'channel': 'EMAIL', 'enabled': false},
       ], null);
       expect((result['preferences'] as List).first['enabled'], isFalse);
+      const window = {
+        'start': '22:00',
+        'end': '06:30',
+        'timezone': 'Africa/Lagos',
+      };
+      final updated = await client.saveNotificationPreferences(session, [
+        {'category': 'ACTIVITY', 'channel': 'EMAIL', 'enabled': true},
+      ], window);
+      expect(updated['quiet_hours'], window);
+      final cleared = await client.saveNotificationPreferences(session, [
+        {'category': 'ACTIVITY', 'channel': 'EMAIL', 'enabled': true},
+      ], null);
+      expect(cleared['quiet_hours'], isNull);
       expect(paths.sublist(paths.length - 2), [
         'PUT /api/v1/notifications/preferences',
         'GET /api/v1/notifications/preferences',

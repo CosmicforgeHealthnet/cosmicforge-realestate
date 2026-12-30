@@ -21,9 +21,10 @@ type Profile = {
 };
 
 const categories = { ACCOUNT: "Account updates", TRANSACTIONAL: "Transactions", ACTIVITY: "Activity" };
-const channels = { PUSH: "Push", EMAIL: "Email", SMS: "Text message", WHATSAPP: "WhatsApp" };
+const channels = { PUSH: "Push", EMAIL: "Email", SMS: "Text message" };
 
 export function AccountSettings({ accountId }: { accountId?: string }) {
+  const [notice,setNotice] = useState("");
   const profile = useQuery({
     queryKey: ["profile", accountId],
     queryFn: ({ signal }) => call<Profile>("profile", {}, signal),
@@ -65,7 +66,13 @@ export function AccountSettings({ accountId }: { accountId?: string }) {
           <Problem value={preferences.error} />
           {preferences.error && <div><Button variant="secondary" onClick={() => preferences.refetch()}>Reload preferences</Button></div>}
           {preferences.data && <NotificationPreferences key={JSON.stringify(preferences.data)} confirmed={preferences.data}
-            reload={async () => { await preferences.refetch({ throwOnError: true }); }} />}
+            resetNotice={()=>setNotice("")}
+            reload={async () => {
+              const result=await preferences.refetch({ throwOnError: true });
+              return result.data;
+            }}
+            saved={(matches)=>setNotice(matches?"Preferences saved.":"Settings changed during save. Check the latest preferences.")} />}
+          {notice&&<p role="status">{notice}</p>}
         </section>
       </>}
     </div>
@@ -134,25 +141,32 @@ function ContactChange({ kind, onConfirmed }: { kind: "email" | "phone"; onConfi
   );
 }
 
-function NotificationPreferences({ confirmed, reload }: { confirmed: Preferences; reload: () => Promise<void> }) {
+function NotificationPreferences({ confirmed, reload, resetNotice, saved }: {
+  confirmed: Preferences; reload: () => Promise<Preferences|undefined>; resetNotice:()=>void; saved:(matches:boolean)=>void;
+}) {
   const [draft, setDraft] = useState(confirmed.preferences);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<unknown>();
-  const [saved, setSaved] = useState(false);
+
   const [quiet, setQuiet] = useState(confirmed.quiet_hours);
+  const invalid=quiet&&quiet.start===quiet.end?"Choose different start and end times.":
+    quiet&&(!quiet.timezone.trim()||quiet.timezone.trim()==="Local")?"Enter a named time zone such as Africa/Lagos.":"";
   const changed = JSON.stringify(draft) !== JSON.stringify(confirmed.preferences) ||
     JSON.stringify(quiet) !== JSON.stringify(confirmed.quiet_hours);
   return (
-    <form className="stack" onSubmit={async (event) => {
+    <form className="stack" onChange={resetNotice} onSubmit={async (event) => {
       event.preventDefault();
-      if (busy || !changed) return;
+      if (busy || !changed || invalid) return;
       setBusy(true);
-      setSaved(false);
+      resetNotice();
       setProblem(undefined);
       try {
         await call("save-notifications", { preferences: draft, quiet_hours: quiet });
-        await reload();
-        setSaved(true);
+        const current=await reload();
+        if(current&&draft.every(v=>current.preferences.some(p=>p.category===v.category&&p.channel===v.channel&&p.enabled===v.enabled))&&
+          JSON.stringify(current.quiet_hours)===JSON.stringify(quiet?{...quiet,timezone:quiet.timezone.trim()}:null)){
+          saved(true);
+        }else{saved(false);}
       } catch (error) { setProblem(error); }
       finally { setBusy(false); }
     }}>
@@ -165,7 +179,7 @@ function NotificationPreferences({ confirmed, reload }: { confirmed: Preferences
                 <input type="checkbox" checked={item.enabled} disabled={busy}
                   onChange={(event) => {
                     const enabled = event.currentTarget.checked;
-                    setSaved(false);
+                    resetNotice();
                     setDraft((items) => items.map((entry, i) => i === index ? { ...entry, enabled } : entry));
                   }} />
                 {channels[item.channel]}
@@ -179,6 +193,8 @@ function NotificationPreferences({ confirmed, reload }: { confirmed: Preferences
           event.currentTarget.checked ? { start: "22:00", end: "07:00", timezone: "Africa/Lagos" } : null,
         )} /> Quiet hours
       </label>
+      {invalid&&<p role="alert">{invalid}</p>}
+      {quiet && <p className="muted">Delay non-critical push alerts and text messages during a daily time window.</p>}
       {quiet && <div className="cluster">
         <Field type="time" label="Start" required disabled={busy} value={quiet.start} onChange={(event) => setQuiet({ ...quiet, start: event.currentTarget.value })} />
         <Field type="time" label="End" required disabled={busy} value={quiet.end} onChange={(event) => setQuiet({ ...quiet, end: event.currentTarget.value })} />
@@ -186,13 +202,13 @@ function NotificationPreferences({ confirmed, reload }: { confirmed: Preferences
       </div>}
       <Problem value={problem} />
       <div className="cluster">
-        <Button type="submit" disabled={busy || !changed}>{busy ? "Saving…" : "Save preferences"}</Button>
+        <Button type="submit" disabled={busy || !changed || !!invalid}>{busy ? "Saving…" : "Save preferences"}</Button>
         {changed && <Button variant="ghost" disabled={busy} onClick={() => {
           setDraft(confirmed.preferences);
           setQuiet(confirmed.quiet_hours);
           setProblem(undefined);
         }}>Discard changes</Button>}
-        {saved && <p role="status">Preferences saved.</p>}
+
       </div>
     </form>
   );

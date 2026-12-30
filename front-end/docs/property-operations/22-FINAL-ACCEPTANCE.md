@@ -98,3 +98,5 @@ Professional quality maps fourteen more operations. Signed handover evidence add
 Staff checkpoint · INTERNAL_BLOCKER_REMAINS. 4,960 classified operations. 1,949 required including 11 background operations. 398 web and 399 Flutter mappings, 275 with some gateway evidence. 1,550 remain unmapped. See 19 for the limits of the signed checks.
 
 Account protection · INTERNAL_BLOCKER_REMAINS. All 4,960 operations classified. 1,949 required including 11 background operations. 409 web and 410 Flutter mappings, 282 with some gateway evidence. 1,539 remain unmapped. See 19 for actual test scope.
+
+INTERNAL_BLOCKER_REMAINS · After reconciliation with 78843191 the register contains 4,960 classified operations, 1,949 required including background work, 423 mapped to web, 424 mapped to Flutter and 1,525 without either mapping. 297 have some signed evidence. This includes partial responses and empty registers. Signed web and Android evidence, platform limitations and pending CI are recorded separately.

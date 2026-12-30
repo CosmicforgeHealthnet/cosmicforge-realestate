@@ -363,6 +363,12 @@ try {
   await page.getByText("Use this property for professional services", { exact: true }).click();
   await throughGateway("Register verified property", "property-register");
   await wait(page.getByText(/Workspace reference/));
+  const places=(await throughGateway("Customer inbox","customer-properties")).data;
+  assert.ok(places.items.some(r=>r.name==="Ownesto Browser Test Apartment"&&r.property_id&&r.source_property_id));
+  const conversations=(await throughGateway("Open Ownesto Browser Test Apartment","customer-conversations")).data;
+  assert.deepEqual(conversations.items,[]);
+  assert.deepEqual((await throughGateway("Customer reviews","customer-reviews")).data.items,[]);
+  await wait(page.getByText("No customer reviews for this property."));
   await throughGateway("Listings", "owner-listings");
   await button("Create listing").click();
   await page.getByLabel("Listing title").fill("Ikeja garden apartment");
@@ -503,6 +509,57 @@ try {
   const visitOutcome=await throughGateway("Complete viewing","viewing-outcome");
   assert.equal(visitOutcome.data.status,"COMPLETED");
   assert.ok(visitOutcome.data.attendance.length>=2);
+  const attachLeaseFile=async(label,number)=>{
+    const picker=page.getByLabel(label,{exact:true});
+    const area=picker.locator("../..");
+    await picker.setInputFiles({name:"test-lease-"+number+".pdf",mimeType:"application/pdf",
+      buffer:Buffer.from("%PDF-1.7\n"+("Synthetic lease evidence "+number).repeat(100))});
+    for(let i=0;i<30;i++){
+      if(await area.getByText(/^Document · Ready/).isVisible())return;
+      const check=area.getByRole("button",{name:"Check document status"});
+      if(await check.isVisible())await check.click();
+      await delay(700);
+    }
+    throw new Error("Agreement document scan did not confirm readiness");
+  };
+  {
+  const record=await fetch(capture+"/marketplace-conversation",{method:"POST",body:visitOutcome.data.id});
+  assert.equal(record.status,201,"Marketplace conversation and review");
+  await throughGateway("Customer inbox","customer-properties");
+  const inbox=(await throughGateway("Open Ownesto Browser Test Apartment","customer-conversations")).data;
+  assert.equal(inbox.items[0].record_id,visitOutcome.data.id);
+  const startedThread=(await throughGateway("Read conversation","customer-thread")).data;
+  assert.equal(startedThread.messages[0].body,"Could you confirm the floor plan?");
+  assert.equal((await throughGateway("Mark read through this page","customer-change")).data.conversation.unread,0);
+  await page.getByLabel("Email or phone to share").fill("test@example.test");
+  await page.getByLabel(/Allow this customer/).check();
+  const shared=(await throughGateway("Share contact","customer-change")).data.conversation;
+  assert.equal(shared.i_shared_contact,true);
+  assert.equal(shared.their_contact,null);
+  await page.getByLabel(/Stop future sharing/).check();
+  assert.equal((await throughGateway("Withdraw contact","customer-change")).data.conversation.i_shared_contact,false);
+  await page.getByLabel("Message",{exact:true}).fill("Here is the floor plan.");
+  await button("Attach PDF or image").click();
+  await attachLeaseFile("Attachment 1",0);
+  const reply=(await throughGateway("Send message","customer-change")).data;
+  assert.equal(reply.messages[0].files,1);
+  assert.equal(reply.messages[0].mine,true);
+  await throughGateway("Check attachment 1","customer-download");
+  await wait(page.getByRole("link",{name:/Open temporary link/}));
+  await page.getByLabel(/Local time within/).fill(new Date(Date.now()+2*86400000).toISOString().slice(0,16));
+  await page.getByLabel("Topic",{exact:true}).fill("Floor plan discussion");
+  assert.equal((await throughGateway("Request call","customer-change")).data.calls[0].state,"ASKED");
+  await button("Cancel call").click();
+  assert.equal((await throughGateway("Confirm · Cancel","customer-change")).data.calls[0].state,"CANCELLED");
+  await button("Back to conversations").click();
+  const reviewList=(await throughGateway("Customer reviews","customer-reviews")).data;
+  assert.equal(reviewList.items[0].record_id,visitOutcome.data.id);
+  await button("Reply publicly").click();
+  await page.getByLabel("Public response").fill("Thank you for visiting.");
+  await page.getByLabel("Publish my response").check();
+  assert.equal((await throughGateway("Post public reply","customer-answer")).data.response,"Thank you for visiting.");
+  await wait(page.getByText(/Thank you for visiting/));
+  }
   const rentals=await throughGateway("Applications","applications");
   assert.equal(rentals.data.items[0].listing_id,confirmation.data.id);
   await page.getByRole("button",{name:/Test Applicant/}).click();
@@ -537,19 +594,6 @@ try {
   await page.getByLabel("Rent collection").selectOption("OFF_PLATFORM");
   await page.getByLabel("Deposit handling").selectOption("NONE");
   await page.getByLabel("Deposit amount").fill("0");
-  const attachLeaseFile=async(label,number)=>{
-    const picker=page.getByLabel(label,{exact:true});
-    const area=picker.locator("../..");
-    await picker.setInputFiles({name:"test-lease-"+number+".pdf",mimeType:"application/pdf",
-      buffer:Buffer.from("%PDF-1.7\n"+("Synthetic lease evidence "+number).repeat(100))});
-    for(let i=0;i<30;i++){
-      if(await area.getByText(/^Document · Ready/).isVisible())return;
-      const check=area.getByRole("button",{name:"Check document status"});
-      if(await check.isVisible())await check.click();
-      await delay(700);
-    }
-    throw new Error("Agreement document scan did not confirm readiness");
-  };
   await page.getByLabel("Start date").fill(new Date(Date.now()-86400000).toISOString().slice(0,10));
   await attachLeaseFile("Completed agreement",1);
   const version=await throughGateway("Save agreement version","agreement-edit");
@@ -620,6 +664,27 @@ try {
   await page.getByLabel("The tenant has taken possession.").check();
   const activeLease=(await throughGateway("Record move-in","lease-move-in")).data;
   assert.equal(activeLease.status,"ACTIVE");
+  {
+    const ask=await fetch(capture+"/marketplace-works",{method:"POST",body:activeLease.id});
+    assert.equal(ask.status,201,"Tenant works request");
+    await throughGateway("Customer inbox","customer-properties");
+    const requests=(await throughGateway("Tenant works requests","tenant-works")).data;
+    assert.equal(requests.items[0].tenancy_id,activeLease.id);
+    await button("Grant permission").click();
+    await page.getByLabel("Expiry date",{exact:true}).fill(new Date(Date.now()+14*86400000).toISOString().slice(0,10));
+    await page.getByLabel("Conditions (optional)").fill("Use removable fittings only.");
+    await page.getByLabel(/Confirm · Grant permission/).check();
+    const granted=(await throughGateway("Record works decision","tenant-works-answer")).data;
+    assert.equal(granted.state,"GRANTED");
+    await button("Revoke permission").click();
+    await page.getByLabel("Reason for decision").fill("Revised building safety assessment.");
+    await page.getByLabel(/Confirm · Revoke permission/).check();
+    const revoked=(await throughGateway("Record works decision","tenant-works-answer")).data;
+    assert.equal(revoked.state,"REVOKED");
+    await wait(page.getByText(/^Revoked · /));
+    await throughGateway("Tenancies","owner-tenancies");
+    assert.equal((await byPrefix(/^Open tenancy/,"owner-tenancy")).id,lease.id);
+  }
   await throughGateway("Access inventory","lease-keys");
   await page.getByLabel("Item label").fill("Garden entrance");
   await page.getByLabel("Quantity issued").fill("2");
@@ -1316,6 +1381,15 @@ try {
   assert.deepEqual(devices.data,[]);
   await wait(page.getByText("No active push devices.",{exact:true}));
   await button("Close devices").click();
+  const quietToggle=page.getByRole("checkbox",{name:"Quiet hours"});
+  await quietToggle.check();
+  const quietSave=await throughGateway("Save preferences","save-notifications");
+  assert.deepEqual(quietSave.data.quiet_hours,{start:"22:00",end:"07:00",timezone:"Africa/Lagos"});
+  assert.deepEqual(quietSave.data.always_on_categories,["SECURITY"]);
+  await wait(page.getByText("Preferences saved.",{exact:true}));
+  await quietToggle.uncheck();
+  assert.equal((await throughGateway("Save preferences","save-notifications")).data.quiet_hours,null);
+  await wait(page.getByText("Preferences saved.",{exact:true}));
   const own = await throughGateway("Manage linked accounts","links-identity");
   assert.equal(own.data.status,"ASSIGNED");
   assert.equal(own.data.can_link,true);

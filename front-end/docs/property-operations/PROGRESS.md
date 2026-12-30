@@ -247,3 +247,7 @@ Account settings commit `0535383d3dde83e0161778ae588cf49c6e37240f`. Locate the s
 ### Native follow-up · Personal check history, professional registers and company regions
 
 App `0535383d3dde83e0161778ae588cf49c6e37240f`, parent `06c987188850b31cb0551b670aada6053b23dc7b` after concurrent manager changes. Signed Android test passed in 630.17 s. Ten matrix entries updated and latest manager contract readback reconciled. See 19 for exact limits. Next verify quiet hours on web and implement the customer inbox in both clients. Staff transitions, native mutations, iOS and the outstanding operations in 12 remain open. INTERNAL_BLOCKER_REMAINS.
+
+### Customer conversations, tenant works and quiet hours
+
+Parent `78843191bedc9a62845050c07ca6e033c298894e`. Resolve the delivery with `git log -1 --diff-filter=A --format=%H -- apps/property-operations/web/src/lib/customer-data.ts`. Integrated 14 additional routes and corrected the Media actor handoff. Signed browser 175.94 s, four PostgreSQL regressions, Flutter 167 and focused web evidence in 19. Prior 9366724d backend jobs cancelled by newer staging updates. Next complete step-up challenges for verified email and SMS, then passport and project journeys. Preserve outstanding native inbox, company, accessibility, provider and API work from 21 and 12. INTERNAL_BLOCKER_REMAINS.

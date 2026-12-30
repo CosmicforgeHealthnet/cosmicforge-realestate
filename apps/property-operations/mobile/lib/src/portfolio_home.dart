@@ -81,6 +81,7 @@ class PortfolioHome extends StatefulWidget {
     this.claims,
     this.reports,
     this.authority,
+    this.inbox,
     this.professionals,
   });
   final SessionController session;
@@ -88,7 +89,7 @@ class PortfolioHome extends StatefulWidget {
   final WorkspaceGuide guide;
   final ValueChanged<String?> open;
   final VoidCallback settings, team;
-  final VoidCallback? reports, professionals, claims, authority;
+  final VoidCallback? reports, professionals, claims, authority, inbox;
   final void Function(OwnerTool, String?)? operations;
   @override
   State<PortfolioHome> createState() => _PortfolioHomeState();
@@ -182,6 +183,7 @@ class _PortfolioHomeState extends State<PortfolioHome> {
       WorkspaceTool.claims: widget.claims!,
     if (personal && widget.reports != null)
       WorkspaceTool.reports: widget.reports!,
+    if (widget.inbox != null) WorkspaceTool.inbox: widget.inbox!,
     if (!personal && widget.authority != null)
       WorkspaceTool.authority: widget.authority!,
     if (widget.professionals != null)
@@ -726,6 +728,16 @@ class _PortfolioHomeState extends State<PortfolioHome> {
               api: widget.api,
               session: widget.session,
               workspace: w,
+            ),
+          if (widget.inbox != null)
+            ListTile(
+              leading: const Icon(Icons.forum_outlined),
+              title: const Text('Customer inbox'),
+              subtitle: const Text('Conversations, calls and reviews'),
+              onTap: () {
+                recent(WorkspaceTool.inbox);
+                widget.inbox!();
+              },
             ),
           if (!personal && widget.authority != null)
             ListTile(

@@ -7,6 +7,8 @@ const port = process.env.OWNESTO_REVIEW === "local" ? 3108 : 3107;
 const root = "/api/v1/property-operations";
 const uuid = (number) => `0193bc5e-f780-7000-8000-${String(number).padStart(12, "0")}`;
 let repairState;
+let preferences;
+let chatState={};
 let pushRemoved=false;
 let authDevice={};
 const account = uuid(1);
@@ -49,6 +51,8 @@ export const fixture=createServer(async (req, res) => {
     assert.equal(Object.keys(input).some((key) => /password/i.test(key)), false);
     const auth = req.headers.authorization;
     if (path === root + "/auth/login" || path === root + "/auth/register") {
+      preferences=undefined;
+      chatState={};
       pushRemoved=false;
       authDevice={};
       assert.ok(input.email || input.phone);
@@ -151,6 +155,20 @@ export const fixture=createServer(async (req, res) => {
       assert.equal(auth, `Bearer scope-${selected}`);
       return output(200, { items: [{ id: selected === companyA ? propertyA : propertyB, state: "DRAFT", version: 1 }] });
     }
+    if(path==="/api/v1/owner/me"){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      return output(200,{display_name:"Ada Okafor",email:"ada@example.test",email_verified:true,phone_verified:false});
+    }
+    if(path==="/api/v1/notifications/preferences"){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      const defaults=["ACCOUNT","TRANSACTIONAL","ACTIVITY"].flatMap(category=>
+        ["PUSH","EMAIL","SMS"].map(channel=>({category,channel,enabled:true})));
+      if(req.method==="PUT"){
+        assert.ok(input.preferences.every(p=>p.category!=="SECURITY"&&p.channel!=="WHATSAPP"));
+        preferences=input;
+      }
+      return output(200,{...(preferences??{preferences:defaults,quiet_hours:null}),always_on_categories:["SECURITY"]});
+    }
     if(path.startsWith("/api/v1/owner/me/")){
       assert.equal(auth,"Bearer fixture-owner-token");
       const action=path.slice("/api/v1/owner/me/".length);
@@ -205,6 +223,66 @@ export const fixture=createServer(async (req, res) => {
       res.writeHead(200, {"Content-Type":"application/json"});
       return res.end(JSON.stringify({data:records,page:{has_more:more,next_cursor:more?"second":null}}));
     }
+    const mailbox=root+"/workspaces/"+home;
+    if(path.startsWith(mailbox+"/works-permissions")){
+      assert.equal(auth,"Bearer scope-"+home);
+      const entry=chatState.works??{id:uuid(824),title:"Acacia Court",tenancy_id:uuid(825),property_id:uuid(811),source_domain:"individual-owner",
+        works:"Replace the shelving in the kitchen.",state:"REQUESTED",files:1,version:1,conditions:"",created_at:"2026-03-05T13:30:00Z"};
+      if(path.endsWith("works-permissions"))return output(200,{items:[entry]});
+      if(path.endsWith("/files/0"))return output(200,{url:"https://files.example.test/temporary",method:"GET",expires_at:"2035-03-05T13:30:00Z"});
+      assert.equal(path,mailbox+"/works-permissions/"+entry.id+"/answer");
+      assert.ok(req.headers["idempotency-key"]);
+      assert.equal(input.version,entry.version);
+      chatState.works={...entry,state:{GRANT:"GRANTED",REFUSE:"REFUSED",REVOKE:"REVOKED"}[input.decision],version:entry.version+1,
+        conditions:input.conditions,until:input.until?input.until+"T00:00:00Z":entry.until,answered_at:"2026-03-06T13:30:00Z"};
+      return output(200,chatState.works);
+    }
+    if(path===mailbox+"/properties/origins"){
+      assert.equal(auth,"Bearer scope-"+home);
+      const older=url.searchParams.get("after");
+      if(older)assert.equal(older,uuid(811));
+      return output(200,{items:[{origin:"OWNER",source_property_id:older?uuid(812):uuid(811),property_id:older?uuid(814):uuid(813),
+        name:older?"Wrong property response":"Acacia Court"}],...(!older&&{next_cursor:uuid(811)})});
+    }
+    if(path.startsWith(mailbox+"/conversations")||path.startsWith(mailbox+"/customer-reviews")){
+      assert.equal(auth,"Bearer scope-"+home);
+      const stamp="2026-03-05T13:30:00Z";
+      const base={property_id:uuid(811),record_id:uuid(815),kind:"viewing",created_at:stamp,version:1};
+      const conversation={...base,id:uuid(816),title:"Apartment viewing",customer_name:"Kemi Adeyemi",open:true,updated_at:stamp,
+        unread:chatState.read?0:1,i_shared_contact:!!chatState.contact,they_shared_contact:false,their_contact:"do-not-display"};
+      const item={...base,id:uuid(817),overall:4,accuracy:5,body:"The caretaker answered my questions.",benefit:"",state:"PUBLISHED",
+        response:"",challenge:"",challenge_note:"",decision_reason:"",...chatState.review};
+      if(path===mailbox+"/conversations"||path===mailbox+"/customer-reviews"){
+        const source=url.searchParams.get("property_id");
+        assert.ok(source===uuid(811)||source===uuid(812));
+        return output(200,{items:[path.endsWith("reviews")?item:conversation]});
+      }
+      if(req.method==="POST")assert.ok(req.headers["idempotency-key"]);
+      if(path===mailbox+"/customer-reviews/"+item.id+"/answer"){
+        assert.equal(input.version,item.version);
+        chatState.review={...item,version:item.version+1,...(input.action==="RESPOND"?{response:input.text}:
+          {state:"CHALLENGED",challenge:input.reason,challenge_note:input.text})};
+        return output(200,chatState.review);
+      }
+      const sub=mailbox+"/conversations/"+conversation.id;
+      const incoming={id:uuid(818),mine:false,side:"CUSTOMER",body:"Could we discuss the kitchen layout?",files:1,warnings:["PAYMENT_OUTSIDE"],created_at:stamp};
+      const old={...incoming,id:uuid(810),body:"Earlier viewing request",warnings:[],files:0};
+      if(path===sub+"/messages/"+incoming.id+"/files/0"){
+        return output(200,{url:"javascript:invalid",method:"GET",expires_at:"2035-03-05T13:30:00Z"});
+      }
+      if(path===sub+"/read"){assert.equal(input.message_id,incoming.id);chatState.read=true;}
+      else if(path===sub+"/contact")chatState.contact=input.contact;
+      else if(path===sub+"/messages"){
+        assert.deepEqual(input.files,[]);
+        chatState.sent={...incoming,id:uuid(819),body:input.text,files:0,mine:true,side:"HOLDER",warnings:[]};
+      }else if(path===sub+"/calls")chatState.call={...input,asked_by:"HOLDER",state:"ASKED",id:uuid(820),version:1};
+      else if(path===sub+"/calls/"+uuid(820)+"/answer"){
+        assert.equal(input.version,1);assert.equal(input.decision,"CANCEL");chatState.call.state="CANCELLED";
+      }else assert.equal(path,sub);
+      const previous=url.searchParams.get("before");
+      if(previous)assert.equal(previous,incoming.id);
+      return output(200,{conversation,messages:previous?[old]:[...(chatState.sent?[chatState.sent]:[]),incoming],next_before:previous?null:incoming.id,calls:chatState.call?[chatState.call]:[]});
+    }
     if (path === root + "/auth/origin-access") {
       assert.equal(auth, "Bearer fixture-account-token");
       if (input.origin === "BUSINESS" && input.organisation_id === uuid(101)) {
@@ -213,7 +291,7 @@ export const fixture=createServer(async (req, res) => {
       if(input.origin==="BUSINESS"&&input.organisation_id===uuid(102))
         return output(200,{access_token:"fixture-lagoon",origin:"BUSINESS",organisation_id:uuid(102)});
       assert.equal(input.origin, "OWNER");
-      return output(200, { access_token: "fixture-owner-token" });
+      return output(200, { origin:"OWNER", access_token: "fixture-owner-token" });
     }
     const structure="/api/v1/business/regions",branch="/api/v1/business/branches";
     if(path===structure||path.startsWith(structure+"/")||path===branch||path.startsWith(branch+"/")){

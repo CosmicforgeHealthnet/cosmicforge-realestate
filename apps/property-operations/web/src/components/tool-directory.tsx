@@ -8,7 +8,7 @@ import { Button } from "./ui";
 
 const icons = { claims:FileUser, agreements:FileSignature, applications:FileUser, viewings:CalendarCheck, inquiries:MessageSquareText, portfolio: Building2, listings: ClipboardList, tenancies: KeyRound, stays: CalendarDays,
   maintenance: Wrench, reports: FileChartColumn, professionals: BriefcaseBusiness, settings: Settings,
-  authority: FileSignature, team: Users, help: CircleHelp };
+  inbox: MessageSquareText, authority: FileSignature, team: Users, help: CircleHelp };
 const key = (scope: string, field: string) => "ownesto:tools:v1:" + scope + ":" + field;
 function read(scope: string, field: string): string[] {
   try {

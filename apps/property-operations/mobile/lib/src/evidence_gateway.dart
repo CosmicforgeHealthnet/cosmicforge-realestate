@@ -341,6 +341,7 @@ extension EvidenceGateway on Gateway {
                   kind == 'MAINTENANCE' ||
                   kind == 'SERVICE_CHARGE' ||
                   kind == 'UTILITY_BILL' ||
+                  kind == 'CONVERSATION' ||
                   kind == 'AGREEMENT' ||
                   kind == 'TENANCY' ||
                   kind == 'PROPERTY_CLAIM')

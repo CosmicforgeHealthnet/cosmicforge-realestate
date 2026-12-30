@@ -75,3 +75,5 @@ The two clients re-read the membership and latest handover before a decision and
 Account security, push device review and removal, and personal check history are implemented in web and Flutter. Current signed reads are browser evidence. Native certificate retry and discard have widget coverage.
 
 Android API 35 · Signed reads confirmed the professional report register, complaint register, client bookings and timeline on an empty workspace. The company journey opened My authority and created, listed and reopened a region. This is Android emulator evidence only.
+
+Web and Flutter now include the customer inbox, tenant works and notification quiet hours. Native and company workflow certification remains pending. Earlier commit f8fd49dd passed all four Ownesto frontend jobs in [run 52825485467](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52825485467), including the iPhone startup check.

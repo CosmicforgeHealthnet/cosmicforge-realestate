@@ -10,6 +10,7 @@ import 'canonical_models.dart';
 import 'company_review.dart';
 import 'team.dart';
 import 'my_authority.dart';
+import 'customer_inbox.dart';
 import 'gateway.dart';
 import 'evidence_review.dart';
 import 'models.dart';
@@ -51,6 +52,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   late ThemeMode _appearance;
   late bool _reducedMotion;
   bool _team = false, _claims = false;
+  bool _inbox = false;
   bool _authority = false;
   bool _professionals = false;
   bool _reports = false;
@@ -75,6 +77,10 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   });
 
   void _back() {
+    if (_inbox) {
+      setState(() => _inbox = false);
+      return;
+    }
     if (_authority) {
       setState(() => _authority = false);
       return;
@@ -159,6 +165,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   void _sessionChanged() {
     if (_session.current == null) {
       _filter = null;
+      _inbox = false;
       _authority = false;
       _professionals = false;
       _reports = false;
@@ -337,6 +344,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
             ? null
             : WorkspaceGuide(widget.preferences, _session.scope!);
         final inner =
+            _inbox ||
             _authority ||
             _professionals ||
             _reports ||
@@ -370,7 +378,8 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                     icon: const Icon(Icons.swap_horiz),
                     tooltip: 'Switch workspace',
                   ),
-                if (!_authority &&
+                if (!_inbox &&
+                    !_authority &&
                     !_professionals &&
                     !_reports &&
                     !_claims &&
@@ -487,6 +496,14 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                       workspace: current,
                                       picking: (v) => _picking = v,
                                     )
+                                  : _inbox
+                                  ? CustomerInbox(
+                                      key: ValueKey(_session.scope),
+                                      session: _session,
+                                      api: widget.gateway,
+                                      workspace: current,
+                                      picking: (v) => _picking = v,
+                                    )
                                   : _authority &&
                                         current.kind == WorkspaceKind.business
                                   ? MyAuthority(
@@ -513,6 +530,8 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                       picking: (v) => _picking = v,
                                     )
                                   : PortfolioHome(
+                                      inbox: () =>
+                                          setState(() => _inbox = true),
                                       authority: () =>
                                           setState(() => _authority = true),
                                       professionals: () =>
