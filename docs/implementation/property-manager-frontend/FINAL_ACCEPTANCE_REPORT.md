@@ -29,3 +29,5 @@ After 4269b2e9, 287 web and 248 Flutter source references. 66 signed browser and
 After a2c2e806 native source references increased to 266. All supply commands still require signed workflow verification.
 
 After 0898c7a6 web and Flutter source references reached 287 each. The signed journey register lists 66 web operations, 7 Android and zero iOS. There are 51 partial web and 34 partial native delegated paths, including two related workflow references each. None has a complete cross-platform acceptance result. Android OTP, education and session lifecycle passed in pm-android-review2. Verdict remains INTERNAL_BLOCKER_REMAINS.
+
+After 97c6c571, 289 public operations and 43 internal. 68 operations observed in signed web flows, 7 Android, zero iOS. The new dashboard preferences passed real web save, reload and reset. Cross-client proof is outstanding.

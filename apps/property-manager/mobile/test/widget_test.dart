@@ -49,7 +49,7 @@ void main() {
     expect(find.text('Welcome back'), findsOneWidget);
   });
   test('public registry excludes internal operations', () {
-    expect(routes.length, 287);
+    expect(routes.length, 289);
     expect(routes['P285']!['path'], '/api/v1/property-manager/me/ownesto-id');
     expect(
       routes.values.every(
@@ -79,10 +79,19 @@ void main() {
     tester,
   ) async {
     final requests = <String>[];
+    Map<String, dynamic>? saved;
     final g = Gateway(
       transport: MockClient((r) async {
         final path = r.url.path.split('/property-manager/').last;
         requests.add(path);
+        if (path == 'dashboard-preferences' && r.method == 'PUT') {
+          expect(r.headers['Idempotency-Key'], isNotEmpty);
+          expect(jsonDecode(r.body)['revision'], 0);
+          saved = {
+            ...jsonDecode(r.body) as Map<String, dynamic>,
+            'revision': 1,
+          };
+        }
         if (!path.startsWith('auth/otp/')) {
           expect(r.headers['Authorization'], 'Bearer fixture');
         }
@@ -128,12 +137,29 @@ void main() {
             'revision': 0,
             'hints': true,
           },
+          'dashboard-preferences' =>
+            saved ??
+                {
+                  'revision': 0,
+                  'sections': [
+                    'MANDATES',
+                    'TASKS',
+                    'WORKLOAD',
+                    'SCHEDULE',
+                    'PERFORMANCE',
+                    'EARNINGS',
+                  ],
+                  'density': 'COMFORTABLE',
+                  'compare': false,
+                  'days': 30,
+                },
           'dashboard' => {
             'commands': {'unknown_outcome': 1},
             'mandates': {'total': 8, 'fresh': 5, 'stale': 2, 'not_live': 1},
             'approvals': {'pending': 2},
             'reconciliation': {'open': 0},
-            'tasks': {'overdue': 0},
+            'tasks': {'overdue': 0, 'by_state': <String, dynamic>{}},
+            'workload': <String, dynamic>{},
             'calendar': [],
             'generated_at': now.toIso8601String(),
           },
@@ -162,6 +188,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Stale'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNWidgets(3));
+    await tester.ensureVisible(find.text('Customise dashboard'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Customise dashboard'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Move Tasks by state up'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Save dashboard'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save dashboard'));
+    await tester.pumpAndSettle();
+    expect(saved?['sections'].first, 'TASKS');
+    expect(
+      tester.getTopLeft(find.text('Tasks by state')).dy,
+      lessThan(tester.getTopLeft(find.text('Mandate health')).dy),
+    );
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(

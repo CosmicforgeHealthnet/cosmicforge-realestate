@@ -286,3 +286,5 @@ P284,POST,/api/v1/property-manager/link-requests/{id}/report,workflow,referenced
 P285,GET,/api/v1/property-manager/me/ownesto-id,workflow,referenced,web: TestPropertyManagerBrowserRealProcess,"handler contract, UI and gateway proof"
 P286,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/offerings,workflow,referenced,unverified,"handler contract, UI and gateway proof"
 P287,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/offerings/{id},workflow,referenced,unverified,"handler contract, UI and gateway proof"
+P288,GET,/api/v1/property-manager/dashboard-preferences,workflow,referenced,web: TestPropertyManagerBrowserRealProcess,"handler contract, UI and gateway proof"
+P289,PUT,/api/v1/property-manager/dashboard-preferences,workflow,referenced,web: TestPropertyManagerBrowserRealProcess,"handler contract, UI and gateway proof"

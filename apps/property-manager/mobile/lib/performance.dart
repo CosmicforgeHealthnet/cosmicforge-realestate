@@ -12,7 +12,16 @@ String metricText(P166ResultMetricsItem metric) {
 }
 
 class PerformanceCard extends StatefulWidget {
-  const PerformanceCard(this.sdk, this.subject, this.firm, {super.key});
+  const PerformanceCard(
+    this.sdk,
+    this.subject,
+    this.firm, {
+    super.key,
+    this.initialDays = 30,
+    this.initialCompare = false,
+  });
+  final int initialDays;
+  final bool initialCompare;
   final ManagerClient sdk;
   final String subject;
   final String? firm;
@@ -21,8 +30,8 @@ class PerformanceCard extends StatefulWidget {
 }
 
 class _PerformanceState extends State<PerformanceCard> {
-  int days = 30;
-  bool compare = false;
+  late int days = widget.initialDays;
+  late bool compare = widget.initialCompare;
   final now = DateTime.now().toUtc();
   Future<P166Result> read(bool previous) async {
     final to = now.subtract(Duration(days: previous ? days : 0));

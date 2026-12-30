@@ -1,3 +1,4 @@
+import { Preferences, normalize, defaults } from "./layout";
 import { VisitQueue } from "./field";
 import { Recovery } from "./security";
 import { createRoot } from "react-dom/client";
@@ -1170,18 +1171,50 @@ function Guide({
     </section>
   );
 }
-function Home({
-  epoch,
-  go,
-  me,
-  workspace,
-  finance,
-}: {
+type HomeProps = {
   epoch: number;
   go: Go;
   me: Me;
   workspace: string;
   finance: boolean;
+};
+function Home(props: HomeProps) {
+  const pref = useRead(
+    "P288",
+    { query: { firm_id: props.workspace || undefined } },
+    props.epoch,
+  );
+  const [saved, set] = useState<typeof defaults>();
+  const layout = saved ?? normalize(pref.data);
+  return (
+    <>
+      {pref.error && (
+        <p role="status">
+          Dashboard settings are unavailable.{" "}
+          <button onClick={pref.retry}>Reload settings</button>
+        </p>
+      )}
+      {saved && <p role="status">Dashboard saved for this workspace.</p>}
+      <Dashboard
+        key={props.workspace + ":" + layout.revision}
+        {...props}
+        layout={layout}
+        change={pref.data ? set : undefined}
+      />
+    </>
+  );
+}
+function Dashboard({
+  epoch,
+  go,
+  me,
+  workspace,
+  finance,
+  layout,
+  change,
+}: HomeProps & {
+  layout: typeof defaults;
+  change?: (v: typeof defaults) => void;
 }) {
   const [day, pick] = useState(""),
     [view, set] = useState("Agenda");
@@ -1201,8 +1234,8 @@ function Home({
     epoch,
   );
 
-  const [days, range] = useState(30),
-    [compare, comparison] = useState(false);
+  const [days, range] = useState(layout.days),
+    [compare, comparison] = useState(!!layout.compare);
   const [windowEnd, stamp] = useState(Date.now);
   const span = days * 86400000;
   const periodQuery = (end: number) => ({
@@ -1256,6 +1289,264 @@ function Home({
     String(start.getMonth() + 1).padStart(2, "0"),
     String(start.getDate()).padStart(2, "0"),
   ].join("-");
+  const sections: Record<string, ReactNode> = {
+    SCHEDULE: (
+      <section key="SCHEDULE">
+        <div className="row">
+          <h2>
+            <CalendarDays />
+            Schedule
+          </h2>
+          <div className="actions">
+            <input
+              type="date"
+              aria-label="Starting date"
+              value={day || today}
+              onChange={(e) => pick(e.target.value)}
+            />
+            <select
+              aria-label="Schedule view"
+              value={view}
+              onChange={(e) => set(e.target.value)}
+            >
+              <option>Agenda</option>
+              <option>Day</option>
+              <option>Week</option>
+            </select>
+          </div>
+        </div>
+        {view === "Week" && (
+          <div className="week" aria-label="Daily visit counts">
+            {Array.from({ length: 7 }, (_, i) => {
+              const d = new Date(start);
+              d.setDate(start.getDate() + i);
+              const count = a.calendar.filter(
+                (t) =>
+                  new Date(t.scheduled_start).toDateString() ===
+                  d.toDateString(),
+              ).length;
+              return (
+                <button
+                  key={i}
+                  onClick={() => {
+                    pick(
+                      [
+                        d.getFullYear(),
+                        String(d.getMonth() + 1).padStart(2, "0"),
+                        String(d.getDate()).padStart(2, "0"),
+                      ].join("-"),
+                    );
+                    set("Day");
+                  }}
+                  aria-label={
+                    d.toLocaleDateString() + " · " + count + " scheduled"
+                  }
+                >
+                  <span>
+                    {d.toLocaleDateString(undefined, { weekday: "short" })}
+                  </span>
+                  <b>{d.getDate()}</b>
+                  <span>{count}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {!a.calendar.length && <p>No scheduled visits in this period.</p>}
+        {a.calendar.map((t) => (
+          <button
+            className="line"
+            key={t.task_id}
+            onClick={() => go("work/" + t.task_id)}
+          >
+            <time>
+              {new Date(t.scheduled_start).toLocaleString(undefined, {
+                weekday: "short",
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </time>
+            <div>
+              <b>{t.title}</b>
+              <span>
+                {label(t.kind)} · {t.timezone}
+              </span>
+            </div>
+            <em>{label(t.state)}</em>
+            <ChevronRight />
+          </button>
+        ))}
+        <button className="link" onClick={() => go("work")}>
+          Open work queue <ArrowRight />
+        </button>
+      </section>
+    ),
+    MANDATES: (
+      <section key="MANDATES">
+        <h2>
+          <Building2 />
+          Mandate health
+        </h2>
+        <Bars
+          items={{
+            Fresh: a.mandates.fresh,
+            Stale: a.mandates.stale,
+            "Not live": a.mandates.not_live,
+          }}
+          go={(s) => go("portfolio?" + s.toUpperCase().replace(" ", "_"))}
+        />
+        <p>
+          Freshness reflects the last source check. Permission is checked again
+          for each action.
+        </p>
+      </section>
+    ),
+    TASKS: (
+      <section key="TASKS">
+        <h2>Tasks by state</h2>
+        <Bars items={a.tasks.by_state} go={(s) => go("work?" + s)} />
+      </section>
+    ),
+    WORKLOAD: (
+      <section key="WORKLOAD">
+        <h2>Open work by assignee</h2>
+        <Bars
+          items={a.workload}
+          go={(s) => go("work?" + s)}
+          names={(id) => (id === me.id ? "You" : "Member · " + id.slice(-6))}
+        />
+      </section>
+    ),
+    PERFORMANCE: finance && (
+      <section key="PERFORMANCE">
+        <h2>{workspace ? "Firm" : "Personal"} performance</h2>
+        <div className="actions">
+          <label>
+            Performance period
+            <select
+              value={days}
+              onChange={(e) => {
+                range(Number(e.target.value));
+                stamp(Date.now());
+              }}
+            >
+              {[7, 30, 90, 365].map((n) => (
+                <option key={n} value={n}>
+                  Last {n} days
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={compare}
+              onChange={(e) => comparison(e.target.checked)}
+            />
+            Compare previous period
+          </label>
+        </div>
+        {performance.data ? (
+          <>
+            <small>
+              {date(performance.data.period.from)} –{" "}
+              {date(performance.data.period.to)}
+            </small>
+            {compare &&
+              (previous.data ? (
+                <p>
+                  Previous · {date(previous.data.period.from)} –{" "}
+                  {date(previous.data.period.to)}
+                </p>
+              ) : (
+                <Loading {...previous} />
+              ))}
+            {performance.data.metrics.map((m) => {
+              const current = m.key === "capacity";
+              const prior =
+                !current && compare
+                  ? previous.data?.metrics.find(
+                      (v) => v.key === m.key && v.unit === m.unit,
+                    )
+                  : undefined;
+              return (
+                <details key={m.key}>
+                  <summary>
+                    {label(m.key)}
+                    {current ? " · Now" : ""} <b>{display(m)}</b>
+                    {m.unit === "ratio" &&
+                      m.status === "MEASURED" &&
+                      m.value != null &&
+                      m.value >= 0 &&
+                      m.value <= 1 && (
+                        <meter
+                          aria-label={label(m.key)}
+                          value={m.value}
+                          min={0}
+                          max={1}
+                        />
+                      )}
+                    {prior && <small>Previous · {display(prior)}</small>}
+                  </summary>
+                  <p>
+                    {m.definition} · {m.source} · {m.sample_size} observations.{" "}
+                    {m.note}
+                  </p>
+                  {m.numerator != null && m.denominator != null && (
+                    <p>
+                      {m.numerator} of {m.denominator}
+                    </p>
+                  )}
+                  {prior && <p>Previous sample · {prior.sample_size}</p>}
+                  {m.key === "maintenance_resolution" &&
+                    Object.entries(m.breakdown || {}).map(([k, v]) => {
+                      const entry = v as {
+                        median_hours: number;
+                        count: number;
+                      };
+                      return entry &&
+                        Number.isFinite(entry.median_hours) &&
+                        Number.isSafeInteger(entry.count) ? (
+                        <p key={k}>
+                          {label(k)} · {entry.median_hours.toFixed(1)} hours ·{" "}
+                          {entry.count} completed
+                        </p>
+                      ) : null;
+                    })}
+                </details>
+              );
+            })}
+          </>
+        ) : (
+          <Loading {...performance} />
+        )}
+      </section>
+    ),
+    EARNINGS: finance && (
+      <section key="EARNINGS">
+        <h2>Net earnings</h2>
+        {earnings.data ? (
+          <>
+            {!earnings.data.fees.length && <p>No collected fees yet.</p>}
+            {earnings.data.fees.map((f) => (
+              <button
+                className="line"
+                key={f.currency + f.state}
+                onClick={() => go("finance?" + f.state)}
+              >
+                {label(f.state)} <b>{money(f.net_minor, f.currency)}</b>
+              </button>
+            ))}
+            <button onClick={() => go("finance")}>
+              Review fees <ArrowRight />
+            </button>
+          </>
+        ) : (
+          <Loading {...earnings} />
+        )}
+      </section>
+    ),
+  };
   return (
     <>
       <div className="heading">
@@ -1278,6 +1569,14 @@ function Home({
           authority refresh <ArrowRight />
         </button>
       )}
+      {change && (
+        <Preferences
+          initial={layout}
+          firm={workspace}
+          finance={finance}
+          saved={change}
+        />
+      )}
       <div className="kpis">
         {metrics.map(([name, value, path, Icon]) => (
           <button key={name} onClick={() => go(path)}>
@@ -1288,258 +1587,9 @@ function Home({
           </button>
         ))}
       </div>
-      <div className="grid">
-        <section>
-          <div className="row">
-            <h2>
-              <CalendarDays />
-              Schedule
-            </h2>
-            <div className="actions">
-              <input
-                type="date"
-                aria-label="Starting date"
-                value={day || today}
-                onChange={(e) => pick(e.target.value)}
-              />
-              <select
-                aria-label="Schedule view"
-                value={view}
-                onChange={(e) => set(e.target.value)}
-              >
-                <option>Agenda</option>
-                <option>Day</option>
-                <option>Week</option>
-              </select>
-            </div>
-          </div>
-          {view === "Week" && (
-            <div className="week" aria-label="Daily visit counts">
-              {Array.from({ length: 7 }, (_, i) => {
-                const d = new Date(start);
-                d.setDate(start.getDate() + i);
-                const count = a.calendar.filter(
-                  (t) =>
-                    new Date(t.scheduled_start).toDateString() ===
-                    d.toDateString(),
-                ).length;
-                return (
-                  <button
-                    key={i}
-                    onClick={() => {
-                      pick(
-                        [
-                          d.getFullYear(),
-                          String(d.getMonth() + 1).padStart(2, "0"),
-                          String(d.getDate()).padStart(2, "0"),
-                        ].join("-"),
-                      );
-                      set("Day");
-                    }}
-                    aria-label={
-                      d.toLocaleDateString() + " · " + count + " scheduled"
-                    }
-                  >
-                    <span>
-                      {d.toLocaleDateString(undefined, { weekday: "short" })}
-                    </span>
-                    <b>{d.getDate()}</b>
-                    <span>{count}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          {!a.calendar.length && <p>No scheduled visits in this period.</p>}
-          {a.calendar.map((t) => (
-            <button
-              className="line"
-              key={t.task_id}
-              onClick={() => go("work/" + t.task_id)}
-            >
-              <time>
-                {new Date(t.scheduled_start).toLocaleString(undefined, {
-                  weekday: "short",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </time>
-              <div>
-                <b>{t.title}</b>
-                <span>
-                  {label(t.kind)} · {t.timezone}
-                </span>
-              </div>
-              <em>{label(t.state)}</em>
-              <ChevronRight />
-            </button>
-          ))}
-          <button className="link" onClick={() => go("work")}>
-            Open work queue <ArrowRight />
-          </button>
-        </section>
-        <section>
-          <h2>
-            <Building2 />
-            Mandate health
-          </h2>
-          <Bars
-            items={{
-              Fresh: a.mandates.fresh,
-              Stale: a.mandates.stale,
-              "Not live": a.mandates.not_live,
-            }}
-            go={(s) => go("portfolio?" + s.toUpperCase().replace(" ", "_"))}
-          />
-          <p>
-            Freshness reflects the last source check. Permission is checked
-            again for each action.
-          </p>
-        </section>
-        <section>
-          <h2>Tasks by state</h2>
-          <Bars items={a.tasks.by_state} go={(s) => go("work?" + s)} />
-        </section>
-        <section>
-          <h2>Open work by assignee</h2>
-          <Bars
-            items={a.workload}
-            go={(s) => go("work?" + s)}
-            names={(id) => (id === me.id ? "You" : "Member · " + id.slice(-6))}
-          />
-        </section>
+      <div className={layout.density === "COMPACT" ? "grid dense" : "grid"}>
+        {layout.sections.map((k) => sections[k])}
       </div>
-      {finance && (
-        <>
-          <h2 className="sub">{workspace ? "Firm" : "Personal"} performance</h2>
-          <div className="grid">
-            <section>
-              <div className="actions">
-                <label>
-                  Performance period
-                  <select
-                    value={days}
-                    onChange={(e) => {
-                      range(Number(e.target.value));
-                      stamp(Date.now());
-                    }}
-                  >
-                    {[7, 30, 90, 365].map((n) => (
-                      <option key={n} value={n}>
-                        Last {n} days
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={compare}
-                    onChange={(e) => comparison(e.target.checked)}
-                  />
-                  Compare previous period
-                </label>
-              </div>
-              {performance.data ? (
-                <>
-                  <small>
-                    {date(performance.data.period.from)} –{" "}
-                    {date(performance.data.period.to)}
-                  </small>
-                  {compare &&
-                    (previous.data ? (
-                      <p>
-                        Previous · {date(previous.data.period.from)} –{" "}
-                        {date(previous.data.period.to)}
-                      </p>
-                    ) : (
-                      <Loading {...previous} />
-                    ))}
-                  {performance.data.metrics.map((m) => {
-                    const current = m.key === "capacity";
-                    const prior =
-                      !current && compare
-                        ? previous.data?.metrics.find(
-                            (v) => v.key === m.key && v.unit === m.unit,
-                          )
-                        : undefined;
-                    return (
-                      <details key={m.key}>
-                        <summary>
-                          {label(m.key)}
-                          {current ? " · Now" : ""} <b>{display(m)}</b>
-                          {m.unit === "ratio" &&
-                            m.status === "MEASURED" &&
-                            m.value != null &&
-                            m.value >= 0 &&
-                            m.value <= 1 && (
-                              <meter
-                                aria-label={label(m.key)}
-                                value={m.value}
-                                min={0}
-                                max={1}
-                              />
-                            )}
-                          {prior && <small>Previous · {display(prior)}</small>}
-                        </summary>
-                        <p>
-                          {m.definition} · {m.source} · {m.sample_size}{" "}
-                          observations. {m.note}
-                        </p>
-                        {m.numerator != null && m.denominator != null && (
-                          <p>
-                            {m.numerator} of {m.denominator}
-                          </p>
-                        )}
-                        {prior && <p>Previous sample · {prior.sample_size}</p>}
-                        {m.key === "maintenance_resolution" &&
-                          Object.entries(m.breakdown || {}).map(([k, v]) => {
-                            const entry = v as {
-                              median_hours: number;
-                              count: number;
-                            };
-                            return entry &&
-                              Number.isFinite(entry.median_hours) &&
-                              Number.isSafeInteger(entry.count) ? (
-                              <p key={k}>
-                                {label(k)} · {entry.median_hours.toFixed(1)}{" "}
-                                hours · {entry.count} completed
-                              </p>
-                            ) : null;
-                          })}
-                      </details>
-                    );
-                  })}
-                </>
-              ) : (
-                <Loading {...performance} />
-              )}
-            </section>
-            <section>
-              <h2>Net earnings</h2>
-              {earnings.data ? (
-                <>
-                  {!earnings.data.fees.length && <p>No collected fees yet.</p>}
-                  {earnings.data.fees.map((f) => (
-                    <button
-                      className="line"
-                      key={f.currency + f.state}
-                      onClick={() => go("finance?" + f.state)}
-                    >
-                      {label(f.state)} <b>{money(f.net_minor, f.currency)}</b>
-                    </button>
-                  ))}
-                  <button onClick={() => go("finance")}>
-                    Review fees <ArrowRight />
-                  </button>
-                </>
-              ) : (
-                <Loading {...earnings} />
-              )}
-            </section>
-          </div>
-        </>
-      )}
     </>
   );
 }

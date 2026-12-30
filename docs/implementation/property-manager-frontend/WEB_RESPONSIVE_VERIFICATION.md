@@ -9,3 +9,5 @@ The expanded 25-width fixture passed Chromium, Firefox and WebKit. It checks ser
 The three browser engines checked current and prior inspection ratios, denominator drill-down, unknown ratings and exclusion of capacity from period comparison with fixtures. The screenshot evidence/chromium-comparison.png uses fixture data.
 
 Six Playwright cases passed on the production build after cc7d04d9. Each engine covered the 25-width dashboard and a separate large-portfolio fixture with paging and search across 100 and 1,000 properties.
+
+All six production-build Playwright fixtures passed again after dashboard settings, including persistent reordering, hiding one section and compact mode in Chromium, WebKit and Firefox. A duplicate reporting-period selector was disambiguated by naming the saved default separately.

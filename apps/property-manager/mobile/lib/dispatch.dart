@@ -38,7 +38,9 @@ class TaskPages extends StatefulWidget {
 
 class _TaskPagesState extends State<TaskPages> {
   int page = 0;
-  late String status = widget.filter == 'overdue' ? 'overdue' : '';
+  late String status = widget.filter.startsWith('member:')
+      ? 'assignee'
+      : widget.filter;
   @override
   Widget build(BuildContext context) => Column(
     children: [
@@ -48,6 +50,11 @@ class _TaskPagesState extends State<TaskPages> {
         isExpanded: true,
         items: [
           const DropdownMenuItem(value: '', child: Text('All visible tasks')),
+          if (widget.filter.startsWith('member:'))
+            const DropdownMenuItem(
+              value: 'assignee',
+              child: Text('Selected team member'),
+            ),
           for (final k in [
             'mine',
             'overdue',
@@ -77,7 +84,9 @@ class _TaskPagesState extends State<TaskPages> {
             'firm_id': ?widget.firm,
             if (status == 'overdue') 'overdue': 'only',
             if (status == 'mine') 'assigned': 'me',
-            if (!['', 'overdue', 'mine'].contains(status)) 'state': status,
+            if (status == 'assignee') 'assignee_id': widget.filter.substring(7),
+            if (!['', 'overdue', 'mine', 'assignee'].contains(status))
+              'state': status,
           }),
         ),
         (p) => Column(

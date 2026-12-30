@@ -2262,5 +2262,23 @@
     "auth": true,
     "keyed": false,
     "query": []
+  },
+  "P288": {
+    "method": "GET",
+    "path": "/api/v1/property-manager/dashboard-preferences",
+    "auth": true,
+    "keyed": false,
+    "query": [
+      "firm_id"
+    ]
+  },
+  "P289": {
+    "method": "PUT",
+    "path": "/api/v1/property-manager/dashboard-preferences",
+    "auth": true,
+    "keyed": true,
+    "query": [
+      "firm_id"
+    ]
   }
 }
