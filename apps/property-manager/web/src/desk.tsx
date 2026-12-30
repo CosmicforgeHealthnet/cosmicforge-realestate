@@ -12,6 +12,8 @@ import { Templates, Conversations } from "./coordination";
 import { Custody, Trust, TaskActions, Reconcile } from "./custody";
 import { SourceOffers, QuoteDetail } from "./mandates";
 import {
+  ListingSummary,
+  publication,
   propertyTools,
   practitioner,
   recordTools,
@@ -730,6 +732,9 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                             sub={dateValue ? date(dateValue) : short(id)}
                           />
                           {recordFacts(r)}
+                          {target === "P126" && owner && (
+                            <ListingSummary r={r} />
+                          )}
                           {recordTools(tools, target, r, id, state)}
                           {target === "P246" &&
                             !rooms &&
@@ -855,17 +860,28 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                     Pause because all viewing slots are full.
                                   </p>,
                                 )}
-                              {["PAUSED", "DRAFT", "READY"].includes(state) &&
-                                (owner || version.version) &&
+                              {[
+                                "PAUSED",
+                                "DRAFT",
+                                "READY",
+                                "READY_FOR_REVIEW",
+                              ].includes(state) &&
+                                (owner
+                                  ? !!publication(r) && !!version.version
+                                  : !!version.version) &&
                                 edit(
                                   "LISTING_PUBLISH",
                                   "Submit for publication",
-                                  () => ({ listing_id: id, ...version }),
+                                  () => ({
+                                    listing_id: id,
+                                    ...version,
+                                    ...(owner ? publication(r) : {}),
+                                  }),
                                 )}
                               {edit(
                                 "LISTING_AVAILABILITY_CONFIRM",
                                 "Confirm availability",
-                                () => ({ listing_id: id }),
+                                () => ({ listing_id: id, ...version }),
                               )}
                               {edit(
                                 "VIEWING_CREATE",

@@ -338,8 +338,36 @@ func runManagerVisit(t *testing.T, p *platformEnv, m managedListing, source, add
 
 func runManagerClient(t *testing.T, p *platformEnv, email, addr, script string, extra ...string) {
 	t.Helper()
+	runManagerWithReview(t, p, email, addr, script, nil, extra...)
+}
+
+// The separate owner account must review the draft in its own application.
+// Run the callback on the test goroutine and accept no content from the client.
+func runManagerWithReview(t *testing.T, p *platformEnv, email, addr, script string, review func(), extra ...string) {
+	request, ready := make(chan struct{}), make(chan struct{})
+	scope, cancel := context.WithCancel(context.Background())
+
+	t.Helper()
 	last := p.capturedCode(email)
 	otp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if review != nil && r.URL.Path == "/review" && r.Method == "POST" && strings.HasPrefix(r.Host, "127.0.0.1:") && r.Header.Get("X-PM-Test") == "listing" {
+			select {
+			case request <- struct{}{}:
+			case <-ready:
+				w.WriteHeader(409)
+				return
+			case <-scope.Done():
+				w.WriteHeader(503)
+				return
+			}
+			select {
+			case <-ready:
+				w.WriteHeader(204)
+			case <-scope.Done():
+				w.WriteHeader(503)
+			}
+			return
+		}
 		if r.Method != "GET" || !strings.HasPrefix(r.Host, "127.0.0.1:") || r.URL.Path != "/otp" {
 			http.NotFound(w, r)
 			return
@@ -355,14 +383,63 @@ func runManagerClient(t *testing.T, p *platformEnv, email, addr, script string, 
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer cancel()
 	ctx := startPMBrowser(t, addr, origin, web, p.gateway)
 	browser := exec.CommandContext(ctx, "node", script)
 	browser.Dir = web
 	browser.Env = append(os.Environ(), "PM_TEST_ORIGIN="+origin, "PM_TEST_EMAIL="+email, "PM_TEST_OTP="+otp.URL)
 	browser.Env = append(browser.Env, extra...)
-	output, err := browser.CombinedOutput()
+	var output []byte
+	finished := make(chan struct{})
+	go func() { output, err = browser.CombinedOutput(); close(finished) }()
+	select {
+	case <-request:
+		review()
+		close(ready)
+		<-finished
+	case <-finished:
+	}
 	if err != nil {
 		t.Fatalf("%s browser: %v\n%s", script, err, output)
 	}
 	t.Log(string(output))
+}
+
+func TestPropertyManagerListingBrowserRealProcess(t *testing.T) {
+	if os.Getenv("CF_E2E_PM_BROWSER") != "1" || !consolidatePropertyOperations() {
+		t.Skip("requires built PM web, local Chromium and consolidated process fixture")
+	}
+	if only := os.Getenv("CF_E2E_PM_SUITE"); only != "" && only != "listing-browser.mjs" {
+		t.Skip("different browser scenario")
+	}
+	p := startOwnerPlatformWith(t, nil, true, true)
+	m := p.managedListing(t, "exposure", []string{"property.view", "listing.manage", "listing.publish", "availability.manage", "listing.pause"})
+	base := "/api/v1/owner/listings/"
+	read := func(id string) map[string]any { return dataMap(t, p.asUser(m.tok, "GET", base+id, nil, ""), 200) }
+	original := read(m.listingID.String())
+	p.ownerCommand(m.tok, "/listings/"+m.listingID.String()+"/pause", map[string]any{"reason_code": "VIEWINGS_FULL"})
+	var listing string
+	runManagerWithReview(t, p, m.mgrEmail, freeAddr(t), "listing-browser.mjs", func() {
+		history := firstItem(t, p.asUser(m.mgrTok, "GET", "/api/v1/property-manager/delegated-commands?action=LISTING_CREATE&workspace=PERSONAL", nil, ""))
+		if history == nil || history["state"] != "COMMITTED" {
+			t.Fatal("missing committed listing draft")
+		}
+		listing = history["result"].(map[string]any)["id"].(string)
+		draft := read(listing)
+		if draft["property_id"] != m.propertyID.String() || draft["status"] != "DRAFT" || draft["title"] != "Garden flat with study" || draft["details"].(map[string]any)["min_term_months"] != float64(12) {
+			t.Fatal("draft details do not match review")
+		}
+		var selected []map[string]any
+		for n, r := range original["media"].([]any) {
+			selected = append(selected, map[string]any{"media_id": r.(map[string]any)["media_id"], "position": n, "is_cover": n == 0})
+		}
+		dataMap(t, p.ifMatch(m.tok, "PATCH", base+listing, int64(draft["version"].(float64)), map[string]any{"media": selected}), 200)
+		dataMap(t, p.ifMatch(m.tok, "PUT", base+listing+"/pricing", 0, map[string]any{"currency": "NGN", "base_amount_minor": 360000000, "base_period": "YEAR", "payment_cycle": "ANNUAL", "deposit_amount_minor": 50000000}), 200)
+	}, "PM_TEST_PROPERTY="+m.propertyID.String())
+	if listing == "" || read(listing)["status"] != "PUBLISHED" || read(m.listingID.String())["status"] != "PAUSED" {
+		t.Fatal("wrong listing published")
+	}
+	if p.ownerCount(`SELECT count(*) FROM listings WHERE property_id=$1`, m.propertyID) != 2 {
+		t.Fatal("a lost response duplicated the draft")
+	}
 }

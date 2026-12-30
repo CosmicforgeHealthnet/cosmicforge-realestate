@@ -371,6 +371,7 @@ class _PropertyWorkState extends State<PropertyWork> {
               subtitle: Text(title(state?.toString() ?? 'Record')),
               children: [
                 if (id is String) SelectableText(id),
+                if (owner && section == 'Listings') ListingSummary(r),
                 for (final k in [
                   'description',
                   'scope',
@@ -756,16 +757,23 @@ class _PropertyWorkState extends State<PropertyWork> {
                           'reason_code': 'VIEWINGS_FULL',
                         },
                       ),
-                    if (['DRAFT', 'PAUSED', 'READY'].contains(state) &&
-                        (owner || version != null))
+                    if ([
+                          'DRAFT',
+                          'PAUSED',
+                          'READY',
+                          'READY_FOR_REVIEW',
+                        ].contains(state) &&
+                        version is int &&
+                        (!owner || listingPriceId(r) != null))
                       action('LISTING_PUBLISH', 'Submit for publication', {
                         'listing_id': id,
-                        'version': ?version,
+                        'version': version,
+                        if (owner) 'pricing_version_id': listingPriceId(r),
                       }),
                     action(
                       'LISTING_AVAILABILITY_CONFIRM',
                       'Confirm availability',
-                      {'listing_id': id},
+                      {'listing_id': id, 'version': ?version},
                     ),
                   ],
                   if (section == 'Viewings') ...[
@@ -1150,22 +1158,18 @@ class _PropertyWorkState extends State<PropertyWork> {
                   updated,
                   key: ValueKey('approvals.$refresh'),
                 ),
-              if (owner)
-                action(
-                  'LISTING_CREATE',
-                  'Draft a listing',
-                  {'property_id': widget.x.property_id},
-                  fields: ['title', 'description'],
-                  picks: {
-                    'transaction_type': [
-                      'RENT_LONG_TERM',
-                      'SALE',
-                      'SHORT_LET',
-                      'COMMERCIAL_LEASE',
-                      'LAND_LEASE',
-                    ],
+              if (owner &&
+                  actions['LISTING_CREATE'] != null &&
+                  actions['LISTING_CREATE']!.approval != 'ALWAYS')
+                OwnerListingDraft(
+                  (values, key) async {
+                    last = await log.perform('LISTING_CREATE', {
+                      'property_id': widget.x.property_id,
+                      ...values,
+                    }, key);
                   },
-                  encode: (v) => listingCopy(v),
+                  updated,
+                  key: ValueKey('draft.${widget.x.mandate_id}.$refresh'),
                 ),
               if (owner && actions.containsKey('PROFESSIONAL_REQUEST'))
                 ExpansionTile(
@@ -1498,7 +1502,7 @@ Json listingCopy(Json values) {
     'description': values['description'],
     if (values.containsKey('transaction_type')) ...{
       'transaction_type': values['transaction_type'],
-      'details': <String, dynamic>{},
+      'details': ownerDraftDetails(values),
     },
   };
 }
@@ -1713,4 +1717,291 @@ class _ReceiptHistoryState extends State<ReceiptHistory> {
       ),
     ],
   );
+}
+
+const _leaseKinds = {'RENT_LONG_TERM', 'COMMERCIAL_LEASE', 'LAND_LEASE'};
+const _furnishing = ['UNFURNISHED', 'SEMI_FURNISHED', 'FURNISHED'];
+Json ownerDraftDetails(Json fields) {
+  const invalid = GatewayError(422, 'INVALID_LISTING_TERMS');
+  String requiredText(String k, int length) {
+    final text = (fields[k] as String? ?? '').trim();
+    if (text.isEmpty || text.length > length) {
+      throw invalid;
+    }
+    return text;
+  }
+
+  int units(String name, int max) {
+    final value = int.tryParse(requiredText(name, 4));
+    if (value == null || value < 1 || value > max) {
+      throw invalid;
+    }
+    return value;
+  }
+
+  String clock(String k) {
+    final raw = requiredText(k, 5);
+    if (!RegExp(r'^([01][0-9]|2[0-3]):[0-5][0-9]$').hasMatch(raw)) {
+      throw invalid;
+    }
+    return raw;
+  }
+
+  final offer = fields['transaction_type'];
+  final highlights = (fields['highlights'] as String? ?? '')
+      .split('\n')
+      .map((v) => v.trim())
+      .where((v) => v.isNotEmpty)
+      .toList();
+  if (highlights.length > 10) {
+    throw invalid;
+  }
+  final details = <String, dynamic>{
+    if (highlights.isNotEmpty) 'highlights': highlights,
+  };
+  if (_leaseKinds.contains(offer)) {
+    details['min_term_months'] = units('min_term_months', 600);
+    if (offer == 'RENT_LONG_TERM') {
+      if (!_furnishing.contains(fields['furnishing'])) {
+        throw invalid;
+      }
+      details['furnishing'] = fields['furnishing'];
+    } else {
+      details['permitted_use'] = requiredText('permitted_use', 200);
+    }
+  } else if (offer == 'SALE') {
+    final code = requiredText(
+      'title_document_type',
+      40,
+    ).toUpperCase().replaceAll(RegExp(r'\s+'), '_');
+    if (!RegExp(r'^[A-Z][A-Z0-9_]{1,39}$').hasMatch(code)) {
+      throw invalid;
+    }
+    details['title_document_type'] = code;
+  } else if (offer == 'SHORT_LET') {
+    details.addAll({
+      'max_guests': units('max_guests', 100),
+      'min_nights': units('min_nights', 365),
+      'check_in_time': clock('check_in_time'),
+      'check_out_time': clock('check_out_time'),
+    });
+  } else {
+    throw invalid;
+  }
+  return details;
+}
+
+class OwnerListingDraft extends StatefulWidget {
+  const OwnerListingDraft(this.submit, this.done, {super.key});
+  final Future<void> Function(Json, String) submit;
+  final VoidCallback done;
+  @override
+  State<OwnerListingDraft> createState() => _OwnerListingDraftState();
+}
+
+class _OwnerListingDraftState extends State<OwnerListingDraft> {
+  final form = GlobalKey<FormState>();
+  final data = <String, dynamic>{};
+  String? offer;
+  Widget area(
+    String field,
+    String label,
+    int max, {
+    int? bound,
+    int min = 1,
+    int lines = 1,
+  }) => TextFormField(
+    key: ValueKey(field),
+    decoration: InputDecoration(labelText: label),
+    maxLength: max,
+    maxLines: lines,
+    keyboardType: bound == null ? null : TextInputType.number,
+    onSaved: (v) => data[field] = v?.trim(),
+    validator: (value) {
+      final v = value?.trim() ?? '';
+      if (v.length < min) {
+        return 'Enter at least $min characters.';
+      }
+      if (field == 'highlights' &&
+          v.split('\n').where((x) => x.trim().isNotEmpty).length > 10) {
+        return 'Use up to ten lines.';
+      }
+      if (bound != null) {
+        final n = int.tryParse(v);
+        if (n == null || n < 1 || n > bound) {
+          return 'Choose a value from 1 to $bound.';
+        }
+      }
+      return null;
+    },
+  );
+  Widget time(String field, String name) => ListTile(
+    title: Text(name),
+    subtitle: Text(data[field] ?? 'Choose a local time'),
+    trailing: const Icon(Icons.access_time),
+    onTap: () async {
+      final t = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay(
+          hour: field == 'check_in_time' ? 15 : 11,
+          minute: 0,
+        ),
+      );
+      if (t != null && mounted) {
+        setState(
+          () => data[field] =
+              "${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}",
+        );
+      }
+    },
+  );
+  @override
+  Widget build(BuildContext context) => ExpansionTile(
+    title: const Text("Draft a listing"),
+    maintainState: true,
+    children: [
+      Form(
+        key: form,
+        child: Column(
+          children: [
+            area('title', 'Listing title', 160, min: 5),
+            area('description', 'Property description', 2000, min: 5, lines: 4),
+            DropdownButtonFormField<String>(
+              decoration: const InputDecoration(labelText: 'Offer'),
+              isExpanded: true,
+              items: [
+                for (final k in [..._leaseKinds, 'SALE', 'SHORT_LET'])
+                  DropdownMenuItem(value: k, child: Text(title(k))),
+              ],
+              validator: (v) => v == null ? 'Choose an offer.' : null,
+              onChanged: (v) => setState(() {
+                offer = v;
+                data.clear();
+                data['transaction_type'] = v;
+              }),
+            ),
+            if (offer == 'RENT_LONG_TERM')
+              DropdownButtonFormField<String>(
+                decoration: const InputDecoration(labelText: 'Furnishing'),
+                isExpanded: true,
+                items: [
+                  for (final k in _furnishing)
+                    DropdownMenuItem(value: k, child: Text(title(k))),
+                ],
+                onChanged: (v) => data['furnishing'] = v,
+                validator: (v) => v == null ? 'Choose the furnishing.' : null,
+              ),
+            if (_leaseKinds.contains(offer))
+              area('min_term_months', 'Minimum term in months', 3, bound: 600),
+            if (offer == 'LAND_LEASE' || offer == 'COMMERCIAL_LEASE')
+              area('permitted_use', 'Permitted use', 200),
+            if (offer == 'SALE')
+              area('title_document_type', 'Title document', 40, min: 2),
+            if (offer == 'SHORT_LET') ...[
+              area('max_guests', 'Maximum guests', 3, bound: 100),
+              area('min_nights', 'Minimum nights', 3, bound: 365),
+              time('check_in_time', 'Check-in time'),
+              time('check_out_time', 'Check-out time'),
+            ],
+            area(
+              'highlights',
+              'Highlights, up to 10 lines',
+              500,
+              min: 0,
+              lines: 3,
+            ),
+            const Text(
+              'The owner must select ready photos and confirm the price before publication.',
+            ),
+            NativeDecision('Save listing draft', (key) async {
+              if (!form.currentState!.validate()) {
+                throw const GatewayError(422, 'MISSING_FIELDS');
+              }
+              form.currentState!.save();
+              await widget.submit(listingCopy(data), key);
+            }, widget.done),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+String? listingPriceId(Json row) {
+  final pricing = row['pricing'];
+  if (pricing is! Json ||
+      pricing['pricing_version_id'] is! String ||
+      pricing['base_amount_minor'] is! int ||
+      pricing['currency'] is! String ||
+      !RegExp(r'^[A-Z]{3}$').hasMatch(pricing['currency'])) {
+    return null;
+  }
+  final id = pricing['pricing_version_id'] as String;
+  return id.isEmpty ? null : id;
+}
+
+class ListingSummary extends StatelessWidget {
+  const ListingSummary(this.row, {super.key});
+  final Json row;
+  @override
+  Widget build(BuildContext context) {
+    final p = listingPriceId(row) == null ? null : row['pricing'] as Json;
+    final facts = row['details'],
+        media = row['media'],
+        availability = row['availability'];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (row['transaction_type'] is String)
+              Text(
+                title(row['transaction_type']),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            if (p == null)
+              const Text('Awaiting owner pricing')
+            else ...[
+              _fact(
+                "Base price · ${title(p['base_period'] ?? '')}",
+                minorAmount(p['base_amount_minor'], p['currency']),
+              ),
+              if (p['deposit_amount_minor'] is int)
+                _fact(
+                  "Deposit",
+                  minorAmount(p['deposit_amount_minor'], p['currency']),
+                ),
+              if (p['payment_cycle'] is String)
+                _fact('Payment cycle', title(p['payment_cycle'])),
+              for (final f in (p['fees'] as List? ?? []).whereType<Json>())
+                _fact(
+                  "${f['label'] ?? title(f['category'] ?? 'Fee')} · ${f['mandatory'] == true ? 'Required' : 'Optional'} · ${title(f['frequency'] ?? '')}",
+                  f['calculation'] == 'FIXED' && f['amount_minor'] is int
+                      ? minorAmount(f['amount_minor'], p['currency'])
+                      : f['calculation'] == 'PERCENT_OF_BASE' &&
+                            f['rate_bps'] is int
+                      ? "${f['rate_bps'] / 100}% of base price"
+                      : 'Check charge with owner',
+                ),
+            ],
+            if (availability is Json && availability['status'] is String)
+              _fact('Availability', title(availability['status'])),
+            if (media is List)
+              _fact(
+                'Ready media',
+                media
+                    .whereType<Json>()
+                    .where((e) => e['media_status'] == 'READY')
+                    .length,
+              ),
+            if (facts is Json && facts['min_term_months'] is int)
+              _fact("Minimum term", "${facts['min_term_months']} months"),
+            if (facts is Json && facts['furnishing'] is String)
+              _fact('Furnishing', title(facts['furnishing'])),
+          ],
+        ),
+      ),
+    );
+  }
 }

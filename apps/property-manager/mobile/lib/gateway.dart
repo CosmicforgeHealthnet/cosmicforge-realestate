@@ -14,7 +14,9 @@ class GatewayError implements Exception {
   final String code;
   const GatewayError(this.status, this.code);
   @override
-  String toString() => code == 'DOCUMENT_NOT_READY'
+  String toString() => code == 'INVALID_LISTING_TERMS'
+      ? 'Check the details for this offer, including overnight times or the title document.'
+      : code == 'DOCUMENT_NOT_READY'
       ? 'The PDF is being prepared or checked. Try the download again shortly.'
       : code == 'DOCUMENT_FAILED'
       ? 'Your submitted report is safe. The PDF could not be prepared. Contact support with the report reference.'

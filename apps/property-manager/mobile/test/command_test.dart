@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -8,6 +9,94 @@ import 'package:property_manager/gateway.dart';
 import 'package:property_manager/generated.dart';
 
 void main() {
+  testWidgets(
+    'review owner pricing, mandatory fees and term before submission',
+    (tester) async {
+      final data = <String, dynamic>{
+        'details': {'min_term_months': 12},
+        'pricing': {
+          'pricing_version_id': 'current',
+          'base_amount_minor': 360000000,
+          'currency': 'NGN',
+          'base_period': 'YEAR',
+          'fees': [
+            {
+              'calculation': 'FIXED',
+              'label': 'Service',
+              'mandatory': true,
+              'amount_minor': 6200,
+              'frequency': 'PER_CYCLE',
+            },
+          ],
+        },
+      };
+      expect(listingPriceId(data), 'current');
+      expect(
+        listingPriceId({
+          'pricing': {'currency': 'NGN'},
+        }),
+        isNull,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: ListView(children: [ListingSummary(data)])),
+        ),
+      );
+      expect(find.text('NGN 3,600,000.00'), findsOneWidget);
+      expect(find.text('NGN 62.00'), findsOneWidget);
+      expect(find.textContaining('Service · Required'), findsOneWidget);
+      expect(find.text('12 months'), findsOneWidget);
+    },
+  );
+  test('owner listing drafts bind only the terms for the selected offer', () {
+    final details = ownerDraftDetails({
+      'transaction_type': 'RENT_LONG_TERM',
+      'min_term_months': '12',
+      'furnishing': 'SEMI_FURNISHED',
+      'title_document_type': 'unused',
+      'highlights': ' Balcony  \n Study ',
+    });
+    expect(details, {
+      'min_term_months': 12,
+      'furnishing': 'SEMI_FURNISHED',
+      'highlights': ['Balcony', 'Study'],
+    });
+    for (final offer in ['LAND_LEASE', 'COMMERCIAL_LEASE']) {
+      expect(
+        ownerDraftDetails({
+          'transaction_type': offer,
+          'min_term_months': '60',
+          'permitted_use': 'Retail',
+        }),
+        {'min_term_months': 60, 'permitted_use': 'Retail'},
+      );
+    }
+    expect(
+      ownerDraftDetails({
+        'transaction_type': 'SALE',
+        'title_document_type': 'Certificate of occupancy',
+      }),
+      {'title_document_type': 'CERTIFICATE_OF_OCCUPANCY'},
+    );
+    final stay = {
+      'transaction_type': 'SHORT_LET',
+      'min_nights': '2',
+      'max_guests': '3',
+      'check_in_time': '15:00',
+      'check_out_time': '11:30',
+    };
+    expect(ownerDraftDetails(stay)['max_guests'], 3);
+    for (final invalid in [
+      {'check_in_time': '25:00'},
+      {'min_nights': '0'},
+      {'max_guests': '150'},
+    ]) {
+      expect(
+        () => ownerDraftDetails({...stay, ...invalid}),
+        throwsA(isA<GatewayError>()),
+      );
+    }
+  });
   test(
     'a sale recommendation preserves the source versions and expires with the offer',
     () {
