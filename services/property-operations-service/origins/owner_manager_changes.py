@@ -9,26 +9,27 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[3]
 STAYS = "cc7d04d935a7f468e59209ed2a7accb6bcb20630"
 QUOTES = "2190fa395490440a60d54af29e10e7ec3ea091ae"
+TARGETS = "87093147257b9e4df8388c3cfdbf5233061a0d30"
 CHANGES = {
     # CapShortletBookings, seven projected fields and a 100-row maximum.
-    "internal/http/routes_listing.go": STAYS,
-    "internal/usecases/managed_lists.go": STAYS,
+    "internal/http/routes_listing.go": (STAYS,),
+    "internal/usecases/managed_lists.go": (STAYS,),
     # Bind the reviewed provider, quote, amount, currency and mandate on assignment.
-    "internal/usecases/field_records.go": QUOTES,
-    "internal/usecases/manager_commands.go": QUOTES,
-    "tests/integration/manager_limits_test.go": QUOTES,
+    "internal/usecases/field_records.go": (QUOTES, TARGETS),
+    "internal/usecases/manager_commands.go": (QUOTES, TARGETS),
+    "tests/integration/manager_limits_test.go": (QUOTES,),
+    # Separate mandates cannot be used interchangeably on the same account.
+    "tests/integration/delegated_commands_test.go": (TARGETS,),
 }
 
 
 def apply(path, expected):
-    commit = CHANGES.get(path)
-    if not commit:
-        return expected
-
     def blob(ref):
         name = f"{ref}:services/property-operations-service/origins/owner/{path}"
         return subprocess.check_output(["git", "cat-file", "blob", name], cwd=ROOT).replace(b"\r\n", b"\n")
 
-    if expected != blob(commit + "^"):
-        raise ValueError(f"review the preimage for {path} before applying {commit}")
-    return blob(commit)
+    for commit in CHANGES.get(path, ()):
+        if expected != blob(commit + "^"):
+            raise ValueError(f"review the preimage for {path} before applying {commit}")
+        expected = blob(commit)
+    return expected
