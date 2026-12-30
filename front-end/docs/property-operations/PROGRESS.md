@@ -97,3 +97,15 @@ Regenerated 4,615 distinct method and path pairs with no drift. Of 1,883 provisi
 ## New account contracts at 936a499c
 
 After merging 936a499c016dfe289baf603439c5e0bf96e0deb1 with 7aa60bbf, staging added 94 operations. The regenerated matrix passes drift checks with 4,709 declarations and 4,709 distinct pairs. The nine original contracts have 2,086 pairs, up 15 for account-level consent, request handling and Ownesto IDs. These require the canonical account session and retain the other applications' independent authentication. There are now 1,898 provisionally required operations and 1,771 unmapped. Verify the signed flows again after this backend update. Complete scheduling and implement these new account controls separately from previous identity attachment.
+
+## Milestone 5 · viewing slots
+
+Staging baseline a372233b2b09f99a0471defa181da07f16f63271. Scheduling is available on published and paused personal listings. Signed production browser run passed in 109.31 s. Web lint, production build, Flutter analysis and 91 tests passed. The 4,709-operation inventory has 129 web and 130 Flutter mappings with 1,768 of 1,898 provisional requirements unmapped. Next close the newly added account consent gap on both clients, then continue J08 viewing appointments and applications. Signed native scheduling, platform acceptance and other gaps in 21 remain outstanding.
+
+## Milestone 2 follow-up · account links
+
+At d6752efb9ab78e4ae0fd9d6290a5d21c0abdd925 the branch contains the corrected SQL models and upstream 35c425ef. J31 adds 15 account operations on both clients with eleven exercised through the production browser and signed gateway. Flutter analysis and 94 tests, web build and lint, 32 browser fixtures and the revised consent fixtures passed. See 19 for test boundaries. Updated inventory passes drift checks with 4,709 declarations, 1,898 provisional requirements, 144 web mappings, 145 Flutter mappings and 1,753 unmapped requirements.
+
+Outstanding work includes native and negative consent journeys, hosted acceptance, migration rehearsal, iOS authentication, dashboard and guide parity, and the remaining modules. Next continue J08 viewing approvals, check-in, outcomes and applications. Keep the 15 account APIs separate from personal, company and previous identity routes. The matrix remains provisional.
+
+At 33c524604270290f2d0c33eb35efd0ed0b9f5f5f J31 and the SQL models are pushed. Subsequent migration rehearsal corrections passed both PostgreSQL 18 paid-supply and empty local runs. Hosted acceptance remains open. Next finish J08 viewing appointments and test both clients.

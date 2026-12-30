@@ -46,9 +46,21 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	sessions := testkit.NewDatabase(t, nil, string(schema))
 	secret := hex.EncodeToString(security.RandomBytes(32))
 	email := "ownesto-" + ids.New().String() + "@browser.cross"
+	market := p.linker(platform.DomainMarketplace, "linked-"+email)
 	otp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Only the inbound customer action is simulated by the signed
 		// Marketplace fixture. The browser has no service credentials.
+		if r.Method == http.MethodPost && r.URL.Path == "/marketplace-link" {
+			body, err := io.ReadAll(io.LimitReader(r.Body, 11))
+			if err != nil || len(body) != 10 {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			form := toOther(&linker{domain: platform.DomainPropertyOperations, id: string(body)}, "id")
+			res := p.linkCall(market, "POST", "/link-requests", form, "e2e-"+ids.New().String())
+			w.WriteHeader(res.status)
+			return
+		}
 		if r.Method == http.MethodPost && r.URL.Path == "/marketplace-inquiry" {
 			body, err := io.ReadAll(io.LimitReader(r.Body, 37))
 			listing, invalid := ids.Parse(string(body))
@@ -78,7 +90,9 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		recipient := email
-		if r.URL.Query().Get("purpose") == "recover" {
+		if r.URL.Query().Get("purpose") == "link" {
+			recipient = "alternate-" + email
+		} else if r.URL.Query().Get("purpose") == "recover" {
 			recipient = "recovered-" + email
 		} else if r.URL.Query().Get("purpose") == "phone" {
 			recipient = testPhone(email)

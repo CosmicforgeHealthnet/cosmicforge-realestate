@@ -17,3 +17,5 @@ Each entry describes a surface. Full lifecycle tests remain required. See the pl
 The property detail workflow now includes mandate-filtered source records, step-up, selected delegated actions, maintenance quote comparison, approval readback and withdrawal. DELEGATED_ACTION_COVERAGE.csv distinguishes partial editors from open work. Source-specific payloads and approval paths require further testing.
 
 Practice supports verification evidence and submission, area, capacity, package, fixed pricing, publication and pause. The native account view supports identity evidence upload. Visit detail supports online photo capture. Offline evidence remains open.
+
+Account connections present the shared ID, authenticated step-up, request by ID or verified email or phone, explicit permission choices, inbound and outbound decisions, report, restore, revoke, alerts and history. The native entry is under More. No administrative client routes are included.

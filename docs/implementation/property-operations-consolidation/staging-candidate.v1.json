@@ -417,7 +417,7 @@
     },
     {
       "path": "infrastructure/docker/service-env/property-operations-worker.env.example",
-      "sha256": "22777a0df7d902839a7e4fd635321a43bf866ee3382b541d2d7cdba74a2fcc53"
+      "sha256": "a968819b52bc168389dbb478a524338a03cb5c4145ff942a5cd7764edf0ea241"
     },
     {
       "path": "infrastructure/docker/staging/property-operations.pending.yml",

@@ -79,6 +79,8 @@ for row in rows:
     fields["result"] = success.get("content", {}).get("application/json", {}).get("schema", {}).get("properties", {}).get("data", {"type": "object"})
     ts.append(" " + ref + ": {" + ";".join(k + ":" + typescript(v) for k, v in fields.items()) + "}")
     for k, s in fields.items():
+        if k == "result" and s.get("type") == "array":
+            s = dict(type="object", required=["items"], properties={"items": s})
         dtype(s, ref + k.title(), "value")
 ts.append("}")
 ts.append("export type Result<K extends keyof Operations> = Operations[K]['result']")

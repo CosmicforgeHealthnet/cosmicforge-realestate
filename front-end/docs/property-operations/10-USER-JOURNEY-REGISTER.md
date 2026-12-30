@@ -30,3 +30,9 @@ J02 includes sign-in with a confirmed phone number and explicit MFA after ending
 J05 navigation coverage includes pinning in Personal, switching to a representative workspace, pinning Team and access, then confirming that no employee tool is offered to the restricted staff fixture. Flutter tests use stale entries in local preferences. Neither test changes a real membership.
 
 J08 personal enquiry segment. Marketplace creates a signed test enquiry for a published listing. An owner opens the enquiry, acknowledges it, saves a private note, qualifies the requirements and closes with a reason. The owner does not create Marketplace identities. Screening, viewing appointments, rental offers and agreement execution need their own evidence.
+
+J08 scheduling. Choose a published or paused listing and open Viewing slots. Select format, start, end and capacity. Confirm on the returned schedule. Cancelling a slot requires a further explicit decision. Customer attendance and rental applications are separate actions.
+
+### J31 · Account consent
+
+Sign in and open Settings → Manage linked accounts. Read the public ID, check current and ended links or request a new link. Select another product and prove control of a contact when using email or phone. Choose the minimum sharing scopes and explain the purpose. Send explicitly. Only a pending incoming request offers approve, decline or report. A pending outgoing request can be withdrawn. Active account links support reporting or revocation. A suspended link offers restoration only when authorised by the service. Check notices and consent history separately. The registry retains independent authentication and determines actual sharing eligibility.

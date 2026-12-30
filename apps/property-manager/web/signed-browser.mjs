@@ -106,7 +106,32 @@ try {
     await page.getByRole("button", { name: "Pause public profile" }).waitFor();
     await saved("P230", () => confirm("Pause public profile"));
     await page.getByRole("button", { name: "Publish profile" }).waitFor();
-    await page.getByText("Sign out", { exact: true }).click();
+    await page.locator("button.avatar").click();
+    await page.getByText("Link another Ownesto account").click();
+    await page.getByLabel("Other application").selectOption("marketplace");
+    await page
+      .getByLabel("Other Ownesto ID")
+      .fill(process.env.PM_TEST_CUSTOMER);
+    await page
+      .getByLabel("Reason for sharing")
+      .fill("Confirm the status of my account");
+    await page.getByLabel("Verification status", { exact: true }).check();
+    await confirm("Request link");
+    await page.getByRole("button", { name: "Cancel request" }).waitFor();
+    await confirm("Cancel request");
+    await page.getByText("Cancelled", { exact: true }).waitFor();
+    await click("Linked accounts");
+    await page
+      .getByText("No records here yet.", { exact: true })
+      .first()
+      .waitFor();
+    await click("Consent history");
+    await page.getByText(/Cancelled · Marketplace/).waitFor();
+    await click("Alerts");
+    await expect
+      .poll(() => seen.some(([ref, s]) => ref === "P273" && s === 200))
+      .toBe(true);
+    await page.locator("aside").getByText("Sign out", { exact: true }).click();
     await page.getByText("Welcome back").waitFor();
     expect(seen).toContainEqual(["P270", 200]);
     expect(seen).toContainEqual(["P035", 200]);

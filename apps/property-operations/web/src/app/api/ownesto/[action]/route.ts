@@ -9,6 +9,7 @@ import {
 } from "@/lib/contracts";
 import { checked, gateway, GatewayError, prefix } from "@/lib/gateway";
 import { staffActions, staffData } from "@/lib/staff-data";
+import { linkActions, linkedData } from "@/lib/linked-data";
 import { companyActions, companyData } from "@/lib/company-data";
 import { identityActions, identityData } from "@/lib/verification-data";
 import { portfolioActions, scopedData } from "@/lib/scoped-data";
@@ -159,6 +160,9 @@ async function dispatch(request: NextRequest, action: string) {
   };
   if (action.startsWith("setup-") && staffActions.has(action.slice(6))) {
     return reply({ data: await staffData(action.slice(6), await body(request), undefined, accountCall) });
+  }
+  if (linkActions.has(action)) {
+    return reply({ data: await linkedData(action, await body(request), accountCall) });
   }
   if (companyActions.has(action)) {
     return reply({ data: await companyData(action, await body(request), accountCall) });

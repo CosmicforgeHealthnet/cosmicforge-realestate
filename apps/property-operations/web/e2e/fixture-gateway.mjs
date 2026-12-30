@@ -78,6 +78,18 @@ createServer(async (req, res) => {
       if (input.code !== "123456") return output(422, "INVALID_CODE");
       return output(200, { status: "LINKED" });
     }
+    if (path === root + "/me/ownesto-id") return output(200,{
+      product:"property-operations",status:"ASSIGNED",ownesto_id:"AB2DE3GH45",can_link:true,
+    });
+    if(path===root+"/account-links")return output(200,[]);
+    if(path===root+"/link-requests"){
+      assert.equal(auth,"Bearer fixture-account-token");
+      const item={id:uuid(72),product:"marketplace",ownesto_id:"BV2ME3QA45",masked_name:"A***",
+        scopes:["identity.status"],direction:"INCOMING",state:"PENDING",purpose:"Use the same verification status",
+        version:3,consent_hash:"a".repeat(64),lookup_kind:"OWNESTO_ID",
+        created_at:"2026-03-04T11:00:00Z",expires_at:"2035-01-30T12:00:00Z"};
+      return output(200,[item,{...item,id:uuid(73),expires_at:"2026-03-04T11:10:00Z",purpose:"Expired request"}]);
+    }
     if (path === root + "/account") return output(200, { id: account, state: "ACTIVE", origins: ["OWNER", "BUSINESS"] });
     if (path === root + "/companies" && req.method === "POST") {
       const key = req.headers["idempotency-key"];

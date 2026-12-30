@@ -237,6 +237,11 @@ func startCrossPlatformWithOwner(t *testing.T, withOwner bool) *crossEnv {
 
 func startCrossPlatformWithStorage(t *testing.T, withOwner bool, browserOrigin string) *crossEnv {
 	t.Helper()
+	return startCrossPlatformWithDelivery(t, withOwner, browserOrigin, browserOrigin != "")
+}
+
+func startCrossPlatformWithDelivery(t *testing.T, withOwner bool, browserOrigin string, captureSMS bool) *crossEnv {
+	t.Helper()
 	testkit.PostgresAdminURL(t)
 	consolidated := consolidatePropertyOperations()
 	if consolidated {
@@ -361,7 +366,7 @@ func startCrossPlatformWithStorage(t *testing.T, withOwner bool, browserOrigin s
 		platform.MediaDocumentService: {"STORAGE_ENDPOINT", s3srv.URL, "STORAGE_REGION", "us-east-1", "STORAGE_BUCKET", "cf-media", "STORAGE_PATH_STYLE", "true",
 			"STORAGE_ACCESS_KEY_ID", "e2e-access", "STORAGE_SECRET_ACCESS_KEY", "e2e-secret", "MEDIA_SCANNER", "dev", "SCAN_POLL_INTERVAL", "100ms"},
 		platform.VerificationService: {"MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService], "SANDBOX_KYC_CALLBACK_SECRET", "e2e-sandbox-secret", "OWNESTO_LOOKUP_KEY", strings.Repeat("e2e-lookup-", 4), "PROVIDER_POLL_INTERVAL", "200ms", "PAYMENT_SERVICE_URL", p.internal[platform.PaymentService]},
-		platform.NotificationService: notificationCapture(p.platformEnv, browserOrigin != ""),
+		platform.NotificationService: notificationCapture(p.platformEnv, captureSMS),
 		platform.PaymentService: {"PAYSTACK_BASE_URL", p.paystack.server.URL, "PAYSTACK_E2E_SECRET", "sk_test_cross_e2e",
 			"PAYMENT_PROVIDER_CONFIG", fmt.Sprintf(`[{"provider_account_id":"%s","pool_id":"%s","provider":"paystack","legal_entity":"cosmicforge-ng","merchant_ref":"%d","mode":"test","countries":["NG"],"currencies":["NGN"],"categories":["HOTEL","SHORT_LET","MANAGER_FEE","PROFESSIONAL_SERVICE"],"capabilities":["COLLECTION"],"approved":true,"operational":true,"min_minor":100,"max_minor":100000000,"priority":0,"available_liquidity_minor":0,"policy_version":"e2e-v1","credentials_ref":"PAYSTACK_E2E_SECRET","approval_ref":"e2e-provider-approval"}]`, p.providerAccount, ids.New(), p.paystack.merchant)},
 		platform.BusinessOperationsService: {"BUSINESS_ACCESS_KEY_ID", bk.kid, "BUSINESS_ACCESS_PRIVATE_KEY", security.EncodeEd25519Seed(bk.priv), "BUSINESS_CODE_PEPPER", strings.Repeat("cross-e2e-pepper", 2),

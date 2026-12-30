@@ -15,6 +15,8 @@ export class ApiProblem extends Error {
     if (this.code === "EVIDENCE_NOT_READY") return "The files are still being checked. Wait before submitting again.";
     if (this.code === "RECOVERY_FILE_INVALID") return "Choose a PDF, JPEG or PNG file no larger than 15 MB.";
     if (this.code === "COMPANY_IDENTITY_ATTACHED") return "This account already has a company identity. Check your workspace list.";
+    if (this.code === "SLOT_OVERLAP") return "This time overlaps an open slot. Refresh the schedule and choose another time.";
+    if (this.code === "LISTING_NOT_LIVE") return "Check the listing status. Only published or paused listings can open viewing slots.";
     if (this.code === "STEP_UP_REQUIRED") return "Confirm your identity to continue.";
     if (this.code === "SESSION_CHANGED") return "Your account changed in another tab. Reload Ownesto to continue.";
     if (this.code === "INVITATION_UNAVAILABLE") return "This invitation is unavailable. Ask your company for a new one.";

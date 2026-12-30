@@ -2182,6 +2182,7 @@ function Account({ ctx }: { ctx: Context }) {
           </button>
         </div>
       </section>
+      <LinkCenter ctx={ctx} />
       <Panel op="P253" ctx={ctx} title="Sessions">
         {(d) =>
           d.items.map((s) => (
@@ -3142,6 +3143,426 @@ function Catalogue({ ctx }: { ctx: Context }) {
           </Panel>
         </>
       )}
+    </>
+  );
+}
+
+type Product = Exclude<
+  Operations["P278"]["body"]["target_product"],
+  "property-manager"
+>;
+const scopes: Record<string, string> = {
+  "profile.basic": "Basic profile",
+  "identity.status": "Verification status",
+  "properties.read": "Read property details",
+  "acquisitions.read": "Read acquisitions",
+  "projects.read": "Read projects",
+  "records.read": "Read property records",
+  "engagements.read": "Read professional engagements",
+};
+const products: Record<Product, string> = {
+  marketplace: "Marketplace",
+  "property-operations": "Property Operations",
+  "professional-services": "Professional Services",
+  artisan: "Artisan",
+};
+function LinkRequest({ refresh }: { refresh: () => void }) {
+  const [product, setProduct] = useState<Product>("property-operations");
+  const [field, choose] = useState("ownesto_id");
+  const [address, change] = useState("");
+  const [challenge, issue] = useState<Result<"P279">>();
+  const [proof, verify] = useState<Result<"P280">>();
+  const [notice, setNotice] = useState("");
+  const contact = field !== "ownesto_id";
+  function reset() {
+    issue(undefined);
+    verify(undefined);
+    change("");
+    setNotice("");
+  }
+  return (
+    <details>
+      <summary>Link another Ownesto account</summary>
+      <p>
+        Choose your other app and what you want to share. Only request a link to
+        your own account. Accept it in the other app within ten minutes. A link
+        does not grant management, company or payment authority.
+      </p>
+      <label>
+        Other application
+        <select
+          value={product}
+          onChange={(e) => {
+            setProduct(e.target.value as Product);
+            reset();
+          }}
+        >
+          {Object.entries(products).map(([v, n]) => (
+            <option key={v} value={v}>
+              {n}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Find by
+        <select
+          value={field}
+          onChange={(e) => {
+            choose(e.target.value);
+            reset();
+          }}
+        >
+          <option value="ownesto_id">Ownesto ID</option>
+          <option value="email">Verified email</option>
+          <option value="phone">Verified phone</option>
+        </select>
+      </label>
+      {contact && !challenge && (
+        <Action
+          name="Send contact code"
+          done={() => {}}
+          run={async (v) => {
+            const target = v.contact.trim();
+            const r = await call("P279", { body: { [field]: target } });
+            change(target);
+            issue(r);
+          }}
+        >
+          <label>
+            {field === "phone" ? "Phone with country code" : "Email address"}
+            <input
+              name="contact"
+              type={field === "email" ? "email" : "tel"}
+              required
+              pattern={field === "phone" ? "\\+[0-9]{7,15}" : undefined}
+            />
+          </label>
+        </Action>
+      )}
+      {challenge && !proof && (
+        <Action
+          name="Verify contact"
+          done={() => {}}
+          run={async (v) =>
+            verify(
+              await call("P280", {
+                body: { challenge_id: challenge.challenge_id, code: v.code },
+              }),
+            )
+          }
+        >
+          <label>
+            Code sent to {address}
+            <input
+              name="code"
+              required
+              inputMode="numeric"
+              pattern="[0-9]{6}"
+              autoComplete="one-time-code"
+            />
+          </label>
+          <p>Expires {date(challenge.expires_at)}</p>
+        </Action>
+      )}
+      {challenge && <button onClick={reset}>Use a new contact code</button>}
+      {(!contact || proof) && (
+        <Action
+          key={product + field + (proof?.contact_challenge_id || "")}
+          name="Request link"
+          confirm
+          done={refresh}
+          run={async (v, key) => {
+            const selected = Object.keys(scopes).filter((s) => v[s] === "on");
+            if (!selected.length) throw new Problem(400, "NO_SCOPES");
+            const r = await call("P278", {
+              key,
+              body: {
+                target_product: product,
+                scopes: selected,
+                purpose: v.purpose.trim(),
+                ...(contact
+                  ? {
+                      [field]: address,
+                      contact_challenge_id: proof!.contact_challenge_id,
+                    }
+                  : { ownesto_id: v.own.toUpperCase() }),
+              },
+            });
+            reset();
+            setNotice(
+              "Request recorded. Check your other account before " +
+                date(r.expires_at) +
+                ".",
+            );
+          }}
+        >
+          {!contact && (
+            <label>
+              Other Ownesto ID
+              <input
+                name="own"
+                required
+                maxLength={10}
+                pattern="[a-zA-Z0-9]{1,10}"
+              />
+            </label>
+          )}
+          <label>
+            Reason for sharing
+            <input name="purpose" minLength={3} maxLength={200} required />
+          </label>
+          <fieldset>
+            <legend>What to share</legend>
+            {Object.entries(scopes)
+              .filter(([id]) =>
+                [
+                  "profile.basic",
+                  "identity.status",
+                  "properties.read",
+                  ...{
+                    marketplace: [
+                      "acquisitions.read",
+                      "projects.read",
+                      "records.read",
+                    ],
+                    "property-operations": ["projects.read", "records.read"],
+                    artisan: ["engagements.read"],
+                    "professional-services": ["engagements.read"],
+                  }[product],
+                ].includes(id),
+              )
+              .map(([id, text]) => (
+                <label key={id}>
+                  <input type="checkbox" name={id} />
+                  {text}
+                </label>
+              ))}
+          </fieldset>
+        </Action>
+      )}
+      {notice && <p role="status">{notice}</p>}
+    </details>
+  );
+}
+function LinkCenter({ ctx }: { ctx: Context }) {
+  const tabs = {
+    P277: "Requests",
+    P271: "Linked accounts",
+    P273: "Alerts",
+    P272: "Consent history",
+  };
+  const [tab, select] = useState<keyof typeof tabs>("P277");
+  const [pages, setPages] = useState<string[]>([]);
+  const query = { limit: 10, before: pages.at(-1) };
+  function refresh() {
+    setPages([]);
+    ctx.refresh();
+  }
+  function pager(rows: { id: string }[]) {
+    return (
+      <div className="actions">
+        {pages.length > 0 && (
+          <button onClick={() => setPages(pages.slice(0, -1))}>Newer</button>
+        )}
+        {rows.length === 10 && (
+          <button onClick={() => setPages([...pages, rows[9].id])}>
+            Older
+          </button>
+        )}
+      </div>
+    );
+  }
+  function decision(
+    row: { id: string; version: number },
+    ref: "P274" | "P275" | "P276" | "P281" | "P282" | "P283" | "P284",
+    name: string,
+    consent_hash?: string,
+  ) {
+    return (
+      <Action
+        name={name}
+        confirm
+        done={refresh}
+        run={(_, key) =>
+          call(ref, {
+            path: { id: row.id },
+            key,
+            body: {
+              version: row.version,
+              consent_hash,
+              reason:
+                ref === "P276"
+                  ? "NOT_NEEDED"
+                  : ref === "P274" || ref === "P284"
+                    ? "NOT_ME"
+                    : undefined,
+            },
+          })
+        }
+      />
+    );
+  }
+  const describe = (list: string[] | null) =>
+    list?.map((k) => scopes[k] || k).join(" · ");
+  return (
+    <>
+      <Panel op="P285" ctx={ctx} title="Your Ownesto ID">
+        {(id) => (
+          <>
+            <h3>{id.ownesto_id || label(id.status)}</h3>
+            <p>
+              This permanent ID identifies your account. Keep sign-in codes
+              private.
+            </p>
+            <StepUp />
+            {id.can_link && <LinkRequest refresh={refresh} />}
+          </>
+        )}
+      </Panel>
+      <section>
+        <h2>Account connections</h2>
+        <div className="actions">
+          {(Object.keys(tabs) as Array<keyof typeof tabs>).map((k) => (
+            <button
+              key={k}
+              aria-pressed={tab === k}
+              className={tab === k ? "primary" : ""}
+              onClick={() => {
+                select(k);
+                setPages([]);
+              }}
+            >
+              {tabs[k]}
+            </button>
+          ))}
+        </div>
+        {tab === "P277" && (
+          <Panel op="P277" args={{ query }} ctx={ctx} title={tabs[tab]}>
+            {(rows) => (
+              <>
+                <Rows items={rows}>
+                  {(r) => (
+                    <article key={r.id}>
+                      <Row
+                        title={label(r.direction) + " · " + label(r.product)}
+                        state={r.state}
+                        sub={[r.masked_name, r.ownesto_id]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      />
+                      <p>{r.purpose}</p>
+                      <p>{describe(r.scopes)}</p>
+                      {r.state === "PENDING" && (
+                        <>
+                          <p>Expires {date(r.expires_at)}</p>
+                          <div className="actions">
+                            {r.direction === "INCOMING" ? (
+                              <>
+                                {r.consent_hash && r.scopes?.length
+                                  ? decision(
+                                      r,
+                                      "P281",
+                                      "Approve sharing",
+                                      r.consent_hash,
+                                    )
+                                  : null}
+                                {decision(r, "P283", "Decline request")}
+                                {decision(r, "P284", "Report and block")}
+                              </>
+                            ) : (
+                              decision(r, "P282", "Cancel request")
+                            )}
+                          </div>
+                        </>
+                      )}
+                    </article>
+                  )}
+                </Rows>
+                {pager(rows)}
+              </>
+            )}
+          </Panel>
+        )}
+        {tab === "P271" && (
+          <Panel
+            op="P271"
+            args={{ query: { ...query, ended: "true" } }}
+            ctx={ctx}
+            title={tabs[tab]}
+          >
+            {(rows) => (
+              <>
+                <Rows items={rows}>
+                  {(r) => (
+                    <article key={r.id}>
+                      <Row
+                        title={label(r.product) + " · " + r.ownesto_id}
+                        state={r.state}
+                        sub={r.masked_name}
+                      />
+                      <p>
+                        {label(r.sharing)} · {describe(r.scopes)}
+                      </p>
+                      <div className="actions">
+                        {r.can_restore &&
+                          decision(r, "P275", "Restore sharing")}
+                        {r.state === "ACTIVE" &&
+                          decision(r, "P274", "Report unknown link")}
+                        {r.state !== "REVOKED" &&
+                          decision(r, "P276", "End sharing")}
+                      </div>
+                    </article>
+                  )}
+                </Rows>
+                {pager(rows)}
+              </>
+            )}
+          </Panel>
+        )}
+        {tab === "P273" && (
+          <Panel op="P273" args={{ query }} ctx={ctx} title={tabs[tab]}>
+            {(rows) => (
+              <>
+                <Rows items={rows}>
+                  {(r) => (
+                    <Row
+                      key={r.id}
+                      title={r.message}
+                      sub={date(r.occurred_at)}
+                    />
+                  )}
+                </Rows>
+                {pager(rows)}
+              </>
+            )}
+          </Panel>
+        )}
+        {tab === "P272" && (
+          <Panel op="P272" args={{ query }} ctx={ctx} title={tabs[tab]}>
+            {(rows) => (
+              <>
+                <Rows items={rows}>
+                  {(r) => (
+                    <Row
+                      key={r.id}
+                      title={label(r.action) + " · " + label(r.product)}
+                      sub={[
+                        date(r.occurred_at),
+                        r.ownesto_id,
+                        describe(r.scopes),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    />
+                  )}
+                </Rows>
+                {pager(rows)}
+              </>
+            )}
+          </Panel>
+        )}
+      </section>
     </>
   );
 }

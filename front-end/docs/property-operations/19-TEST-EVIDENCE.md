@@ -92,3 +92,19 @@ TestOwnestoAndroidSignInRealProcess passed on API 35 in 583.30 s locally with di
 ### J08 · personal enquiries
 
 TestOwnestoBrowserRegistrationRealProcess passed in 105.29 s. A controlled Marketplace actor sent an enquiry to a published listing. Production Chromium reached six owner operations through the signed gateway, read the private note from activity, confirmed priority and term, and checked the reported result of closing. The incoming customer was a service fixture. No live provider was used. Flutter analysis and 90 tests passed. Web lint and production build passed. The 28 existing Playwright tests passed, then both new enquiry tests passed on rerun after fixing their workspace selector.
+
+TestOwnestoBrowserRegistrationRealProcess passed in 109.31 s on the updated account-link backend after 992f5819. Signed slot coverage includes the initial list, opening a two-person slot, inspecting the refreshed list and confirming cancellation on the matching listing. This test had no customer booking. Web lint and build, Flutter analysis, 91 Flutter tests and inventory drift passed.
+
+### J31 · consent across applications
+
+The signed production Chromium test passed in 148.17 s on the local backend following 6906f7f6. It fetched an assigned public ID, received an independent Marketplace request, approved the specified terms, read the active link, revoked it, read history and notices, sent and confirmed an email code, requested a link and withdrew it. Four operations remain without signed browser evidence, covering rejection, two kinds of reports and restoration after staff review. Other directions, target apps, linked record consumption and real providers remain unverified.
+
+Flutter analysis and 94 tests passed, including a canonical-session HTTP approval test. The browser build and lint passed. 32 desktop and mobile-width Chromium fixture tests passed. The two consent fixtures also passed after adding an input ID uniqueness assertion. The first signed run found a duplicate field ID in the security forms. Unique generated IDs fixed the label target. The runner redacts form fills on failure.
+
+At d6752efb sqlc 1.31.1 diff passed for all six CI targets and go test -p 2 ./internal/... passed in services/verification-service. Five offline tests passed. See the migration checkpoint for rehearsal status.
+
+### Account-link migration regression
+
+[Backend 52736510044](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52736510044) reported missing sqlc models and an outdated Owner Goose expectation on the second intentional interruption. The model regeneration passed sqlc v1.31.1 diff. The second interruption now requires the exact current Owner chain. Local replay also caught the outdated public table set. The audit requires all seven canonical public tables, rejects extra tables and verifies no contact codes or profile rows were created on import.
+
+PostgreSQL 18 offline.py rehearse --paid-supply passed with 818 imported and 877 restored rows, including the fixture order, invoice, checkout receipt and allocation. The --empty run passed with 371 imported and 410 restored rows. Both runs exercised both intentional failures and reported zero unresolved failures, public access, alias mismatches and unexpected effects. These are isolated rehearsals. Hosted migration, privilege, recovery and sign-in jobs need final revision evidence.

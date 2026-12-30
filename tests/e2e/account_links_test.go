@@ -100,7 +100,7 @@ func toOther(to *linker, by string) fields {
 // races, a message that cannot be sent, a report that staff look into, a
 // suspended account and the end of a link.
 func TestAccountLinksAcrossServices(t *testing.T) {
-	p := startCrossPlatformWithOwner(t, true)
+	p := startCrossPlatformWithDelivery(t, true, "", true)
 	ada := p.linker(platform.DomainMarketplace, "ada@links.cross")
 	owner := p.linker(platform.DomainPropertyOperations, "ada.home@links.cross")
 	manager := p.linker(platform.DomainPropertyManager, "ada@links.cross")

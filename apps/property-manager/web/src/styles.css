@@ -813,3 +813,23 @@ dialog::backdrop {
 dialog .actions {
   justify-content: flex-end;
 }
+
+fieldset {
+  min-inline-size: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 8px 14px;
+}
+label:has(> input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+input[type="checkbox"] {
+  flex: none;
+  accent-color: var(--primary);
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+}

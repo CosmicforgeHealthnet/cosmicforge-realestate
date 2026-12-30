@@ -47,7 +47,9 @@ def audit(db, database, populated):
             AND property_operations.verified_property_source('OWNER',p.owner_account_id,NULL::uuid,p.id) IS NULL),
         'legacy_public',(SELECT count(*) FROM pg_tables WHERE schemaname='public'
                          AND tablename NOT IN ('audit_events','goose_db_version','idempotency_records',
-                                               'outbox_events','processed_events')),
+                                               'outbox_events','processed_events',
+                                               'ownesto_profiles','ownesto_contact_codes')),
+        'canonical_public',(SELECT count(*) FROM pg_tables WHERE schemaname='public'),
         'canonical_refs',(SELECT count(*) FROM property_operations.account_origins),
         'alias_mismatches',(SELECT count(*) FROM property_operations.account_origins a
                            FULL JOIN (SELECT * FROM po_import.account_refs
@@ -58,6 +60,8 @@ def audit(db, database, populated):
                              +(SELECT count(*) FROM property_operations.property_origins)
                              +(SELECT count(*) FROM property_operations.property_workspace_grants)
                              +(SELECT count(*) FROM property_operations.sessions)
+                             +(SELECT count(*) FROM public.ownesto_profiles)
+                             +(SELECT count(*) FROM public.ownesto_contact_codes)
                              +(SELECT count(*) FROM public.outbox_events)
                              +(SELECT count(*) FROM public.processed_events)
                              +(SELECT count(*) FROM public.idempotency_records),
@@ -81,14 +85,15 @@ def audit(db, database, populated):
                             +(SELECT count(*) FROM po_business.idempotency_records WHERE status='IN_PROGRESS')
       );""")
     summary = json.loads(raw)
-    expected = {"sealed": 2, "pending": 0, "public_access": 0, "legacy_public": 0,
+    expected = {"sealed": 2, "pending": 0, "public_access": 0, "legacy_public": 0, "canonical_public": 7,
                 "mistaken_sessions": 0, "unexpected_effects": 0, "alias_mismatches": 0, "audit_receipts": 2}
     if populated:
         expected.update(canonical_refs=9, accounts=9, account_reviews=2, properties=4, shared_property_refs=2,
                         qualified_conflict_fixture=True, link_errors=0,
                         failures=2, leased_events=2, published_events=2, processed_events=2, pending_commands=2)
-    if any(summary[k] != v for k, v in expected.items()):
-        raise ValueError("origin references, failure journal or isolation mismatch")
+    mismatches = [key for key, value in expected.items() if summary[key] != value]
+    if mismatches:
+        raise ValueError("origin references, failure journal or isolation mismatch: " + ", ".join(mismatches))
     return summary
 
 

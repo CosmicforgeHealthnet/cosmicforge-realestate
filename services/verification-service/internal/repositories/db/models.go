@@ -100,6 +100,99 @@ type OutboxEvent struct {
 	CreatedAt      time.Time
 }
 
+type OwnestoAccount struct {
+	RefID           ids.ID
+	Product         string
+	SubjectID       ids.ID
+	OwnestoID       string
+	State           string
+	MaskedName      string
+	NameDigests     []string
+	EmailDigest     *string
+	PhoneDigest     *string
+	IdentityDomain  string
+	IdentitySubject ids.ID
+	Revision        int64
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	RetiredAt       *time.Time
+}
+
+type OwnestoLink struct {
+	ID            ids.ID
+	PairKey       string
+	RequestID     ids.ID
+	ARef          ids.ID
+	BRef          ids.ID
+	Scopes        []string
+	State         string
+	Sharing       string
+	SuspendedFor  *string
+	ReportedByRef *ids.ID
+	ClearedAt     *time.Time
+	Reason        *string
+	Version       int32
+	ApprovedAt    time.Time
+	UpdatedAt     time.Time
+	RevokedAt     *time.Time
+}
+
+type OwnestoLinkAlert struct {
+	ID             ids.ID
+	EventID        ids.ID
+	RecipientRef   ids.ID
+	OtherRef       ids.ID
+	Channel        string
+	State          string
+	Reason         *string
+	NotificationID *ids.ID
+	Attempts       int32
+	NextAttemptAt  *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+type OwnestoLinkBlock struct {
+	BlockerRef ids.ID
+	BlockedRef ids.ID
+	CreatedAt  time.Time
+}
+
+type OwnestoLinkEvent struct {
+	ID          ids.ID
+	RequestID   ids.ID
+	LinkID      *ids.ID
+	Action      string
+	ActorRef    *ids.ID
+	StaffID     *ids.ID
+	Reason      *string
+	Scopes      []string
+	ConsentHash string
+	OccurredAt  time.Time
+}
+
+type OwnestoLinkRequest struct {
+	ID             ids.ID
+	PairKey        string
+	InitiatorRef   ids.ID
+	TargetRef      *ids.ID
+	TargetProduct  string
+	LookupKind     string
+	LookupDigest   string
+	Purpose        string
+	Scopes         []string
+	ConsentHash    string
+	State          string
+	Reason         *string
+	InitiatorProof string
+	TargetProof    *string
+	Version        int32
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	ExpiresAt      time.Time
+	DecidedAt      *time.Time
+}
+
 type ProviderRequest struct {
 	ProviderRequestID ids.ID
 	AttemptID         ids.ID
