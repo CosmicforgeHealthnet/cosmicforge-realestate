@@ -96,6 +96,19 @@ def classify(contract, method, path, operation, declared):
         context = {"notifications":"Notification settings", "media":"Document access", "verification":"Verification tracking", "payments":"Financial operations"}[contract]
         return required("Authorised record participant", "Authorised origin", description or "Signed actor and resource ownership",
                         context + " / " + feature, contract in {"notifications","media"})
+    if contract == "marketplace" and not security:
+        source = "services/marketplace-service/internal/market/customer_routes.go"
+        if feature in {"account-appeals", "privacy/notices"}:
+            purpose = "appeal a closed or restricted Marketplace account" if feature == "account-appeals" else "explain processing by Marketplace"
+            return exclude(OTHER, "Marketplace customer", "Public Marketplace customer account route",
+                           f"{source} assigns {path} to customer privacy to {purpose}. Property Operations accounts are independent.")
+        if feature in {"trust-shares/open", "trust-shares/document", "references/open", "references/answer", "property-comparisons/shared"}:
+            actor = "Invited referee" if feature.startswith("references/") else "Share recipient"
+            return required(actor, "Public", "Recipient link only, no owner or company bearer",
+                            "Marketplace shared information / " + feature)
+        if feature == "areas/indicators" or feature.startswith("properties/"):
+            return required("Public visitor", "Public", "Public discovery, omit account credentials",
+                            "Marketplace property and area research / " + feature)
     if contract in {"marketplace", "property-manager", "professional-services"} and not security:
         if feature.startswith(("catalogue", "directory", "listings", "managers", "artisans", "professional-services/")):
             return required("Public visitor", "Public", "Public catalogue, omit all account credentials",
