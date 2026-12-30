@@ -11693,6 +11693,29 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "Continue the same property list using the previous page cursor. Excludes room choices.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size from 1 to 100. Excludes room choices.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -12467,6 +12490,28 @@
                           ],
                           "type": "string"
                         },
+                        "page": {
+                          "properties": {
+                            "has_more": {
+                              "type": "boolean"
+                            },
+                            "next_cursor": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "has_more",
+                            "next_cursor"
+                          ],
+                          "type": "object"
+                        },
                         "property_id": {
                           "format": "uuid",
                           "type": "string"
@@ -12483,6 +12528,7 @@
                         "items",
                         "mandate_id",
                         "mandate_source",
+                        "page",
                         "property_id",
                         "source"
                       ],
@@ -17153,6 +17199,29 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "description": "Continue the same property list using the previous page cursor. Excludes room choices.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size from 1 to 100. Excludes room choices.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -17179,6 +17248,28 @@
                             "BUSINESS"
                           ],
                           "type": "string"
+                        },
+                        "page": {
+                          "properties": {
+                            "has_more": {
+                              "type": "boolean"
+                            },
+                            "next_cursor": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "has_more",
+                            "next_cursor"
+                          ],
+                          "type": "object"
                         },
                         "property_id": {
                           "format": "uuid",
@@ -20685,6 +20776,29 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "Continue the same property list using the previous page cursor. Excludes room choices.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size from 1 to 100. Excludes room choices.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -20711,6 +20825,28 @@
                             "BUSINESS"
                           ],
                           "type": "string"
+                        },
+                        "page": {
+                          "properties": {
+                            "has_more": {
+                              "type": "boolean"
+                            },
+                            "next_cursor": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "has_more",
+                            "next_cursor"
+                          ],
+                          "type": "object"
                         },
                         "property_id": {
                           "format": "uuid",
@@ -34325,6 +34461,29 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "Continue the same property list using the previous page cursor. Excludes room choices.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size from 1 to 100. Excludes room choices.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -34351,6 +34510,28 @@
                             "BUSINESS"
                           ],
                           "type": "string"
+                        },
+                        "page": {
+                          "properties": {
+                            "has_more": {
+                              "type": "boolean"
+                            },
+                            "next_cursor": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "has_more",
+                            "next_cursor"
+                          ],
+                          "type": "object"
                         },
                         "property_id": {
                           "format": "uuid",
@@ -35872,6 +36053,29 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "Continue the same property list using the previous page cursor. Excludes room choices.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size from 1 to 100. Excludes room choices.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -35898,6 +36102,28 @@
                             "BUSINESS"
                           ],
                           "type": "string"
+                        },
+                        "page": {
+                          "properties": {
+                            "has_more": {
+                              "type": "boolean"
+                            },
+                            "next_cursor": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "has_more",
+                            "next_cursor"
+                          ],
+                          "type": "object"
                         },
                         "property_id": {
                           "format": "uuid",
@@ -37778,6 +38004,29 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "Continue the same property list using the previous page cursor. Excludes room choices.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size from 1 to 100. Excludes room choices.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -37804,6 +38053,28 @@
                             "BUSINESS"
                           ],
                           "type": "string"
+                        },
+                        "page": {
+                          "properties": {
+                            "has_more": {
+                              "type": "boolean"
+                            },
+                            "next_cursor": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "has_more",
+                            "next_cursor"
+                          ],
+                          "type": "object"
                         },
                         "property_id": {
                           "format": "uuid",
@@ -39463,6 +39734,29 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "Continue the same property list using the previous page cursor. Excludes room choices.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size from 1 to 100. Excludes room choices.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -39489,6 +39783,28 @@
                             "BUSINESS"
                           ],
                           "type": "string"
+                        },
+                        "page": {
+                          "properties": {
+                            "has_more": {
+                              "type": "boolean"
+                            },
+                            "next_cursor": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "has_more",
+                            "next_cursor"
+                          ],
+                          "type": "object"
                         },
                         "property_id": {
                           "format": "uuid",
@@ -39585,6 +39901,29 @@
                 "WORK_ORDER"
               ],
               "type": "string"
+            }
+          },
+          {
+            "description": "Continue the same property list using the previous page cursor. Excludes room choices.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size from 1 to 100. Excludes room choices.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
             }
           }
         ],
@@ -40140,6 +40479,28 @@
                           ],
                           "type": "string"
                         },
+                        "page": {
+                          "properties": {
+                            "has_more": {
+                              "type": "boolean"
+                            },
+                            "next_cursor": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "has_more",
+                            "next_cursor"
+                          ],
+                          "type": "object"
+                        },
                         "property_id": {
                           "format": "uuid",
                           "type": "string"
@@ -40156,6 +40517,7 @@
                         "items",
                         "mandate_id",
                         "mandate_source",
+                        "page",
                         "property_id",
                         "source"
                       ],
@@ -43406,6 +43768,29 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "Continue the same property list using the previous page cursor. Excludes room choices.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size from 1 to 100. Excludes room choices.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -43432,6 +43817,28 @@
                             "BUSINESS"
                           ],
                           "type": "string"
+                        },
+                        "page": {
+                          "properties": {
+                            "has_more": {
+                              "type": "boolean"
+                            },
+                            "next_cursor": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "has_more",
+                            "next_cursor"
+                          ],
+                          "type": "object"
                         },
                         "property_id": {
                           "format": "uuid",
@@ -53530,6 +53937,29 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "Continue the same property list using the previous page cursor. Excludes room choices.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size from 1 to 100. Excludes room choices.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -53556,6 +53986,28 @@
                             "BUSINESS"
                           ],
                           "type": "string"
+                        },
+                        "page": {
+                          "properties": {
+                            "has_more": {
+                              "type": "boolean"
+                            },
+                            "next_cursor": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "has_more",
+                            "next_cursor"
+                          ],
+                          "type": "object"
                         },
                         "property_id": {
                           "format": "uuid",
@@ -64998,6 +65450,29 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "Continue the same property list using the previous page cursor. Excludes room choices.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size from 1 to 100. Excludes room choices.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -65024,6 +65499,28 @@
                             "BUSINESS"
                           ],
                           "type": "string"
+                        },
+                        "page": {
+                          "properties": {
+                            "has_more": {
+                              "type": "boolean"
+                            },
+                            "next_cursor": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "has_more",
+                            "next_cursor"
+                          ],
+                          "type": "object"
                         },
                         "property_id": {
                           "format": "uuid",
@@ -69102,6 +69599,29 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "Continue the same property list using the previous page cursor. Excludes room choices.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size from 1 to 100. Excludes room choices.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -69128,6 +69648,28 @@
                             "BUSINESS"
                           ],
                           "type": "string"
+                        },
+                        "page": {
+                          "properties": {
+                            "has_more": {
+                              "type": "boolean"
+                            },
+                            "next_cursor": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "has_more",
+                            "next_cursor"
+                          ],
+                          "type": "object"
                         },
                         "property_id": {
                           "format": "uuid",
@@ -69215,6 +69757,29 @@
                 "OFFERS"
               ],
               "type": "string"
+            }
+          },
+          {
+            "description": "Continue the same property list using the previous page cursor. Excludes room choices.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size from 1 to 100. Excludes room choices.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
             }
           }
         ],
@@ -69353,6 +69918,28 @@
                           ],
                           "type": "string"
                         },
+                        "page": {
+                          "properties": {
+                            "has_more": {
+                              "type": "boolean"
+                            },
+                            "next_cursor": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "has_more",
+                            "next_cursor"
+                          ],
+                          "type": "object"
+                        },
                         "property_id": {
                           "format": "uuid",
                           "type": "string"
@@ -69365,6 +69952,7 @@
                         "items",
                         "mandate_id",
                         "mandate_source",
+                        "page",
                         "property_id",
                         "source"
                       ],
@@ -70821,6 +71409,29 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "Continue the same property list using the previous page cursor. Excludes room choices.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size from 1 to 100. Excludes room choices.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -71386,6 +71997,28 @@
                           ],
                           "type": "string"
                         },
+                        "page": {
+                          "properties": {
+                            "has_more": {
+                              "type": "boolean"
+                            },
+                            "next_cursor": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "has_more",
+                            "next_cursor"
+                          ],
+                          "type": "object"
+                        },
                         "property_id": {
                           "format": "uuid",
                           "type": "string"
@@ -71402,6 +72035,7 @@
                         "items",
                         "mandate_id",
                         "mandate_source",
+                        "page",
                         "property_id",
                         "source"
                       ],
@@ -72330,6 +72964,29 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "Continue the same property list using the previous page cursor. Excludes room choices.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size from 1 to 100. Excludes room choices.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -72697,6 +73354,28 @@
                           ],
                           "type": "string"
                         },
+                        "page": {
+                          "properties": {
+                            "has_more": {
+                              "type": "boolean"
+                            },
+                            "next_cursor": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "has_more",
+                            "next_cursor"
+                          ],
+                          "type": "object"
+                        },
                         "property_id": {
                           "format": "uuid",
                           "type": "string"
@@ -72713,6 +73392,7 @@
                         "items",
                         "mandate_id",
                         "mandate_source",
+                        "page",
                         "property_id",
                         "source"
                       ],

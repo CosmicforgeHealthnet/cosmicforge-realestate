@@ -199,9 +199,14 @@ class _PropertyWorkState extends State<PropertyWork> {
   P059Result? last;
   int refresh = 0;
   String section = '';
+  final positions = <String>[];
   bool get owner => widget.x.mandate_source == 'OWNER';
   Future<Json> read(String s) async {
-    final q = log.scope;
+    final q = {
+      ...log.scope,
+      if (s != 'Room status' && s != 'Supply handovers') 'limit': 25,
+      if (positions.isNotEmpty) 'cursor': positions.last,
+    };
     final result = switch (s) {
       'Listings' => (await sdk.p126(query: P126Query(q))).data,
       'Viewings' => (await sdk.p267(query: P267Query(q))).data,
@@ -243,7 +248,10 @@ class _PropertyWorkState extends State<PropertyWork> {
 
   void updated() {
     if (mounted) {
-      setState(() => refresh++);
+      setState(() {
+        positions.clear();
+        refresh++;
+      });
     }
   }
 
@@ -1400,8 +1408,10 @@ class _PropertyWorkState extends State<PropertyWork> {
                       ChoiceChip(
                         label: Text(s.key),
                         selected: section == s.key,
-                        onSelected: (enabled) =>
-                            setState(() => section = enabled ? s.key : ''),
+                        onSelected: (enabled) => setState(() {
+                          positions.clear();
+                          section = enabled ? s.key : '';
+                        }),
                       ),
                 ],
               ),
@@ -1439,8 +1449,42 @@ class _PropertyWorkState extends State<PropertyWork> {
               if (has(sections[section] ?? '!'))
                 Load(
                   () => read(section),
-                  (d) => records((d['items'] as List).cast<Json>().map(row)),
-                  key: ValueKey('$section.$refresh'),
+                  (d) {
+                    final page = d['page'] as Json?;
+                    final next = page?['has_more'] == true
+                        ? (page?['next_cursor'] as String?)
+                        : null;
+                    return Column(
+                      children: [
+                        if (positions.isNotEmpty || next != null)
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              TextButton(
+                                onPressed: positions.isEmpty
+                                    ? null
+                                    : () => setState(() {
+                                        positions.removeLast();
+                                      }),
+                                child: const Text('Previous page'),
+                              ),
+                              Semantics(
+                                liveRegion: true,
+                                child: Text('Page ${positions.length + 1}'),
+                              ),
+                              TextButton(
+                                onPressed: next == null
+                                    ? null
+                                    : () => setState(() => positions.add(next)),
+                                child: const Text('Next page'),
+                              ),
+                            ],
+                          ),
+                        records((d['items'] as List).cast<Json>().map(row)),
+                      ],
+                    );
+                  },
+                  key: ValueKey('$section.$refresh.${positions.length}'),
                 ),
               ExpansionTile(
                 title: const Text('Request history'),

@@ -15,6 +15,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"slices"
@@ -33,6 +34,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/pagination"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
@@ -66,6 +68,9 @@ func (m *Module) requireStepUp(ctx context.Context, a Action, source string, pay
 // Routes declares the module's HTTP operations.
 func (m *Module) Routes() []api.Route {
 	a := func(method, path string, status int, req any, h http.HandlerFunc, summary string, q ...api.Param) api.Route {
+		if IsPropertyList(path) {
+			q = append(q, api.Param{Name: "cursor", Description: "Continue the same property list using the previous page cursor. Excludes room choices."}, api.Param{Name: "limit", Description: "Page size from 1 to 100. Excludes room choices."})
+		}
 		return api.Route{Method: method, Path: path, Audience: api.Actor, Tag: tag, Status: status, Req: req, Handler: h, Summary: summary, Query: q}
 	}
 	g, p := http.MethodGet, http.MethodPost
@@ -1269,6 +1274,32 @@ func (m *Module) shareEvidence(ctx context.Context, source string, payload map[s
 // sourceList reads one kind of source record for a managed property live
 // from the source (the source applies its own capability check on the
 // property; PM keeps no copy).
+// IsPropertyList identifies source-backed routes with cursor pagination.
+func IsPropertyList(path string) bool {
+	switch path {
+	case "/applications", "/viewings", "/tenancies", "/maintenance", "/commercial", "/deposit-obligations", "/guest-requests", "/housekeeping-tasks", "/land", "/listings", "/night-audits", "/professional-appointments", "/rent-obligations", "/reservations", "/sales":
+		return true
+	}
+	return false
+}
+
+func pageQuery(q, v url.Values) error {
+	if len(q["limit"]) > 1 || len(q["cursor"]) > 1 || len(q.Get("cursor")) > 1024 || q.Has("cursor") && q.Get("cursor") == "" {
+		return apperrors.InvalidRequest("Choose a valid property record page.")
+	}
+	if raw := q.Get("limit"); q.Has("limit") {
+		n, err := pagination.Limit(raw, 100, 100)
+		if err != nil || fmt.Sprint(n) != raw {
+			return apperrors.InvalidRequest("Choose between 1 and 100 records.")
+		}
+		v.Set("limit", raw)
+	}
+	if cursor := q.Get("cursor"); cursor != "" {
+		v.Set("cursor", cursor)
+	}
+	return nil
+}
+
 func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
@@ -1335,7 +1366,16 @@ func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
 			domainkit.Fail(w, r, apperrors.PermissionDenied(md.NotLiveReason))
 			return
 		}
+		w.Header().Set("Cache-Control", "private, no-store")
 		v := url.Values{"limit": {"100"}}
+		if kind == "supply-handovers" && (q.Has("cursor") || q.Has("limit")) {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Supply handovers do not support paging."))
+			return
+		}
+		if err = pageQuery(q, v); err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
 		if kind == "sales" && q.Get("section") == "OFFERS" {
 			if !slices.Contains(md.Capabilities, "offers.manage") {
 				domainkit.Fail(w, r, apperrors.PermissionDenied("Offer review authority required."))
@@ -1365,15 +1405,15 @@ func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
 				v.Set(k, s)
 			}
 		}
-		var items []json.RawMessage
-		if err = m.rt.CallOwner(ctx, md.ManagerAccountID, http.MethodGet, "/managed/properties/"+md.PropertyID.String()+"/"+kind+"?"+v.Encode(), "", nil, &items); err != nil {
+		res, err := m.rt.OwnerPage(ctx, md.ManagerAccountID, "/managed/properties/"+md.PropertyID.String()+"/"+kind+"?"+v.Encode())
+		if err != nil {
 			domainkit.Fail(w, r, err)
 			return
 		}
-		if items == nil {
-			items = []json.RawMessage{}
+		if res.Data == nil {
+			res.Data = []json.RawMessage{}
 		}
-		domainkit.Data(w, http.StatusOK, map[string]any{"items": items, "mandate_source": "OWNER", "mandate_id": md.ID, "property_id": md.PropertyID, "source": "individual-owner-service"})
+		domainkit.Data(w, http.StatusOK, map[string]any{"items": res.Data, "page": res.Page, "mandate_source": "OWNER", "mandate_id": md.ID, "property_id": md.PropertyID, "source": "individual-owner-service"})
 	}
 }
 
@@ -1431,9 +1471,19 @@ func (m *Module) businessList(w http.ResponseWriter, r *http.Request, kind, firm
 		PropertyID   ids.ID            `json:"property_id"`
 		DelegationID ids.ID            `json:"delegation_id"`
 		Items        []json.RawMessage `json:"items"`
+		Page         pagination.Page   `json:"page"`
 		ReadAt       time.Time         `json:"read_at"`
 	}
 	v := url.Values{"account_id": {md.ManagerAccountID.String()}, "kind": {kind}}
+	if kind != "assignment-options" && kind != "physical-rooms" && kind != "supply-handovers" {
+		if err = pageQuery(r.URL.Query(), v); err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+	} else if r.URL.Query().Has("limit") || r.URL.Query().Has("cursor") {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("This view does not support a cursor."))
+		return
+	}
 	if (kind == "assignment-options" && !slices.Contains(md.Capabilities, "pms:write")) || (kind == "physical-rooms" && !slices.Contains(md.Capabilities, "housekeeping:write")) {
 		domainkit.Fail(w, r, apperrors.PermissionDenied("Room access is not delegated to this manager."))
 		return
@@ -1452,7 +1502,7 @@ func (m *Module) businessList(w http.ResponseWriter, r *http.Request, kind, firm
 	if out.Items == nil {
 		out.Items = []json.RawMessage{}
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out.Items, "mandate_source": "BUSINESS", "mandate_id": md.ID, "property_id": md.PropertyID, "source": "business-operations-service", "read_at": out.ReadAt})
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out.Items, "page": out.Page, "mandate_source": "BUSINESS", "mandate_id": md.ID, "property_id": md.PropertyID, "source": "business-operations-service", "read_at": out.ReadAt})
 }
 
 func (m *Module) ownerAuthorization(w http.ResponseWriter, r *http.Request) {

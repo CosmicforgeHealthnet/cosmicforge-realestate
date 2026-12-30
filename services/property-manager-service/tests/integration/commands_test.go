@@ -595,6 +595,8 @@ func TestDelegatedCommandsAgainstBusinessSource(t *testing.T) {
 			rows = []map[string]any{{"record": "ASSIGNMENT_OPTION", "reservation_id": work}}
 		case strings.Contains(c.Query, "kind=physical-rooms"):
 			rows = []map[string]any{{"record": "PHYSICAL_ROOM", "room_id": work}}
+		case strings.Contains(c.Query, "kind=work-orders") && strings.Contains(c.Query, "limit=1") && strings.Contains(c.Query, "cursor=next"):
+			return 200, map[string]any{"property_id": pid, "delegation_id": assignment, "items": []map[string]any{{"id": work, "state": "DRAFT"}}, "page": map[string]any{"has_more": true, "next_cursor": "last"}}
 		case strings.Contains(c.Query, "kind=work-orders"):
 			rows = []map[string]any{{"id": work, "state": "DRAFT"}}
 		case strings.Contains(c.Query, "kind=vendor-quotes"):
@@ -606,6 +608,14 @@ func TestDelegatedCommandsAgainstBusinessSource(t *testing.T) {
 	}
 	if x := k.Actor(mgr, "GET", "/maintenance"+scope+"&record_kind=WORK_ORDER", "", nil); x.Status != 200 || len(x.Data()["items"].([]any)) != 1 {
 		t.Fatalf("work order read %d %s", x.Status, x.Raw)
+	}
+	if x := k.Actor(mgr, "GET", "/maintenance"+scope+"&record_kind=WORK_ORDER&cursor=next&limit=1", "", nil); x.Status != 200 || x.Data()["page"].(map[string]any)["next_cursor"] != "last" {
+		t.Fatalf("cursor lost %d %s", x.Status, x.Raw)
+	}
+	for _, bad := range []string{"limit=0", "limit=101", "limit=1&limit=5", "cursor=", "cursor=a&cursor=b", "limit=text"} {
+		if x := k.Actor(mgr, "GET", "/maintenance"+scope+"&record_kind=WORK_ORDER&"+bad, "", nil); x.Status != 400 {
+			t.Fatalf("invalid record page accepted %s %d", bad, x.Status)
+		}
 	}
 	if x := k.Actor(mgr, "GET", "/maintenance"+scope+"&record_kind=other", "", nil); x.Status != 400 {
 		t.Fatalf("unknown kind %d", x.Status)

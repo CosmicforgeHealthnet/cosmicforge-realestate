@@ -11,6 +11,7 @@ import (
 
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	pages "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/pagination"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
@@ -36,6 +37,11 @@ var managerRecordKinds = map[string]struct {
 	"guest-requests":      {"guest_requests", []string{"inbox:reply", "pms:write"}},
 	"night-audits":        {"night_audits", []string{"pms:write"}},
 	"housekeeping":        {"housekeeping_tasks", []string{"housekeeping:write"}},
+}
+
+type managerPosition struct {
+	ID      ids.ID    `json:"id"`
+	Created time.Time `json:"created_at"`
 }
 
 // internalManagerRecords lets a manager read one kind of record of the
@@ -66,7 +72,7 @@ func (h *Handler) internalManagerRecords(w http.ResponseWriter, r *http.Request)
 	caps, _ := attr(&a)["capabilities"].([]any)
 	now := h.Auth.Service.Now().UTC()
 	switch {
-	case a.State != "ACTIVE" && a.State != "EXPIRING" || a.EndsAt == nil || !now.Before(*a.EndsAt):
+	case a.State != "ACTIVE" && a.State != "EXPIRING" || a.StartsAt != nil && now.Before(*a.StartsAt) || a.EndsAt == nil || !now.Before(*a.EndsAt):
 		e = apperrors.PermissionDenied("The management delegation is " + strings.ToLower(a.State) + " or out of term.")
 	case !slices.ContainsFunc(kind.caps, func(c string) bool { return slices.Contains(caps, any(c)) }):
 		e = apperrors.PermissionDenied("The delegation does not grant " + strings.Join(kind.caps, " or ") + ".")
@@ -79,6 +85,7 @@ func (h *Handler) internalManagerRecords(w http.ResponseWriter, r *http.Request)
 		h.managerSupplyHandovers(w, r, org, id, account, a.ScopeID)
 		return
 	}
+	var page pages.Page
 	var items []json.RawMessage
 	switch r.URL.Query().Get("kind") {
 	case "physical-rooms":
@@ -91,9 +98,37 @@ func (h *Handler) internalManagerRecords(w http.ResponseWriter, r *http.Request)
 		}
 		items, e = commercialJSONRows(ctx, h.Auth.Service.Pool, managerRoomOptionsSQL, org, a.ScopeID, reservation)
 	default:
-		items, e = commercialJSONRows(ctx, h.Auth.Service.Pool, `SELECT to_jsonb(x)-'created_by'-'last_actor_id' FROM `+kind.table+` x WHERE organisation_id=$1 AND property_id=$2 ORDER BY created_at DESC,id LIMIT 100`, org, a.ScopeID)
+		var pos managerPosition
+		q := r.URL.Query()
+		limit, err := pages.Limit(q.Get("limit"), 100, 100)
+		if err != nil {
+			reply(w, r, 0, nil, err)
+			return
+		}
+		has, err := pages.Decode(q.Get("cursor"), &pos)
+		if err != nil || has && (pos.ID == ids.Nil || pos.Created.IsZero()) {
+			reply(w, r, 0, nil, apperrors.InvalidRequest("Choose a valid page of property records."))
+			return
+		}
+		items, e = commercialJSONRows(ctx, h.Auth.Service.Pool, `SELECT to_jsonb(x)-'created_by'-'last_actor_id' FROM `+kind.table+` x WHERE organisation_id=$1 AND property_id=$2
+ AND (NOT $3::boolean OR created_at<$4 OR (created_at=$4 AND id>$5))
+ ORDER BY created_at DESC,id LIMIT $6`, org, a.ScopeID, has, pos.Created, pos.ID, limit+1)
+		if e == nil && len(items) > limit {
+			var last managerPosition
+			if err = json.Unmarshal(items[limit-1], &last); err != nil || last.Created.IsZero() || last.ID == ids.Nil {
+				reply(w, r, 0, nil, apperrors.Unavailable("Cannot page the current records."))
+				return
+			}
+			next, err := pages.Encode(last)
+			if err != nil {
+				reply(w, r, 0, nil, err)
+				return
+			}
+			page = pages.Page{HasMore: true, NextCursor: &next}
+			items = items[:limit]
+		}
 	}
-	reply(w, r, 200, map[string]any{"items": items, "property_id": a.ScopeID, "delegation_id": a.ID, "read_at": now}, e)
+	reply(w, r, 200, map[string]any{"items": items, "page": page, "property_id": a.ScopeID, "delegation_id": a.ID, "read_at": now}, e)
 }
 
 func recordKindNames() []string {

@@ -298,7 +298,15 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
   const owner = source === "OWNER",
     query = { mandate_id: x.mandate_id, mandate_source: source };
   const list = useRead("P057", { query }, ctx.epoch);
-  const [view, choose] = useState("");
+  const [view, setView] = useState("");
+  const [positions, setPositions] = useState<string[]>([]);
+  function choose(next: string) {
+    setPositions([]);
+    setView(next);
+  }
+  const cursor = positions.at(-1);
+  const pager =
+    view === "P258" ? {} : { limit: 25, ...(cursor ? { cursor } : {}) };
   const [approval, show] = useState("");
   const [revision, recheck] = useState(0);
   const [search, findProfessional] = useState<{
@@ -720,23 +728,28 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
           )}
           {active && (
             <Panel
-              key={view}
+              key={view + ":" + cursor}
               ctx={ctx}
               op={active[0]}
               args={{
                 query: offers
                   ? {
                       ...query,
+                      ...pager,
                       mandate_source: "OWNER" as const,
                       section: "OFFERS" as const,
                     }
                   : rooms
                     ? { ...query, room_view: "ROOMS" as const }
                     : budgets
-                      ? { ...query, section: "BUDGETS" as const }
+                      ? { ...query, ...pager, section: "BUDGETS" as const }
                       : orders
-                        ? { ...query, record_kind: "WORK_ORDER" as const }
-                        : query,
+                        ? {
+                            ...query,
+                            ...pager,
+                            record_kind: "WORK_ORDER" as const,
+                          }
+                        : { ...query, ...pager },
               }}
               title={
                 offers
@@ -761,615 +774,652 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                       The source did not confirm this property.
                     </p>
                   );
+                const next =
+                  "page" in d && d.page?.has_more ? d.page.next_cursor : null;
                 return (
-                  <Rows items={d.items}>
-                    {(r) => {
-                      const id = textOf(
-                        r,
-                        "id",
-                        "reservation_id",
-                        "booking_id",
-                        "appointment_id",
-                        "sale_id",
-                        "obligation_id",
-                        "audit_id",
-                        "guest_request_id",
-                        "handover_id",
-                        "listing_id",
-                        "viewing_id",
-                        "application_id",
-                        "tenancy_id",
-                        "request_id",
-                      );
-                      const state = textOf(r, "status", "state");
-                      const dateValue = textOf(r, "starts_at", "created_at");
-                      const version = Number.isSafeInteger(r.version)
-                        ? { version: r.version }
-                        : {};
-                      const target = active[0];
-                      if (!id) return null;
-                      return (
-                        <article key={id}>
-                          <Row
-                            title={
-                              textOf(
-                                r,
-                                "title",
-                                "name",
-                                "summary",
-                                "description",
-                                "reference",
-                              ) || active[1] + " · " + short(id)
-                            }
-                            state={state}
-                            sub={dateValue ? date(dateValue) : short(id)}
-                          />
-                          {recordFacts(r)}
-                          {target === "P127" && owner && (
-                            <RepairUpdates
-                              record={r as Result<"P127">["items"][number]}
+                  <>
+                    {(positions.length > 0 || next) && (
+                      <div
+                        role="group"
+                        aria-label="Property record pages"
+                        className="actions"
+                      >
+                        <button
+                          disabled={!positions.length}
+                          onClick={() => setPositions(positions.slice(0, -1))}
+                        >
+                          Previous page
+                        </button>
+                        <span role="status">Page {positions.length + 1}</span>
+                        <button
+                          disabled={!next}
+                          onClick={() => {
+                            if (next) setPositions([...positions, next]);
+                          }}
+                        >
+                          Next page
+                        </button>
+                      </div>
+                    )}
+                    <Rows items={d.items}>
+                      {(r) => {
+                        const id = textOf(
+                          r,
+                          "id",
+                          "reservation_id",
+                          "booking_id",
+                          "appointment_id",
+                          "sale_id",
+                          "obligation_id",
+                          "audit_id",
+                          "guest_request_id",
+                          "handover_id",
+                          "listing_id",
+                          "viewing_id",
+                          "application_id",
+                          "tenancy_id",
+                          "request_id",
+                        );
+                        const state = textOf(r, "status", "state");
+                        const dateValue = textOf(r, "starts_at", "created_at");
+                        const version = Number.isSafeInteger(r.version)
+                          ? { version: r.version }
+                          : {};
+                        const target = active[0];
+                        if (!id) return null;
+                        return (
+                          <article key={id}>
+                            <Row
+                              title={
+                                textOf(
+                                  r,
+                                  "title",
+                                  "name",
+                                  "summary",
+                                  "description",
+                                  "reference",
+                                ) || active[1] + " · " + short(id)
+                              }
+                              state={state}
+                              sub={dateValue ? date(dateValue) : short(id)}
                             />
-                          )}
-                          {target === "P126" && owner && (
-                            <ListingSummary r={r} />
-                          )}
-                          {recordTools(tools, target, r, id, state)}
-                          {target === "P246" &&
-                            !rooms &&
-                            !owner &&
-                            can("HOTEL_ROOM_ASSIGN") &&
-                            ["CONFIRMED", "CHECKED_IN"].includes(state) &&
-                            Number.isSafeInteger(r.version) && (
-                              <>
-                                <p>
-                                  {textOf(r, "date_from")} –{" "}
-                                  {textOf(r, "date_to")}
-                                </p>
-                                <button
-                                  onClick={() =>
-                                    chooseRoom(reservation === id ? "" : id)
-                                  }
-                                  aria-expanded={reservation === id}
-                                >
-                                  Find a room
-                                </button>
-                                {reservation === id && (
-                                  <Panel
-                                    op="P246"
-                                    ctx={ctx}
-                                    args={{
-                                      query: {
-                                        ...query,
-                                        room_view: "OPTIONS",
-                                        reservation_id: id,
-                                      },
-                                    }}
-                                    title="Compatible rooms"
-                                  >
-                                    {(d) =>
-                                      d.property_id === x.property_id &&
-                                      d.mandate_id === query.mandate_id &&
-                                      d.mandate_source === "BUSINESS" ? (
-                                        <Rows
-                                          items={d.items.filter(
-                                            (y) =>
-                                              y.reservation_id === id &&
-                                              y.reservation_version ===
-                                                r.version &&
-                                              y.record ===
-                                                "ASSIGNMENT_OPTION" &&
-                                              [
-                                                "VACANT_CLEAN",
-                                                "INSPECTED",
-                                              ].includes(textOf(y, "state")) &&
-                                              typeof y.room_id === "string" &&
-                                              typeof y.reservation_room_id ===
-                                                "string" &&
-                                              Number.isSafeInteger(y.slot) &&
-                                              Number.isSafeInteger(
-                                                y.room_status_version,
-                                              ),
-                                          )}
-                                        >
-                                          {(y) => (
-                                            <div
-                                              key={[
-                                                y.room_id,
-                                                y.reservation_room_id,
-                                                y.slot,
-                                              ].join(".")}
-                                            >
-                                              <p>
-                                                {textOf(y, "room_code")} ·{" "}
-                                                {textOf(y, "date_from")} –{" "}
-                                                {textOf(y, "date_to")} ·{" "}
-                                                {label(textOf(y, "state"))}
-                                              </p>
-                                              {edit(
-                                                "HOTEL_ROOM_ASSIGN",
-                                                "Assign " +
-                                                  textOf(
-                                                    y,
-                                                    "name",
-                                                    "room_code",
-                                                  ) +
-                                                  " · slot " +
-                                                  String(y.slot),
-                                                (v) => ({
-                                                  reservation_id: id,
-                                                  reservation_version:
-                                                    r.version,
-                                                  reservation_room_id:
-                                                    y.reservation_room_id,
-                                                  room_status_version:
-                                                    y.room_status_version,
-                                                  room_id: y.room_id,
-                                                  slot: y.slot,
-                                                  reason: v.reason,
-                                                }),
-                                                requestReason,
-                                              )}
-                                            </div>
-                                          )}
-                                        </Rows>
-                                      ) : (
-                                        <p role="alert">
-                                          Refresh the reservation before
-                                          assigning a room.
-                                        </p>
-                                      )
-                                    }
-                                  </Panel>
-                                )}
-                              </>
+                            {recordFacts(r)}
+                            {target === "P127" && owner && (
+                              <RepairUpdates
+                                record={r as Result<"P127">["items"][number]}
+                              />
                             )}
-                          {target === "P126" && (
-                            <>
-                              {state === "PUBLISHED" &&
-                                edit(
-                                  "LISTING_PAUSE",
-                                  "Pause listing",
-                                  () => ({
-                                    listing_id: id,
-                                    ...version,
-                                    reason_code: "VIEWINGS_FULL",
-                                  }),
+                            {target === "P126" && owner && (
+                              <ListingSummary r={r} />
+                            )}
+                            {recordTools(tools, target, r, id, state)}
+                            {target === "P246" &&
+                              !rooms &&
+                              !owner &&
+                              can("HOTEL_ROOM_ASSIGN") &&
+                              ["CONFIRMED", "CHECKED_IN"].includes(state) &&
+                              Number.isSafeInteger(r.version) && (
+                                <>
                                   <p>
-                                    Pause because all viewing slots are full.
-                                  </p>,
-                                )}
-                              {[
-                                "PAUSED",
-                                "DRAFT",
-                                "READY",
-                                "READY_FOR_REVIEW",
-                              ].includes(state) &&
-                                (owner
-                                  ? !!publication(r) && !!version.version
-                                  : !!version.version) &&
-                                edit(
-                                  "LISTING_PUBLISH",
-                                  "Submit for publication",
-                                  () => ({
-                                    listing_id: id,
-                                    ...version,
-                                    ...(owner ? publication(r) : {}),
-                                  }),
-                                )}
-                              {edit(
-                                "LISTING_AVAILABILITY_CONFIRM",
-                                "Confirm availability",
-                                () => ({ listing_id: id, ...version }),
-                              )}
-                              {edit(
-                                "VIEWING_CREATE",
-                                owner
-                                  ? "Offer a viewing slot"
-                                  : "Arrange a viewing",
-                                (v) => ({
-                                  listing_id: id,
-                                  starts_at: new Date(v.start).toISOString(),
-                                  ends_at: new Date(
-                                    new Date(v.start).getTime() + 3600000,
-                                  ).toISOString(),
-                                  ...(owner
-                                    ? {
-                                        capacity: Number(v.capacity),
-                                        mode: "PHYSICAL",
+                                    {textOf(r, "date_from")} –{" "}
+                                    {textOf(r, "date_to")}
+                                  </p>
+                                  <button
+                                    onClick={() =>
+                                      chooseRoom(reservation === id ? "" : id)
+                                    }
+                                    aria-expanded={reservation === id}
+                                  >
+                                    Find a room
+                                  </button>
+                                  {reservation === id && (
+                                    <Panel
+                                      op="P246"
+                                      ctx={ctx}
+                                      args={{
+                                        query: {
+                                          ...query,
+                                          room_view: "OPTIONS",
+                                          reservation_id: id,
+                                        },
+                                      }}
+                                      title="Compatible rooms"
+                                    >
+                                      {(d) =>
+                                        d.property_id === x.property_id &&
+                                        d.mandate_id === query.mandate_id &&
+                                        d.mandate_source === "BUSINESS" ? (
+                                          <Rows
+                                            items={d.items.filter(
+                                              (y) =>
+                                                y.reservation_id === id &&
+                                                y.reservation_version ===
+                                                  r.version &&
+                                                y.record ===
+                                                  "ASSIGNMENT_OPTION" &&
+                                                [
+                                                  "VACANT_CLEAN",
+                                                  "INSPECTED",
+                                                ].includes(
+                                                  textOf(y, "state"),
+                                                ) &&
+                                                typeof y.room_id === "string" &&
+                                                typeof y.reservation_room_id ===
+                                                  "string" &&
+                                                Number.isSafeInteger(y.slot) &&
+                                                Number.isSafeInteger(
+                                                  y.room_status_version,
+                                                ),
+                                            )}
+                                          >
+                                            {(y) => (
+                                              <div
+                                                key={[
+                                                  y.room_id,
+                                                  y.reservation_room_id,
+                                                  y.slot,
+                                                ].join(".")}
+                                              >
+                                                <p>
+                                                  {textOf(y, "room_code")} ·{" "}
+                                                  {textOf(y, "date_from")} –{" "}
+                                                  {textOf(y, "date_to")} ·{" "}
+                                                  {label(textOf(y, "state"))}
+                                                </p>
+                                                {edit(
+                                                  "HOTEL_ROOM_ASSIGN",
+                                                  "Assign " +
+                                                    textOf(
+                                                      y,
+                                                      "name",
+                                                      "room_code",
+                                                    ) +
+                                                    " · slot " +
+                                                    String(y.slot),
+                                                  (v) => ({
+                                                    reservation_id: id,
+                                                    reservation_version:
+                                                      r.version,
+                                                    reservation_room_id:
+                                                      y.reservation_room_id,
+                                                    room_status_version:
+                                                      y.room_status_version,
+                                                    room_id: y.room_id,
+                                                    slot: y.slot,
+                                                    reason: v.reason,
+                                                  }),
+                                                  requestReason,
+                                                )}
+                                              </div>
+                                            )}
+                                          </Rows>
+                                        ) : (
+                                          <p role="alert">
+                                            Refresh the reservation before
+                                            assigning a room.
+                                          </p>
+                                        )
                                       }
-                                    : {
-                                        prospect_reference: v.prospect.trim(),
-                                        kind: v.kind,
-                                      }),
-                                }),
-                                <>
-                                  <label>
-                                    One-hour visit · local start
-                                    <input
-                                      type="datetime-local"
-                                      name="start"
-                                      required
-                                    />
-                                  </label>
-                                  {owner ? (
-                                    <label>
-                                      Places
-                                      <input
-                                        type="number"
-                                        min={1}
-                                        max={20}
-                                        name="capacity"
-                                        required
-                                      />
-                                    </label>
-                                  ) : (
-                                    <>
-                                      <label>
-                                        Lead reference
-                                        <input
-                                          required
-                                          minLength={3}
-                                          maxLength={300}
-                                          name="prospect"
-                                        />
-                                      </label>
-                                      <p>
-                                        Use the assigned reference. Omit
-                                        personal details.
-                                      </p>
-                                      <label>
-                                        Format
-                                        <select name="kind">
-                                          <option value="IN_PERSON">
-                                            In person
-                                          </option>
-                                          <option value="VIRTUAL">
-                                            Virtual
-                                          </option>
-                                        </select>
-                                      </label>
-                                    </>
+                                    </Panel>
                                   )}
-                                </>,
+                                </>
                               )}
-                            </>
-                          )}
-                          {target === "P267" && (
-                            <>
-                              {state === "REQUESTED" &&
-                                edit(
-                                  "VIEWING_CONFIRM",
-                                  "Confirm viewing",
-                                  () => ({ viewing_id: id, ...version }),
-                                )}
-                              {["REQUESTED", "CONFIRMED"].includes(state) && (
-                                <>
-                                  {edit(
-                                    "VIEWING_CANCEL",
-                                    "Cancel viewing",
-                                    (v) => ({
-                                      viewing_id: id,
+                            {target === "P126" && (
+                              <>
+                                {state === "PUBLISHED" &&
+                                  edit(
+                                    "LISTING_PAUSE",
+                                    "Pause listing",
+                                    () => ({
+                                      listing_id: id,
                                       ...version,
-                                      reason: owner
-                                        ? label(v.reason_code)
-                                        : v.reason,
-                                      ...(owner
-                                        ? { reason_code: v.reason_code }
-                                        : {}),
+                                      reason_code: "VIEWINGS_FULL",
                                     }),
-                                    owner ? (
-                                      <label>
-                                        Reason for cancellation
-                                        <select
-                                          required
-                                          name="reason_code"
-                                          defaultValue=""
-                                        >
-                                          <option value="" disabled>
-                                            Choose a reason
-                                          </option>
-                                          {[
-                                            "OWNER_UNAVAILABLE",
-                                            "PROPERTY_UNAVAILABLE",
-                                            "SAFETY_CONCERN",
-                                            "CUSTOMER_REQUEST",
-                                            "DUPLICATE",
-                                            "OTHER",
-                                          ].map((v) => (
-                                            <option key={v} value={v}>
-                                              {label(v)}
-                                            </option>
-                                          ))}
-                                        </select>
-                                      </label>
-                                    ) : (
-                                      requestReason
-                                    ),
+                                    <p>
+                                      Pause because all viewing slots are full.
+                                    </p>,
                                   )}
-                                  {edit(
-                                    "VIEWING_RESCHEDULE",
-                                    "Reschedule visit",
-                                    (v) => ({
-                                      viewing_id: id,
+                                {[
+                                  "PAUSED",
+                                  "DRAFT",
+                                  "READY",
+                                  "READY_FOR_REVIEW",
+                                ].includes(state) &&
+                                  (owner
+                                    ? !!publication(r) && !!version.version
+                                    : !!version.version) &&
+                                  edit(
+                                    "LISTING_PUBLISH",
+                                    "Submit for publication",
+                                    () => ({
+                                      listing_id: id,
                                       ...version,
-                                      ends_at: new Date(
-                                        new Date(v.start).getTime() + 3600000,
-                                      ).toISOString(),
-                                      starts_at: new Date(
-                                        v.start,
-                                      ).toISOString(),
+                                      ...(owner ? publication(r) : {}),
                                     }),
+                                  )}
+                                {edit(
+                                  "LISTING_AVAILABILITY_CONFIRM",
+                                  "Confirm availability",
+                                  () => ({ listing_id: id, ...version }),
+                                )}
+                                {edit(
+                                  "VIEWING_CREATE",
+                                  owner
+                                    ? "Offer a viewing slot"
+                                    : "Arrange a viewing",
+                                  (v) => ({
+                                    listing_id: id,
+                                    starts_at: new Date(v.start).toISOString(),
+                                    ends_at: new Date(
+                                      new Date(v.start).getTime() + 3600000,
+                                    ).toISOString(),
+                                    ...(owner
+                                      ? {
+                                          capacity: Number(v.capacity),
+                                          mode: "PHYSICAL",
+                                        }
+                                      : {
+                                          prospect_reference: v.prospect.trim(),
+                                          kind: v.kind,
+                                        }),
+                                  }),
+                                  <>
                                     <label>
-                                      New local start · one hour
+                                      One-hour visit · local start
                                       <input
                                         type="datetime-local"
                                         name="start"
                                         required
                                       />
+                                    </label>
+                                    {owner ? (
+                                      <label>
+                                        Places
+                                        <input
+                                          type="number"
+                                          min={1}
+                                          max={20}
+                                          name="capacity"
+                                          required
+                                        />
+                                      </label>
+                                    ) : (
+                                      <>
+                                        <label>
+                                          Lead reference
+                                          <input
+                                            required
+                                            minLength={3}
+                                            maxLength={300}
+                                            name="prospect"
+                                          />
+                                        </label>
+                                        <p>
+                                          Use the assigned reference. Omit
+                                          personal details.
+                                        </p>
+                                        <label>
+                                          Format
+                                          <select name="kind">
+                                            <option value="IN_PERSON">
+                                              In person
+                                            </option>
+                                            <option value="VIRTUAL">
+                                              Virtual
+                                            </option>
+                                          </select>
+                                        </label>
+                                      </>
+                                    )}
+                                  </>,
+                                )}
+                              </>
+                            )}
+                            {target === "P267" && (
+                              <>
+                                {state === "REQUESTED" &&
+                                  edit(
+                                    "VIEWING_CONFIRM",
+                                    "Confirm viewing",
+                                    () => ({ viewing_id: id, ...version }),
+                                  )}
+                                {["REQUESTED", "CONFIRMED"].includes(state) && (
+                                  <>
+                                    {edit(
+                                      "VIEWING_CANCEL",
+                                      "Cancel viewing",
+                                      (v) => ({
+                                        viewing_id: id,
+                                        ...version,
+                                        reason: owner
+                                          ? label(v.reason_code)
+                                          : v.reason,
+                                        ...(owner
+                                          ? { reason_code: v.reason_code }
+                                          : {}),
+                                      }),
+                                      owner ? (
+                                        <label>
+                                          Reason for cancellation
+                                          <select
+                                            required
+                                            name="reason_code"
+                                            defaultValue=""
+                                          >
+                                            <option value="" disabled>
+                                              Choose a reason
+                                            </option>
+                                            {[
+                                              "OWNER_UNAVAILABLE",
+                                              "PROPERTY_UNAVAILABLE",
+                                              "SAFETY_CONCERN",
+                                              "CUSTOMER_REQUEST",
+                                              "DUPLICATE",
+                                              "OTHER",
+                                            ].map((v) => (
+                                              <option key={v} value={v}>
+                                                {label(v)}
+                                              </option>
+                                            ))}
+                                          </select>
+                                        </label>
+                                      ) : (
+                                        requestReason
+                                      ),
+                                    )}
+                                    {edit(
+                                      "VIEWING_RESCHEDULE",
+                                      "Reschedule visit",
+                                      (v) => ({
+                                        viewing_id: id,
+                                        ...version,
+                                        ends_at: new Date(
+                                          new Date(v.start).getTime() + 3600000,
+                                        ).toISOString(),
+                                        starts_at: new Date(
+                                          v.start,
+                                        ).toISOString(),
+                                      }),
+                                      <label>
+                                        New local start · one hour
+                                        <input
+                                          type="datetime-local"
+                                          name="start"
+                                          required
+                                        />
+                                      </label>,
+                                    )}
+                                  </>
+                                )}
+                                {state === "CONFIRMED" &&
+                                  edit(
+                                    "VIEWING_ATTEND",
+                                    "Check in visitor",
+                                    (v) => ({
+                                      viewing_id: id,
+                                      ...version,
+                                      ...(v.code
+                                        ? { access_code: v.code }
+                                        : {}),
+                                    }),
+                                    <label>
+                                      {r.access_code_issued === true
+                                        ? "Visitor code"
+                                        : "Visitor code if issued"}
+                                      <input
+                                        name="code"
+                                        required={r.access_code_issued === true}
+                                        type="password"
+                                        inputMode="numeric"
+                                        pattern="[0-9]{6}"
+                                        autoComplete="off"
+                                      />
                                     </label>,
                                   )}
-                                </>
-                              )}
-                              {state === "CONFIRMED" &&
-                                edit(
-                                  "VIEWING_ATTEND",
-                                  "Check in visitor",
-                                  (v) => ({
-                                    viewing_id: id,
-                                    ...version,
-                                    ...(v.code ? { access_code: v.code } : {}),
-                                  }),
-                                  <label>
-                                    {r.access_code_issued === true
-                                      ? "Visitor code"
-                                      : "Visitor code if issued"}
-                                    <input
-                                      name="code"
-                                      required={r.access_code_issued === true}
-                                      type="password"
-                                      inputMode="numeric"
-                                      pattern="[0-9]{6}"
-                                      autoComplete="off"
-                                    />
-                                  </label>,
-                                )}
-                              {["CHECKED_IN", "ATTENDED"].includes(state) &&
-                                edit(
-                                  "VIEWING_COMPLETE",
-                                  "Record completed visit",
-                                  () => ({
-                                    viewing_id: id,
-                                    ...version,
-                                    outcome: "COMPLETED",
-                                  }),
-                                )}
-                            </>
-                          )}
-                          {target === "P012" &&
-                            applicationTools(tools, r, id, state)}
-                          {target === "P127" && !owner && !orders && (
-                            <p>
-                              Use Work orders to compare and recommend vendor
-                              quotes.
-                            </p>
-                          )}
-                          {target === "P127" && (owner || orders) && (
-                            <>
-                              <button
-                                onClick={() =>
-                                  compare(quoteFor === id ? "" : id)
-                                }
-                              >
-                                Compare quotes
-                              </button>
-                              {quoteFor === id && (
-                                <Panel
-                                  op="P128"
-                                  ctx={ctx}
-                                  args={{ query: { ...query, request_id: id } }}
-                                  title="Quotes for this request"
-                                >
-                                  {(q) =>
-                                    q.mandate_id === query.mandate_id &&
-                                    q.request_id === id &&
-                                    q.source === source.toLowerCase() ? (
-                                      <Rows items={q.quotes}>
-                                        {(offer) => (
-                                          <div key={offer.id}>
-                                            <Row
-                                              title={offer.provider}
-                                              state={
-                                                offer.expired
-                                                  ? "EXPIRED"
-                                                  : offer.status
-                                              }
-                                              sub={
-                                                offer.amount_minor === null
-                                                  ? "Amount unavailable"
-                                                  : money(
-                                                      offer.amount_minor,
-                                                      offer.currency,
-                                                    )
-                                              }
-                                            />
-                                            <p>
-                                              {offer.scope ||
-                                                label(
-                                                  offer.labour_material_breakdown,
-                                                )}
-                                            </p>
-                                            <p>
-                                              {offer.warranty_days !== null &&
-                                                offer.warranty_days +
-                                                  " days of warranty · "}
-                                              {offer.valid_until &&
-                                                "Valid to " +
-                                                  date(offer.valid_until)}
-                                            </p>
-                                            {offer.flags?.map((flag) => (
-                                              <p key={flag}>{label(flag)}</p>
-                                            ))}
-                                            {owner &&
-                                              state === "APPROVAL_PENDING" &&
-                                              !offer.expired &&
-                                              offer.status === "SUBMITTED" &&
-                                              offer.source ===
-                                                "ARTISAN_SERVICE" &&
-                                              offer.provider_ref &&
-                                              offer.amount_minor !== null &&
-                                              Number.isSafeInteger(
-                                                offer.amount_minor,
-                                              ) &&
-                                              offer.amount_minor >= 0 &&
-                                              /^[A-Z]{3}$/.test(
-                                                offer.currency,
-                                              ) && (
-                                                <>
-                                                  {[
-                                                    "MAINTENANCE_APPROVE",
-                                                    "MAINTENANCE_ASSIGN",
-                                                  ].filter(can).length > 0 && (
-                                                    <p>
-                                                      Either choice commits the
-                                                      quoted cost through
-                                                      platform payment. If the
-                                                      cost exceeds your limit,
-                                                      recommend the quote for
-                                                      owner review.
-                                                    </p>
-                                                  )}
-                                                  {[
-                                                    "MAINTENANCE_APPROVE",
-                                                    "MAINTENANCE_ASSIGN",
-                                                  ].map((code) =>
-                                                    edit(
-                                                      code,
-                                                      (code ===
-                                                      "MAINTENANCE_APPROVE"
-                                                        ? "Approve quote from "
-                                                        : "Assign work to ") +
-                                                        offer.provider +
-                                                        " · " +
-                                                        money(
-                                                          offer.amount_minor!,
-                                                          offer.currency,
-                                                        ),
-                                                      (v) => ({
-                                                        request_id: id,
-                                                        ...(owner
-                                                          ? version
-                                                          : {}),
-                                                        quote_id: offer.id,
-                                                        ...(code ===
-                                                        "MAINTENANCE_ASSIGN"
-                                                          ? {
-                                                              provider_id:
-                                                                offer.provider_ref,
-                                                            }
-                                                          : {
-                                                              decision:
-                                                                "APPROVE",
-                                                            }),
-                                                        payment_collection:
-                                                          "PLATFORM",
-                                                        amount_minor:
-                                                          offer.amount_minor,
-                                                        currency:
-                                                          offer.currency,
-                                                        note: v.reason,
-                                                      }),
-                                                      requestReason,
-                                                    ),
-                                                  )}
-                                                </>
-                                              )}
-                                            {!offer.expired &&
-                                              offer.status ===
-                                                (owner
-                                                  ? "SUBMITTED"
-                                                  : "RECEIVED") &&
-                                              edit(
-                                                "MAINTENANCE_QUOTE_RECOMMEND",
-                                                "Recommend quote",
-                                                (v) => ({
-                                                  request_id: id,
-                                                  ...(owner ? version : {}),
-                                                  quote_id: offer.id,
-                                                  note: v.reason,
-                                                }),
-                                                requestReason,
-                                              )}
-                                          </div>
-                                        )}
-                                      </Rows>
-                                    ) : (
-                                      <p>
-                                        The source did not confirm this request.
-                                      </p>
-                                    )
-                                  }
-                                </Panel>
-                              )}
-                              {state === (owner ? "TRIAGED" : "DRAFT") &&
-                                edit(
-                                  "MAINTENANCE_QUOTE_REQUEST",
-                                  "Request quotes",
-                                  () => ({
-                                    request_id: id,
-                                    ...(owner ? version : {}),
-                                    ...(owner ? { sourcing: "PLATFORM" } : {}),
-                                  }),
-                                )}
-                              {owner && state === "COMPLETION_REVIEW" && (
-                                <>
-                                  {edit(
-                                    "MAINTENANCE_REWORK",
-                                    "Request rework",
-                                    (v) => ({
-                                      request_id: id,
-                                      ...(owner ? version : {}),
-                                      reason: v.reason,
+                                {["CHECKED_IN", "ATTENDED"].includes(state) &&
+                                  edit(
+                                    "VIEWING_COMPLETE",
+                                    "Record completed visit",
+                                    () => ({
+                                      viewing_id: id,
+                                      ...version,
+                                      outcome: "COMPLETED",
                                     }),
-                                    requestReason,
                                   )}
-                                  {edit(
-                                    "MAINTENANCE_COMPLETE",
-                                    "Accept work and request payment",
+                              </>
+                            )}
+                            {target === "P012" &&
+                              applicationTools(tools, r, id, state)}
+                            {target === "P127" && !owner && !orders && (
+                              <p>
+                                Use Work orders to compare and recommend vendor
+                                quotes.
+                              </p>
+                            )}
+                            {target === "P127" && (owner || orders) && (
+                              <>
+                                <button
+                                  onClick={() =>
+                                    compare(quoteFor === id ? "" : id)
+                                  }
+                                >
+                                  Compare quotes
+                                </button>
+                                {quoteFor === id && (
+                                  <Panel
+                                    op="P128"
+                                    ctx={ctx}
+                                    args={{
+                                      query: { ...query, request_id: id },
+                                    }}
+                                    title="Quotes for this request"
+                                  >
+                                    {(q) =>
+                                      q.mandate_id === query.mandate_id &&
+                                      q.request_id === id &&
+                                      q.source === source.toLowerCase() ? (
+                                        <Rows items={q.quotes}>
+                                          {(offer) => (
+                                            <div key={offer.id}>
+                                              <Row
+                                                title={offer.provider}
+                                                state={
+                                                  offer.expired
+                                                    ? "EXPIRED"
+                                                    : offer.status
+                                                }
+                                                sub={
+                                                  offer.amount_minor === null
+                                                    ? "Amount unavailable"
+                                                    : money(
+                                                        offer.amount_minor,
+                                                        offer.currency,
+                                                      )
+                                                }
+                                              />
+                                              <p>
+                                                {offer.scope ||
+                                                  label(
+                                                    offer.labour_material_breakdown,
+                                                  )}
+                                              </p>
+                                              <p>
+                                                {offer.warranty_days !== null &&
+                                                  offer.warranty_days +
+                                                    " days of warranty · "}
+                                                {offer.valid_until &&
+                                                  "Valid to " +
+                                                    date(offer.valid_until)}
+                                              </p>
+                                              {offer.flags?.map((flag) => (
+                                                <p key={flag}>{label(flag)}</p>
+                                              ))}
+                                              {owner &&
+                                                state === "APPROVAL_PENDING" &&
+                                                !offer.expired &&
+                                                offer.status === "SUBMITTED" &&
+                                                offer.source ===
+                                                  "ARTISAN_SERVICE" &&
+                                                offer.provider_ref &&
+                                                offer.amount_minor !== null &&
+                                                Number.isSafeInteger(
+                                                  offer.amount_minor,
+                                                ) &&
+                                                offer.amount_minor >= 0 &&
+                                                /^[A-Z]{3}$/.test(
+                                                  offer.currency,
+                                                ) && (
+                                                  <>
+                                                    {[
+                                                      "MAINTENANCE_APPROVE",
+                                                      "MAINTENANCE_ASSIGN",
+                                                    ].filter(can).length >
+                                                      0 && (
+                                                      <p>
+                                                        Either choice commits
+                                                        the quoted cost through
+                                                        platform payment. If the
+                                                        cost exceeds your limit,
+                                                        recommend the quote for
+                                                        owner review.
+                                                      </p>
+                                                    )}
+                                                    {[
+                                                      "MAINTENANCE_APPROVE",
+                                                      "MAINTENANCE_ASSIGN",
+                                                    ].map((code) =>
+                                                      edit(
+                                                        code,
+                                                        (code ===
+                                                        "MAINTENANCE_APPROVE"
+                                                          ? "Approve quote from "
+                                                          : "Assign work to ") +
+                                                          offer.provider +
+                                                          " · " +
+                                                          money(
+                                                            offer.amount_minor!,
+                                                            offer.currency,
+                                                          ),
+                                                        (v) => ({
+                                                          request_id: id,
+                                                          ...(owner
+                                                            ? version
+                                                            : {}),
+                                                          quote_id: offer.id,
+                                                          ...(code ===
+                                                          "MAINTENANCE_ASSIGN"
+                                                            ? {
+                                                                provider_id:
+                                                                  offer.provider_ref,
+                                                              }
+                                                            : {
+                                                                decision:
+                                                                  "APPROVE",
+                                                              }),
+                                                          payment_collection:
+                                                            "PLATFORM",
+                                                          amount_minor:
+                                                            offer.amount_minor,
+                                                          currency:
+                                                            offer.currency,
+                                                          note: v.reason,
+                                                        }),
+                                                        requestReason,
+                                                      ),
+                                                    )}
+                                                  </>
+                                                )}
+                                              {!offer.expired &&
+                                                offer.status ===
+                                                  (owner
+                                                    ? "SUBMITTED"
+                                                    : "RECEIVED") &&
+                                                edit(
+                                                  "MAINTENANCE_QUOTE_RECOMMEND",
+                                                  "Recommend quote",
+                                                  (v) => ({
+                                                    request_id: id,
+                                                    ...(owner ? version : {}),
+                                                    quote_id: offer.id,
+                                                    note: v.reason,
+                                                  }),
+                                                  requestReason,
+                                                )}
+                                            </div>
+                                          )}
+                                        </Rows>
+                                      ) : (
+                                        <p>
+                                          The source did not confirm this
+                                          request.
+                                        </p>
+                                      )
+                                    }
+                                  </Panel>
+                                )}
+                                {state === (owner ? "TRIAGED" : "DRAFT") &&
+                                  edit(
+                                    "MAINTENANCE_QUOTE_REQUEST",
+                                    "Request quotes",
                                     () => ({
                                       request_id: id,
                                       ...(owner ? version : {}),
-                                      decision: "ACCEPT",
+                                      ...(owner
+                                        ? { sourcing: "PLATFORM" }
+                                        : {}),
                                     }),
-                                    <p>
-                                      Acceptance starts the warranty and
-                                      requests payment for platform work.
-                                    </p>,
                                   )}
-                                  {edit(
-                                    "MAINTENANCE_COMPLETE",
-                                    "Dispute completion",
-                                    (v) => ({
-                                      request_id: id,
-                                      ...(owner ? version : {}),
-                                      decision: "DISPUTE",
-                                      note: v.reason,
-                                    }),
-                                    requestReason,
-                                  )}
-                                </>
-                              )}
-                              {orders && state === "QUOTED" && (
-                                <p>
-                                  Organisation staff must approve this work
-                                  order before assignment.
-                                </p>
-                              )}
-                            </>
-                          )}
-                        </article>
-                      );
-                    }}
-                  </Rows>
+                                {owner && state === "COMPLETION_REVIEW" && (
+                                  <>
+                                    {edit(
+                                      "MAINTENANCE_REWORK",
+                                      "Request rework",
+                                      (v) => ({
+                                        request_id: id,
+                                        ...(owner ? version : {}),
+                                        reason: v.reason,
+                                      }),
+                                      requestReason,
+                                    )}
+                                    {edit(
+                                      "MAINTENANCE_COMPLETE",
+                                      "Accept work and request payment",
+                                      () => ({
+                                        request_id: id,
+                                        ...(owner ? version : {}),
+                                        decision: "ACCEPT",
+                                      }),
+                                      <p>
+                                        Acceptance starts the warranty and
+                                        requests payment for platform work.
+                                      </p>,
+                                    )}
+                                    {edit(
+                                      "MAINTENANCE_COMPLETE",
+                                      "Dispute completion",
+                                      (v) => ({
+                                        request_id: id,
+                                        ...(owner ? version : {}),
+                                        decision: "DISPUTE",
+                                        note: v.reason,
+                                      }),
+                                      requestReason,
+                                    )}
+                                  </>
+                                )}
+                                {orders && state === "QUOTED" && (
+                                  <p>
+                                    Organisation staff must approve this work
+                                    order before assignment.
+                                  </p>
+                                )}
+                              </>
+                            )}
+                          </article>
+                        );
+                      }}
+                    </Rows>
+                  </>
                 );
               }}
             </Panel>
@@ -1518,7 +1568,11 @@ function Mandate({
         )}
       {x.freshness === "FRESH" && (
         <>
-          <OperationsDesk ctx={ctx} x={x} />
+          <OperationsDesk
+            key={x.mandate_source + x.mandate_id}
+            ctx={ctx}
+            x={x}
+          />
           <Custody ctx={ctx} x={x} />
           <Conversations ctx={ctx} x={x} />
         </>

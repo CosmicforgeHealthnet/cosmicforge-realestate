@@ -27,3 +27,5 @@ After the repair readback changes, the production build and ESLint passed. Chrom
 pm-artisan6 at 1366 × 960 using the local gateway and Chromium. Review the [quote](evidence/pm-artisan-quote.png), [unpaid completion and warranty](evidence/pm-artisan-completed.png) and [allocated payment](evidence/pm-artisan-settled.png).
 
 [Booking report](evidence/pm-stay.png) in signed Chromium at 1366 × 960 includes refusals and conflicts separately from completed commands.
+
+pm-page-web passed nine gateway fixture tests in Chromium, Firefox and WebKit. Each engine navigated to the older repair page and back, retained the active property filter and disabled forward paging on the last page.

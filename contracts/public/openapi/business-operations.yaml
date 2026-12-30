@@ -50041,6 +50041,74 @@
               "type": "string",
               "maxLength": 128
             }
+          },
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "listings",
+                "viewings",
+                "applications",
+                "tenancies",
+                "maintenance",
+                "rent-obligations",
+                "deposit-obligations",
+                "supply-handovers",
+                "vendor-quotes",
+                "work-orders",
+                "physical-rooms",
+                "assignment-options",
+                "reservations",
+                "guest-requests",
+                "night-audits",
+                "housekeeping"
+              ]
+            }
+          },
+          {
+            "name": "reservation_id",
+            "in": "query",
+            "description": "Required for assignment-options.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+              "example": "019a5fb0-0000-7000-8000-000000000001"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Use page.next_cursor from the same delegation and kind. Room choices and supply handovers are separate projections.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            }
           }
         ],
         "responses": {
@@ -50052,7 +50120,55 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "$ref": "#/components/schemas/S1224Object"
+                      "type": "object",
+                      "required": [
+                        "property_id",
+                        "delegation_id",
+                        "items",
+                        "read_at"
+                      ],
+                      "properties": {
+                        "property_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+                          "example": "019a5fb0-0000-7000-8000-000000000001"
+                        },
+                        "delegation_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+                          "example": "019a5fb0-0000-7000-8000-000000000001"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "page": {
+                          "type": "object",
+                          "required": [
+                            "has_more",
+                            "next_cursor"
+                          ],
+                          "properties": {
+                            "has_more": {
+                              "type": "boolean"
+                            },
+                            "next_cursor": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        },
+                        "read_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
                     }
                   },
                   "additionalProperties": true,
@@ -50061,7 +50177,16 @@
                   ]
                 },
                 "example": {
-                  "data": {}
+                  "data": {
+                    "property_id": "019a5fb0-0000-7000-8000-000000000001",
+                    "delegation_id": "019a5fb0-0000-7000-8000-000000000001",
+                    "items": [],
+                    "read_at": "2026-10-30T12:00:00Z",
+                    "page": {
+                      "has_more": false,
+                      "next_cursor": null
+                    }
+                  }
                 }
               }
             }

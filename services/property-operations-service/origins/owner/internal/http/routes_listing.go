@@ -442,35 +442,35 @@ func listingInternalRoutes() []Route {
 			func(c *Call, p Page) (pagination.Response[usecases.ObligationView], error) {
 				return c.S.ManagerListObligations(c.Ctx, c.Subj, c.ID("property_id"), "deposit", c.Query("status"), p.Cursor, p.Limit)
 			}).Internal(),
-		Get("/managed/properties/{property_id}/professional-appointments", "managerListProfessionalAppointments", tagInternal, "Delegated manager lists a property's professional appointments (professionals.appoint)",
-			func(c *Call) ([]json.RawMessage, error) {
-				return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "professional-appointments")
+		List("/managed/properties/{property_id}/professional-appointments", "managerListProfessionalAppointments", tagInternal, "Delegated manager lists a property's professional appointments (professionals.appoint)",
+			func(c *Call, p Page) (pagination.Response[json.RawMessage], error) {
+				return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "professional-appointments", p.Cursor, p.Limit)
 			}).Internal(),
-		Get("/managed/properties/{property_id}/commercial", "managerListCommercialRecords", tagInternal, "Delegated manager lists a property's commercial terms and letters of intent, without applicant identities (property.view)",
-			func(c *Call) ([]json.RawMessage, error) {
+		List("/managed/properties/{property_id}/commercial", "managerListCommercialRecords", tagInternal, "Delegated manager lists a property's commercial terms and letters of intent, without applicant identities (property.view)",
+			func(c *Call, p Page) (pagination.Response[json.RawMessage], error) {
 				if c.Query("section") == "BUDGETS" {
-					return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "service-charge-budgets")
+					return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "service-charge-budgets", p.Cursor, p.Limit)
 				}
-				return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "commercial")
+				return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "commercial", p.Cursor, p.Limit)
 			}).Internal(),
-		Get("/managed/properties/{property_id}/land", "managerListLandRecords", tagInternal, "Delegated manager lists a property's land terms (property.view)",
-			func(c *Call) ([]json.RawMessage, error) {
-				return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "land")
+		List("/managed/properties/{property_id}/land", "managerListLandRecords", tagInternal, "Delegated manager lists a property's land terms (property.view)",
+			func(c *Call, p Page) (pagination.Response[json.RawMessage], error) {
+				return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "land", p.Cursor, p.Limit)
 			}).Internal(),
 		Get("/managed/properties/{property_id}/controls", "managerPropertyControls", tagInternal, "Live access request, revocation or owner-recorded insurance choices for this delegated property.",
 			func(c *Call) ([]json.RawMessage, error) {
 				return c.S.ManagerControls(c.Ctx, c.Subj, c.ID("property_id"), c.Query("control"))
 			}).Internal(),
-		Get("/managed/properties/{property_id}/reservations", "managerListReservations", tagInternal, "Read stays without guest identity or payment details (shortlet.bookings)",
-			func(c *Call) ([]json.RawMessage, error) {
-				return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "reservations")
+		List("/managed/properties/{property_id}/reservations", "managerListReservations", tagInternal, "Read stays without guest identity or payment details (shortlet.bookings)",
+			func(c *Call, p Page) (pagination.Response[json.RawMessage], error) {
+				return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "reservations", p.Cursor, p.Limit)
 			}).Internal(),
-		Get("/managed/properties/{property_id}/sales", "managerListSales", tagInternal, "Delegated manager lists a property's sale transactions, without buyer identities; sale authority stays the owner's (property.view)",
-			func(c *Call) ([]json.RawMessage, error) {
+		List("/managed/properties/{property_id}/sales", "managerListSales", tagInternal, "Delegated manager lists a property's sale transactions, without buyer identities; sale authority stays the owner's (property.view)",
+			func(c *Call, p Page) (pagination.Response[json.RawMessage], error) {
 				if c.Query("section") == "OFFERS" {
-					return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "sale-offers")
+					return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "sale-offers", p.Cursor, p.Limit)
 				}
-				return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "sales")
+				return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "sales", p.Cursor, p.Limit)
 			}).Internal(),
 		Get("/managed/listings/{listing_id}", "managerGetListing", tagInternal, "Delegated manager reads a listing (listing.manage)",
 			func(c *Call) (usecases.ListingView, error) { return c.S.GetListing(c.Ctx, c.Subj, c.ID("listing_id")) }).Internal(),

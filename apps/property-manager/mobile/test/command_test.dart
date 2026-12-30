@@ -505,6 +505,67 @@ void main() {
 
   http.Response send(Json data) =>
       http.Response(jsonEncode({'data': data}), 200);
+  testWidgets('record cursor is scoped to the current property and tab', (
+    tester,
+  ) async {
+    final seen = <String?>[];
+    final client = MockClient((request) async {
+      final q = request.url.queryParameters;
+      if (request.url.path.endsWith('/delegated-actions')) {
+        return send({
+          'items': [
+            {
+              'action': 'MAINTENANCE_CREATE',
+              'category': 'MAINTENANCE',
+              'approval': 'NONE',
+              'mfa': false,
+            },
+          ],
+        });
+      }
+      if (request.url.path.endsWith('/maintenance')) {
+        expect(q['mandate_id'], 'abc');
+        expect(q['mandate_source'], 'OWNER');
+        expect(q['limit'], '25');
+        seen.add(q['cursor']);
+        return send({
+          'mandate_id': 'abc',
+          'mandate_source': 'OWNER',
+          'property_id': 'apt',
+          'items': [],
+          'page': {
+            'has_more': q['cursor'] == null,
+            'next_cursor': q['cursor'] == null ? 'next_25' : null,
+          },
+        });
+      }
+      return send({'items': []});
+    });
+    final log = await journal(client);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(child: PropertyWork(log.g, log.user, x)),
+        ),
+      ),
+    );
+    Future<void> tap(String name) async {
+      final control = find.text(name);
+      await tester.ensureVisible(control);
+      await tester.tap(control);
+      await tester.pumpAndSettle();
+    }
+
+    await tap('Manage this property');
+    await tap('Repairs');
+    await tap('Next page');
+    expect(find.text('Page 2'), findsOneWidget);
+    await tap('Previous page');
+    await tap('Next page');
+    await tap('Repairs');
+    await tap('Repairs');
+    expect(seen, [null, 'next_25', null, 'next_25', null]);
+  });
   test(
     'lost command response recovers the original key across restarts without a second write',
     () async {

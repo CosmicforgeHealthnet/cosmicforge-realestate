@@ -79,6 +79,9 @@ func parameterSchema(name, path string) schema {
 	case "version":
 		return api.Int
 	case "limit":
+		if commands.IsPropertyList(path) {
+			return schema{"type": "integer", "minimum": 1, "maximum": 100, "default": 100}
+		}
 		switch path {
 		case "/fees", "/field-tasks", "/portfolio":
 			return schema{"type": "integer", "minimum": 1, "maximum": 500, "default": 500}
@@ -86,6 +89,11 @@ func parameterSchema(name, path string) schema {
 			return schema{"type": "integer", "minimum": 1, "maximum": 200, "default": 200}
 		}
 		return schema{"type": "integer", "minimum": 1}
+	case "cursor":
+		if commands.IsPropertyList(path) {
+			return schema{"type": "string", "minLength": 1, "maxLength": 1024}
+		}
+		return api.Str
 	case "max_from_price_minor":
 		return api.Int
 	case "capacity_available", "emergency":
@@ -468,7 +476,7 @@ func success(rt api.Route) schema {
 		for name, value := range extra {
 			sale["properties"].(schema)[name] = value
 		}
-		return obj(schema{"items": array(sale), "mandate_id": id, "property_id": id, "mandate_source": api.Enum("OWNER"), "source": str})
+		return obj(schema{"page": recordPage(), "items": array(sale), "mandate_id": id, "property_id": id, "mandate_source": api.Enum("OWNER"), "source": str})
 	case "/property-controls":
 		item := model(commands.Choice{})
 		fields := item["properties"].(schema)
@@ -566,6 +574,9 @@ func success(rt api.Route) schema {
 	case "/commercial", "/deposit-obligations", "/guest-requests", "/housekeeping-tasks", "/land", "/listings", "/night-audits", "/professional-appointments", "/rent-obligations", "/reservations", "/supply-handovers":
 		s := obj(schema{"mandate_id": id, "mandate_source": api.Enum("OWNER", "BUSINESS"), "property_id": id, "source": str, "items": array(schema{"type": "object"})})
 		s["properties"].(schema)["read_at"] = timestamp
+		if path != "/supply-handovers" {
+			s["properties"].(schema)["page"] = recordPage()
+		}
 		return s
 	}
 	if path == "/reports" || strings.HasPrefix(path, "/reports/") {
@@ -643,7 +654,11 @@ func rentalRecords(path string) schema {
 		attendance := obj(schema{"party": str, "outcome": str, "rating": nullable(n), "feedback": nullable(str), "safety_flag": flag, "occurred_at": ts})
 		add(schema{"listing_id": id, "slot_id": nullable(id), "inquiry_id": nullable(id), "customer_ref_id": id, "customer_display_name": str, "mode": str, "status": str, "proposed_starts_at": nullable(ts), "proposed_ends_at": nullable(ts), "host_type": str, "host_ref_id": nullable(id), "occupied": flag, "occupant_consent_recorded": flag, "access_code_issued": flag, "video_session": str, "owner_notes": nullable(str), "cancel_reason": nullable(str), "attendance": array(attendance), "allowed_next_statuses": strings})
 	}
-	response := obj(schema{"mandate_id": id, "mandate_source": api.Enum("OWNER", "BUSINESS"), "property_id": id, "source": str, "items": array(item)})
+	response := obj(schema{"page": recordPage(), "mandate_id": id, "mandate_source": api.Enum("OWNER", "BUSINESS"), "property_id": id, "source": str, "items": array(item)})
 	response["properties"].(schema)["read_at"] = ts
 	return response
+}
+
+func recordPage() schema {
+	return obj(schema{"has_more": schema{"type": "boolean"}, "next_cursor": nullable(api.Str)})
 }

@@ -551,6 +551,15 @@ for r in R:
   parameters.append({'name':'account_id','in':'query','required':True,'schema':typ('ids.ID')})
  if method=='GET' and path.endswith('/project-authorizations/{id}/handover/defects'):
   parameters.append({'name':'before','in':'query','schema':typ('ids.ID')})
+ if path=='/internal/v1/business-supply/manager-records/{id}':
+  kinds=['listings','viewings','applications','tenancies','maintenance','rent-obligations','deposit-obligations','supply-handovers','vendor-quotes','work-orders','physical-rooms','assignment-options','reservations','guest-requests','night-audits','housekeeping']
+  parameters.extend([
+   {'name':'account_id','in':'query','required':True,'schema':typ('ids.ID')},
+   {'name':'kind','in':'query','required':True,'schema':{'type':'string','enum':kinds}},
+   {'name':'reservation_id','in':'query','description':'Required for assignment-options.','schema':typ('ids.ID')},
+   {'name':'limit','in':'query','schema':{'type':'integer','minimum':1,'maximum':100,'default':100}},
+   {'name':'cursor','in':'query','description':'Use page.next_cursor from the same delegation and kind. Room choices and supply handovers are separate projections.','schema':{'type':'string','minLength':1,'maxLength':1024}},
+  ])
  if path=='/internal/v1/business-supply/project-authorizations/{id}/schedule':
   parameters.append({'name':'digest','in':'query','required':True,'schema':{'type':'string','pattern':'^[0-9a-f]{64}$'}})
  for key,kind,required in commercial_queries(r.get('handler',''))+operational_queries(r.get('handler','')):
@@ -591,6 +600,11 @@ for r in R:
   op['security']=[{'PartnerKey':[]}];op['x-permission']=r['capability'] or 'partner credential';op['description']='Partner API (Annex D.36). Authentication: X-CF-Partner-Key; never a business account session. Permission: integration client scope '+(r['capability'] or 'none')+'. '+r['notes']
   if r['path'].endswith('/reservations'):parameters.extend([{'name':'property_id','in':'query','required':False,'schema':typ('ids.ID')},{'name':'updated_since','in':'query','required':False,'schema':{'type':'string','format':'date-time'}},{'name':'limit','in':'query','required':False,'schema':{'type':'integer','minimum':1,'maximum':200}}])
   responses['429']={'description':'Client rate limit reached; Retry-After gives seconds to the next window.','content':{'application/json':{'schema':ref('Error'),'example':{'error':{'code':'RATE_LIMITED','message':'Rate limit exceeded.','request_id':'example-request'}}}}}
+ if path=='/internal/v1/business-supply/manager-records/{id}':
+  media=responses['200']['content']['application/json']
+  record_page={'type':'object','required':['has_more','next_cursor'],'properties':{'has_more':{'type':'boolean'},'next_cursor':{'type':['string','null']}}}
+  media['schema']['properties']['data']={'type':'object','required':['property_id','delegation_id','items','read_at'],'properties':{'property_id':typ('ids.ID'),'delegation_id':typ('ids.ID'),'items':{'type':'array','items':{'type':'object'}},'page':record_page,'read_at':{'type':'string','format':'date-time'}}}
+  media['example']={'data':{'property_id':UID,'delegation_id':UID,'items':[],'read_at':DATE,'page':{'has_more':False,'next_cursor':None}}}
  if r.get('transport')=='webhook':
   O['components']['securitySchemes']['SupplyCallbackSignature']={'type':'apiKey','in':'header','name':'X-CF-Signature','description':'v1=HMAC-SHA256(timestamp + newline + canonical request path + newline + raw body), per-connection 32-byte key.'}
   op['security']=[{'SupplyCallbackSignature':[]}];op['description']='Provider callback via the configured Gateway. Per-connection signature and timestamp, certified capability and durable event/object-version dedupe required. '+r['notes'];parameters.extend([{'name':'X-CF-Timestamp','in':'header','required':True,'schema':{'type':'string','description':'Unix seconds; at most five minutes old or one minute ahead.'}}])

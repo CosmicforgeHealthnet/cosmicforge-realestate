@@ -89,7 +89,9 @@ const routes = {
       "mandate_source",
       "mandate_id",
       "status",
-      "listing_id"
+      "listing_id",
+      "cursor",
+      "limit"
     ]
   },
   "P013": {
@@ -336,7 +338,9 @@ const routes = {
     "query": [
       "mandate_source",
       "mandate_id",
-      "section"
+      "section",
+      "cursor",
+      "limit"
     ]
   },
   "P046": {
@@ -474,7 +478,9 @@ const routes = {
     "query": [
       "mandate_source",
       "mandate_id",
-      "status"
+      "status",
+      "cursor",
+      "limit"
     ]
   },
   "P062": {
@@ -837,7 +843,9 @@ const routes = {
     "keyed": false,
     "query": [
       "mandate_source",
-      "mandate_id"
+      "mandate_id",
+      "cursor",
+      "limit"
     ]
   },
   "P108": {
@@ -882,7 +890,9 @@ const routes = {
     "keyed": false,
     "query": [
       "mandate_source",
-      "mandate_id"
+      "mandate_id",
+      "cursor",
+      "limit"
     ]
   },
   "P114": {
@@ -969,7 +979,9 @@ const routes = {
     "keyed": false,
     "query": [
       "mandate_source",
-      "mandate_id"
+      "mandate_id",
+      "cursor",
+      "limit"
     ]
   },
   "P126": {
@@ -981,7 +993,9 @@ const routes = {
       "mandate_source",
       "mandate_id",
       "status",
-      "listing_id"
+      "listing_id",
+      "cursor",
+      "limit"
     ]
   },
   "P127": {
@@ -993,7 +1007,9 @@ const routes = {
       "mandate_source",
       "mandate_id",
       "status",
-      "record_kind"
+      "record_kind",
+      "cursor",
+      "limit"
     ]
   },
   "P128": {
@@ -1128,7 +1144,9 @@ const routes = {
     "keyed": false,
     "query": [
       "mandate_source",
-      "mandate_id"
+      "mandate_id",
+      "cursor",
+      "limit"
     ]
   },
   "P146": {
@@ -1426,7 +1444,9 @@ const routes = {
     "keyed": false,
     "query": [
       "mandate_source",
-      "mandate_id"
+      "mandate_id",
+      "cursor",
+      "limit"
     ]
   },
   "P184": {
@@ -1845,7 +1865,9 @@ const routes = {
     "query": [
       "mandate_source",
       "mandate_id",
-      "status"
+      "status",
+      "cursor",
+      "limit"
     ]
   },
   "P238": {
@@ -1921,7 +1943,9 @@ const routes = {
       "mandate_source",
       "mandate_id",
       "room_view",
-      "reservation_id"
+      "reservation_id",
+      "cursor",
+      "limit"
     ]
   },
   "P247": {
@@ -1932,7 +1956,9 @@ const routes = {
     "query": [
       "mandate_source",
       "mandate_id",
-      "section"
+      "section",
+      "cursor",
+      "limit"
     ]
   },
   "P248": {
@@ -2047,7 +2073,9 @@ const routes = {
       "mandate_source",
       "mandate_id",
       "status",
-      "listing_id"
+      "listing_id",
+      "cursor",
+      "limit"
     ]
   },
   "P261": {
@@ -2107,7 +2135,9 @@ const routes = {
       "mandate_source",
       "mandate_id",
       "status",
-      "listing_id"
+      "listing_id",
+      "cursor",
+      "limit"
     ]
   },
   "P268": {
@@ -4841,6 +4871,8 @@ class P012Query {
   String get mandate_id => data['mandate_id'] as String;
   String? get status => data['status'] == null ? null : data['status'] as String;
   String? get listing_id => data['listing_id'] == null ? null : data['listing_id'] as String;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
 }
 class P012ResultItemsItemDecisionsItem {
   final Json data;
@@ -4973,12 +5005,19 @@ class P012ResultItemsItem {
   String? get updated_at => data['updated_at'] == null ? null : data['updated_at'] as String;
   int get version => data['version'] as int;
 }
+class P012ResultPage {
+  final Json data;
+  const P012ResultPage(this.data);
+  bool get has_more => data['has_more'] as bool;
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
+}
 class P012Result {
   final Json data;
   const P012Result(this.data);
   List<P012ResultItemsItem> get items => (data['items'] as List).map<P012ResultItemsItem>((item) => P012ResultItemsItem(item as Json)).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
+  P012ResultPage get page => P012ResultPage(data['page'] as Json);
   String get property_id => data['property_id'] as String;
   String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
@@ -5812,6 +5851,14 @@ class P045Query {
   String get mandate_source => data['mandate_source'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String? get section => data['section'] == null ? null : data['section'] as String;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+}
+class P045ResultPage {
+  final Json data;
+  const P045ResultPage(this.data);
+  bool get has_more => data['has_more'] as bool;
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
 }
 class P045Result {
   final Json data;
@@ -5819,6 +5866,7 @@ class P045Result {
   List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
+  P045ResultPage? get page => data['page'] == null ? null : P045ResultPage(data['page'] as Json);
   String get property_id => data['property_id'] as String;
   String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
@@ -6366,6 +6414,14 @@ class P061Query {
   String get mandate_source => data['mandate_source'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String? get status => data['status'] == null ? null : data['status'] as String;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+}
+class P061ResultPage {
+  final Json data;
+  const P061ResultPage(this.data);
+  bool get has_more => data['has_more'] as bool;
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
 }
 class P061Result {
   final Json data;
@@ -6373,6 +6429,7 @@ class P061Result {
   List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
+  P061ResultPage? get page => data['page'] == null ? null : P061ResultPage(data['page'] as Json);
   String get property_id => data['property_id'] as String;
   String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
@@ -8833,6 +8890,14 @@ class P107Query {
   const P107Query(this.data);
   String get mandate_source => data['mandate_source'] as String;
   String get mandate_id => data['mandate_id'] as String;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+}
+class P107ResultPage {
+  final Json data;
+  const P107ResultPage(this.data);
+  bool get has_more => data['has_more'] as bool;
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
 }
 class P107Result {
   final Json data;
@@ -8840,6 +8905,7 @@ class P107Result {
   List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
+  P107ResultPage? get page => data['page'] == null ? null : P107ResultPage(data['page'] as Json);
   String get property_id => data['property_id'] as String;
   String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
@@ -9053,6 +9119,14 @@ class P113Query {
   const P113Query(this.data);
   String get mandate_source => data['mandate_source'] as String;
   String get mandate_id => data['mandate_id'] as String;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+}
+class P113ResultPage {
+  final Json data;
+  const P113ResultPage(this.data);
+  bool get has_more => data['has_more'] as bool;
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
 }
 class P113Result {
   final Json data;
@@ -9060,6 +9134,7 @@ class P113Result {
   List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
+  P113ResultPage? get page => data['page'] == null ? null : P113ResultPage(data['page'] as Json);
   String get property_id => data['property_id'] as String;
   String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
@@ -9374,6 +9449,14 @@ class P125Query {
   const P125Query(this.data);
   String get mandate_source => data['mandate_source'] as String;
   String get mandate_id => data['mandate_id'] as String;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+}
+class P125ResultPage {
+  final Json data;
+  const P125ResultPage(this.data);
+  bool get has_more => data['has_more'] as bool;
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
 }
 class P125Result {
   final Json data;
@@ -9381,6 +9464,7 @@ class P125Result {
   List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
+  P125ResultPage? get page => data['page'] == null ? null : P125ResultPage(data['page'] as Json);
   String get property_id => data['property_id'] as String;
   String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
@@ -9392,6 +9476,14 @@ class P126Query {
   String get mandate_id => data['mandate_id'] as String;
   String? get status => data['status'] == null ? null : data['status'] as String;
   String? get listing_id => data['listing_id'] == null ? null : data['listing_id'] as String;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+}
+class P126ResultPage {
+  final Json data;
+  const P126ResultPage(this.data);
+  bool get has_more => data['has_more'] as bool;
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
 }
 class P126Result {
   final Json data;
@@ -9399,6 +9491,7 @@ class P126Result {
   List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
+  P126ResultPage? get page => data['page'] == null ? null : P126ResultPage(data['page'] as Json);
   String get property_id => data['property_id'] as String;
   String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
@@ -9410,6 +9503,8 @@ class P127Query {
   String get mandate_id => data['mandate_id'] as String;
   String? get status => data['status'] == null ? null : data['status'] as String;
   String? get record_kind => data['record_kind'] == null ? null : data['record_kind'] as String;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
 }
 class P127ResultItemsItemJobEventsItem {
   final Json data;
@@ -9497,12 +9592,19 @@ class P127ResultItemsItem {
   P127ResultItemsItemWarranty? get warranty => data['warranty'] == null ? null : P127ResultItemsItemWarranty(data['warranty'] as Json);
   String? get warranty_of_request_id => data['warranty_of_request_id'] == null ? null : data['warranty_of_request_id'] as String;
 }
+class P127ResultPage {
+  final Json data;
+  const P127ResultPage(this.data);
+  bool get has_more => data['has_more'] as bool;
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
+}
 class P127Result {
   final Json data;
   const P127Result(this.data);
   List<P127ResultItemsItem> get items => (data['items'] as List).map<P127ResultItemsItem>((item) => P127ResultItemsItem(item as Json)).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
+  P127ResultPage get page => P127ResultPage(data['page'] as Json);
   String get property_id => data['property_id'] as String;
   String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
@@ -10047,6 +10149,14 @@ class P145Query {
   const P145Query(this.data);
   String get mandate_source => data['mandate_source'] as String;
   String get mandate_id => data['mandate_id'] as String;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+}
+class P145ResultPage {
+  final Json data;
+  const P145ResultPage(this.data);
+  bool get has_more => data['has_more'] as bool;
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
 }
 class P145Result {
   final Json data;
@@ -10054,6 +10164,7 @@ class P145Result {
   List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
+  P145ResultPage? get page => data['page'] == null ? null : P145ResultPage(data['page'] as Json);
   String get property_id => data['property_id'] as String;
   String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
@@ -12205,6 +12316,14 @@ class P183Query {
   const P183Query(this.data);
   String get mandate_source => data['mandate_source'] as String;
   String get mandate_id => data['mandate_id'] as String;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+}
+class P183ResultPage {
+  final Json data;
+  const P183ResultPage(this.data);
+  bool get has_more => data['has_more'] as bool;
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
 }
 class P183Result {
   final Json data;
@@ -12212,6 +12331,7 @@ class P183Result {
   List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
+  P183ResultPage? get page => data['page'] == null ? null : P183ResultPage(data['page'] as Json);
   String get property_id => data['property_id'] as String;
   String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
@@ -14420,6 +14540,14 @@ class P237Query {
   String get mandate_source => data['mandate_source'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String? get status => data['status'] == null ? null : data['status'] as String;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+}
+class P237ResultPage {
+  final Json data;
+  const P237ResultPage(this.data);
+  bool get has_more => data['has_more'] as bool;
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
 }
 class P237Result {
   final Json data;
@@ -14427,6 +14555,7 @@ class P237Result {
   List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
+  P237ResultPage? get page => data['page'] == null ? null : P237ResultPage(data['page'] as Json);
   String get property_id => data['property_id'] as String;
   String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
@@ -15285,6 +15414,14 @@ class P246Query {
   String get mandate_id => data['mandate_id'] as String;
   String? get room_view => data['room_view'] == null ? null : data['room_view'] as String;
   String? get reservation_id => data['reservation_id'] == null ? null : data['reservation_id'] as String;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+}
+class P246ResultPage {
+  final Json data;
+  const P246ResultPage(this.data);
+  bool get has_more => data['has_more'] as bool;
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
 }
 class P246Result {
   final Json data;
@@ -15292,6 +15429,7 @@ class P246Result {
   List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
+  P246ResultPage? get page => data['page'] == null ? null : P246ResultPage(data['page'] as Json);
   String get property_id => data['property_id'] as String;
   String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
@@ -15302,6 +15440,8 @@ class P247Query {
   String get mandate_source => data['mandate_source'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String? get section => data['section'] == null ? null : data['section'] as String;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
 }
 class P247ResultItemsItem {
   final Json data;
@@ -15325,12 +15465,19 @@ class P247ResultItemsItem {
   String? get unit_id => data['unit_id'] == null ? null : data['unit_id'] as String;
   int get version => data['version'] as int;
 }
+class P247ResultPage {
+  final Json data;
+  const P247ResultPage(this.data);
+  bool get has_more => data['has_more'] as bool;
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
+}
 class P247Result {
   final Json data;
   const P247Result(this.data);
   List<P247ResultItemsItem> get items => (data['items'] as List).map<P247ResultItemsItem>((item) => P247ResultItemsItem(item as Json)).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
+  P247ResultPage get page => P247ResultPage(data['page'] as Json);
   String get property_id => data['property_id'] as String;
   String get source => data['source'] as String;
 }
@@ -15570,6 +15717,8 @@ class P260Query {
   String get mandate_id => data['mandate_id'] as String;
   String? get status => data['status'] == null ? null : data['status'] as String;
   String? get listing_id => data['listing_id'] == null ? null : data['listing_id'] as String;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
 }
 class P260ResultItemsItemChecklistsItem {
   final Json data;
@@ -15665,12 +15814,19 @@ class P260ResultItemsItem {
   String? get updated_at => data['updated_at'] == null ? null : data['updated_at'] as String;
   int get version => data['version'] as int;
 }
+class P260ResultPage {
+  final Json data;
+  const P260ResultPage(this.data);
+  bool get has_more => data['has_more'] as bool;
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
+}
 class P260Result {
   final Json data;
   const P260Result(this.data);
   List<P260ResultItemsItem> get items => (data['items'] as List).map<P260ResultItemsItem>((item) => P260ResultItemsItem(item as Json)).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
+  P260ResultPage get page => P260ResultPage(data['page'] as Json);
   String get property_id => data['property_id'] as String;
   String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
@@ -15809,6 +15965,8 @@ class P267Query {
   String get mandate_id => data['mandate_id'] as String;
   String? get status => data['status'] == null ? null : data['status'] as String;
   String? get listing_id => data['listing_id'] == null ? null : data['listing_id'] as String;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
 }
 class P267ResultItemsItemAttendanceItem {
   final Json data;
@@ -15868,12 +16026,19 @@ class P267ResultItemsItem {
   int get version => data['version'] as int;
   String? get video_session => data['video_session'] == null ? null : data['video_session'] as String;
 }
+class P267ResultPage {
+  final Json data;
+  const P267ResultPage(this.data);
+  bool get has_more => data['has_more'] as bool;
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
+}
 class P267Result {
   final Json data;
   const P267Result(this.data);
   List<P267ResultItemsItem> get items => (data['items'] as List).map<P267ResultItemsItem>((item) => P267ResultItemsItem(item as Json)).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
+  P267ResultPage get page => P267ResultPage(data['page'] as Json);
   String get property_id => data['property_id'] as String;
   String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;

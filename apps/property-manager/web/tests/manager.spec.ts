@@ -698,8 +698,31 @@ test.beforeAll(async () => {
         ],
       });
     }
+    if (path === "maintenance" && req.url!.includes("cursor=older_repairs")) {
+      const params = new URL(req.url!, "http://localhost").searchParams;
+      if (
+        params.get("mandate_id") !== mandate ||
+        params.get("mandate_source") !== "OWNER" ||
+        params.get("limit") !== "25"
+      )
+        return send({}, 403);
+      return send({
+        mandate_id: mandate,
+        mandate_source: "OWNER",
+        property_id: property,
+        items: [
+          {
+            id: randomUUID(),
+            title: "Restore damaged floor",
+            status: "COMPLETED",
+          },
+        ],
+        page: { has_more: false, next_cursor: null },
+      });
+    }
     if (path === "maintenance")
       return send({
+        page: { has_more: true, next_cursor: "older_repairs" },
         mandate_id: mandate,
         mandate_source: "OWNER",
         property_id: property,
@@ -1587,6 +1610,17 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await page.getByRole("dialog").getByText("Go back").click();
   expect(commands).toBe(0);
   await page.getByRole("button", { name: "Maintenance", exact: true }).click();
+  await page.getByRole("button", { name: "Next page", exact: true }).click();
+  await expect(
+    page.getByText("Restore damaged floor", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Next page", exact: true }),
+  ).toBeDisabled();
+  await page
+    .getByRole("button", { name: "Previous page", exact: true })
+    .click();
+  await expect(page.getByText("Repair valve", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Compare quotes" }).click();
   await expect(
     page.locator("summary").filter({ hasText: "Approve quote from" }),

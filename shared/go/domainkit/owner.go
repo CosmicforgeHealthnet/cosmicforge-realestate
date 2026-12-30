@@ -3,6 +3,8 @@ package domainkit
 import (
 	"context"
 	"encoding/json"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/pagination"
+	"net/http"
 	"net/url"
 	"strings"
 	"time"
@@ -41,6 +43,21 @@ type OwnerMaintenancePayment struct {
 // the "data" member. Owner 4xx decisions propagate as they are; outages and
 // unknown outcomes become 503 (retry with the same key replays safely).
 func (rt *Runtime) CallOwner(ctx context.Context, actor ids.ID, method, path, key string, body, out any) error {
+	return rt.callOwner(ctx, actor, method, path, key, body, out, nil)
+}
+
+// OwnerPage keeps the page metadata on signed property list reads. Each
+// page passes through the same live policy checks as a single record.
+func (rt *Runtime) OwnerPage(ctx context.Context, actor ids.ID, path string) (pagination.Response[json.RawMessage], error) {
+	out := pagination.Response[json.RawMessage]{Data: []json.RawMessage{}}
+	err := rt.callOwner(ctx, actor, http.MethodGet, path, "", nil, &out.Data, &out.Page)
+	if err == nil && out.Page.HasMore && (out.Page.NextCursor == nil || *out.Page.NextCursor == "") {
+		err = apperrors.Unavailable("The source did not supply the next record cursor.")
+	}
+	return out, err
+}
+
+func (rt *Runtime) callOwner(ctx context.Context, actor ids.ID, method, path, key string, body, out any, page *pagination.Page) error {
 	if rt.Owner == nil {
 		return apperrors.Unavailable("Individual Owner is not configured.")
 	}
@@ -49,6 +66,7 @@ func (rt *Runtime) CallOwner(ctx context.Context, actor ids.ID, method, path, ke
 	ctx = requestcontext.With(ctx, v)
 	var env struct {
 		Data json.RawMessage `json:"data"`
+		Page json.RawMessage `json:"page"`
 	}
 	req := httpx.Request{Method: method, Path: OwnerPrefix + path, Body: body, IdempotencyKey: key}
 	if p, raw, ok := strings.Cut(path, "?"); ok {
@@ -60,6 +78,11 @@ func (rt *Runtime) CallOwner(ctx context.Context, actor ids.ID, method, path, ke
 	}
 	if err := rt.Owner.Do(ctx, req, &env); err != nil {
 		return httpx.ToAppError(err)
+	}
+	if page != nil && len(env.Page) > 0 {
+		if err := json.Unmarshal(env.Page, page); err != nil {
+			return err
+		}
 	}
 	if out != nil && len(env.Data) > 0 {
 		return json.Unmarshal(env.Data, out)
