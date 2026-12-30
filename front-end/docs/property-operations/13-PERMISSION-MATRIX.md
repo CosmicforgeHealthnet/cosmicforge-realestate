@@ -25,3 +25,5 @@ A claimant can withdraw their own claim from the account context. This action ch
 Personal tenancy reads and mutations require an owner bearer with property-scoped CapTenancyManage. Payment history and rent obligations require CapRentView. Decisions use CapTenancyManage. Tenant acknowledgement, payment receipt projection and dispute arbitration remain with their actual actors.
 
 Deposit detail requires Read(CapRentView), proposals require Do(CapTenancyManage), concessions require Do(CapDisputesManage). Notice list and commands require CapNoticesIssue. Legal templates require ActLegalTemplatesRead. The application cannot attest platform delivery.
+
+Property claims use the canonical account and selected party. Match company registration against the selected verified company. Seller reads and objections require the original workspace. The service enforces party eligibility and claim ownership.

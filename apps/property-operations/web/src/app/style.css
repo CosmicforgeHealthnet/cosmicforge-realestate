@@ -133,3 +133,12 @@ code { overflow-wrap: anywhere; }
 .tool-link small { display: block; font-size: .88rem; }
 .tool-row:focus-within, .tool-row:hover { background: var(--oe-raised); }
 .tools-dialog button, .tools-dialog input { scroll-margin-block-start: 180px; }
+
+.lease-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:18px; border-top:1px solid var(--line); padding-top:20px; }
+.lease-summary dd { margin-top:4px; font-weight:600; font-variant-numeric:tabular-nums; }
+.claim-view { min-width:0; overflow-wrap:anywhere; }
+.claim-view h3 { font-weight:700; font-size:18px; }
+.claim-view .case-line { padding-inline-start:18px; border-inline-start:3px solid var(--oe-accent); }
+.claim-view .case-line p { margin-block:6px; }
+.claim-view button { width:fit-content; }
+.claim-view .case-line + .case-line { margin-top:16px; }

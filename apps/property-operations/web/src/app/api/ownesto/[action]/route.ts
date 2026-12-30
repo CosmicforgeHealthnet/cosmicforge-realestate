@@ -247,7 +247,7 @@ async function dispatch(request: NextRequest, action: string) {
   }
 
   if (portfolioActions.has(action)) {
-    return reply({ data: await scopedData(action, await body(request), accountCall) });
+    return reply({ data: await scopedData(action, await body(request), accountCall,async()=>(await accountToken(sessionKey)).access_token) });
   }
   if (action === "switch" || action === "properties" || action === "property") {
     const input = z.strictObject({ workspaceId: id, after: id.optional(), propertyId: id.optional() }).parse(await body(request));

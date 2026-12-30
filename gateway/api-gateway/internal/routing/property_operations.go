@@ -47,7 +47,7 @@ func propertyOperationsRoutes() []Route {
 			ActorDomains: []platform.Domain{platform.DomainPropertyOperations},
 		})
 	}
-	for _, view := range []string{"account", "me", "account-links", "link-requests", "companies", "workspaces", "properties", "personal", "business"} {
+	for _, view := range []string{"account", "me", "account-links", "link-requests", "property-claims", "companies", "workspaces", "properties", "personal", "business"} {
 		prefix := propertyOperationsPrefix + view + "/"
 		routes = append(routes, Route{
 			Name: "property-operations-" + view, Prefix: prefix,

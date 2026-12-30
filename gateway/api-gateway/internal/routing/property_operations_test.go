@@ -59,6 +59,15 @@ func TestPropertyOperationsGatewayRoutePolicy(t *testing.T) {
 		{"account-links/id/revoke", AuthRequired, false, false},
 		{"link-requests", AuthRequired, true, false},
 		{"link-requests/contact-codes", AuthRequired, true, false},
+		{"property-claims", AuthRequired, false, false},
+		{"property-claims/candidates", AuthRequired, false, false},
+		{"property-claims/id", AuthRequired, false, false},
+		{"property-claims/id/confirm", AuthRequired, false, false},
+		{"property-claims/id/correct", AuthRequired, false, false},
+		{"property-claims/id/contest", AuthRequired, false, false},
+		{"property-claims/id/withdraw", AuthRequired, false, false},
+		{"workspaces/id/sold-claims", AuthRequired, false, false},
+		{"workspaces/id/sold-claims/id/contest", AuthRequired, false, false},
 		{"properties/id", AuthRequired, false, true},
 		{"workspaces", AuthRequired, false, false},
 		{"workspaces/id/switch", AuthRequired, false, false},
@@ -74,7 +83,7 @@ func TestPropertyOperationsGatewayRoutePolicy(t *testing.T) {
 			t.Errorf("wrong policy %s %+v", path, r)
 		}
 	}
-	for _, path := range []string{base + "auth/exchange/private", base + "auth/registration", base + "auth/login/private", base + "auth/setup", base + "auth/identities", base + "auth/mfa", base + "internal", base + "business-supply", base + "admin", "/internal/v1/business-supply/channel-receipts", "/internal/v1/property-operations/business/channel-receipts", "/api/v1/owner/login"} {
+	for _, path := range []string{base + "auth/exchange/private", base + "auth/registration", base + "auth/login/private", base + "auth/setup", base + "auth/identities", base + "auth/mfa", base + "internal", base + "business-supply", base + "admin", base + "property-claims-internal", "/internal/v1/business-supply/channel-receipts", "/internal/v1/property-operations/business/channel-receipts", "/api/v1/owner/login"} {
 		if _, ok := Match(routes, path); ok {
 			t.Errorf("unexpected route %s", path)
 		}

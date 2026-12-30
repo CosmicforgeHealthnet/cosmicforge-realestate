@@ -1,4 +1,5 @@
 import { availability, availabilityChange, publications, prices, scenario, estimate } from "./listing-market";
+import { claimData,claimActions } from "./claim-data";
 import { agreementActions, agreementData } from "./agreement-data";
 import { rentalActions, rentalData } from "./rental-data";
 import { visitActions, visitData } from "./visit-data";
@@ -26,18 +27,19 @@ const loginProof = z.object({ access_token: z.string().min(1), organisation_id: 
 const companySource = z.object({ organisation_id: id, workspace_id: id.optional() });
 const cursor = z.string().max(512).optional();
 export const portfolioActions = new Set([
-  "property-register", ...agreementActions, ...rentalActions, ...visitActions, ...slotActions, ...inquiryActions, ...photoActions, ...propertyActions, ...staffActions, ...ownershipActions, ...tenancyActions, ...professionalActions, ...operationsActions, ...reportActions,
+  ...claimActions, "property-register", ...agreementActions, ...rentalActions, ...visitActions, ...slotActions, ...inquiryActions, ...photoActions, ...propertyActions, ...staffActions, ...ownershipActions, ...tenancyActions, ...professionalActions, ...operationsActions, ...reportActions,
   "dashboard-layout", "owner-dashboard", "owner-properties", "owner-property", "owner-create-property", "owner-listings",
   "business-dashboard", "owner-listing", "owner-create-listing", "owner-edit-listing",
   "listing-pricing", "listing-set-price", "listing-preview", "listing-transition",
   "listing-availability", "listing-window", "listing-confirm", "listing-cost", "listing-prices", "listing-versions", "listing-copy",
 ]);
-type CallAccount = (path: string, method: string, data?: unknown) => Promise<unknown>;
+type CallAccount = (path: string, method: string, data?: unknown, key?:string) => Promise<unknown>;
 
-export async function scopedData(action: string, payload: unknown, accountCall: CallAccount) {
+export async function scopedData(action: string, payload: unknown, accountCall: CallAccount, token:()=>Promise<string>) {
   const request = z.object({ workspaceId: id }).parse(payload);
   const scope = checked(scoped, await accountCall(prefix + `/workspaces/${request.workspaceId}/switch`, "POST"));
   if (scope.workspace.id !== request.workspaceId) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
+  if(claimActions.has(action))return claimData(action,payload,scope.workspace,accountCall,token);
   if (action === "property-register") {
     const { propertyId } = z.strictObject({ workspaceId: id, propertyId: id }).parse(payload);
     if (scope.workspace.kind !== "INDIVIDUAL" || scope.workspace.role !== "OWNER") throw new GatewayError(403, "PERMISSION_DENIED");

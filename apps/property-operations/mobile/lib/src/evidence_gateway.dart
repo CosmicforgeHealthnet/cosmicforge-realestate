@@ -176,6 +176,7 @@ extension EvidenceGateway on Gateway {
     Session account,
     String id, {
     String? completion,
+    bool canonical = false,
     String? company,
   }) async {
     if (!uuidV7.hasMatch(id)) throw Problem.invalid;
@@ -184,7 +185,9 @@ extension EvidenceGateway on Gateway {
       method: completion == null ? 'GET' : 'POST',
       key: completion,
       body: completion == null ? null : {},
-      bearer: company == null
+      bearer: canonical && account.workspaceId == null
+          ? account.accessToken
+          : company == null
           ? await _ownerBearer(account)
           : await _companyAccess(account, company),
     );
@@ -205,7 +208,9 @@ extension EvidenceGateway on Gateway {
     ProgressCallback progress, {
     String? company,
   }) async {
-    final bearer = company == null
+    final bearer = kind == "PROPERTY_CLAIM" && account.workspaceId == null
+        ? account.accessToken
+        : company == null
         ? await _ownerBearer(account)
         : await _companyAccess(account, company);
     if (cancel.isCancelled) throw Problem.network;
@@ -218,7 +223,10 @@ extension EvidenceGateway on Gateway {
         'size_bytes': file.bytes.length,
         'mime_type': file.mime,
         'checksum_sha256': file.digest,
-        'media_class': (kind == 'AGREEMENT' || kind == 'TENANCY')
+        'media_class':
+            (kind == 'AGREEMENT' ||
+                kind == 'TENANCY' ||
+                kind == 'PROPERTY_CLAIM')
             ? 'DOCUMENT'
             : 'VERIFICATION_DOCUMENT',
         'document_type': kind,

@@ -91,6 +91,28 @@ export const fixture=createServer(async (req, res) => {
         created_at:"2026-03-04T11:00:00Z",expires_at:"2035-01-30T12:00:00Z"};
       return output(200,[item,{...item,id:uuid(73),expires_at:"2026-03-04T11:10:00Z",purpose:"Expired request"}]);
     }
+    if(path==="/api/v1/business/organisation"){
+      assert.equal(auth,"Bearer fixture-company-token");
+      return output(200,{organisation_id:uuid(101),registration_number:"RC-3322",state:"ACTIVE"});
+    }
+    if(path.startsWith(root+"/property-claims")||path.endsWith("/sold-claims")){
+      assert.equal(auth,"Bearer fixture-account-token");
+      const at="2026-03-04T11:00:00Z";
+      const item={id:uuid(156),title:"Palm Court",place:"Lekki, Lagos",is_unit:true,buyer_name:"Ada Okeke",buyer_kind:"PERSON",
+        share_bps:5000,title_state:"PENDING",missing:["OTHER_BUYERS"],facts:{payment:"PENDING",registration:"PENDING",possession:"PENDING"},
+        state:"REQUESTED",workspace_id:home,origin:"OWNER",version:2,notice:"Review required",statement:"",evidence:[],contested:false,
+        reason_code:"",decision_reason:"",next_actions:["confirm","correct","withdraw"],updated_at:at,expires_at:"2035-02-01T10:00:00Z"};
+      const company={...item,id:uuid(157),title:"Iroko office",buyer_name:"Iroko Estates",buyer_kind:"COMPANY",workspace_id:companyA,origin:"BUSINESS"};
+      if(path.endsWith("/sold-claims"))return output(200,{items:[]});
+      if(path.endsWith("/candidates"))return output(200,{waiting_at_marketplace:1,items:[
+        {...item,title:"Garden apartment",candidate_ref:uuid(158),consent_ref:uuid(159),expected_version:5,registration_number:"",joint:true,closed_at:at},
+        {...company,title:"Iroko annex",candidate_ref:uuid(160),consent_ref:uuid(161),expected_version:4,registration_number:"RC 3322",joint:true,closed_at:at},
+        {...company,title:"Unrelated annex",candidate_ref:uuid(162),consent_ref:uuid(163),expected_version:4,registration_number:"RC 9999",joint:true,closed_at:at}]});
+      if(req.method!=="GET")return output(503,"DEPENDENCY_UNAVAILABLE");
+      if(path.endsWith("/"+item.id))return output(200,item);
+      if(path.endsWith("/"+company.id))return output(200,company);
+      return output(200,{items:[item,company]});
+    }
     if (path === root + "/account") return output(200, { id: account, version: 1, state: "ACTIVE", origins: ["OWNER", "BUSINESS"] });
     if (path === root + "/companies" && req.method === "POST") {
       const key = req.headers["idempotency-key"];

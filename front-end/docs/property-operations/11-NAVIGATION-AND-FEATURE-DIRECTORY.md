@@ -25,3 +25,5 @@ Applications is reachable in the personal navigation and All tools on both clien
 Personal → Agreements is available from Home or All tools. The shared directory includes search terms for signatories, templates and activation. A direct agreement starts with an authorised property. Marketplace actions are absent from this directory.
 
 Personal → Tenancies → Open tenancy contains Handover & term, Access inventory, Arrival inspection, Renewals, Move-out, Departure inspection and per-period Payment history. The directory indexes handover, inspections, arrears and renewals. Visibility follows the current tenancy status.
+
+All tools → Property claims is searchable for personal principals and company representatives. Staff cannot enter this flow.

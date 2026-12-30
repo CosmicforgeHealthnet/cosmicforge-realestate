@@ -6,7 +6,7 @@ import { FileSignature, FileUser, CalendarCheck, MessageSquareText, Building2, C
 import { tools, type ToolKey } from "@/lib/tools";
 import { Button } from "./ui";
 
-const icons = { agreements:FileSignature, applications:FileUser, viewings:CalendarCheck, inquiries:MessageSquareText, portfolio: Building2, listings: ClipboardList, tenancies: KeyRound, stays: CalendarDays,
+const icons = { claims:FileUser, agreements:FileSignature, applications:FileUser, viewings:CalendarCheck, inquiries:MessageSquareText, portfolio: Building2, listings: ClipboardList, tenancies: KeyRound, stays: CalendarDays,
   maintenance: Wrench, reports: FileChartColumn, professionals: BriefcaseBusiness, settings: Settings,
   team: Users, help: CircleHelp };
 const key = (scope: string, field: string) => "ownesto:tools:v1:" + scope + ":" + field;
@@ -68,7 +68,7 @@ export function ToolDirectory({scope,personal,representative,select}:{
 
   const terms = query.toLowerCase().trim().split(/\s+/);
   const matches = tools.filter(tool =>
-    (tool.scope === "workspace" || (tool.scope === "personal" ? personal : representative)) &&
+    (tool.scope === "workspace" || (tool.scope === "principal" ? personal||representative : tool.scope === "personal" ? personal : representative)) &&
     terms.every(term => [tool.title,tool.detail,tool.keywords].join(" ").toLowerCase().includes(term)));
   const groups = [
     { label:"Pinned", items:matches.filter(t=>pins.includes(t.key)) },

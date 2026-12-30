@@ -36,6 +36,12 @@ enum WorkspaceTool {
     "tenancy lease contract signatories templates activation",
     "personal",
   ),
+  claims(
+    "Property claims",
+    "Review shared purchases and claims on sales",
+    "transfer buyer seller marketplace purchases ownership acquisition contest",
+    "principal",
+  ),
   tenancies(
     "Tenancies",
     "Tenancy records and rent obligations",

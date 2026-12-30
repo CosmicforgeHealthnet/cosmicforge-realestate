@@ -78,6 +78,7 @@ class PortfolioHome extends StatefulWidget {
     required this.settings,
     required this.team,
     this.operations,
+    this.claims,
     this.reports,
     this.professionals,
   });
@@ -86,7 +87,7 @@ class PortfolioHome extends StatefulWidget {
   final WorkspaceGuide guide;
   final ValueChanged<String?> open;
   final VoidCallback settings, team;
-  final VoidCallback? reports, professionals;
+  final VoidCallback? reports, professionals, claims;
   final void Function(OwnerTool, String?)? operations;
   @override
   State<PortfolioHome> createState() => _PortfolioHomeState();
@@ -174,6 +175,10 @@ class _PortfolioHomeState extends State<PortfolioHome> {
       WorkspaceTool.maintenance: () =>
           widget.operations!(OwnerTool.maintenance, null),
     },
+    if (widget.claims != null &&
+        (personal && w.role == "OWNER" ||
+            !personal && w.role == "REPRESENTATIVE"))
+      WorkspaceTool.claims: widget.claims!,
     if (personal && widget.reports != null)
       WorkspaceTool.reports: widget.reports!,
     if (widget.professionals != null)

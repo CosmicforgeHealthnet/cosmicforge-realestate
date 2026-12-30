@@ -49,7 +49,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   late final SessionController _session;
   late ThemeMode _appearance;
   late bool _reducedMotion;
-  bool _team = false;
+  bool _team = false, _claims = false;
   bool _professionals = false;
   bool _reports = false;
   OwnerTool? _tool;
@@ -75,6 +75,10 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   void _back() {
     if (_professionals) {
       setState(() => _professionals = false);
+      return;
+    }
+    if (_claims) {
+      setState(() => _claims = false);
       return;
     }
     if (_reports) {
@@ -151,6 +155,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
       _filter = null;
       _professionals = false;
       _reports = false;
+      _claims = false;
       _tool = null;
       _toolStatus = null;
       _team = false;
@@ -327,6 +332,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
         final inner =
             _professionals ||
             _reports ||
+            _claims ||
             _tool != null ||
             _team ||
             _companyReview != null ||
@@ -358,6 +364,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                   ),
                 if (!_professionals &&
                     !_reports &&
+                    !_claims &&
                     _tool == null &&
                     !_team &&
                     !_settings &&
@@ -460,7 +467,17 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                 status: _toolStatus,
                               )
                             : current != null && _session.area == Area.dashboard
-                            ? _professionals
+                            ? _claims &&
+                                      (current.role == 'OWNER' ||
+                                          current.role == 'REPRESENTATIVE')
+                                  ? PropertyClaims(
+                                      key: ValueKey(_session.scope),
+                                      session: _session,
+                                      api: widget.gateway,
+                                      workspace: current,
+                                      picking: (v) => _picking = v,
+                                    )
+                                  : _professionals
                                   ? ProfessionalServices(
                                       key: ValueKey(_session.scope),
                                       session: _session,
@@ -478,6 +495,8 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                   : PortfolioHome(
                                       professionals: () =>
                                           setState(() => _professionals = true),
+                                      claims: () =>
+                                          setState(() => _claims = true),
                                       reports: () =>
                                           setState(() => _reports = true),
                                       operations: (tool, status) =>

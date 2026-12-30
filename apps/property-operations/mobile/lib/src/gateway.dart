@@ -1,3 +1,4 @@
+import 'dart:convert' show utf8;
 import 'dart:math';
 import 'dart:typed_data' show BytesBuilder;
 
@@ -25,6 +26,7 @@ part 'viewing_gateway.dart';
 part 'visit_gateway.dart';
 part 'rental_gateway.dart';
 part 'agreement_gateway.dart';
+part 'claims_gateway.dart';
 part 'tenancy_gateway.dart';
 part 'deposit.dart';
 part 'tenancy_notice.dart';

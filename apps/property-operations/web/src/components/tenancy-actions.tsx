@@ -161,7 +161,7 @@ function Inspection({scope,lease,outgoing}:Props & {outgoing:boolean}){
   <h3>{outgoing?"Departure":"Arrival"} · {words(sheet.status)}</h3>
   {sheet.items.map(v=><div className="stack" key={v.id}>
     <div className="split"><strong>{v.room} · {v.item}</strong><span>{words(v.condition)}</span></div>
-    <p>{v.notes} · {words(v.recorded_by_party)} · {display(v.recorded_at)} {v.addendum&&"· Addendum"} {v.supersedes_id&&"· Correction"} {v.media_ids?.length? "· Evidence attached":""}</p>
+    <p>{v.notes&&v.notes+" · "}{words(v.recorded_by_party)} · {display(v.recorded_at)} {v.addendum&&"· Addendum"} {v.supersedes_id&&"· Correction"} {v.media_ids?.length? "· Evidence attached":""}</p>
   </div>)}
   {writable&&["OPEN","ACKNOWLEDGED"].includes(sheet.status)&&
    <Save key={sheet.items.length} scope={ctx} action="condition-items" label="Save inspection item" blocked={adding&&!file} done={()=>{setFile(undefined);setAdding(false);}}

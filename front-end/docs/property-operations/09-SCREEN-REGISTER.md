@@ -67,3 +67,5 @@ Tenancies → Open tenancy shows possession, access inventory, rent history and 
 ### Deposit and notice records
 
 Personal → Tenancies → Deposit shows platform funding, held amounts, release status and dispute details. After move-out inspection it supports either a full return proposal or up to 50 itemised deductions with scanned proof. Notices shows the effective date, delivery status and tenant response, plus a separate draft, issue and service process.
+
+Property claims opens My claims, Shared purchases and Sold properties. Open a claim for its timeline, evidence and available decisions. Start from the shared purchase, attach evidence and submit for review. A review does not certify title.

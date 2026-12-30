@@ -43,6 +43,13 @@ export const tools = [
     "scope": "personal"
   },
   {
+    "key": "claims",
+    "title": "Property claims",
+    "detail": "Review shared purchases and claims on sales",
+    "keywords": "transfer buyer seller marketplace purchases ownership acquisition contest",
+    "scope": "principal"
+  },
+  {
     "key": "tenancies",
     "title": "Tenancies",
     "detail": "Tenancy records and rent obligations",

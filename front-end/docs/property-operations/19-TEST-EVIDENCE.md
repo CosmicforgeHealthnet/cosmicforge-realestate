@@ -156,3 +156,7 @@ The next full TestOwnestoBrowserRegistrationRealProcess run against the merged s
 ### Deposits and notices
 
 Parent 8e1110dc. The expanded signed local production browser run took 137.35 s. It checked the required deposit and absence of settlement before funding, template discovery, draft, issue and off-platform delivery against a synthetic reference. It repeated the earlier lease journey. Windows local Go process execution used CF_E2E_NO_RACE. Lint, production build, 40 Chromium fixtures, 107 Flutter tests, Flutter analysis, directory and inventory checks passed. The local Flutter browser preview rebuilt. Desktop and 390 px review used sample data. Deposit proposal, concession and tenant notice acknowledgement still need signed end-to-end testing.
+
+Claims routing regression initially returned HTTP 404. After connecting the canonical claim paths, the gateway Go suite passed and TestOwnestoBrowserRegistrationRealProcess passed in 140.19 s on local isolated PostgreSQL with the production web build. The new browser assertions read three empty lists. Four separate service tests passed in 53.301 s covering purchase, joint unit, company and contested/refused claims using the test link registry. The 42 Chromium fixture tests include company switching and staff denial. These checks do not prove a live purchase transfer.
+
+Flutter analysis passed and all 111 Flutter unit and widget cases passed on Windows. The new light and dark tenancy checks retain the held-deposit guard pending inspection. No device claim is inferred.

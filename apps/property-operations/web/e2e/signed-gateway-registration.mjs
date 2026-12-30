@@ -606,6 +606,20 @@ try {
   const noMove=await throughGateway("Cancel tenancy","lease-cancel");
   assert.equal(noMove.data.status,"ENDED");
   }
+  await button("All tools").click();
+  {
+    const tools=page.getByRole("dialog",{name:"All tools"}).getByRole("searchbox");
+    await tools.fill("Property claims");
+    const [claims]=await Promise.all([
+      page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/claim-list"),tools.press("Enter")
+    ]);
+    assert.equal(claims.status(),200);
+    assert.deepEqual((await claims.json()).data,[]);
+    const available=await throughGateway("Shared purchases","claim-candidates");
+    assert.deepEqual(available.data.items,[]);
+    const soldClaims=await throughGateway("Sold properties","claim-sold");
+    assert.deepEqual(soldClaims.data,[]);
+  }
   await throughGateway("Short lets", "owner-stays");
   await throughGateway("Maintenance", "owner-maintenance");
   await button("Report a maintenance need").click();

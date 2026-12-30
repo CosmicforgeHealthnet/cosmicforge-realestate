@@ -74,12 +74,12 @@ function TenancyRecord({ accountId, workspaceId, id, close }: { accountId: strin
       </div>
       <Problem value={tenant.error} />
       {tenant.isPending && <p role="status">Loading tenancy…</p>}
-      {tenant.data && <dl className="stack">
+      {tenant.data && <dl className="lease-summary">
         <div><dt className="caption muted">Status</dt><dd>{words(tenant.data.status)}</dd></div>
         <div><dt className="caption muted">Agreement period</dt><dd>{tenant.data.start_date}{tenant.data.end_date ? ` to ${tenant.data.end_date}` : ""}</dd></div>
         <div><dt className="caption muted">Rent</dt><dd>{money(tenant.data.rent_minor, tenant.data.currency)} · {words(tenant.data.frequency)}</dd></div>
         {tenant.data.outstanding && <div><dt className="caption muted">Outstanding rent</dt>
-          <dd>{money(tenant.data.outstanding.outstanding_minor, tenant.data.currency)} · {tenant.data.outstanding.open_obligations} open obligations</dd>
+          <dd>{money(tenant.data.outstanding.outstanding_minor, tenant.data.currency)} · {tenant.data.outstanding.open_obligations} open {tenant.data.outstanding.open_obligations===1?"obligation":"obligations"}</dd>
         </div>}
       </dl>}
     </section>

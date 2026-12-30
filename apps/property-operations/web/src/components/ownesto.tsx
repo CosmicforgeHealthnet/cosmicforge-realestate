@@ -17,13 +17,14 @@ import { Dashboard } from "./dashboard";
 import { Reports } from "./reports";
 import { PropertyOperations } from "./property-operations";
 import { Professionals } from "./professionals";
+import { PropertyClaims } from "./property-claims";
 import { Tenancies } from "./tenancies";
 import { ToolDirectory, recordTool } from "./tool-directory";
 import { Team } from "./team";
 import { WorkspaceGuide } from "./workspace-guide";
 
 const logoutMarker = "ownesto:logout-pending";
-type Section = "agreements" | "applications" | "viewings" | "inquiries" | "home" | "portfolio" | "listings" | "tenancies" | "professionals" | "maintenance" | "stays" | "reports" | "help" | "team";
+type Section = "claims" | "agreements" | "applications" | "viewings" | "inquiries" | "home" | "portfolio" | "listings" | "tenancies" | "professionals" | "maintenance" | "stays" | "reports" | "help" | "team";
 import { Brand, Button, Problem } from "./ui";
 
 type Account = { id: string; state: string };
@@ -214,7 +215,7 @@ function Application() {
         </nav>}
         <main className="workspace-content stack" id="main">
           <h1>{settings ? "Settings" : !workspace ? "Your workspaces" : {
-            inquiries:"Enquiries", viewings:"Viewings", applications:"Applications", agreements:"Agreements", team:"Team and access", home: "Overview", portfolio: "Portfolio", listings: "Listings", tenancies: "Tenancies", professionals: "Professionals", maintenance: "Maintenance", stays: "Short lets", reports: "Reports", help: "Help",
+            claims:"Property claims", inquiries:"Enquiries", viewings:"Viewings", applications:"Applications", agreements:"Agreements", team:"Team and access", home: "Overview", portfolio: "Portfolio", listings: "Listings", tenancies: "Tenancies", professionals: "Professionals", maintenance: "Maintenance", stays: "Short lets", reports: "Reports", help: "Help",
           }[section]}</h1>
           {workspace && !settings && <WorkspaceGuide
             key={"guide:" + account.id + ":" + workspace.id} scope={account.id + ":" + workspace.id}
@@ -231,6 +232,7 @@ function Application() {
             : section === "viewings" ? workspace.kind==="INDIVIDUAL" && <Viewings key={account.id+workspace.id} workspaceId={workspace.id}/>
             : section === "applications" ? workspace.kind==="INDIVIDUAL" && <Applications key={account.id+workspace.id} workspaceId={workspace.id}/>
             : section === "agreements" ? workspace.kind==="INDIVIDUAL" && <Agreements key={account.id+workspace.id} workspaceId={workspace.id}/>
+            : section==="claims" && (workspace.role==="OWNER"||workspace.role==="REPRESENTATIVE") ? <PropertyClaims key={account.id+":"+workspace.id} workspace={workspace} />
             : section === "tenancies" ? <Tenancies key={"tenancies:" + workspace.id} workspaceId={workspace.id} accountId={account.id} />
             : section === "professionals" ? <Professionals key={"professionals:" + workspace.id} workspace={workspace} accountId={account.id} />
             : (section === "maintenance" || section === "stays") ? <PropertyOperations key={section + workspace.id} workspaceId={workspace.id} accountId={account.id} maintenance={section === "maintenance"} />

@@ -147,3 +147,7 @@ Parent 0898c7a6. Resolve this delivery with `git log --diff-filter=A -1 --format
 ### Milestone 5 · Deposit and notice delivery
 
 The handover changes reached staging at 8e1110dc2b8fb8f966e97a8dc424c228075ed9b8. Find this increment with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/mobile/lib/src/deposit.dart`. Personal deposits and notices are connected on both clients. Local signed browser 137.35 s, 40 fixture browser tests, 107 Flutter tests and both inventory checks passed. Details and exclusions are in 19 and 21. Next integrate property claims for buyers and sellers with account-owned evidence and workspace checks, then continue remaining personal and company workflows including policy-based late fees. Monitor hosted checks, obtain native gateway evidence and keep payment testing isolated.
+
+### Milestone 5 · Buyer and seller claims
+
+Base 34116a9c includes concurrent manager changes. Resolve delivery with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/mobile/lib/src/claims_gateway.dart`. Connected ten scoped claims operations, corrected signed gateway routing and refreshed the service inventories. Signed local Chromium readback passed in 140.19 s, 42 browser fixture tests passed and four PostgreSQL purchase integration tests passed. See 19 for evidence boundaries. 1,722 required operations still lack mappings. Next verify J09 legal policy and late-fee assessment, then utilities, maintenance, hospitality and the remaining module register. Populated purchase, native and hosted verification remain open.

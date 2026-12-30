@@ -52,3 +52,5 @@ After the purchase claims merge, INTERNAL_BLOCKER_REMAINS. 4,868 declarations, 1
 INTERNAL_BLOCKER_REMAINS. The local signed browser reaches the personal handover, renewal withdrawal, departure and rent waiver scenarios in 19. The platform and company acceptance gaps in 21 remain. The delivery commit is the first staging commit adding mobile/lib/src/tenancy_gateway.dart.
 
 INTERNAL_BLOCKER_REMAINS. Additional tenancy routes bring the provisional totals to 206 web and 207 mobile mappings. Of 1,939 proposed frontend operations, 162 have a gateway evidence entry. A mapping or a route test does not certify every workflow branch.
+
+Claims checkpoint remains INTERNAL_BLOCKER_REMAINS. 4,870 operations classified at 34116a9c plus claims changes. Of 1,939 required operations, 216 have web mappings, 217 have Flutter mappings and 165 have a gateway evidence reference. A reference does not certify device parity or all outcomes.

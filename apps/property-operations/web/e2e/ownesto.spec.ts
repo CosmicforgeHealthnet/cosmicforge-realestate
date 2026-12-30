@@ -428,3 +428,39 @@ test("tenancy handovers, inspection state and partly paid rent decisions",async(
   await button("Move-out").click();
   await expect(page.getByLabel("Agreed move-out date")).toHaveAttribute("min","2027-01-31");
 });
+
+test("claims isolate buyers and match the verified company registration",async({page})=>{
+  await enter(page);
+  await confirm(page);
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  async function claims(){
+    await button("All tools").click();
+    const query=page.getByRole("dialog",{name:"All tools"}).getByRole("searchbox");
+    await query.fill("Property claims");
+    await query.press("Enter");
+  }
+  await button("Personal Personal · owner").click();
+  await button("Maybe later").click();
+  await claims();
+  await expect(page.getByRole("heading",{name:"Palm Court",exact:true})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Iroko office",exact:true})).toHaveCount(0);
+  await page.getByRole("button",{name:/^Review claim/}).click();
+  await expect(page.getByText("Claim history")).toBeVisible();
+  await expect(page.getByText("Contest decision")).toHaveCount(0);
+  await button("Shared purchases").click();
+  await expect(page.getByRole("heading",{name:"Garden apartment",exact:true})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Iroko annex",exact:true})).toHaveCount(0);
+  await button("Switch workspace").click();
+  await page.getByRole("button",{name:/^Iroko Estates Company/}).click();
+  await claims();
+  await expect(page.getByRole("heading",{name:"Iroko office",exact:true})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Palm Court",exact:true})).toHaveCount(0);
+  await button("Shared purchases").click();
+  await expect(page.getByRole("heading",{name:"Iroko annex",exact:true})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Unrelated annex",exact:true})).toHaveCount(0);
+  await expect(page.getByRole("heading",{name:"Garden apartment",exact:true})).toHaveCount(0);
+  await button("Switch workspace").click();
+  await page.getByRole("button",{name:/Lagoon Homes/}).click();
+  await button("All tools").click();
+  await expect(button("Pin Property claims")).toHaveCount(0);
+});

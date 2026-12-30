@@ -35,3 +35,5 @@ J08 now includes agreement drafting, history, party changes, review, signing, ac
 The web and Flutter personal tenancy detail include handover, inspections with document scans, rent status history, waivers, disputes, reinstatement, renewal rounds and move-out. Web uses explicit checkboxes and Flutter uses confirmation dialogs. Android and iOS device execution remains open.
 
 Personal deposits and notices share status guards on both clients. File selection supports PDF, PNG and JPEG. Signed browser evidence covers six routes. Flutter tests cover deduction limits and owner versus tenant permissions. Native devices remain unverified for this change.
+
+Both apps expose the ten claim routes and separate buyer and seller actions. Native device proof of claims remains open.

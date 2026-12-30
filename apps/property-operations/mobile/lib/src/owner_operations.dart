@@ -13,6 +13,7 @@ part 'listing_market.dart';
 part 'listing_controls.dart';
 part 'rental_controls.dart';
 part 'agreement_controls.dart';
+part 'property_claims.dart';
 part 'tenancy_controls.dart';
 part 'deposit_controls.dart';
 part 'notice_controls.dart';

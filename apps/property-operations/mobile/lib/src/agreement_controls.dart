@@ -444,7 +444,11 @@ class _FileState extends State<_AgreementFile> {
       final media = await p.run(
         (s) => p.api.uploadProof(
           s,
-          p is _AgreementControls ? 'AGREEMENT' : 'TENANCY',
+          p is _ClaimState
+              ? 'PROPERTY_CLAIM'
+              : p is _AgreementControls
+              ? 'AGREEMENT'
+              : 'TENANCY',
           file,
           intents['${file.digest}/${file.name}'] ??= p.api.newIntent(),
           token,
@@ -481,7 +485,12 @@ class _FileState extends State<_AgreementFile> {
   Future<void> check() async {
     final p = widget.parent;
     final result = await p.run(
-      (s) => p.api.checkMedia(s, id!, completion: completion),
+      (s) => p.api.checkMedia(
+        s,
+        id!,
+        completion: completion,
+        canonical: p is _ClaimState,
+      ),
     );
     if (!mounted || result == null) return;
     setState(() {
