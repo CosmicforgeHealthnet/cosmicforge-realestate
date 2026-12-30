@@ -41,3 +41,5 @@ Personal listing editor on both clients includes scanned property photographs, c
 Personal listing tools include availability dates and notes, freshness confirmation, customer cost by lease term or stay dates, published snapshots, price history and same-property draft copy. Flutter exposes these under Availability, cost and history.
 
 The recovery proof page offers an opt-in to resume. Sign-in → lost contact → Resume recovery rechecks the server status and restores acknowledged evidence types. Forget on this browser discards saved access without submitting or cancelling the case.
+
+All tools is a web dialog or Flutter sheet on Home. Search by task or module, open one of the eligible destinations, pin or unpin it and revisit recent tools. See 11-NAVIGATION-AND-FEATURE-DIRECTORY.md for visibility rules.

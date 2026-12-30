@@ -26,3 +26,5 @@ J07 personal rental draft through three ready photos, cover, preview, publish an
 J07 additional signed browser coverage includes changing and confirming an availability note, estimating the lease total, loading price and publication revisions, pausing and copying. The signed change exercised the default status with dates omitted.
 
 J02 includes sign-in with a confirmed phone number and explicit MFA after ending the email session. Recovery tests distinguish opting in, resuming after one file, resuming a submitted review, stale references, cancellation and forgetting access.
+
+J05 navigation coverage includes pinning in Personal, switching to a representative workspace, pinning Team and access, then confirming that no employee tool is offered to the restricted staff fixture. Flutter tests use stale entries in local preferences. Neither test changes a real membership.

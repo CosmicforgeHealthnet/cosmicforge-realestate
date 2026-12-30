@@ -1,3 +1,15 @@
 # Navigation and feature directory
 
-Personal web navigation includes Overview, Portfolio, Listings, Tenancies, Maintenance, Short lets, Professionals, Reports and Help. Business web navigation includes Overview, Portfolio, Professionals and Help. Workspace switching and account settings are always available from the signed-in header. The Flutter shell retains authorised property, business role and verification views and adds personal property drafting. A searchable full feature directory, global record search, dashboard customisation and shortcut parity remain open.
+Personal web navigation includes Overview, Portfolio, Listings, Tenancies, Maintenance, Short lets, Professionals, Reports and Help. Business web navigation includes Overview, Portfolio, Professionals and Help. Workspace switching and account settings are always available from the signed-in header. The Flutter shell retains authorised property, business role and verification views and adds personal property drafting. Record search, additional dashboard customisation and coverage of the remaining operations are open.
+
+## All tools
+
+Both clients use the typed entries generated from apps/property-operations/feature-directory.json. Run python scripts/operations/property_operations/frontend_directory.py after edits. CI compares the generated clients to the source. Only connected destinations are listed. The directory uses local titles and keywords. It does not retrieve private records.
+
+| Workspace | Tools |
+|---|---|
+| Personal | Portfolio, Listings, Tenancies, Short lets, Maintenance, Professionals, Reports, Settings, Help |
+| Company | Portfolio, Professionals, Settings, Help |
+| Company representative | Company destinations plus Team and access |
+
+On web use All tools in the account header, Ctrl K or Command K. Enter opens a single match. Escape closes the dialog. On Flutter use the grid at the top of Home. Selecting a result in the sheet returns to the current session to check the destination before navigation. Help opens the workspace guide. Pins and the four recent tools are stored by account and workspace. Stored identifiers are filtered against live destinations before display. No access grants are derived from preferences. Individual role assignments, property filtering and operations remain server-authorised. A permission-aware cross-service record search remains a gap.

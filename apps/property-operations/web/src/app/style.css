@@ -102,3 +102,24 @@ code { overflow-wrap: anywhere; }
 .dashboard-widgets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; align-items: start; }
 .dashboard-widgets > div { min-width: 0; }
 [data-coached] { outline: 3px solid var(--oe-accent); outline-offset: 4px; scroll-margin-block: 6rem; }
+
+.tools-dialog {
+  width: min(94vw, 600px);
+  max-height: min(86dvh, 760px);
+  margin: auto;
+  padding: 0 22px 22px;
+  color: var(--oe-text);
+  background: var(--oe-surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overscroll-behavior: contain;
+}
+.tools-dialog::backdrop { background: rgb(8 27 21 / 55%); }
+.tools-dialog header { position: sticky; top: 0; padding-block: 14px; gap: 8px; background: var(--oe-surface); z-index: 1; }
+.tools-dialog section { margin-block-start: 16px; }
+.tool-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-bottom: 1px solid var(--line); }
+.tool-link { display: flex; padding: 12px 6px; align-items: center; gap: 16px; text-align: start; cursor: pointer; }
+.tool-link svg { flex: none; }
+.tool-link small { display: block; font-size: .88rem; }
+.tool-row:focus-within, .tool-row:hover { background: var(--oe-raised); }
+.tools-dialog button, .tools-dialog input { scroll-margin-block-start: 180px; }

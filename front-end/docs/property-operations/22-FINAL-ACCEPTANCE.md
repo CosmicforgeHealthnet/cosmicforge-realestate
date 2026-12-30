@@ -26,3 +26,5 @@ Listing tools checkpoint following ec098bfc. INTERNAL_BLOCKER_REMAINS. Seven add
 At c3280257 the inventory increased to 4,615. Both new operations are limited to authenticated property managers. The 1,883 owner requirements and 121 client mappings are unchanged.
 
 Browser phone verification and trusted-device recovery passed in isolated services. INTERNAL_BLOCKER_REMAINS. See PROGRESS.md for per-platform evidence and remaining workflow counts.
+
+Directory checkpoint after 9e19ef42. INTERNAL_BLOCKER_REMAINS. No deployment or external activation. The matrix lists 4,615 distinct operations with 1,883 provisionally required and 121 mapped. The remaining requirements and the latest verified journeys are tracked in PROGRESS.md.

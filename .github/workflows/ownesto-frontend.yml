@@ -54,6 +54,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install PyYAML==6.0.3
       - run: python scripts/operations/property_operations/frontend_brand.py --check
+      - run: python scripts/operations/property_operations/frontend_directory.py --check
       - run: python scripts/operations/property_operations/frontend_inventory.py --check
   android:
     runs-on: ubuntu-latest
