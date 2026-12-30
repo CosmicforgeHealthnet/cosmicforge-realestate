@@ -7,6 +7,7 @@ import 'portfolio_home.dart';
 import 'session_controller.dart';
 
 part 'company_structure.dart';
+part 'staff_transition.dart';
 
 class MyAuthority extends StatefulWidget {
   const MyAuthority({
@@ -27,6 +28,7 @@ String _time(DateTime time) =>
     DateFormat.yMMMd().add_jm().format(time.toLocal());
 
 class _MyAuthorityState extends State<MyAuthority> {
+  bool people = false;
   bool structure = false;
   MemberAuthority? member;
   AuthorityPage? page;
@@ -205,6 +207,12 @@ class _MyAuthorityState extends State<MyAuthority> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).textTheme, me = member, r = item;
+    if (people && me != null && me.readStaff) {
+      return _StaffTransitions(widget, () {
+        setState(() => people = false);
+        load(start: offset);
+      });
+    }
     if (structure && me != null) {
       return _CompanyStructure(widget, me, () {
         setState(() => structure = false);
@@ -228,6 +236,11 @@ class _MyAuthorityState extends State<MyAuthority> {
               OutlinedButton(
                 onPressed: busy ? null : () => setState(() => structure = true),
                 child: const Text("Company structure"),
+              ),
+            if (me.readStaff && r == null)
+              OutlinedButton(
+                onPressed: busy ? null : () => setState(() => people = true),
+                child: const Text("Staff handovers"),
               ),
             ExpansionTile(
               tilePadding: EdgeInsets.zero,

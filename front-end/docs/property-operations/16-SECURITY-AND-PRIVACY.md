@@ -57,3 +57,5 @@ Case documents must come from the selected mandate and be accessible. Server res
 Appointment commands check current version and identity, separate authority and explicit permitted areas for site access. The service grants access from 30 minutes before to 30 minutes after, and revokes on cancellation.
 
 Record and parent IDs are read back under the organisation grant. Versioned writes reject a changed parent or a stale revision. Server-provided next_offset, not visible row count, determines whether there is another page. Branch settings do not change device preferences.
+
+Each confirmed decision checks a membership version and the latest transfer identifier and version when present. A conflict requires another review. Pending invitations and access can be revoked as a consequence of suspension or termination. An absent handover is recognised only from a scoped 404 RESOURCE_NOT_FOUND on its own route.

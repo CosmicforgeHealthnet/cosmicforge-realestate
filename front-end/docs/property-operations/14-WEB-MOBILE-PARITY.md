@@ -69,3 +69,5 @@ Review and case workflows are connected on web and Flutter. Scores have no prese
 Both apps implement separate time and site access choices, paged visits and a filtered timeline. Native visit and review journeys still need verification.
 
 Company structure is available in both apps. The Next handler and Flutter client resolve one verified organisation matching the selected business workspace. Native end-to-end coverage remains due.
+
+The two clients re-read the membership and latest handover before a decision and check the nominated successor for a new handover. Full native and signed mutation coverage remains open.

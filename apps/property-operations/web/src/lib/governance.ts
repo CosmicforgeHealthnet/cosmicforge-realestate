@@ -1,15 +1,16 @@
+import {employeeActions,employeeData} from "./staff-transition";
 import {structureActions,structureData} from "./structure-data";
 import {z} from "zod";
 import {id,workspaceSource,type Workspace} from "./contracts";
 import {checked,gateway,GatewayError,prefix} from "./gateway";
 
-export const governanceActions=new Set([...structureActions,"my-authority","approval-page","approval-detail","approval-update"]);
+export const governanceActions=new Set([...employeeActions,...structureActions,"my-authority","approval-page","approval-detail","approval-update"]);
 const stamp=z.iso.datetime({offset:true}), positive=z.number().int().positive(), natural=z.number().int().nonnegative();
 const currency=z.string().regex(/^[A-Z]{3}$/);
 const base=z.strictObject({workspaceId:id});
 const grant=z.object({capability:z.string(),scope_kind:z.string(),scope_id:id,inherit:z.boolean(),deny:z.boolean(),
  effective_at:stamp,expires_at:stamp.nullish(),amount_limit_minor:natural.nullish(),currency:currency.nullish(),require_mfa:z.boolean()});
-const staff=z.object({account_id:id,status:z.literal("ACTIVE"),role_name:z.string(),grants:z.array(grant)});
+const staff=z.object({staff_id:id.optional(),account_id:id,status:z.literal("ACTIVE"),role_name:z.string(),grants:z.array(grant)});
 const state=z.enum(["PENDING","DRAFT","APPROVED","REJECTED","CANCELLED","EXPIRED"]);
 const snapshot=z.object({
  version:positive,
@@ -65,6 +66,7 @@ export async function governance(operation:string,value:unknown,scope:{workspace
  const grants=record.grants.filter(g=>Date.parse(g.effective_at)<=now&&(!g.expires_at||Date.parse(g.expires_at)>now));
  const member={...record,org,grants,read:grants.some(g=>!g.deny&&g.capability==="approvals:read")};
  if(operation==="my-authority"){base.parse(value);return member;}
+ if(employeeActions.has(operation))return employeeData(operation,value,member,proof.access_token);
  if(structureActions.has(operation))return structureData(operation,value,member,proof.access_token);
  if(!member.read)throw deny();
  const root=prefix+"/business/approvals";

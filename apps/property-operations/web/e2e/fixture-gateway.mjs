@@ -183,16 +183,41 @@ export const fixture=createServer(async (req, res) => {
     if(path==="/api/v1/business/staff/me"){
       if(auth==="Bearer fixture-lagoon")return output(200,{account_id:uuid(390),role_name:"Guest services",status:"ACTIVE",grants:[]});
       assert.equal(auth,"Bearer fixture-company-token");
-      return output(200,{account_id:uuid(380),role_name:"Company representative",status:"ACTIVE",grants:
-        ["approvals:read","approvals:decide","approvals:create","finance:approve","hierarchy:read","hierarchy:write"].map(capability=>({
+      return output(200,{staff_id:uuid(37),account_id:uuid(380),role_name:"Company representative",status:"ACTIVE",grants:
+        ["approvals:read","approvals:decide","approvals:create","finance:approve","hierarchy:read","hierarchy:write","staff:read","staff:write"].map(capability=>({
           capability,scope_id:uuid(101),scope_kind:"COMPANY",inherit:true,deny:false,require_mfa:true,effective_at:"2025-01-01T00:00:00Z",
           ...(capability==="finance:approve"?{amount_limit_minor:5000000,currency:"NGN"}:{})
         }))});
     }
-    if (path === "/api/v1/business/staff") {
-      assert.equal(auth, "Bearer fixture-company-token");
-      return output(200, { items: [{ staff_id: uuid(36), display_name: "Fixture employee", email: "fixture@example.test",
-        role_name: "Operations", scope_kind: "COMPANY", status: "ACTIVE", grants: [] }], offset: 0, limit: 20, next_offset: 1 });
+    const staffBase="/api/v1/business/staff";
+    if(req.method==="GET"&&path===staffBase||path.startsWith(staffBase+"/"+uuid(36))||path.startsWith(staffBase+"/"+uuid(37))||path.startsWith(staffBase+"/"+uuid(38))){
+      assert.equal(auth,"Bearer fixture-company-token");
+      const person={staff_id:uuid(36),account_id:uuid(481),role_version:1,version:3,display_name:"Fixture employee",email:"fixture@example.test",
+        role_name:"Operations",scope_kind:"COMPANY",scope_id:uuid(101),status:"ACTIVE",kind:"EMPLOYEE",effective_at:"2025-01-01T10:00:00Z",grants:[]};
+      const next={...person,staff_id:uuid(37),account_id:uuid(380),display_name:"Test lead",email:"lead@example.test"};
+      const pending={...person,status:"HANDOVER_PENDING",staff_id:uuid(38),account_id:uuid(482),display_name:"Test transfer",email:"transfer@example.test"};
+      const move={handover_id:uuid(499),staff_id:pending.staff_id,successor_membership_id:next.staff_id,status:"PENDING",reason:"Change of duties",
+        evidence_ids:[],version:1,created_at:"2026-03-01T10:00:00Z"};
+      if(path===staffBase){
+        const filter=url.searchParams.get("status");
+        const items=[person,next,pending].filter(v=>!filter||v.status===filter);
+        return output(200,{items,offset:0,limit:20,next_offset:items.length});
+      }
+      const record=[person,next,pending].find(v=>v.staff_id===path.split("/")[5]);
+      if(req.method==="GET"&&path.endsWith("/handover"))return record===pending?output(200,move):output(404,"RESOURCE_NOT_FOUND");
+      if(req.method==="GET")return output(200,record);
+      assert(req.headers["idempotency-key"]);
+      if(req.method==="PATCH"){
+        assert.deepEqual(input,{version:person.version,status:"SUSPENDED",reason:"Access review"});
+        return output(200,{...record,status:"SUSPENDED",version:4});
+      }
+      if(path.endsWith("/acknowledge")){
+        assert.equal(input.version,move.version);
+        return output(200,{handover_id:move.handover_id,status:"ACKNOWLEDGED",version:2});
+      }
+      assert.equal(path,staffBase+"/"+person.staff_id+"/handover");
+      assert.deepEqual(input,{version:3,successor_membership_id:next.staff_id,reason:"Change of duties",evidence:[]});
+      return output(201,{handover_id:uuid(500),staff_id:person.staff_id,status:"PENDING",version:1,staff_version:4});
     }
     if (path === "/api/v1/owner/dashboard") {
       assert.equal(auth, "Bearer fixture-owner-token");

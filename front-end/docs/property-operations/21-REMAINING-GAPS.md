@@ -75,3 +75,5 @@ No client GET for the current review or challenge status was found under the pro
 No signed company visit, complaint or handover evidence. No native run for these changes. Timeline includes up to 200 recent mandates and 300 events by service design. Full service payment authorisation still requires the correct preview contract.
 
 Reporting-line moves need an independent privilege change approval. Inherited grants from intermediate scopes may be underrepresented by the direct grant snapshot. Lifecycle transitions, scoped staff permissions and native journeys require further signed coverage.
+
+Membership changes still need reactivation, grant replacement, time limits, reporting line and department/team assignment via privilege change approval. The service enforces representative continuity, recent MFA and succession authority. Additional staff role, company and native mutation checks remain outstanding.

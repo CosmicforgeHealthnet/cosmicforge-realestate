@@ -231,3 +231,7 @@ Parent `4501127397b44ec4ee42323d5ab30c189601f150`. Resolve via `git log -1 --dif
 ### Milestone 10 · Company structure
 
 Parent `906c909c551ed35bd36e68304fb4b02108b19e3d`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/hierarchy_gateway.dart`. See 19 for the 16 signed operations, 74 Chromium tests, 153 Flutter tests and verification boundaries. Next verify native reads and region creation through the gateway, cover staff details and handovers, remaining customer and service workflows, parity and CI. 1,556 required operations still lack mappings. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 10 · Staff transitions
+
+Parent `35a6d024cf52e5a5d0499f733548a94828f07fe0`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/staff_transition_gateway.dart`. Directory, employee and absent handover reads verified on web. See 19. Next recover interrupted certificate transfers, repeat the extended native gateway run, implement account verification history and continue signed, permissions and device coverage. 1,550 required operations remain unmapped. INTERNAL_BLOCKER_REMAINS.

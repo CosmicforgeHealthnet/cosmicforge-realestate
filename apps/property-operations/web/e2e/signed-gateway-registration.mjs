@@ -1263,6 +1263,14 @@ try {
     if(index<3)await wait(button("Add "+levels[index+1]));
   }
   await button("Back to my authority").click();
+  const members=(await throughGateway("Staff handovers","staff-directory")).data;
+  const mine=members.items.find(v=>v.status==="ACTIVE");
+  assert.ok(mine);
+  const ownRecord=(await throughGateway("Open employee "+mine.email,"staff-record")).data;
+  assert.equal(ownRecord.record.staff_id,mine.staff_id);
+  assert.equal(ownRecord.self,true);
+  assert.deepEqual(ownRecord.choices,[]);
+  await wait(page.getByText("No handover on file."));
   await button("Overview").click();
   await button("Team and access").click();
   await wait(heading("Team and access"));

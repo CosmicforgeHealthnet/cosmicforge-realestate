@@ -88,3 +88,5 @@ J23 · Choose the mandate, describe the issue, select eligible shared evidence a
 J12/J23 · Accept a time with or without a time-limited site grant. Cancel to revoke the booking grant. Review cancelled events and work handovers in the timeline.
 
 J20/J21 · Create a region, create a branch using its operating time zone and currency, then add a department and team. Reopen each created record and rename it. Lifecycle changes use separate company authority. Moving an existing team or branch between parents remains gated pending the privilege change workflow.
+
+J20/J21 · Start from the employee directory, choose an employee, review their assignment, then choose a permitted action. Handover initiation requires an active different successor and a written reason. Evidence references are optional. Acknowledgement belongs to the designated successor. Completion is distinct from ending membership.

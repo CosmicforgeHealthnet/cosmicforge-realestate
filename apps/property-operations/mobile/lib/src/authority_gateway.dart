@@ -15,6 +15,7 @@ class MemberAuthority {
   MemberAuthority(this.workspace, this.org, Map<String, dynamic> raw)
     : actor = _id(raw, 'account_id'),
       role = _text(raw, 'role_name') {
+    staffId = raw['staff_id'] == null ? null : _id(raw, 'staff_id');
     if (raw['status'] != 'ACTIVE') throw Problem.denied;
     final now = DateTime.now();
     grants = _leaseList(raw['grants']).where((g) {
@@ -36,6 +37,9 @@ class MemberAuthority {
               DateTime.parse(_text(g, 'expires_at')).isAfter(now));
     }).toList();
   }
+  late final String? staffId;
+  bool get readStaff =>
+      grants.any((g) => g['capability'] == 'staff:read' && g['deny'] == false);
   final String workspace, org, actor, role;
   late final List<Map<String, dynamic>> grants;
   bool get read => grants.any(

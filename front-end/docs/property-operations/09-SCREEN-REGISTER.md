@@ -113,3 +113,5 @@ J12/J23 · Professionals now has a paged complaint register and accepted mandate
 Professional appointments and Work timeline · Time confirmation, optional site access, cancellation, property/project selection and recent events by mandate.
 
 J20/J21 · My authority → Company structure. Regions, branches, departments and teams each support a paged status filter, details, creation and versioned editing. Start a child record on its active parent. Branches may also be created at company level.
+
+J20/J21 · My authority → Staff handovers. Filter employees by state, inspect roles and scope, grants, expiry, financial limits and the latest handover. Choose an active successor, acknowledge receipt, complete a handover, suspend or end membership.

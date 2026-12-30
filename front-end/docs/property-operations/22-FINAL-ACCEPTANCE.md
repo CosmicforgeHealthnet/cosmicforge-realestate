@@ -94,3 +94,5 @@ Professional quality maps fourteen more operations. Signed handover evidence add
 4,960 classified operations, 1,949 required. 376 web and 377 mobile mappings. 257 rows have gateway evidence. 1,572 required operations unmapped. INTERNAL_BLOCKER_REMAINS.
 
 4,960 classified operations. 1,949 required including 11 background operations. 392 web and 393 mobile mappings, 273 rows with gateway evidence, 1,556 without mappings. Signed hierarchy verification covers creation, listing, detail and rename. Parent moves and signed lifecycle coverage remain open. INTERNAL_BLOCKER_REMAINS.
+
+Staff checkpoint · INTERNAL_BLOCKER_REMAINS. 4,960 classified operations. 1,949 required including 11 background operations. 398 web and 399 Flutter mappings, 275 with some gateway evidence. 1,550 remain unmapped. See 19 for the limits of the signed checks.

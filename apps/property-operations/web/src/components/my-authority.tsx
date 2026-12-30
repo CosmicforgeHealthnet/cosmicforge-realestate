@@ -4,6 +4,7 @@ import {useState,useRef,type FormEvent} from "react";
 import {useQuery} from "@tanstack/react-query";
 import {v7} from "uuid";
 import type {Workspace} from "@/lib/contracts";
+import {StaffTransitions} from "./staff-transition";
 import {CompanyStructure} from "./company-structure";
 import type {ApprovalPage,Authority,Choice,Review} from "@/lib/governance";
 import {call} from "@/lib/browser-api";
@@ -17,6 +18,7 @@ const title=(v:string)=>words(v.replaceAll(":"," · "));
 const states=["PENDING","DRAFT","APPROVED","REJECTED","CANCELLED","EXPIRED"];
 
 export function MyAuthority({workspace:w}:{workspace:Workspace}){
+ const [people,showPeople]=useState(false);
  const [structure,showStructure]=useState(false);
  const workspaceId=w.id;
  const [filter,select]=useState("PENDING");
@@ -25,17 +27,20 @@ export function MyAuthority({workspace:w}:{workspace:Workspace}){
  const [notice,announce]=useState("");
  const me=useQuery({queryKey:["authority",workspaceId],queryFn:({signal})=>call<Authority>("my-authority",{workspaceId},signal)});
  const member=me.data;
- const page=useQuery({queryKey:["approvals",workspaceId,filter,offset],enabled:!structure&&!!member?.read&&!reference,
+ const page=useQuery({queryKey:["approvals",workspaceId,filter,offset],enabled:!people&&!structure&&!!member?.read&&!reference,
    queryFn:({signal})=>call<ApprovalPage>("approval-page",{workspaceId,filter,offset},signal)});
  const item=useQuery({queryKey:["approval",workspaceId,reference],enabled:!!member?.read&&!!reference,refetchOnWindowFocus:false,
    queryFn:({signal})=>call<Review>("approval-detail",{workspaceId,reference},signal)});
  if(me.isError||!member)return <section className="panel stack">{me.isError?<><Problem value={me.error}/><Button onClick={()=>me.refetch()}>Check access again</Button></>:<p role="status">Checking membership…</p>}</section>;
+ const employees=member.grants.some(g=>g.capability==="staff:read"&&!g.deny);
+ if(people&&employees)return <StaffTransitions workspace={w} back={()=>{showPeople(false);me.refetch();}}/>;
  const hierarchy=member.grants.some(g=>g.capability==="hierarchy:read"&&!g.deny);
  if(structure&&hierarchy)return <CompanyStructure workspace={w} member={member} back={()=>{showStructure(false);me.refetch();}}/>;
  return <section className="stack mandate-entry">
   <div className="panel stack">
    <div className="split"><div><p className="caption muted">{w.name}</p><h2>{member.role_name}</h2></div>
     {!reference&&<Button variant="secondary" onClick={()=>{me.refetch();if(member.read)page.refetch();}}>Refresh access</Button>}</div>
+   {employees&&!reference&&<div className="split"><p>Employee membership, access and succession</p><Button variant="secondary" onClick={()=>showPeople(true)}>Staff handovers</Button></div>}
    {hierarchy&&!reference&&<div className="split"><p>Regions, branches, departments and teams</p><Button variant="secondary" onClick={()=>showStructure(true)}>Company structure</Button></div>}
    <details><summary>My current grants and limits ({member.grants.length})</summary>
     <p>These are direct grants. Company policy, your role, restrictions and recent verification also apply.</p>

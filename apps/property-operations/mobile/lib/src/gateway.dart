@@ -21,6 +21,7 @@ part 'company_gateway.dart';
 part 'staff_gateway.dart';
 part 'authority_gateway.dart';
 part 'hierarchy_gateway.dart';
+part 'staff_transition_gateway.dart';
 part 'professional_gateway.dart';
 part 'delivered_gateway.dart';
 part 'room_gateway.dart';
@@ -147,6 +148,7 @@ class Gateway
     Map<String, Object?>? filters,
     int? version,
     bool paginated = false,
+    String? missingHandoverFor,
     bool allowMissingCompanyReview = false,
     bool allowMissingStayRules = false,
     String? canonicalProperty,
@@ -185,6 +187,14 @@ class Gateway
             method == 'GET' &&
             code == 'SHORTLET_NOT_CONFIGURED' &&
             path.endsWith('/shortlet/settings')) {
+          return {};
+        }
+        if (missingHandoverFor != null &&
+            uuidV7.hasMatch(missingHandoverFor) &&
+            status == 404 &&
+            method == 'GET' &&
+            code == 'RESOURCE_NOT_FOUND' &&
+            path == '/api/v1/business/staff/$missingHandoverFor/handover') {
           return {};
         }
         if (allowMissingCompanyReview &&
