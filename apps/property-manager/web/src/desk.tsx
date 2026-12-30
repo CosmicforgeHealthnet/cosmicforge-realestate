@@ -447,6 +447,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
     region?: string;
   }>({});
   const [quoteFor, compare] = useState("");
+  const [reservation, chooseRoom] = useState("");
   if (!list.data) return <Loading {...list} />;
   const registry = list.data.items;
   const can = (action: string) => registry.some((a) => a.action === action);
@@ -555,8 +556,10 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
   const orders = view === "orders" && !owner;
   const budgets =
     view === "budgets" && owner && can("COMMERCIAL_SERVICE_CHARGE");
+  const rooms = view === "rooms" && !owner && can("HOTEL_ROOM_STATUS");
   const active = available.find(
-    ([op]) => op === (orders ? "P127" : budgets ? "P045" : view),
+    ([op]) =>
+      op === (rooms ? "P246" : orders ? "P127" : budgets ? "P045" : view),
   );
   const approvalId = approval;
   return (
@@ -740,6 +743,15 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
             </details>
           )}
           <div className="actions">
+            {!owner && can("HOTEL_ROOM_STATUS") && (
+              <button
+                aria-pressed={rooms}
+                className={rooms ? "primary" : "secondary"}
+                onClick={() => choose(rooms ? "" : "rooms")}
+              >
+                Room status
+              </button>
+            )}
             {owner && can("COMMERCIAL_SERVICE_CHARGE") && (
               <button
                 aria-pressed={budgets}
@@ -775,18 +787,22 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
               ctx={ctx}
               op={active[0]}
               args={{
-                query: budgets
-                  ? { ...query, section: "BUDGETS" as const }
-                  : orders
-                    ? { ...query, record_kind: "WORK_ORDER" as const }
-                    : query,
+                query: rooms
+                  ? { ...query, room_view: "ROOMS" as const }
+                  : budgets
+                    ? { ...query, section: "BUDGETS" as const }
+                    : orders
+                      ? { ...query, record_kind: "WORK_ORDER" as const }
+                      : query,
               }}
               title={
-                orders
-                  ? "Work orders"
-                  : budgets
-                    ? "Approved service charge budgets"
-                    : active[1]
+                rooms
+                  ? "Room status"
+                  : orders
+                    ? "Work orders"
+                    : budgets
+                      ? "Approved service charge budgets"
+                      : active[1]
               }
             >
               {(d) => {
@@ -845,6 +861,115 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                           />
                           {recordFacts(r)}
                           {recordTools(tools, target, r, id, state)}
+                          {target === "P246" &&
+                            !rooms &&
+                            !owner &&
+                            can("HOTEL_ROOM_ASSIGN") &&
+                            ["CONFIRMED", "CHECKED_IN"].includes(state) &&
+                            Number.isSafeInteger(r.version) && (
+                              <>
+                                <p>
+                                  {textOf(r, "date_from")} –{" "}
+                                  {textOf(r, "date_to")}
+                                </p>
+                                <button
+                                  onClick={() =>
+                                    chooseRoom(reservation === id ? "" : id)
+                                  }
+                                  aria-expanded={reservation === id}
+                                >
+                                  Find a room
+                                </button>
+                                {reservation === id && (
+                                  <Panel
+                                    op="P246"
+                                    ctx={ctx}
+                                    args={{
+                                      query: {
+                                        ...query,
+                                        room_view: "OPTIONS",
+                                        reservation_id: id,
+                                      },
+                                    }}
+                                    title="Compatible rooms"
+                                  >
+                                    {(d) =>
+                                      d.property_id === x.property_id &&
+                                      d.mandate_id === query.mandate_id &&
+                                      d.mandate_source === "BUSINESS" ? (
+                                        <Rows
+                                          items={d.items.filter(
+                                            (y) =>
+                                              y.reservation_id === id &&
+                                              y.reservation_version ===
+                                                r.version &&
+                                              y.record ===
+                                                "ASSIGNMENT_OPTION" &&
+                                              [
+                                                "VACANT_CLEAN",
+                                                "INSPECTED",
+                                              ].includes(textOf(y, "state")) &&
+                                              typeof y.room_id === "string" &&
+                                              typeof y.reservation_room_id ===
+                                                "string" &&
+                                              Number.isSafeInteger(y.slot) &&
+                                              Number.isSafeInteger(
+                                                y.room_status_version,
+                                              ),
+                                          )}
+                                        >
+                                          {(y) => (
+                                            <div
+                                              key={[
+                                                y.room_id,
+                                                y.reservation_room_id,
+                                                y.slot,
+                                              ].join(".")}
+                                            >
+                                              <p>
+                                                {textOf(y, "room_code")} ·{" "}
+                                                {textOf(y, "date_from")} –{" "}
+                                                {textOf(y, "date_to")} ·{" "}
+                                                {label(textOf(y, "state"))}
+                                              </p>
+                                              {edit(
+                                                "HOTEL_ROOM_ASSIGN",
+                                                "Assign " +
+                                                  textOf(
+                                                    y,
+                                                    "name",
+                                                    "room_code",
+                                                  ) +
+                                                  " · slot " +
+                                                  String(y.slot),
+                                                (v) => ({
+                                                  reservation_id: id,
+                                                  reservation_version:
+                                                    r.version,
+                                                  reservation_room_id:
+                                                    y.reservation_room_id,
+                                                  room_status_version:
+                                                    y.room_status_version,
+                                                  room_id: y.room_id,
+                                                  slot: y.slot,
+                                                  reason: v.reason,
+                                                }),
+                                                requestReason,
+                                              )}
+                                            </div>
+                                          )}
+                                        </Rows>
+                                      ) : (
+                                        <p role="alert">
+                                          Refresh the reservation before
+                                          assigning a room.
+                                        </p>
+                                      )
+                                    }
+                                  </Panel>
+                                )}
+                              </>
+                            )}
                           {target === "P126" && (
                             <>
                               {state === "PUBLISHED" &&

@@ -1,6 +1,7 @@
 package businesshttp
 
 import (
+	"encoding/json"
 	"net/http"
 	"slices"
 	"strings"
@@ -29,6 +30,8 @@ var managerRecordKinds = map[string]struct {
 	"supply-handovers":    {"", []string{"maintenance:write"}},
 	"vendor-quotes":       {"vendor_quote_refs", []string{"maintenance:write"}},
 	"work-orders":         {"work_orders", []string{"maintenance:write"}},
+	"physical-rooms":      {"", []string{"housekeeping:write"}},
+	"assignment-options":  {"", []string{"pms:write"}},
 	"reservations":        {"reservations", []string{"pms:write", "pms:read", "reservations:write"}},
 	"guest-requests":      {"guest_requests", []string{"inbox:reply", "pms:write"}},
 	"night-audits":        {"night_audits", []string{"pms:write"}},
@@ -76,7 +79,20 @@ func (h *Handler) internalManagerRecords(w http.ResponseWriter, r *http.Request)
 		h.managerSupplyHandovers(w, r, org, id, account, a.ScopeID)
 		return
 	}
-	items, e := commercialJSONRows(ctx, h.Auth.Service.Pool, `SELECT to_jsonb(x)-'created_by'-'last_actor_id' FROM `+kind.table+` x WHERE organisation_id=$1 AND property_id=$2 ORDER BY created_at DESC,id LIMIT 100`, org, a.ScopeID)
+	var items []json.RawMessage
+	switch r.URL.Query().Get("kind") {
+	case "physical-rooms":
+		items, e = commercialJSONRows(ctx, h.Auth.Service.Pool, managerRoomsSQL, org, a.ScopeID)
+	case "assignment-options":
+		reservation, err := ids.ParseV7(r.URL.Query().Get("reservation_id"))
+		if err != nil {
+			reply(w, r, 0, nil, apperrors.InvalidRequest("Choose a reservation."))
+			return
+		}
+		items, e = commercialJSONRows(ctx, h.Auth.Service.Pool, managerRoomOptionsSQL, org, a.ScopeID, reservation)
+	default:
+		items, e = commercialJSONRows(ctx, h.Auth.Service.Pool, `SELECT to_jsonb(x)-'created_by'-'last_actor_id' FROM `+kind.table+` x WHERE organisation_id=$1 AND property_id=$2 ORDER BY created_at DESC,id LIMIT 100`, org, a.ScopeID)
+	}
 	reply(w, r, 200, map[string]any{"items": items, "property_id": a.ScopeID, "delegation_id": a.ID, "read_at": now}, e)
 }
 
@@ -150,3 +166,28 @@ func (h *Handler) internalManagerVerifiedRevenue(w http.ResponseWriter, r *http.
 	reply(w, r, 200, map[string]any{"agreement_id": agreement, "basis": q.Get("basis"), "from": q.Get("from"), "to": q.Get("to"), "verified_minor": total,
 		"currency": currency, "property_ids": properties, "read_at": h.Auth.Service.Now().UTC()}, nil)
 }
+
+// These projections contain only operational identifiers and physical room
+// metadata. Assignment still revalidates the full stay, risk and financial gates.
+const managerRoomsSQL = `SELECT jsonb_build_object('id',n.id,'room_id',n.id,'name',n.name,'room_code',n.code,'record','PHYSICAL_ROOM',
+ 'version',coalesce(s.version,0),'state',coalesce(s.state,'UNSET')) FROM inventory_nodes n
+ LEFT JOIN room_status_current s ON s.organisation_id=n.organisation_id AND s.property_id=$2 AND s.room_id=n.id
+ WHERE n.organisation_id=$1 AND n.kind IN ('ROOM','UNIT') AND n.state='ACTIVE'
+ AND business_graph_property(n.organisation_id,n.id)=$2 AND coalesce((n.attributes->>'capacity')::integer,0)>0
+ ORDER BY n.code,n.id LIMIT 100`
+
+const managerRoomOptionsSQL = `SELECT jsonb_build_object('id',n.id,'room_id',n.id,'name',n.name,'room_code',n.code,'record','ASSIGNMENT_OPTION',
+ 'room_status_version',s.version,'state',s.state,'reservation_id',r.id,'reservation_version',r.version,'reservation_room_id',rr.id,
+ 'slot',slot.no,'date_from',rr.date_from,'date_to',rr.date_to)
+ FROM reservations r JOIN reservation_rooms rr ON rr.organisation_id=r.organisation_id AND rr.property_id=r.property_id AND rr.reservation_id=r.id
+ CROSS JOIN LATERAL generate_series(1,rr.quantity) slot(no)
+ JOIN inventory_pool_members m ON m.organisation_id=rr.organisation_id AND m.pool_id=rr.pool_id
+ JOIN inventory_nodes n ON n.organisation_id=m.organisation_id AND n.id=m.node_id AND n.version=m.node_version
+ JOIN room_status_current s ON s.organisation_id=n.organisation_id AND s.room_id=n.id AND s.property_id=rr.property_id
+ WHERE r.organisation_id=$1 AND r.property_id=$2 AND r.id=$3 AND r.state IN ('CONFIRMED','CHECKED_IN') AND r.allocation_state='ACTIVE'
+ AND rr.state='ACTIVE' AND ` + stayExtensionLineExcluded + `
+ AND n.state='ACTIVE' AND n.kind IN ('ROOM','UNIT') AND business_graph_property(n.organisation_id,n.id)=$2
+ AND s.state IN ('VACANT_CLEAN','INSPECTED') AND (n.attributes->>'capacity')::integer>=rr.adults+rr.children
+ AND NOT EXISTS(SELECT 1 FROM room_assignment_days d WHERE d.organisation_id=$1 AND d.room_id=n.id AND d.day>=rr.date_from AND d.day<rr.date_to AND d.released_at IS NULL)
+ AND NOT EXISTS(SELECT 1 FROM room_assignments a WHERE a.organisation_id=$1 AND a.reservation_room_id=rr.id AND a.slot=slot.no AND a.state IN ('ASSIGNED','OCCUPIED'))
+ ORDER BY rr.date_from,rr.id,slot.no,n.code,n.id LIMIT 100`

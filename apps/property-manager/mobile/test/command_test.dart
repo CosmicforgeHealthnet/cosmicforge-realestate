@@ -8,6 +8,31 @@ import 'package:property_manager/gateway.dart';
 import 'package:property_manager/generated.dart';
 
 void main() {
+  test("rooms preserve slot and versions, occupied rooms cannot be freed", () {
+    const q = {
+      'record': 'ASSIGNMENT_OPTION',
+      'reservation_id': 'r',
+      'reservation_version': 2,
+      'room_id': 'a',
+      'reservation_room_id': 'line',
+      'slot': 2,
+      'room_status_version': 5,
+      'state': 'INSPECTED',
+    };
+    expect(roomAssignment(q, 'r', 2), {
+      'reservation_id': 'r',
+      'reservation_version': 2,
+      'room_id': 'a',
+      'reservation_room_id': 'line',
+      'slot': 2,
+      'room_status_version': 5,
+    });
+    expect(roomAssignment(q, 'other', 2), isNull);
+    expect(roomAssignment(q, 'r', 3), isNull);
+    expect(roomAssignment({...q, 'state': 'OCCUPIED'}, 'r', 2), isNull);
+    expect(roomTransitions('BLOCKED'), isEmpty);
+    expect(roomTransitions('OCCUPIED'), ['BLOCKED', 'OUT_OF_ORDER']);
+  });
   test("billed charges use the approved budget version and category", () {
     final budget = {
       'id': 'budget',

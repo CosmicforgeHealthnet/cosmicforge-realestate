@@ -597,6 +597,52 @@ export function recordTools(
         </>
       );
     case "P246":
+      if (!owner && r.record === "PHYSICAL_ROOM" && version !== undefined) {
+        const next: Record<string, string[]> = {
+          UNSET: ["VACANT_DIRTY", "BLOCKED", "OUT_OF_ORDER"],
+          VACANT_DIRTY: ["VACANT_CLEAN", "BLOCKED", "OUT_OF_ORDER"],
+          VACANT_CLEAN: [
+            "INSPECTED",
+            "VACANT_DIRTY",
+            "BLOCKED",
+            "OUT_OF_ORDER",
+          ],
+          INSPECTED: [
+            "VACANT_CLEAN",
+            "VACANT_DIRTY",
+            "BLOCKED",
+            "OUT_OF_ORDER",
+          ],
+          OCCUPIED: ["BLOCKED", "OUT_OF_ORDER"],
+        };
+        return (
+          <>
+            <p>{str(r.room_code)}</p>
+            {next[state] ? (
+              edit(
+                "HOTEL_ROOM_STATUS",
+                "Change room status",
+                (v) => ({
+                  room_id: id,
+                  expected_version: version,
+                  status: v.status,
+                  reason: v.reason,
+                }),
+                <>
+                  {options("status", "New status", next[state])}
+                  {notes("reason", "Inspection or maintenance note")}
+                  <p>
+                    Marking a room ready requires identity confirmation.
+                    Blocking a room can stop sales.
+                  </p>
+                </>,
+              )
+            ) : (
+              <p>Organisation staff must release this room.</p>
+            )}
+          </>
+        );
+      }
       if (owner) {
         const booking = { booking_id: id, version };
         return (

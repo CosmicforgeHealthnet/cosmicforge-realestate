@@ -41,3 +41,5 @@ Both clients now have 51 partial editors plus two related workflows. Eight actio
 There are now 32 PM migrations and no change to the 289 public and 43 internal operations. pm-grants3 passed 147 Go test and subtest records. iOS launch evidence remains revision-specific.
 
 Commercial service charge controls are limited to BILLED proposals. No ACTUAL, PAID or ADJUSTMENT client submissions have been verified. See DELEGATED_ACTION_COVERAGE.csv for current action references.
+
+54 delegated actions have partial editors on web and native plus two related workflows. The Business hotel test executed signed service commands. The separate browser simulations cancelled before dispatch.

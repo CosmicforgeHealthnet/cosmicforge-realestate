@@ -50,3 +50,5 @@ Sale-linked professional appointments are resolved through the property of the s
 P019 now returns the stored creation time. P020 verifies the source reference and reuses property and performed_by on recovery. Migration 00032 permits USED in source_approval_refs. Rollback maps consumed approvals to EXPIRED. Both Owner and Business reject elapsed approvals before executing a command.
 
 P045 section BUDGETS requires staff tenancy scope, service_charges.manage and the source authorisation. Only approved budgets are returned. The owner checks the amount, currency, dates, version, category and property before the approval request and again at consumption. Existing terms and LOI reads are unchanged.
+
+P246 supports ROOMS under housekeeping:write and OPTIONS under pms:write with a reservation ID for Business. Both services check scope. Candidates require a live inventory pool member, adequate capacity, readiness, free dates and an unallocated slot. These are suggestions. Stay extension chains and financial and risk gates are rechecked at source commit. The current projection limits each view to 100 rows.

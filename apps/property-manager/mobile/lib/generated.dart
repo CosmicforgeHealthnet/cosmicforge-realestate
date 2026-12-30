@@ -1904,7 +1904,9 @@ const routes = {
     "keyed": false,
     "query": [
       "mandate_source",
-      "mandate_id"
+      "mandate_id",
+      "room_view",
+      "reservation_id"
     ]
   },
   "P247": {
@@ -14985,6 +14987,8 @@ class P246Query {
   const P246Query(this.data);
   String get mandate_source => data['mandate_source'] as String;
   String get mandate_id => data['mandate_id'] as String;
+  String? get room_view => data['room_view'] == null ? null : data['room_view'] as String;
+  String? get reservation_id => data['reservation_id'] == null ? null : data['reservation_id'] as String;
 }
 class P246Result {
   final Json data;

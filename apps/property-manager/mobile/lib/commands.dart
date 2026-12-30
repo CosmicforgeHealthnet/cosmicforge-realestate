@@ -184,6 +184,9 @@ class _PropertyWorkState extends State<PropertyWork> {
       'Sales' => (await sdk.p247(query: P247Query(q))).data,
       'Visits' => (await sdk.p183(query: P183Query(q))).data,
       'Reservations' => (await sdk.p246(query: P246Query(q))).data,
+      'Room status' => (await sdk.p246(
+        query: P246Query({...q, 'room_view': 'ROOMS'}),
+      )).data,
       'Guest requests' => (await sdk.p107(query: P107Query(q))).data,
       'Housekeeping' => (await sdk.p113(query: P113Query(q))).data,
       'Night audits' => (await sdk.p145(query: P145Query(q))).data,
@@ -251,6 +254,8 @@ class _PropertyWorkState extends State<PropertyWork> {
             'Sales': 'SALE',
             'Visits': 'PROFESSIONAL',
             'Reservations': owner ? 'SHORTLET' : 'HOTEL',
+            if (!owner && actions.containsKey('HOTEL_ROOM_STATUS'))
+              'Room status': 'HOTEL',
             'Guest requests': 'HOTEL',
             'Housekeeping': 'HOTEL',
             'Night audits': 'HOTEL',
@@ -293,6 +298,7 @@ class _PropertyWorkState extends State<PropertyWork> {
               key: ValueKey('$section.$id'),
               title: Text(
                 (r['title'] ??
+                        r['name'] ??
                         r['tenant_display_name'] ??
                         r['professional_label'] ??
                         r['kind'] ??
@@ -801,6 +807,73 @@ class _PropertyWorkState extends State<PropertyWork> {
                       'Revoke document access',
                       {'appointment_id': id, 'version': version},
                     ),
+                  if (section == 'Room status' &&
+                      !owner &&
+                      version is int &&
+                      r['record'] == 'PHYSICAL_ROOM') ...[
+                    _fact('Room code', r['room_code']),
+                    if (roomTransitions(state).isNotEmpty) ...[
+                      const Text(
+                        "Confirm identity before marking a room ready. Blocking a room can stop sales.",
+                      ),
+                      action(
+                        'HOTEL_ROOM_STATUS',
+                        'Change room status',
+                        {'room_id': id, 'expected_version': version},
+                        fields: ['reason'],
+                        picks: {'status': roomTransitions(state)},
+                      ),
+                    ] else
+                      const Text('Organisation staff must release this room.'),
+                  ],
+                  if (section == 'Reservations' &&
+                      !owner &&
+                      version is int &&
+                      ['CONFIRMED', 'CHECKED_IN'].contains(state) &&
+                      actions.containsKey('HOTEL_ROOM_ASSIGN'))
+                    ExpansionTile(
+                      title: const Text("Find a room"),
+                      children: [
+                        Load(
+                          () => sdk.p246(
+                            query: P246Query({
+                              ...log.scope,
+                              'reservation_id': id,
+                              'room_view': 'OPTIONS',
+                            }),
+                          ),
+                          (d) {
+                            if (d.mandate_id != widget.x.mandate_id ||
+                                d.mandate_source != 'BUSINESS' ||
+                                d.property_id != widget.x.property_id) {
+                              return const Text("Check the reservation.");
+                            }
+                            return records(
+                              d.items
+                                  .where(
+                                    (y) =>
+                                        roomAssignment(y, id, version) != null,
+                                  )
+                                  .map(
+                                    (y) => Column(
+                                      children: [
+                                        Text(
+                                          "${y['room_code']} · ${y['date_from']} – ${y['date_to']}",
+                                        ),
+                                        action(
+                                          'HOTEL_ROOM_ASSIGN',
+                                          "Assign ${y['name']} · slot ${y['slot']}",
+                                          roomAssignment(y, id, version)!,
+                                          fields: ['reason'],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   if (section == 'Reservations' && owner) ...[
                     if (r['guests'] is int) Text("Guests: ${r['guests']}"),
                     if (version is int && version > 0) ...[
@@ -1304,5 +1377,38 @@ Json nightlyPrice(String id, String currency, Json values) {
     'start_date': values['start_date'],
     'end_date': values['end_date'],
     'min_nights': wholeCount(values['minimum_nights'], 365),
+  };
+}
+
+List<String> roomTransitions(String? state) => switch (state) {
+  'UNSET' => ['VACANT_DIRTY', 'BLOCKED', 'OUT_OF_ORDER'],
+  'VACANT_DIRTY' => ['VACANT_CLEAN', 'BLOCKED', 'OUT_OF_ORDER'],
+  'VACANT_CLEAN' => ['INSPECTED', 'VACANT_DIRTY', 'BLOCKED', 'OUT_OF_ORDER'],
+  'INSPECTED' => ['VACANT_CLEAN', 'VACANT_DIRTY', 'BLOCKED', 'OUT_OF_ORDER'],
+  'OCCUPIED' => ['BLOCKED', 'OUT_OF_ORDER'],
+  _ => [],
+};
+
+Json? roomAssignment(Json room, String reservation, int version) {
+  if (room['record'] != 'ASSIGNMENT_OPTION' ||
+      room['reservation_id'] != reservation ||
+      room['reservation_version'] != version ||
+      room['room_id'] is! String ||
+      room['reservation_room_id'] is! String ||
+      room['slot'] is! int ||
+      room['room_status_version'] is! int ||
+      !['INSPECTED', 'VACANT_CLEAN'].contains(room['state'])) {
+    return null;
+  }
+  return {
+    for (final k in [
+      'reservation_id',
+      'reservation_version',
+      'reservation_room_id',
+      'room_id',
+      'room_status_version',
+      'slot',
+    ])
+      k: room[k],
   };
 }

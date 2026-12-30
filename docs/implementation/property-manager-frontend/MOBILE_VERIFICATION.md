@@ -47,3 +47,5 @@ Shared Flutter dashboard settings now use P288 and P289, with a bottom sheet for
 [Run 52770807505](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52770807505) compiled the simulator app but timed out during install. The updated job checks the installed Flutter kernel against this build after a timeout, retries once when necessary and still requires OCR. Shell syntax passed locally. The revised CI runtime check is pending.
 
 49 Flutter tests passed including exact minor-unit conversion of billed charges, closed budgets, wrong category and period validation. Analysis passed.
+
+50 Flutter tests and analysis passed including stale reservation and wrong-room status checks. Native hotel commands have no signed device evidence yet.

@@ -14264,5 +14264,33 @@
     "Test": "TestDelegatedCommandsAgainstOwnerSource",
     "Action": "pass",
     "Elapsed": 5.46
+  },
+  {
+    "run": "pm-hotel2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/tests/integration",
+    "Test": "TestManagedHotelAvailability",
+    "Action": "pass",
+    "Elapsed": 7.76
+  },
+  {
+    "run": "pm-hotelread",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestRoutesAreUniqueAndServed",
+    "Action": "pass",
+    "Elapsed": 0
+  },
+  {
+    "run": "pm-hotelread",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestClientDefinitions",
+    "Action": "pass",
+    "Elapsed": 0.03
+  },
+  {
+    "run": "pm-hotelread",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestDelegatedCommandsAgainstBusinessSource",
+    "Action": "pass",
+    "Elapsed": 2.09
   }
 ]

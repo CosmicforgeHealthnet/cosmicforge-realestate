@@ -107,7 +107,7 @@ func (m *Module) Routes() []api.Route {
 		a(g, "/sales", 200, nil, m.ownerOnlyList("sales", firms.CapListing), "Sale transactions of a managed owner property, without buyer identities, read live; sale authority stays the owner's (no PM copy).",
 			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
 		a(g, "/reservations", 200, nil, m.sourceList("reservations", firms.CapShortlet), "Reservations read live from Owner (shortlet.bookings) or Business (pms or reservations). Owner stays include dates, guest count and booking version without guest identity.",
-			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
+			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "room_view", Description: "Optional Business room inventory or assignment options."}, api.Param{Name: "reservation_id", Description: "Required for OPTIONS only."}),
 		a(g, "/guest-requests", 200, nil, m.businessOnlyList("guest-requests", firms.CapShortlet), "Guest requests of a managed Business hospitality property, read live from Business (no PM copy).",
 			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
 		a(g, "/night-audits", 200, nil, m.businessOnlyList("night-audits", firms.CapShortlet), "Night-audit snapshots of a managed Business hotel, read live from Business (no PM copy).",
@@ -1063,6 +1063,14 @@ func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
 			domainkit.Fail(w, r, apperrors.InvalidRequest("mandate_source and a canonical mandate_id are required."))
 			return
 		}
+		if kind == "reservations" && (q.Has("room_view") || q.Has("reservation_id")) {
+			view := q.Get("room_view")
+			_, bad := ids.ParseV7(q.Get("reservation_id"))
+			if q.Get("mandate_source") != "BUSINESS" || !((view == "ROOMS" && !q.Has("reservation_id")) || (view == "OPTIONS" && bad == nil)) {
+				domainkit.Fail(w, r, apperrors.InvalidRequest("Choose Business ROOMS or OPTIONS with a reservation_id."))
+				return
+			}
+		}
 		if kind == "maintenance" {
 			record := q.Get("record_kind")
 			if record != "" && record != "REQUEST" && !(record == "WORK_ORDER" && q.Get("mandate_source") == "BUSINESS") {
@@ -1074,6 +1082,14 @@ func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
 		case "OWNER":
 		case "BUSINESS":
 			selected := kind
+			if kind == "reservations" {
+				switch q.Get("room_view") {
+				case "ROOMS":
+					selected = "physical-rooms"
+				case "OPTIONS":
+					selected = "assignment-options"
+				}
+			}
 			if kind == "maintenance" && q.Get("record_kind") == "WORK_ORDER" {
 				selected = "work-orders"
 			}
@@ -1188,6 +1204,13 @@ func (m *Module) businessList(w http.ResponseWriter, r *http.Request, kind, firm
 		ReadAt       time.Time         `json:"read_at"`
 	}
 	v := url.Values{"account_id": {md.ManagerAccountID.String()}, "kind": {kind}}
+	if (kind == "assignment-options" && !slices.Contains(md.Capabilities, "pms:write")) || (kind == "physical-rooms" && !slices.Contains(md.Capabilities, "housekeeping:write")) {
+		domainkit.Fail(w, r, apperrors.PermissionDenied("Room access is not delegated to this manager."))
+		return
+	}
+	if kind == "assignment-options" {
+		v.Set("reservation_id", r.URL.Query().Get("reservation_id"))
+	}
 	if err = m.rt.CallBusiness(ctx, *md.OrganisationID, http.MethodGet, "/manager-records/"+md.AssignmentID.String()+"?"+v.Encode(), "", nil, &out); err != nil {
 		domainkit.Fail(w, r, err)
 		return

@@ -32,6 +32,8 @@ type schema = map[string]any
 
 func parameterSchema(name, path string) schema {
 	switch name {
+	case "room_view":
+		return api.Enum("ROOMS", "OPTIONS")
 	case "section":
 		return api.Enum("TERMS", "BUDGETS")
 	case "record_kind":

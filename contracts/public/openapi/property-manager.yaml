@@ -67022,6 +67022,29 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "Optional Business room inventory or assignment options.",
+            "in": "query",
+            "name": "room_view",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ROOMS",
+                "OPTIONS"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required for OPTIONS only.",
+            "in": "query",
+            "name": "reservation_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {

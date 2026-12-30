@@ -430,6 +430,10 @@ func TestDelegatedCommandsAgainstBusinessSource(t *testing.T) {
 		}
 		var rows []map[string]any
 		switch {
+		case strings.Contains(c.Query, "kind=assignment-options") && strings.Contains(c.Query, "reservation_id="+work.String()):
+			rows = []map[string]any{{"record": "ASSIGNMENT_OPTION", "reservation_id": work}}
+		case strings.Contains(c.Query, "kind=physical-rooms"):
+			rows = []map[string]any{{"record": "PHYSICAL_ROOM", "room_id": work}}
 		case strings.Contains(c.Query, "kind=work-orders"):
 			rows = []map[string]any{{"id": work, "state": "DRAFT"}}
 		case strings.Contains(c.Query, "kind=vendor-quotes"):
@@ -447,6 +451,18 @@ func TestDelegatedCommandsAgainstBusinessSource(t *testing.T) {
 	}
 	if x := k.Actor(mgr, "GET", "/maintenance"+strings.Replace(scope, "BUSINESS", "OWNER", 1)+"&record_kind=WORK_ORDER", "", nil); x.Status != 400 {
 		t.Fatalf("wrong source %d", x.Status)
+	}
+	if r := k.Actor(mgr, "GET", "/reservations"+scope+"&room_view=ROOMS", "", nil); r.Status != 403 {
+		t.Fatalf("unscoped rooms %d", r.Status)
+	}
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE mandates SET capabilities=capabilities||ARRAY['pms:write','housekeeping:write'],version=version+1 WHERE id=$1`, mandate); err != nil {
+		t.Fatal(err)
+	}
+	for suffix, want := range map[string]int{"&room_view=OPTIONS": 400, "&room_view=ROOMS&reservation_id=" + work.String(): 400, "&room_view=UNKNOWN": 400, "&room_view=ROOMS": 200, "&room_view=OPTIONS&reservation_id=" + work.String(): 200} {
+		x := k.Actor(mgr, "GET", "/reservations"+scope+suffix, "", nil)
+		if x.Status != want || want == 200 && len(x.Items()) != 1 {
+			t.Fatalf("room scope %s %d", suffix, x.Status)
+		}
 	}
 	quotePath := "/maintenance-quotes" + scope + "&request_id=" + work.String()
 	if x := k.Actor(mgr, "GET", quotePath, "", nil); x.Status != 200 || len(x.Data()["quotes"].([]any)) != 1 {

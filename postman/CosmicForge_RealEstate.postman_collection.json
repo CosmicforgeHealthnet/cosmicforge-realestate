@@ -740550,7 +740550,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/reservations?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/reservations?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&room_view={{room_view}}&reservation_id={{reservation_id}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -740568,6 +740568,14 @@
                     {
                       "key": "mandate_id",
                       "value": "{{mandate_id}}"
+                    },
+                    {
+                      "key": "room_view",
+                      "value": "{{room_view}}"
+                    },
+                    {
+                      "key": "reservation_id",
+                      "value": "{{reservation_id}}"
                     }
                   ]
                 },

@@ -1,11 +1,14 @@
 package integration
 
 import (
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/approvals"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/hospitality"
 	businesshttp "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/inventory"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/reservations"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 	"testing"
 	"time"
 )
@@ -81,4 +84,69 @@ func TestBusinessPMSConcurrentPhysicalAssignmentAndHazardHold(t *testing.T) {
 	}
 	outsider := c.user()
 	c.must(outsider, "GET", "/room-status/"+c.unit.ID.String(), nil, 404)
+}
+
+func TestManagedHotelAvailability(t *testing.T) {
+	c := newCommercialHTTP(t)
+	v, _ := pmsConfirmed(c)
+	mgr := ids.New()
+	now := time.Now().UTC()
+	ends := now.Add(72 * time.Hour)
+	a := opsRec(c, c.owner, "POST", "/manager-assignments", businesshttp.OpsRecordCreate{ScopeID: &c.property.ID, Kind: "PROPERTY_MANAGER", Title: "Managed property", CounterpartyReference: businesshttp.PartnerReference(platform.PropertyManagerService, mgr), EndsAt: &ends, Attributes: map[string]any{"capabilities": []string{"pms:write", "housekeeping:write"}, "mandate_reference": "pm-hotel", "supply_limit_minor": 100000}, Reason: "Appoint the manager"}, 201)
+	approval := c.approval(approvals.ActionExternalManagerAccess, "approvals:decide", "", nil, "", map[string]any{"domain": "manager_assignment", "record_id": a.ID, "action": "ACTIVATE", "version": a.Version})
+	a = opsMove(c, c.owner, "/manager-assignments", a, businesshttp.OpsRecordTransition{Action: "ACTIVATE", ApprovalID: approval, EvidenceRefs: []ids.ID{ids.New()}}, 200)
+	signed := func(svc platform.Service) map[string]string {
+		token, e := c.supplySigner(svc).TokenFor(string(platform.BusinessOperationsService), serviceauth.Delegation{OrganizationID: c.owner.registered.OrganisationID})
+		if e != nil {
+			t.Fatal(e)
+		}
+		return map[string]string{"Authorization": "Bearer " + token}
+	}
+
+	path := "/internal/v1/business-supply/manager-records/" + a.ID.String() + "?account_id=" + mgr.String() + "&kind="
+	read := func(kind string) []map[string]any {
+		status, raw := c.rootGet(path+kind, signed(platform.PropertyManagerService))
+		if status != 200 {
+			t.Fatalf("room read %d %s", status, raw)
+		}
+		return commercialData[struct{ Items []map[string]any }](t, raw).Items
+	}
+	options := "assignment-options&reservation_id=" + v.Reservation.ID.String()
+	if len(read(options)) != 0 {
+		t.Fatal("uninspected room")
+	}
+	submit := func(action, cap string, payload map[string]any, step bool, want int) {
+		t.Helper()
+		got, raw := c.rootCall("/internal/v1/business-supply/delegated-commands", map[string]any{"command_id": ids.New(), "account_id": mgr, "assignment_id": a.ID, "property_id": c.property.ID, "performed_by": mgr, "step_up": step, "capability": cap, "action": action, "payload": payload, "digest": commandDigest(action, a.ID, payload)}, signed(platform.PropertyManagerService))
+		if got != want {
+			t.Fatalf("%s expected %d got %d %s", action, want, got, raw)
+		}
+	}
+	status := func(state string, v int64, step bool, want int) {
+		t.Helper()
+		submit("HOTEL_ROOM_STATUS", "housekeeping:write", map[string]any{"room_id": c.unit.ID.String(), "expected_version": v, "status": state, "reason": "Physical room inspection complete"}, step, want)
+	}
+	status("VACANT_DIRTY", 0, false, 201)
+	status("VACANT_CLEAN", 1, false, 403)
+	status("VACANT_CLEAN", 1, true, 201)
+	status("INSPECTED", 2, true, 201)
+
+	rooms := read("physical-rooms")
+	if len(rooms) == 0 {
+		t.Fatal("missing room")
+	}
+	choice := read(options)
+	if len(choice) != 1 || choice[0]["room_id"] != c.unit.ID.String() || choice[0]["reservation_room_id"] != v.Rooms[0].ID.String() || choice[0]["room_status_version"] != float64(3) || choice[0]["guest_id"] != nil {
+		t.Fatalf("room choices %+v", choice)
+	}
+	if len(read("assignment-options&reservation_id="+ids.New().String())) != 0 {
+		t.Fatal("mismatched reservation")
+	}
+	payload := map[string]any{"reservation_id": v.Reservation.ID.String(), "reservation_version": v.Reservation.Version, "reservation_room_id": v.Rooms[0].ID.String(), "room_id": c.unit.ID.String(), "room_status_version": 2, "slot": 1, "reason": "Confirmed room assignment"}
+	submit("HOTEL_ROOM_ASSIGN", "pms:write", payload, false, 409)
+	payload["room_status_version"] = 3
+	submit("HOTEL_ROOM_ASSIGN", "pms:write", payload, false, 201)
+	if len(read(options)) != 0 {
+		t.Fatal("already assigned room")
+	}
 }

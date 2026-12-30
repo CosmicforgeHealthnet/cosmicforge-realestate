@@ -18,6 +18,7 @@ let prefs = {
   ],
 };
 let volume = 0;
+let hotel = false;
 let server: Server;
 const user = randomUUID(),
   task = randomUUID(),
@@ -700,6 +701,58 @@ test.beforeAll(async () => {
         property_id: property,
         items: [{ id: rental, status: "CONFIRMED" }],
       });
+    if (hotel && path === "reservations") {
+      const base = {
+        mandate_source: "BUSINESS",
+        mandate_id: mandate,
+        property_id: property,
+      };
+      const room = {
+        id: rental,
+        room_id: rental,
+        name: "Garden suite",
+        room_code: "G01",
+        record: "PHYSICAL_ROOM",
+        version: 7,
+        state: "VACANT_CLEAN",
+      };
+      if (req.url?.includes("room_view=ROOMS"))
+        return send({
+          ...base,
+          items: [
+            room,
+            {
+              ...room,
+              id: randomUUID(),
+              name: "Unavailable suite",
+              state: "BLOCKED",
+            },
+          ],
+        });
+      if (req.url?.includes("room_view=OPTIONS")) {
+        const option = {
+          ...room,
+          reservation_id: property,
+          reservation_room_id: mandate,
+          room_status_version: 7,
+          reservation_version: 2,
+          slot: 1,
+          record: "ASSIGNMENT_OPTION",
+        };
+        return send({
+          ...base,
+          items: [
+            option,
+            { ...option, reservation_version: 1, name: "Stale option" },
+            { ...option, state: "OCCUPIED", name: "Occupied option" },
+          ],
+        });
+      }
+      return send({
+        ...base,
+        items: [{ id: property, state: "CONFIRMED", version: 2 }],
+      });
+    }
     if (path === "reservations")
       return send({
         mandate_id: mandate,
@@ -764,6 +817,13 @@ test.beforeAll(async () => {
       });
     if (path === "approval-requests/" + supplyApproval)
       return send({ ...renewal, id: supplyApproval, state: "APPROVED" });
+    if (hotel && path === "delegated-actions")
+      return send({
+        items: [
+          { action: "HOTEL_ROOM_STATUS", category: "HOTEL", approval: "NONE" },
+          { action: "HOTEL_ROOM_ASSIGN", category: "HOTEL", approval: "NONE" },
+        ],
+      });
     if (path === "delegated-actions")
       return send({
         items: [
@@ -902,7 +962,7 @@ test.beforeAll(async () => {
           {
             mandate_id: mandate,
             property_id: property,
-            mandate_source: "OWNER",
+            mandate_source: hotel ? "BUSINESS" : "OWNER",
             source_state: "ACTIVE",
             capabilities: ["professionals.appoint"],
             freshness: "FRESH",
@@ -1598,3 +1658,67 @@ test("searches all visible property references and paginates large portfolios", 
   }
   volume = 0;
 });
+
+test(
+  "hotel readiness and compatible assignment slots",
+  { tag: "@rooms" },
+  async ({ page }) => {
+    const initial = commands;
+    hotel = true;
+    volume = 0;
+    guide = { ...guide, status: "DEFERRED" };
+    try {
+      await page.goto("/manager/home");
+      await page.getByLabel("Email or verified phone").fill(account.email);
+      await page.getByText("Send code").click();
+      await page.getByLabel("Verification code").fill("123456");
+      await page.getByText("Verify code").click();
+      await page
+        .getByRole("button", { name: "Portfolio", exact: true })
+        .click();
+      await page
+        .getByText("Property · " + property.slice(-8).toUpperCase())
+        .click();
+      await page
+        .getByRole("button", { name: "Room status", exact: true })
+        .click();
+      const status = page
+        .locator("summary")
+        .filter({ hasText: "Change room status" });
+      await expect(status).toHaveCount(1);
+      await status.click();
+      await page.getByLabel("New status").selectOption("INSPECTED");
+      await page
+        .getByLabel("Inspection or maintenance note")
+        .fill("Linen checked");
+      await page
+        .getByRole("button", { name: "Change room status", exact: true })
+        .last()
+        .click();
+      await page.getByRole("dialog").getByText("Go back").click();
+      await page
+        .getByRole("button", { name: "Reservations", exact: true })
+        .click();
+      await page.getByRole("button", { name: "Find a room" }).click();
+      const assign = page
+        .locator("summary")
+        .filter({ hasText: "Assign Garden suite" });
+      await assign.click();
+      await expect(page.getByText(/Stale option|Occupied option/)).toHaveCount(
+        0,
+      );
+      await assign
+        .locator("..")
+        .getByLabel("Reason")
+        .fill("Allocate the garden suite");
+      await page
+        .getByRole("button", { name: /Assign Garden suite/ })
+        .last()
+        .click();
+      await page.getByRole("dialog").getByText("Go back").click();
+      expect(commands).toBe(initial);
+    } finally {
+      hotel = false;
+    }
+  },
+);

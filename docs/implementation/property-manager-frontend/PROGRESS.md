@@ -64,3 +64,5 @@ Migration 32 permits USED approval readback. The source now enforces expiry even
 pm-grants3 passed 147 test and subtest records across PM, Gateway and affected Property Operations packages. The first run exposed an overly brief simulated outage, then a rerun used the wrong temporary database path. The corrected run used the isolated PostgreSQL cluster on 55372.
 
 P045 approved budget readback and billed charge approval requests added. Next implement scoped Business room status and assignment. 52 partial editors plus two related workflows per client. Seven actions still need editors. No new signed operation evidence.
+
+P246 serves property-scoped Business room status and reservation-specific options. 54 partial editors plus two related workflows per client. Five remaining editors are access issue and revocation, key transfers, insurance incidents and sale offers. Next implement minimum necessary property control projections and validation.
