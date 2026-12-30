@@ -771,6 +771,62 @@ test.beforeAll(async () => {
         property_id: property,
         items: [{ id: rental, status: "CONFIRMED" }],
       });
+    if (hotel && path === "guest-requests")
+      return send({
+        mandate_id: mandate,
+        mandate_source: "BUSINESS",
+        property_id: property,
+        items: [
+          {
+            id: rental,
+            kind: "HOUSEKEEPING",
+            state: "OPEN",
+            request: "Please bring two pillows",
+            version: 1,
+            reservation_id: property,
+          },
+          {
+            id: mandate,
+            kind: "SERVICE",
+            state: "RESOLVED",
+            request: "Late breakfast delivered",
+            version: 2,
+            reservation_id: property,
+          },
+        ],
+      });
+    if (hotel && path === "night-audits")
+      return send({
+        mandate_id: mandate,
+        mandate_source: "BUSINESS",
+        property_id: property,
+        items: [
+          {
+            id: rental,
+            state: "READY",
+            can_request_close: true,
+            business_date: "2026-03-10",
+            snapshot_digest: "a".repeat(64),
+            exceptions: [],
+          },
+          {
+            id: property,
+            state: "READY",
+            can_request_close: false,
+            business_date: "2026-03-09",
+            snapshot_digest: "b".repeat(64),
+            exceptions: [],
+          },
+          {
+            id: mandate,
+            state: "EXCEPTIONS",
+            can_request_close: false,
+            business_date: "2026-03-08",
+            snapshot_digest: "c".repeat(64),
+            exceptions: [{ code: "OPEN_FOLIO", quantity: 1 }],
+          },
+        ],
+      });
     if (hotel && path === "reservations") {
       const base = {
         mandate_source: "BUSINESS",
@@ -820,7 +876,15 @@ test.beforeAll(async () => {
       }
       return send({
         ...base,
-        items: [{ id: property, state: "CONFIRMED", version: 2 }],
+        items: [
+          {
+            id: property,
+            state: "CONFIRMED",
+            version: 2,
+            active_stays: [{ stay_id: rental, room: "Studio" }],
+            open_folios: [{ id: mandate, stay_id: rental, currency: "NGN" }],
+          },
+        ],
       });
     }
     if (path === "reservations")
@@ -959,6 +1023,21 @@ test.beforeAll(async () => {
         items: [
           { action: "HOTEL_ROOM_STATUS", category: "HOTEL", approval: "NONE" },
           { action: "HOTEL_ROOM_ASSIGN", category: "HOTEL", approval: "NONE" },
+          {
+            action: "HOTEL_GUEST_REQUEST",
+            category: "HOTEL",
+            approval: "NONE",
+          },
+          {
+            action: "HOTEL_FOLIO_RECOMMEND",
+            category: "HOTEL",
+            approval: "NONE",
+          },
+          {
+            action: "HOTEL_NIGHT_AUDIT_ACTION",
+            category: "HOTEL",
+            approval: "ABOVE_LIMIT",
+          },
         ],
       });
     if (path === "delegated-actions")
@@ -2163,6 +2242,36 @@ test(
         .last()
         .click();
       await page.getByRole("dialog").getByText("Go back").click();
+      await expect(
+        page
+          .getByText("Recommend a folio correction · Studio", { exact: true })
+          .first(),
+      ).toBeVisible();
+      await page
+        .getByRole("button", { name: "Guest requests", exact: true })
+        .click();
+      await expect(page.getByText("Please bring two pillows")).toBeVisible();
+      const change = page
+        .locator("summary")
+        .filter({ hasText: "Update guest request" });
+      await expect(change).toHaveCount(1);
+      await change.click();
+      await page.getByLabel("Next status").selectOption("RESOLVED");
+      await page.getByLabel("What did you do?").fill("Delivered fresh pillows");
+      await page
+        .getByRole("button", { name: "Night audits", exact: true })
+        .click();
+      const close = page
+        .locator("summary")
+        .filter({ hasText: "Close validated day" });
+      await expect(close).toHaveCount(1);
+      await close.click();
+      await expect(
+        close
+          .locator("..")
+          .getByRole("button", { name: "Request approval", exact: true }),
+      ).toBeVisible();
+      await expect(page.getByText(/resolve these exceptions/)).toBeVisible();
       expect(commands).toBe(initial);
     } finally {
       hotel = false;

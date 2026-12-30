@@ -566,6 +566,109 @@ void main() {
     await tap('Repairs');
     expect(seen, [null, 'next_25', null, 'next_25', null]);
   });
+  testWidgets(
+    'hotel service binds each folio to its room and prevents duplicate guest updates',
+    (tester) async {
+      const assignment = P167ResultItemsItem({
+        'mandate_id': 'abc',
+        'mandate_source': 'BUSINESS',
+        'property_id': 'apt',
+      });
+      final log = await journal(
+        MockClient((request) async {
+          if (request.url.path.endsWith('/delegated-actions')) {
+            return send({
+              'items': [
+                for (final a in [
+                  'HOTEL_GUEST_REQUEST',
+                  'HOTEL_FOLIO_RECOMMEND',
+                  'HOTEL_NIGHT_AUDIT_ACTION',
+                ])
+                  {
+                    'action': a,
+                    'category': 'HOTEL',
+                    'approval': 'NONE',
+                    'mfa': false,
+                  },
+              ],
+            });
+          }
+          final rows = switch (request.url.path.split('/').last) {
+            'reservations' => [
+              {
+                'id': 'one',
+                'state': 'CHECKED_IN',
+                'version': 2,
+                'active_stays': [
+                  {'room': 'Suite 3', 'stay_id': 'three'},
+                  {'room': 'Suite 4', 'stay_id': 'four'},
+                ],
+                'open_folios': [
+                  {'id': 'f', 'stay_id': 'four', 'currency': 'NGN'},
+                ],
+              },
+            ],
+            'guest-requests' => [
+              for (final state in ['OPEN', 'RESOLVED'])
+                {
+                  'id': state,
+                  'state': state,
+                  'kind': 'SERVICE',
+                  'request': 'Extra towels',
+                  'reservation_id': 'one',
+                  'version': 2,
+                },
+            ],
+            'night-audits' => [
+              for (final current in [true, false])
+                {
+                  'id': current.toString(),
+                  'state': 'READY',
+                  'business_date': '2026-02-01',
+                  'snapshot_digest': 'audit',
+                  'can_request_close': current,
+                },
+            ],
+            _ => [],
+          };
+          return send({...assignment.data, 'items': rows});
+        }),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: PropertyWork(log.g, log.user, assignment),
+            ),
+          ),
+        ),
+      );
+      Future<void> tap(String name, {int index = 0}) async {
+        final control = find.text(name).at(index);
+        await tester.ensureVisible(control);
+        await tester.tap(control);
+        await tester.pumpAndSettle();
+      }
+
+      await tap('Manage this property');
+      await tap('Reservations');
+      await tap('Reservations', index: 1);
+      expect(find.text('Guest request · Suite 3'), findsOneWidget);
+      expect(
+        find.text('Recommend a folio correction · Suite 4'),
+        findsOneWidget,
+      );
+      expect(find.text('Recommend a folio correction · Suite 3'), findsNothing);
+      await tap('Guest requests');
+      await tap('SERVICE');
+      await tap('SERVICE', index: 1);
+      expect(find.text('Update guest request'), findsOneWidget);
+      await tap('Night audits');
+      await tap('Night audits', index: 1);
+      await tap('Night audits', index: 2);
+      expect(find.text('Request approval to close 2026-02-01'), findsOneWidget);
+    },
+  );
   test(
     'lost command response recovers the original key across restarts without a second write',
     () async {

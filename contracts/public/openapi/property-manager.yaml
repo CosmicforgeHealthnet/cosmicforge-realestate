@@ -34496,6 +34496,54 @@
                       "properties": {
                         "items": {
                           "items": {
+                            "properties": {
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "kind": {
+                                "enum": [
+                                  "HOUSEKEEPING",
+                                  "MAINTENANCE",
+                                  "SERVICE",
+                                  "ACCESSIBILITY",
+                                  "OTHER"
+                                ],
+                                "type": "string"
+                              },
+                              "request": {
+                                "type": "string"
+                              },
+                              "reservation_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "state": {
+                                "enum": [
+                                  "OPEN",
+                                  "ACKNOWLEDGED",
+                                  "RESOLVED",
+                                  "CANCELLED"
+                                ],
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "created_at",
+                              "id",
+                              "kind",
+                              "request",
+                              "reservation_id",
+                              "state",
+                              "version"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -34506,7 +34554,6 @@
                         },
                         "mandate_source": {
                           "enum": [
-                            "OWNER",
                             "BUSINESS"
                           ],
                           "type": "string"
@@ -34549,6 +34596,7 @@
                         "items",
                         "mandate_id",
                         "mandate_source",
+                        "page",
                         "property_id",
                         "source"
                       ],
@@ -43803,6 +43851,60 @@
                       "properties": {
                         "items": {
                           "items": {
+                            "properties": {
+                              "business_date": {
+                                "format": "date",
+                                "type": "string"
+                              },
+                              "can_request_close": {
+                                "type": "boolean"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "exceptions": {
+                                "items": {
+                                  "properties": {
+                                    "code": {
+                                      "type": "string"
+                                    },
+                                    "quantity": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "code",
+                                    "quantity"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "snapshot_digest": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "enum": [
+                                  "READY",
+                                  "EXCEPTIONS"
+                                ],
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "business_date",
+                              "can_request_close",
+                              "created_at",
+                              "exceptions",
+                              "id",
+                              "snapshot_digest",
+                              "state"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -43813,7 +43915,6 @@
                         },
                         "mandate_source": {
                           "enum": [
-                            "OWNER",
                             "BUSINESS"
                           ],
                           "type": "string"
@@ -43856,6 +43957,7 @@
                         "items",
                         "mandate_id",
                         "mandate_source",
+                        "page",
                         "property_id",
                         "source"
                       ],
@@ -69634,6 +69736,131 @@
                       "properties": {
                         "items": {
                           "items": {
+                            "properties": {
+                              "active_stays": {
+                                "items": {
+                                  "properties": {
+                                    "room": {
+                                      "type": "string"
+                                    },
+                                    "stay_id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "room",
+                                    "stay_id"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "check_in": {
+                                "format": "date",
+                                "type": "string"
+                              },
+                              "check_out": {
+                                "format": "date",
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "date_from": {
+                                "format": "date",
+                                "type": "string"
+                              },
+                              "date_to": {
+                                "format": "date",
+                                "type": "string"
+                              },
+                              "guests": {
+                                "type": "integer"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "listing_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "open_folios": {
+                                "items": {
+                                  "properties": {
+                                    "currency": {
+                                      "type": "string"
+                                    },
+                                    "id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "stay_id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "currency",
+                                    "id",
+                                    "stay_id"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "record": {
+                                "enum": [
+                                  "PHYSICAL_ROOM",
+                                  "ASSIGNMENT_OPTION"
+                                ],
+                                "type": "string"
+                              },
+                              "reservation_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "reservation_room_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "reservation_version": {
+                                "type": "integer"
+                              },
+                              "room_code": {
+                                "type": "string"
+                              },
+                              "room_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "room_status_version": {
+                                "type": "integer"
+                              },
+                              "slot": {
+                                "type": "integer"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -69687,6 +69914,7 @@
                         "items",
                         "mandate_id",
                         "mandate_source",
+                        "page",
                         "property_id",
                         "source"
                       ],

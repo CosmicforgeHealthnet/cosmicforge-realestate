@@ -571,7 +571,9 @@ func success(rt api.Route) schema {
 		return obj(schema{"mandate_id": id, "source": str, "items": array(schema{"type": "object"})})
 	case "/applications", "/viewings", "/tenancies", "/maintenance":
 		return rentalRecords(path)
-	case "/commercial", "/deposit-obligations", "/guest-requests", "/housekeeping-tasks", "/land", "/listings", "/night-audits", "/professional-appointments", "/rent-obligations", "/reservations", "/supply-handovers":
+	case "/reservations", "/guest-requests", "/night-audits":
+		return stayRecords(path)
+	case "/commercial", "/deposit-obligations", "/housekeeping-tasks", "/land", "/listings", "/professional-appointments", "/rent-obligations", "/supply-handovers":
 		s := obj(schema{"mandate_id": id, "mandate_source": api.Enum("OWNER", "BUSINESS"), "property_id": id, "source": str, "items": array(schema{"type": "object"})})
 		s["properties"].(schema)["read_at"] = timestamp
 		if path != "/supply-handovers" {
@@ -661,4 +663,32 @@ func rentalRecords(path string) schema {
 
 func recordPage() schema {
 	return obj(schema{"has_more": schema{"type": "boolean"}, "next_cursor": nullable(api.Str)})
+}
+
+func stayRecords(path string) schema {
+	id, n, str := api.UUID, api.Int, api.Str
+	ts, day := schema{"type": "string", "format": "date-time"}, schema{"type": "string", "format": "date"}
+	source := api.Enum("BUSINESS")
+	var item schema
+	switch path {
+	case "/guest-requests":
+		item = obj(schema{"id": id, "created_at": ts, "reservation_id": id, "kind": api.Enum("HOUSEKEEPING", "MAINTENANCE", "SERVICE", "ACCESSIBILITY", "OTHER"), "version": n, "request": str, "state": api.Enum("OPEN", "ACKNOWLEDGED", "RESOLVED", "CANCELLED")})
+	case "/night-audits":
+		issues := array(obj(schema{"code": str, "quantity": n}))
+		item = obj(schema{"id": id, "created_at": ts, "business_date": day, "snapshot_digest": str, "can_request_close": schema{"type": "boolean"}, "state": api.Enum("READY", "EXCEPTIONS"), "exceptions": issues})
+	case "/reservations":
+		// Owner stays, Business stays, physical rooms and assignment choices
+		// share the record ID. A compatible slot has both source versions.
+		source = api.Enum("OWNER", "BUSINESS")
+		item = obj(schema{"id": id})
+		fields := item["properties"].(schema)
+		for k, v := range (schema{"state": str, "status": str, "version": n, "listing_id": id, "check_in": day, "check_out": day, "guests": n, "date_from": day, "date_to": day, "source": str, "created_at": ts,
+			"active_stays": array(obj(schema{"stay_id": id, "room": str})), "open_folios": array(obj(schema{"id": id, "stay_id": id, "currency": str})),
+			"record": api.Enum("PHYSICAL_ROOM", "ASSIGNMENT_OPTION"), "room_id": id, "name": str, "room_code": str, "room_status_version": n, "reservation_id": id, "reservation_version": n, "reservation_room_id": id, "slot": n}) {
+			fields[k] = v
+		}
+	}
+	out := obj(schema{"items": array(item), "mandate_id": id, "mandate_source": source, "property_id": id, "source": str, "page": recordPage()})
+	out["properties"].(schema)["read_at"] = ts
+	return out
 }

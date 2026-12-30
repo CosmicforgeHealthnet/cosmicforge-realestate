@@ -22433,5 +22433,54 @@
     "Test": "TestPropertyManagerStayBrowserRealProcess",
     "Action": "pass",
     "Elapsed": 63.55
+  },
+  {
+    "run": "pm-hotel-live",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPMJ14BusinessHotelOperationsRealProcess",
+    "Action": "pass",
+    "Elapsed": 96.81
+  },
+  {
+    "run": "pm-hotel-go",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit",
+    "Test": "TestPropertyOperationsLegacyOriginsOnOneUpstream",
+    "Action": "pass",
+    "Elapsed": 0.01
+  },
+  {
+    "run": "pm-hotel-go",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestGeneratedFilesAreCurrent",
+    "Action": "pass",
+    "Elapsed": 1.49
+  },
+  {
+    "run": "pm-hotel-go",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestClientDefinitions",
+    "Action": "pass",
+    "Elapsed": 0.03
+  },
+  {
+    "run": "pm-hotel-go",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestDelegatedCommandsAgainstOwnerSource",
+    "Action": "pass",
+    "Elapsed": 3.27
+  },
+  {
+    "run": "pm-hotel-go",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestDelegatedCommandsAgainstBusinessSource",
+    "Action": "pass",
+    "Elapsed": 1.54
+  },
+  {
+    "run": "pm-hotel-browser2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerHotelBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 179.48
   }
 ]

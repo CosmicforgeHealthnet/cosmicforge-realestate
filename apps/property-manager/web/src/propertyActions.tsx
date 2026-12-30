@@ -709,7 +709,7 @@ export function recordTools(
         </>
       );
     }
-    case "P246":
+    case "P246": {
       if (!owner && r.record === "PHYSICAL_ROOM" && version !== undefined) {
         const next: Record<string, string[]> = {
           UNSET: ["VACANT_DIRTY", "BLOCKED", "OUT_OF_ORDER"],
@@ -855,82 +855,142 @@ export function recordTools(
           </>
         );
       }
+      if (owner) return null;
+      const stays = applicationList(r.active_stays);
+      const folios = applicationList(r.open_folios);
       return (
-        !owner && (
-          <>
-            {edit(
-              "HOTEL_GUEST_REQUEST",
-              "Record guest request",
-              (v) => ({ reservation_id: id, kind: v.kind, request: v.request }),
-              <>
-                {options("kind", "Department", [
-                  "HOUSEKEEPING",
-                  "MAINTENANCE",
-                  "SERVICE",
-                  "ACCESSIBILITY",
-                  "OTHER",
-                ])}
-                {notes("request", "Guest request")}
-              </>,
-            )}
-            {str(r.room_id) &&
-              edit(
-                "SHORTLET_TURNOVER",
-                "Schedule room turnover",
-                (v) => ({ booking_id: id, room_id: r.room_id, title: v.title }),
-                field("title", "Turnover instructions"),
+        <>
+          {stays.map((stay) => (
+            <div key={str(stay.stay_id)}>
+              <strong>{str(stay.room)}</strong>
+              {edit(
+                "HOTEL_GUEST_REQUEST",
+                "Record guest request",
+                (v) => ({
+                  reservation_id: id,
+                  stay_id: stay.stay_id,
+                  kind: v.kind,
+                  request: v.request,
+                }),
+                <>
+                  {options("kind", "Department", [
+                    "HOUSEKEEPING",
+                    "MAINTENANCE",
+                    "SERVICE",
+                    "ACCESSIBILITY",
+                    "OTHER",
+                  ])}
+                  {notes("request", "Guest request", "", 5)}
+                </>,
               )}
-            {str(r.folio_id) &&
-              edit(
-                "HOTEL_FOLIO_RECOMMEND",
-                "Recommend a folio correction",
-                (v) => ({ folio_id: r.folio_id, recommendation: v.note }),
-                notes("note", "Recommendation for the front desk"),
-              )}
-          </>
-        )
+            </div>
+          ))}
+          {folios.map((f) => {
+            const room = str(stays.find((s) => s.stay_id === f.stay_id)?.room);
+            return (
+              <div key={str(f.id)}>
+                {edit(
+                  "HOTEL_FOLIO_RECOMMEND",
+                  "Recommend a folio correction · " +
+                    (room || str(f.id).slice(-8)),
+                  (v) => ({
+                    folio_id: f.id,
+                    recommendation: v.note,
+                    ...(v.amount
+                      ? {
+                          amount_minor: minor(v.amount, str(f.currency)),
+                          currency: f.currency,
+                        }
+                      : {}),
+                  }),
+                  <>
+                    <p>
+                      The front desk reviews your recommendation. The balance
+                      stays unchanged.
+                    </p>
+                    {notes(
+                      "note",
+                      "Recommendation for the front desk",
+                      "",
+                      5,
+                      500,
+                    )}
+                    <label>
+                      Amount to review ({str(f.currency)}, optional)
+                      <input name="amount" inputMode="decimal" />
+                    </label>
+                  </>,
+                )}
+              </div>
+            );
+          })}
+        </>
       );
+    }
     case "P107":
       return (
-        version !== undefined &&
-        str(r.reservation_id) &&
-        str(r.request) &&
-        edit(
-          "HOTEL_GUEST_REQUEST",
-          "Update guest request",
-          (v) => ({
-            reservation_id: r.reservation_id,
-            request: r.request,
-            kind: r.kind,
-            guest_request_id: id,
-            version,
-            state: v.state,
-          }),
-          options("state", "Next status", [
-            "ACKNOWLEDGED",
-            "RESOLVED",
-            "CANCELLED",
-          ]),
-        )
+        <>
+          {version !== undefined &&
+            str(r.reservation_id) &&
+            ["OPEN", "ACKNOWLEDGED"].includes(state) &&
+            edit(
+              "HOTEL_GUEST_REQUEST",
+              "Update guest request",
+              (v) => ({
+                reservation_id: r.reservation_id,
+                request: v.request,
+                guest_request_id: id,
+                version,
+                state: v.state,
+              }),
+              <>
+                {options(
+                  "state",
+                  "Next status",
+                  state === "OPEN"
+                    ? ["ACKNOWLEDGED", "RESOLVED", "CANCELLED"]
+                    : ["RESOLVED", "CANCELLED"],
+                )}
+                {notes("request", "What did you do?", "", 5)}
+              </>,
+            )}
+        </>
       );
     case "P145":
       return (
-        state === "VALIDATED" &&
-        str(r.snapshot_digest) &&
-        str(r.business_date) &&
-        edit(
-          "HOTEL_NIGHT_AUDIT_ACTION",
-          "Close validated day",
-          () => ({
-            audit_id: id,
-            business_date: r.business_date,
-            step: "CLOSE",
-            snapshot_digest: r.snapshot_digest,
-          }),
-          <p>
-            Close {str(r.business_date)} using the latest validated snapshot.
-          </p>,
-        )
+        <>
+          {applicationList(r.exceptions).map((e) => (
+            <p key={str(e.code)}>
+              {label(str(e.code))} · {Number(e.quantity)}
+            </p>
+          ))}
+          {state === "EXCEPTIONS" && (
+            <p>
+              The organisation must resolve these exceptions before closing the
+              day.
+            </p>
+          )}
+          {state === "READY" &&
+            r.can_request_close === true &&
+            str(r.snapshot_digest) &&
+            str(r.business_date) &&
+            edit(
+              "HOTEL_NIGHT_AUDIT_ACTION",
+              "Close validated day",
+              () => ({
+                audit_id: id,
+                business_date: r.business_date,
+                step: "CLOSE",
+                snapshot_digest: r.snapshot_digest,
+              }),
+              <p>
+                Request organisation approval for the latest snapshot on{" "}
+                {str(r.business_date)}. A changed snapshot requires a new
+                review.
+              </p>,
+              true,
+            )}
+        </>
       );
   }
 }

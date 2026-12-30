@@ -184,6 +184,16 @@ Json offerAdvice(Json r, String decision, String? counter, DateTime now) {
   };
 }
 
+Iterable<Json> hotelRows(dynamic entries) =>
+    entries is List ? entries.whereType<Json>() : const <Json>[];
+String folioRoom(Json record, Json folio) {
+  for (final stay in hotelRows(record['active_stays'])) {
+    if (stay['stay_id'] == folio['stay_id']) return stay['room'] as String;
+  }
+  final ref = folio['id'] as String;
+  return ref.length > 8 ? ref.substring(ref.length - 8) : ref;
+}
+
 class PropertyWork extends StatefulWidget {
   const PropertyWork(this.g, this.user, this.x, {super.key});
   final Gateway g;
@@ -278,6 +288,8 @@ class _PropertyWorkState extends State<PropertyWork> {
             const Text(
               'Request recorded. The owner still needs to approve access.',
             ),
+          if (c.action == 'HOTEL_FOLIO_RECOMMEND')
+            const Text('Sent for organisation review. No charges changed.'),
           if (c.action == 'INSURANCE_INCIDENT')
             const Text(
               'Incident recorded. The owner must contact the insurer separately.',
@@ -393,6 +405,8 @@ class _PropertyWorkState extends State<PropertyWork> {
                   'business_date',
                   'check_in',
                   'check_out',
+                  'date_from',
+                  'date_to',
                 ])
                   if (r[k] is String)
                     ListTile(title: Text(title(k)), subtitle: Text(r[k])),
@@ -871,16 +885,57 @@ class _PropertyWorkState extends State<PropertyWork> {
                         'outcome': 'COMPLETED',
                       }),
                   ],
-                  if (section == 'Night audits' &&
-                      state == 'VALIDATED' &&
-                      r['snapshot_digest'] is String &&
-                      r['business_date'] is String)
-                    action('HOTEL_NIGHT_AUDIT_ACTION', 'Close validated day', {
-                      'audit_id': id,
-                      'business_date': r['business_date'],
-                      'step': 'CLOSE',
-                      'snapshot_digest': r['snapshot_digest'],
-                    }),
+                  if (section == 'Night audits') ...[
+                    for (final problem in hotelRows(r['exceptions']))
+                      _fact(title(problem['code']), problem['quantity']),
+                    if (state == 'EXCEPTIONS')
+                      const Text(
+                        'The organisation must resolve these exceptions before closing the day.',
+                      ),
+                    if (state == 'READY' &&
+                        r['can_request_close'] == true &&
+                        r['snapshot_digest'] is String &&
+                        r['business_date'] is String &&
+                        actions.containsKey('HOTEL_NIGHT_AUDIT_ACTION'))
+                      _Proposal(
+                        log,
+                        'HOTEL_NIGHT_AUDIT_ACTION',
+                        "Request approval to close ${r['business_date']}",
+                        (_) => {
+                          'audit_id': id,
+                          'business_date': r['business_date'],
+                          'step': 'CLOSE',
+                          'snapshot_digest': r['snapshot_digest'],
+                        },
+                        updated,
+                      ),
+                  ],
+                  if (section == 'Guest requests') ...[
+                    if (version is int &&
+                        r['reservation_id'] is String &&
+                        ['OPEN', 'ACKNOWLEDGED'].contains(state))
+                      action(
+                        'HOTEL_GUEST_REQUEST',
+                        'Update guest request',
+                        {
+                          'reservation_id': r['reservation_id'],
+                          'guest_request_id': id,
+                          'version': version,
+                        },
+                        fields: ['work_note'],
+                        picks: {
+                          'state': [
+                            if (state == 'OPEN') 'ACKNOWLEDGED',
+                            'RESOLVED',
+                            'CANCELLED',
+                          ],
+                        },
+                        encode: (v) => {
+                          'request': v['work_note'],
+                          'state': v['state'],
+                        },
+                      ),
+                  ],
                   if (section == 'Tenancies' && owner && version is int) ...[
                     for (final check in tenancyItems(r['checklists']))
                       _fact(
@@ -1068,18 +1123,19 @@ class _PropertyWorkState extends State<PropertyWork> {
                               d.items
                                   .where(
                                     (y) =>
-                                        roomAssignment(y, id, version) != null,
+                                        roomAssignment(y.data, id, version) !=
+                                        null,
                                   )
                                   .map(
                                     (y) => Column(
                                       children: [
                                         Text(
-                                          "${y['room_code']} · ${y['date_from']} – ${y['date_to']}",
+                                          "${y.room_code} · ${y.date_from} – ${y.date_to}",
                                         ),
                                         action(
                                           'HOTEL_ROOM_ASSIGN',
-                                          "Assign ${y['name']} · slot ${y['slot']}",
-                                          roomAssignment(y, id, version)!,
+                                          "Assign ${y.name} · slot ${y.slot}",
+                                          roomAssignment(y.data, id, version)!,
                                           fields: ['reason'],
                                         ),
                                       ],
@@ -1189,40 +1245,36 @@ class _PropertyWorkState extends State<PropertyWork> {
                         key: ValueKey('turnover.$id.$refresh'),
                       ),
                   ],
-                  if (section == 'Reservations' &&
-                      !owner &&
-                      r['room_id'] is String)
-                    action(
-                      'SHORTLET_TURNOVER',
-                      'Schedule room turnover',
-                      {'booking_id': id, 'room_id': r['room_id']},
-                      fields: ['title'],
-                    ),
-                  if (section == 'Reservations' &&
-                      !owner &&
-                      r['folio_id'] is String)
-                    action(
-                      'HOTEL_FOLIO_RECOMMEND',
-                      'Recommend a folio correction',
-                      {'folio_id': r['folio_id']},
-                      fields: ['recommendation'],
-                    ),
-                  if (section == 'Reservations' && !owner)
-                    action(
-                      'HOTEL_GUEST_REQUEST',
-                      'Record guest request',
-                      {'reservation_id': id},
-                      fields: ['request'],
-                      picks: {
-                        'kind': [
-                          'HOUSEKEEPING',
-                          'MAINTENANCE',
-                          'SERVICE',
-                          'ACCESSIBILITY',
-                          'OTHER',
-                        ],
-                      },
-                    ),
+                  if (section == 'Reservations' && !owner) ...[
+                    for (final stay in hotelRows(r['active_stays']))
+                      action(
+                        'HOTEL_GUEST_REQUEST',
+                        "Guest request · ${stay['room']}",
+                        {'reservation_id': id, 'stay_id': stay['stay_id']},
+                        fields: ['request'],
+                        picks: {
+                          'kind': [
+                            'HOUSEKEEPING',
+                            'MAINTENANCE',
+                            'SERVICE',
+                            'ACCESSIBILITY',
+                            'OTHER',
+                          ],
+                        },
+                      ),
+                    for (final folio in hotelRows(r['open_folios'])) ...[
+                      action(
+                        'HOTEL_FOLIO_RECOMMEND',
+                        "Recommend a folio correction · ${folioRoom(r, folio)}",
+                        {'folio_id': folio['id']},
+                        fields: ['recommendation'],
+                      ),
+                      if (actions.containsKey('HOTEL_FOLIO_RECOMMEND'))
+                        const Text(
+                          'The front desk decides whether to change the balance.',
+                        ),
+                    ],
+                  ],
                   if (section == 'Sales' &&
                       version is int &&
                       next != null &&

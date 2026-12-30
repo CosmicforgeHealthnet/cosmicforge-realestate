@@ -345,6 +345,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
     const needs = rule.approval === "ALWAYS" || approvalRequired;
     const canRefer =
       rule.approval === "ABOVE_LIMIT" &&
+      a !== "HOTEL_NIGHT_AUDIT_ACTION" &&
       !(owner && a === "MAINTENANCE_APPROVE");
     return (
       <details key={a + name}>
@@ -2756,6 +2757,12 @@ function Inbox({
                   )}
                   {c.action === "ACCESS_ISSUE" && (
                     <p>Awaiting owner approval. Access has not been issued.</p>
+                  )}
+                  {c.action === "HOTEL_FOLIO_RECOMMEND" && (
+                    <p>
+                      Recommendation sent for organisation review. No charges
+                      changed.
+                    </p>
                   )}
                   {c.action === "INSURANCE_INCIDENT" && (
                     <p>

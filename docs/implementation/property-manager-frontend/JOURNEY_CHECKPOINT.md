@@ -21,7 +21,7 @@ This index covers the 30 requested product scenarios. Numbers refer to the produ
 |15|Professional|Browser fixture for appointments, disclosure and documents|Signed multi-party appointment to final report and payment readback|
 |16|Equipment|Purchase fixture and procurement handlers|Rental, return, dispute and financial state readback|
 |17|Short stay|pm-stay2, Marketplace reservation, signed arrival and departure, restock assignment, scanned damage evidence and report read by the owner|Job completion, rate changes and native devices|
-|18|Hotel|pm-hotel2, room assignment at service boundary|Native and browser check-in, folio and night audit|
+|18|Hotel|pm-hotel-browser2, signed service request through resolution, folio advice, checkout readback, step-up and night audit. Business staff checked in and out using the gateway|Browser assignment, approved close, device workflows and exceptions|
 |19|Management fees|pm-finance-real, signed browser statement and fee allocation after owner settlement|Verify wallet creation before payment, disputes, refunds and native reconciliation|
 |20|Payout|pm-finance-real, eligible payout with matching net read back pending approval after reload|Approval followed by test Payment transfer and final readback on all clients|
 |21|Complaint|Complaint and appeal controls|Resolution and appeal outcome through service boundary|
