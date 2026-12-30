@@ -270,7 +270,7 @@ func TestPMJ10BusinessMaintenanceArtisanRealProcess(t *testing.T) {
 	})
 
 	payer := serviceauth.Delegation{ActorDomain: platform.DomainBusinessOperations, ActorID: b.owner.account, OrganizationID: b.owner.org}
-	exerciseMaintenanceRefund(t, p.platformEnv, platform.BusinessOperationsService, payer, policy, artisanID, payment["intent_id"].(string), "maintenance_assignment:"+pa.ID.String(), int64(approved["amount_minor"].(float64)), "", "", readback)
+	exerciseMaintenanceRefund(t, p.platformEnv, platform.BusinessOperationsService, payer, policy, artisanID, payment["intent_id"].(string), "maintenance_assignment:"+pa.ID.String(), int64(approved["amount_minor"].(float64)), "", "", readback)()
 	exerciseAssignedAsset(t, p.platformEnv, artisan, work, wo.ID.String(), asset.ID.String(), func() response { return b.must(b.owner, "GET", base+"/asset-service", nil, 200) })
 	assigned := p.checked(p.as(artisan, "GET", providerAssetPath(work), nil), 200)
 	contract, ok := assigned["preventive_plan"].(map[string]any)

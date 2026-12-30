@@ -21,3 +21,7 @@ The latest guide fixture is in evidence/chromium-guided.png. The focused workspa
 The nine fixture tests passed after route splitting, including guide focus after loading the destination, saved layout, offline sign-out across two tabs and location consent (simulated Chromium position, no position submitted on Firefox and WebKit).
 
 The nine-case browser run includes forward and backward fee and payout page navigation, a lost response and recovery by the specific fee ID, and the original idempotency key check. These use controlled gateway fixtures. See the separate signed fee and handover screenshots for live process evidence.
+
+After the repair readback changes, the production build and ESLint passed. Chromium passed three cases. Firefox timed out during the identity-review click while a native process build was also active. Without a concurrent PM build, all six Firefox and WebKit checks passed in 1.8 minutes with the same timeouts. These nine checks use the gateway fixture.
+
+pm-artisan6 at 1366 × 960 using the local gateway and Chromium. Review the [quote](evidence/pm-artisan-quote.png), [unpaid completion and warranty](evidence/pm-artisan-completed.png) and [allocated payment](evidence/pm-artisan-settled.png).

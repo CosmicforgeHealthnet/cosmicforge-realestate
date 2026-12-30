@@ -12,12 +12,12 @@ This index covers the 30 requested product scenarios. Numbers refer to the produ
 |6|Repricing|Publication browser and agreement fixtures|Move an existing agreement between live price versions|
 |7|Inspection|pm-staff-visit5, two staff sessions with returned work, corrected answer, re-submission and completed review|Repeat on native devices with photo and notice delivery|
 |8|Disconnected inspection|pm-offline-confirm, offline note and single receipt through live services. Fixture covers dropped reply and reconciliation|Prove preservation of photos, repeated sync and a resolved conflict|
-|9|Maintenance|pm-controls-live, committed work request and source row|Assign approved provider and confirm completion|
-|10|Listing|pm-listing3 creates, edits and publishes a draft after the owner supplies price and media, then confirms availability|Repeat through native clients and complete Business publishing|
+|9|Maintenance|pm-artisan6, manager request through sourced quote, one rework and accepted completion with active warranty|Business, spending escalation and both native clients|
+|10|Listing|pm-listing3 creates, edits and publishes a draft after the owner supplies price and media, then confirms availability. pm-native9 switches accounts and pauses an active listing on Android|Verify creation and publication on both native clients and complete Business publishing|
 |11|Viewing and application|pm-viewing3 confirms a visit, checks in and completes, reviews the signed customer application, requests approval and submits after step-up. Business test rejects same-person approval|Repeat across native clients and exercise Business review in browsers|
 |12|Tenancy|pm-tenancy3 signs in against an active lease, records move-in, drafts and issues a separately approved notice, records inspection and keys, obtains approval and confirms ended occupancy|Verify platform deposit settlement in the browser, full Business and device journeys|
 |13|Sale|pm-sales, recommendation safeguards at source|Authorised offer through closing and handover|
-|14|Artisan|Procurement and request controls|Provider quote, approval, fulfilment and verified outcome|
+|14|Artisan|pm-artisan6, signed platform quote, assignment, rework, completion and allocated payment. Service clients verified the simulated original instrument refund|Verify charge changes, refund visibility and both native clients|
 |15|Professional|Browser fixture for appointments, disclosure and documents|Signed multi-party appointment to final report and payment readback|
 |16|Equipment|Purchase fixture and procurement handlers|Rental, return, dispute and financial state readback|
 |17|Short stay|Reservation projections and turnover controls|Reservation through completed turnover|

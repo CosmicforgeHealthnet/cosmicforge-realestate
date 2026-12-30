@@ -52,7 +52,7 @@ func TestClientDefinitions(t *testing.T) {
 			continue
 		}
 		data := response["content"].(schema)["application/json"].(schema)["schema"].(schema)["properties"].(schema)["data"].(schema)
-		if key := map[string]string{"/applications": "screening_policy", "/viewings": "access_code_issued", "/tenancies": "move_out"}[rt.Path]; key != "" {
+		if key := map[string]string{"/applications": "screening_policy", "/viewings": "access_code_issued", "/tenancies": "move_out", "/maintenance": "job"}[rt.Path]; key != "" {
 			fields := data["properties"].(schema)["items"].(schema)["items"].(schema)["properties"].(schema)
 			for _, k := range []string{"id", "property_id", "state", "status", "version", key} {
 				if fields[k] == nil {

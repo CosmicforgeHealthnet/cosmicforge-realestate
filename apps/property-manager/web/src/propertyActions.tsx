@@ -549,7 +549,12 @@ export function recordTools(
         edit(
           "MAINTENANCE_CHANGE_ORDER",
           "Propose cost change",
-          (v) => ({ request_id: id, ...terms(minor, v), reason: v.reason }),
+          (v) => ({
+            request_id: id,
+            version: r.version,
+            ...terms(minor, v),
+            reason: v.reason,
+          }),
           <>
             {amount(code, "Change order amount")}
             {notes("reason", "Why has the cost changed?")}

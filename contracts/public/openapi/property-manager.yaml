@@ -39598,6 +39598,533 @@
                       "properties": {
                         "items": {
                           "items": {
+                            "properties": {
+                              "amount_minor": {
+                                "anyOf": [
+                                  {
+                                    "format": "int64",
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "approval_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "approvals": {
+                                "items": {
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "asset_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "assigned_to": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "attributes": {
+                                "type": "object"
+                              },
+                              "budget_minor": {
+                                "anyOf": [
+                                  {
+                                    "format": "int64",
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "cancel_reason": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "category": {
+                                "type": "string"
+                              },
+                              "cfmeet_context_id": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "closed_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "counterparty_reference": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "currency": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "description": {
+                                "type": "string"
+                              },
+                              "ends_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "evidence_media_ids": {
+                                "items": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "evidence_refs": {
+                                "anyOf": [
+                                  {
+                                    "items": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "external_reference": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "job": {
+                                "anyOf": [
+                                  {
+                                    "properties": {
+                                      "accepted_at": {
+                                        "anyOf": [
+                                          {
+                                            "format": "date-time",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "amount_minor": {
+                                        "format": "int64",
+                                        "type": "integer"
+                                      },
+                                      "currency": {
+                                        "type": "string"
+                                      },
+                                      "events": {
+                                        "items": {
+                                          "properties": {
+                                            "amount_minor": {
+                                              "anyOf": [
+                                                {
+                                                  "format": "int64",
+                                                  "type": "integer"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "event_type": {
+                                              "type": "string"
+                                            },
+                                            "evidence_media_ids": {
+                                              "items": {
+                                                "format": "uuid",
+                                                "type": "string"
+                                              },
+                                              "type": "array"
+                                            },
+                                            "note": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "occurred_at": {
+                                              "format": "date-time",
+                                              "type": "string"
+                                            },
+                                            "source": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "amount_minor",
+                                            "event_type",
+                                            "evidence_media_ids",
+                                            "note",
+                                            "occurred_at",
+                                            "source"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "id": {
+                                        "format": "uuid",
+                                        "type": "string"
+                                      },
+                                      "invoiced_minor": {
+                                        "anyOf": [
+                                          {
+                                            "format": "int64",
+                                            "type": "integer"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "paid_minor": {
+                                        "format": "int64",
+                                        "type": "integer"
+                                      },
+                                      "payment_collection": {
+                                        "enum": [
+                                          "PLATFORM",
+                                          "OFF_PLATFORM"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "payment_status": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "provider_acknowledged_payment": {
+                                        "type": "boolean"
+                                      },
+                                      "provider_ref": {
+                                        "anyOf": [
+                                          {
+                                            "format": "uuid",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "quote_id": {
+                                        "format": "uuid",
+                                        "type": "string"
+                                      },
+                                      "rework_count": {
+                                        "type": "integer"
+                                      },
+                                      "status": {
+                                        "enum": [
+                                          "ASSIGNED",
+                                          "IN_PROGRESS",
+                                          "COMPLETION_SUBMITTED",
+                                          "REWORK_REQUESTED",
+                                          "ACCEPTED",
+                                          "CANCELLED"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "accepted_at",
+                                      "amount_minor",
+                                      "currency",
+                                      "events",
+                                      "id",
+                                      "invoiced_minor",
+                                      "paid_minor",
+                                      "payment_collection",
+                                      "payment_status",
+                                      "provider_acknowledged_payment",
+                                      "provider_ref",
+                                      "quote_id",
+                                      "rework_count",
+                                      "status"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "last_action": {
+                                "type": "string"
+                              },
+                              "organisation_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "parent_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "preventive_schedule_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "priority": {
+                                "type": "string"
+                              },
+                              "property_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "quotes": {
+                                "items": {
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "reported_by_type": {
+                                "type": "string"
+                              },
+                              "responsibility": {
+                                "type": "string"
+                              },
+                              "responsibility_note": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "scope_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "scope_kind": {
+                                "type": "string"
+                              },
+                              "sourcing": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "starts_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "subject_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "tenancy_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "unit_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "warranty": {
+                                "anyOf": [
+                                  {
+                                    "properties": {
+                                      "claim_request_id": {
+                                        "anyOf": [
+                                          {
+                                            "format": "uuid",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "ends_on": {
+                                        "format": "date",
+                                        "type": "string"
+                                      },
+                                      "starts_on": {
+                                        "format": "date",
+                                        "type": "string"
+                                      },
+                                      "status": {
+                                        "enum": [
+                                          "ACTIVE",
+                                          "CLAIMED",
+                                          "EXPIRED"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "claim_request_id",
+                                      "ends_on",
+                                      "starts_on",
+                                      "status"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "warranty_of_request_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "created_at",
+                              "id",
+                              "property_id",
+                              "version"
+                            ],
                             "type": "object"
                           },
                           "type": "array"

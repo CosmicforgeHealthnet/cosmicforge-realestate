@@ -219,14 +219,25 @@ func (s *Service) ReceiveDelegatedCommand(ctx context.Context, subj authz.Subjec
 			if e != nil {
 				return e
 			}
-			var ok bool
-			e = tx.QueryRow(ctx, `SELECT true FROM maintenance_requests m JOIN manager_assignments a ON a.property_id=m.property_id
-    WHERE a.id=$1 AND a.manager_ref_id=$2 AND a.property_id=$3 AND m.id=$4 FOR UPDATE OF m`, in.AssignmentID, manager, in.PropertyID, id).Scan(&ok)
+			var current int64
+			e = tx.QueryRow(ctx, `SELECT m.version FROM maintenance_requests m JOIN manager_assignments a ON a.property_id=m.property_id
+    WHERE a.id=$1 AND a.manager_ref_id=$2 AND a.property_id=$3 AND m.id=$4 FOR UPDATE OF m`, in.AssignmentID, manager, in.PropertyID, id).Scan(&current)
 			if isNoRows(e) {
 				return notFound(AggMaintenance)
 			}
 			if e != nil {
 				return e
+			}
+			if _, provided := in.Payload["version"]; provided {
+				var expected struct {
+					Version int64 `json:"version"`
+				}
+				if decodePayload(in.Payload, &expected) != nil || expected.Version < 1 {
+					return apperrors.InvalidRequest("Choose a current repair version.")
+				}
+				if expected.Version != current {
+					return conflict("REPAIR_CHANGED", "The repair changed. Review it again before confirming.")
+				}
 			}
 		}
 		if boundRepair || domainkit.ManagedAction(in.Action) {

@@ -223,6 +223,76 @@ const textOf = (row: Record<string, unknown>, ...keys: string[]) => {
   }
   return "";
 };
+function RepairUpdates({
+  record: r,
+}: {
+  record: Result<"P127">["items"][number];
+}) {
+  const { job, warranty } = r;
+  return (
+    <>
+      <p>
+        {[
+          r.category && label(r.category),
+          r.priority && label(r.priority) + " priority",
+          r.responsibility && "Responsibility · " + label(r.responsibility),
+        ]
+          .filter(Boolean)
+
+          .join(" · ")}
+      </p>
+      {r.description && <p>{r.description}</p>}
+      {job && (
+        <section aria-label="Assigned repair">
+          <Row
+            title="Assigned work"
+            state={job.status}
+            sub={
+              money(job.amount_minor, job.currency) +
+              " · " +
+              label(job.payment_collection)
+            }
+          />
+          <p>Rework requests · {job.rework_count}</p>
+          {job.payment_status ? (
+            <p>
+              Payment · {label(job.payment_status)} ·{" "}
+              {money(job.paid_minor, job.currency)} recorded
+            </p>
+          ) : (
+            <p>Payment has not been confirmed.</p>
+          )}
+          {job.events.length > 0 && (
+            <details open={r.status === "COMPLETION_REVIEW"}>
+              <summary>Recent work updates</summary>
+              {job.events.map((e, i) => (
+                <div key={i}>
+                  <Row
+                    title={label(e.event_type)}
+                    sub={label(e.source) + " · " + date(e.occurred_at)}
+                  />
+                  {e.note && <p>{e.note}</p>}
+                  {e.evidence_media_ids.length > 0 && (
+                    <small>
+                      Evidence files · {e.evidence_media_ids.length}
+                    </small>
+                  )}
+                </div>
+              ))}
+            </details>
+          )}
+        </section>
+      )}
+      {warranty && (
+        <Row
+          title="Workmanship warranty"
+          state={warranty.status}
+          sub={warranty.starts_on + " – " + warranty.ends_on}
+        />
+      )}
+    </>
+  );
+}
 function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
   const source = x.mandate_source as "OWNER" | "BUSINESS";
   const owner = source === "OWNER",
@@ -735,6 +805,11 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                             sub={dateValue ? date(dateValue) : short(id)}
                           />
                           {recordFacts(r)}
+                          {target === "P127" && owner && (
+                            <RepairUpdates
+                              record={r as Result<"P127">["items"][number]}
+                            />
+                          )}
                           {target === "P126" && owner && (
                             <ListingSummary r={r} />
                           )}
@@ -1181,6 +1256,9 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                                         ),
                                                       (v) => ({
                                                         request_id: id,
+                                                        ...(owner
+                                                          ? version
+                                                          : {}),
                                                         quote_id: offer.id,
                                                         ...(code ===
                                                         "MAINTENANCE_ASSIGN"
@@ -1215,6 +1293,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                                 "Recommend quote",
                                                 (v) => ({
                                                   request_id: id,
+                                                  ...(owner ? version : {}),
                                                   quote_id: offer.id,
                                                   note: v.reason,
                                                 }),
@@ -1237,6 +1316,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                   "Request quotes",
                                   () => ({
                                     request_id: id,
+                                    ...(owner ? version : {}),
                                     ...(owner ? { sourcing: "PLATFORM" } : {}),
                                   }),
                                 )}
@@ -1247,6 +1327,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                     "Request rework",
                                     (v) => ({
                                       request_id: id,
+                                      ...(owner ? version : {}),
                                       reason: v.reason,
                                     }),
                                     requestReason,
@@ -1256,6 +1337,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                     "Accept work and request payment",
                                     () => ({
                                       request_id: id,
+                                      ...(owner ? version : {}),
                                       decision: "ACCEPT",
                                     }),
                                     <p>
@@ -1268,6 +1350,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                     "Dispute completion",
                                     (v) => ({
                                       request_id: id,
+                                      ...(owner ? version : {}),
                                       decision: "DISPUTE",
                                       note: v.reason,
                                     }),

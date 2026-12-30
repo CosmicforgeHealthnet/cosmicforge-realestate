@@ -9411,10 +9411,96 @@ class P127Query {
   String? get status => data['status'] == null ? null : data['status'] as String;
   String? get record_kind => data['record_kind'] == null ? null : data['record_kind'] as String;
 }
+class P127ResultItemsItemJobEventsItem {
+  final Json data;
+  const P127ResultItemsItemJobEventsItem(this.data);
+  int? get amount_minor => data['amount_minor'] == null ? null : data['amount_minor'] as int;
+  String get event_type => data['event_type'] as String;
+  List<String> get evidence_media_ids => (data['evidence_media_ids'] as List).map<String>((item) => item as String).toList();
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String get occurred_at => data['occurred_at'] as String;
+  String get source => data['source'] as String;
+}
+class P127ResultItemsItemJob {
+  final Json data;
+  const P127ResultItemsItemJob(this.data);
+  String? get accepted_at => data['accepted_at'] == null ? null : data['accepted_at'] as String;
+  int get amount_minor => data['amount_minor'] as int;
+  String get currency => data['currency'] as String;
+  List<P127ResultItemsItemJobEventsItem> get events => (data['events'] as List).map<P127ResultItemsItemJobEventsItem>((item) => P127ResultItemsItemJobEventsItem(item as Json)).toList();
+  String get id => data['id'] as String;
+  int? get invoiced_minor => data['invoiced_minor'] == null ? null : data['invoiced_minor'] as int;
+  int get paid_minor => data['paid_minor'] as int;
+  String get payment_collection => data['payment_collection'] as String;
+  String? get payment_status => data['payment_status'] == null ? null : data['payment_status'] as String;
+  bool get provider_acknowledged_payment => data['provider_acknowledged_payment'] as bool;
+  String? get provider_ref => data['provider_ref'] == null ? null : data['provider_ref'] as String;
+  String get quote_id => data['quote_id'] as String;
+  int get rework_count => data['rework_count'] as int;
+  String get status => data['status'] as String;
+}
+class P127ResultItemsItemWarranty {
+  final Json data;
+  const P127ResultItemsItemWarranty(this.data);
+  String? get claim_request_id => data['claim_request_id'] == null ? null : data['claim_request_id'] as String;
+  String get ends_on => data['ends_on'] as String;
+  String get starts_on => data['starts_on'] as String;
+  String get status => data['status'] as String;
+}
+class P127ResultItemsItem {
+  final Json data;
+  const P127ResultItemsItem(this.data);
+  int? get amount_minor => data['amount_minor'] == null ? null : data['amount_minor'] as int;
+  String? get approval_id => data['approval_id'] == null ? null : data['approval_id'] as String;
+  List<Json>? get approvals => data['approvals'] == null ? null : (data['approvals'] as List).map<Json>((item) => item as Json).toList();
+  String? get asset_id => data['asset_id'] == null ? null : data['asset_id'] as String;
+  String? get assigned_to => data['assigned_to'] == null ? null : data['assigned_to'] as String;
+  Json? get attributes => data['attributes'] == null ? null : data['attributes'] as Json;
+  int? get budget_minor => data['budget_minor'] == null ? null : data['budget_minor'] as int;
+  String? get cancel_reason => data['cancel_reason'] == null ? null : data['cancel_reason'] as String;
+  String? get category => data['category'] == null ? null : data['category'] as String;
+  String? get cfmeet_context_id => data['cfmeet_context_id'] == null ? null : data['cfmeet_context_id'] as String;
+  String? get closed_at => data['closed_at'] == null ? null : data['closed_at'] as String;
+  String? get counterparty_reference => data['counterparty_reference'] == null ? null : data['counterparty_reference'] as String;
+  String get created_at => data['created_at'] as String;
+  String? get currency => data['currency'] == null ? null : data['currency'] as String;
+  String? get description => data['description'] == null ? null : data['description'] as String;
+  String? get ends_at => data['ends_at'] == null ? null : data['ends_at'] as String;
+  List<String>? get evidence_media_ids => data['evidence_media_ids'] == null ? null : (data['evidence_media_ids'] as List).map<String>((item) => item as String).toList();
+  List<String>? get evidence_refs => data['evidence_refs'] == null ? null : (data['evidence_refs'] as List).map<String>((item) => item as String).toList();
+  String? get external_reference => data['external_reference'] == null ? null : data['external_reference'] as String;
+  String get id => data['id'] as String;
+  P127ResultItemsItemJob? get job => data['job'] == null ? null : P127ResultItemsItemJob(data['job'] as Json);
+  String? get kind => data['kind'] == null ? null : data['kind'] as String;
+  String? get last_action => data['last_action'] == null ? null : data['last_action'] as String;
+  String? get organisation_id => data['organisation_id'] == null ? null : data['organisation_id'] as String;
+  String? get parent_id => data['parent_id'] == null ? null : data['parent_id'] as String;
+  String? get preventive_schedule_id => data['preventive_schedule_id'] == null ? null : data['preventive_schedule_id'] as String;
+  String? get priority => data['priority'] == null ? null : data['priority'] as String;
+  String get property_id => data['property_id'] as String;
+  List<Json>? get quotes => data['quotes'] == null ? null : (data['quotes'] as List).map<Json>((item) => item as Json).toList();
+  String? get reported_by_type => data['reported_by_type'] == null ? null : data['reported_by_type'] as String;
+  String? get responsibility => data['responsibility'] == null ? null : data['responsibility'] as String;
+  String? get responsibility_note => data['responsibility_note'] == null ? null : data['responsibility_note'] as String;
+  String? get scope_id => data['scope_id'] == null ? null : data['scope_id'] as String;
+  String? get scope_kind => data['scope_kind'] == null ? null : data['scope_kind'] as String;
+  String? get sourcing => data['sourcing'] == null ? null : data['sourcing'] as String;
+  String? get starts_at => data['starts_at'] == null ? null : data['starts_at'] as String;
+  String? get state => data['state'] == null ? null : data['state'] as String;
+  String? get status => data['status'] == null ? null : data['status'] as String;
+  String? get subject_id => data['subject_id'] == null ? null : data['subject_id'] as String;
+  String? get tenancy_id => data['tenancy_id'] == null ? null : data['tenancy_id'] as String;
+  String? get title => data['title'] == null ? null : data['title'] as String;
+  String? get unit_id => data['unit_id'] == null ? null : data['unit_id'] as String;
+  String? get updated_at => data['updated_at'] == null ? null : data['updated_at'] as String;
+  int get version => data['version'] as int;
+  P127ResultItemsItemWarranty? get warranty => data['warranty'] == null ? null : P127ResultItemsItemWarranty(data['warranty'] as Json);
+  String? get warranty_of_request_id => data['warranty_of_request_id'] == null ? null : data['warranty_of_request_id'] as String;
+}
 class P127Result {
   final Json data;
   const P127Result(this.data);
-  List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
+  List<P127ResultItemsItem> get items => (data['items'] as List).map<P127ResultItemsItem>((item) => P127ResultItemsItem(item as Json)).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
   String get property_id => data['property_id'] as String;

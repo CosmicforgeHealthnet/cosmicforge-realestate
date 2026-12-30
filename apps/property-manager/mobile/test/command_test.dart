@@ -9,6 +9,59 @@ import 'package:property_manager/gateway.dart';
 import 'package:property_manager/generated.dart';
 
 void main() {
+  testWidgets('review recent repair evidence without implying payment', (
+    tester,
+  ) async {
+    final repair = <String, dynamic>{
+      'status': 'COMPLETION_REVIEW',
+      'job': {
+        'status': 'COMPLETION_SUBMITTED',
+        'payment_collection': 'PLATFORM',
+        'amount_minor': 1500000,
+        'currency': 'NGN',
+        'rework_count': 1,
+        'events': [
+          {
+            'event_type': 'COMPLETION_SUBMITTED',
+            'source': 'ARTISAN_SERVICE',
+            'occurred_at': '2026-03-15T10:00:00Z',
+            'note': 'Replaced joint',
+            'evidence_media_ids': ['private-id'],
+          },
+        ],
+      },
+    };
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(child: RepairUpdates(repair)),
+        ),
+      ),
+    );
+    expect(find.text('Payment has not been confirmed.'), findsOneWidget);
+    expect(find.textContaining('Replaced joint'), findsOneWidget);
+    expect(find.textContaining('Evidence files · 1'), findsOneWidget);
+    expect(find.textContaining('private-id'), findsNothing);
+    expect(find.text('Workmanship warranty'), findsNothing);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RepairUpdates({
+            ...repair,
+            'status': 'COMPLETED',
+            'warranty': {
+              'status': 'ACTIVE',
+              'starts_on': '2026-03-15',
+              'ends_on': '2026-06-13',
+            },
+          }),
+        ),
+      ),
+    );
+    expect(find.text('Workmanship warranty'), findsOneWidget);
+    expect(find.textContaining('2026-06-13'), findsOneWidget);
+  });
+
   testWidgets(
     'review owner pricing, mandatory fees and term before submission',
     (tester) async {

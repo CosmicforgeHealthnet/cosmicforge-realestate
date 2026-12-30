@@ -103,8 +103,61 @@ func (s *Service) ManagerListMaintenance(ctx context.Context, subj authz.Subject
 		return pagination.Response[MaintenanceView]{}, err
 	}
 	out := make([]MaintenanceView, 0, len(rows))
+	index := map[ids.ID]int{}
+	keys := make([]ids.ID, 0, len(rows))
 	for _, r := range rows {
+		index[r.ID] = len(out)
+		keys = append(keys, r.ID)
 		out = append(out, maintenanceBase(r))
+	}
+	// Match GetMaintenance's property permission. Include only the current
+	// job and the ten most recent entries. Never return payment credentials,
+	// offline payment attachments or the provider's external event keys.
+	if len(keys) > 0 {
+		records, err := s.dbq(ctx).Query(ctx, `SELECT r.id,r.version,
+ (SELECT jsonb_build_object('id',j.id,'quote_id',j.quote_id,'provider_ref',j.provider_ref,'status',j.status,
+ 'amount_minor',j.amount_minor,'invoiced_minor',j.invoiced_minor,'currency',j.currency,
+ 'payment_collection',j.payment_collection,'paid_minor',j.paid_minor,'payment_status',j.last_payment_status,
+ 'provider_acknowledged_payment',j.provider_payment_ack,'rework_count',j.rework_count,'accepted_at',j.accepted_at,
+ 'events',(SELECT coalesce(jsonb_agg(v),'[]') FROM (SELECT event_type,source,note,evidence_media_ids,amount_minor,occurred_at
+ FROM maintenance_job_events WHERE job_id=j.id ORDER BY occurred_at DESC,id DESC LIMIT 10) v))
+ FROM maintenance_jobs j WHERE j.request_id=r.id AND j.status<>'CANCELLED'),
+ (SELECT jsonb_build_object('starts_on',starts_on,'ends_on',ends_on,'status',status,'claim_request_id',claim_request_id)
+ FROM maintenance_warranties WHERE request_id=r.id ORDER BY created_at DESC,id DESC LIMIT 1)
+ FROM maintenance_requests r WHERE r.property_id=$1 AND r.id=ANY($2::uuid[])`, propertyID, keys)
+		if err != nil {
+			return pagination.Response[MaintenanceView]{}, err
+		}
+		defer records.Close()
+		for records.Next() {
+			var id ids.ID
+			var version int64
+			var job, warranty []byte
+			if err = records.Scan(&id, &version, &job, &warranty); err != nil {
+				return pagination.Response[MaintenanceView]{}, err
+			}
+			i, ok := index[id]
+			if !ok || version != out[i].Version {
+				return pagination.Response[MaintenanceView]{}, conflict("REPAIR_CHANGED", "Refresh maintenance to see the latest change.")
+			}
+			delete(index, id)
+			if job != nil {
+				if err = json.Unmarshal(job, &out[i].Job); err != nil {
+					return pagination.Response[MaintenanceView]{}, err
+				}
+			}
+			if warranty != nil {
+				if err = json.Unmarshal(warranty, &out[i].Warranty); err != nil {
+					return pagination.Response[MaintenanceView]{}, err
+				}
+			}
+		}
+		if err = records.Err(); err != nil {
+			return pagination.Response[MaintenanceView]{}, err
+		}
+		if len(index) != 0 {
+			return pagination.Response[MaintenanceView]{}, conflict("REPAIR_CHANGED", "Refresh maintenance to see the latest change.")
+		}
 	}
 	return pagination.Build(out, limit, func(v MaintenanceView) any { return timeCursor{At: v.CreatedAt, ID: v.ID} })
 }

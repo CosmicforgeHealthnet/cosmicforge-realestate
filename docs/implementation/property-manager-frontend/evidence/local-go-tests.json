@@ -21145,5 +21145,68 @@
     "Test": "TestVendorArtisanAliasDelegation",
     "Action": "pass",
     "Elapsed": 0.01
+  },
+  {
+    "run": "pm-repair-go",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestGeneratedFilesAreCurrent",
+    "Action": "pass",
+    "Elapsed": 1.15
+  },
+  {
+    "run": "pm-repair-go",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestClientDefinitions",
+    "Action": "pass",
+    "Elapsed": 0.04
+  },
+  {
+    "run": "pm-repair-go",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/commands",
+    "Test": "TestOwnerMoveOutDecision",
+    "Action": "pass",
+    "Elapsed": 0
+  },
+  {
+    "run": "pm-repair-go",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestDelegatedCommandsAgainstOwnerSource",
+    "Action": "pass",
+    "Elapsed": 3.34
+  },
+  {
+    "run": "pm-repair-go",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestDelegatedCommandsAgainstBusinessSource",
+    "Action": "pass",
+    "Elapsed": 1.82
+  },
+  {
+    "run": "pm-repair-go",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/tests/integration",
+    "Test": "TestMaintenancePlatformQuotesManagerLimitsCompletionAndWarranty",
+    "Action": "pass",
+    "Elapsed": 4.12
+  },
+  {
+    "run": "pm-artisan2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerArtisanBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 75.73
+  },
+  {
+    "run": "pm-native9",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerNativeJourney",
+    "Action": "pass",
+    "Elapsed": 258.07
+  },
+  {
+    "run": "pm-artisan6",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerArtisanBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 56.02
   }
 ]

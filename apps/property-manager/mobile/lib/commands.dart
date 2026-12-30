@@ -630,6 +630,7 @@ class _PropertyWorkState extends State<PropertyWork> {
                     const Text(
                       'Open Work orders to compare and recommend vendor quotes.',
                     ),
+                  if (section == 'Repairs' && owner) RepairUpdates(r),
                   if ((section == 'Repairs' && owner) ||
                       section == 'Work orders') ...[
                     _QuoteComparison(sdk, log.scope, id, (q) {
@@ -641,7 +642,11 @@ class _PropertyWorkState extends State<PropertyWork> {
                             action(
                               "MAINTENANCE_QUOTE_RECOMMEND",
                               "Recommend quote",
-                              {"request_id": id, "quote_id": q.id},
+                              {
+                                "request_id": id,
+                                if (owner) "version": ?version,
+                                "quote_id": q.id,
+                              },
                               fields: ["note"],
                             ),
                           if (terms != null) ...[
@@ -660,6 +665,7 @@ class _PropertyWorkState extends State<PropertyWork> {
                                 {
                                   ...terms,
                                   "request_id": id,
+                                  if (owner) "version": ?version,
                                   if (code == "MAINTENANCE_ASSIGN")
                                     "provider_id": q.provider_ref
                                   else
@@ -674,6 +680,7 @@ class _PropertyWorkState extends State<PropertyWork> {
                     if (state == (owner ? 'TRIAGED' : 'DRAFT'))
                       action('MAINTENANCE_QUOTE_REQUEST', 'Request quotes', {
                         'request_id': id,
+                        if (owner) 'version': ?version,
                         if (owner) 'sourcing': 'PLATFORM',
                       }),
                     if (!owner && state == 'QUOTED')
@@ -686,7 +693,11 @@ class _PropertyWorkState extends State<PropertyWork> {
                       action(
                         'MAINTENANCE_CHANGE_ORDER',
                         "Propose additional cost · ${r['currency']}",
-                        {'request_id': id, 'currency': r['currency']},
+                        {
+                          'request_id': id,
+                          if (owner) 'version': ?version,
+                          'currency': r['currency'],
+                        },
                         fields: ['amount', 'reason'],
                         encode: (v) => {
                           'amount_minor': inputMinor(
@@ -700,18 +711,26 @@ class _PropertyWorkState extends State<PropertyWork> {
                       action(
                         'MAINTENANCE_REWORK',
                         'Request rework',
-                        {'request_id': id},
+                        {'request_id': id, if (owner) 'version': ?version},
                         fields: ['reason'],
                       ),
                       action(
                         'MAINTENANCE_COMPLETE',
                         'Accept work and request payment',
-                        {'request_id': id, 'decision': 'ACCEPT'},
+                        {
+                          'request_id': id,
+                          if (owner) 'version': ?version,
+                          'decision': 'ACCEPT',
+                        },
                       ),
                       action(
                         'MAINTENANCE_COMPLETE',
                         'Dispute completion',
-                        {'request_id': id, 'decision': 'DISPUTE'},
+                        {
+                          'request_id': id,
+                          if (owner) 'version': ?version,
+                          'decision': 'DISPUTE',
+                        },
                         fields: ['note'],
                       ),
                     ],
@@ -2079,6 +2098,61 @@ class ListingSummary extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class RepairUpdates extends StatelessWidget {
+  const RepairUpdates(this.r, {super.key});
+  final Json r;
+  @override
+  Widget build(BuildContext context) {
+    final job = r['job'], warranty = r['warranty'];
+    return Column(
+      children: [
+        if (r['priority'] is String) _fact('Priority', title(r['priority'])),
+        if (r['responsibility'] is String)
+          _fact('Responsibility', title(r['responsibility'])),
+        if (job is Json) ...[
+          _fact('Assigned work', title(job['status'])),
+          _fact(
+            title(job['payment_collection']),
+            minorAmount(job['amount_minor'], job['currency']),
+          ),
+          _fact('Rework requests', job['rework_count'].toString()),
+          if (job['payment_status'] is String)
+            _fact(
+              'Payment · ${title(job['payment_status'])}',
+              minorAmount(job['paid_minor'], job['currency']),
+            )
+          else
+            const Text('Payment has not been confirmed.'),
+          if (job['events'] is List && (job['events'] as List).isNotEmpty)
+            ExpansionTile(
+              title: const Text('Recent work updates'),
+              initiallyExpanded: r['status'] == 'COMPLETION_REVIEW',
+              children: [
+                for (final e in (job['events'] as List).whereType<Json>())
+                  ListTile(
+                    title: Text(title(e['event_type'])),
+                    subtitle: Text(
+                      [
+                        '${title(e['source'])} · ${when(e['occurred_at'])}',
+                        if (e['note'] != null) e['note'],
+                        if ((e['evidence_media_ids'] as List).isNotEmpty)
+                          'Evidence files · ${(e['evidence_media_ids'] as List).length}',
+                      ].join('\n'),
+                    ),
+                  ),
+              ],
+            ),
+        ],
+        if (warranty is Json)
+          _fact(
+            'Workmanship warranty',
+            '${title(warranty['status'])} · ${warranty['starts_on']} – ${warranty['ends_on']}',
+          ),
+      ],
     );
   }
 }

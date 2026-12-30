@@ -561,9 +561,9 @@ func success(rt api.Route) schema {
 		return obj(schema{"mandate_id": id, "source": str, "source_version": n, "kind": api.Enum("GOODS", "SERVICE", "RENTAL", "VENDORS"), "items": array(schema{"type": "object"})})
 	case "/artisans", "/professionals":
 		return obj(schema{"mandate_id": id, "source": str, "items": array(schema{"type": "object"})})
-	case "/applications", "/viewings", "/tenancies":
+	case "/applications", "/viewings", "/tenancies", "/maintenance":
 		return rentalRecords(path)
-	case "/commercial", "/deposit-obligations", "/guest-requests", "/housekeeping-tasks", "/land", "/listings", "/maintenance", "/night-audits", "/professional-appointments", "/rent-obligations", "/reservations", "/supply-handovers":
+	case "/commercial", "/deposit-obligations", "/guest-requests", "/housekeeping-tasks", "/land", "/listings", "/night-audits", "/professional-appointments", "/rent-obligations", "/reservations", "/supply-handovers":
 		s := obj(schema{"mandate_id": id, "mandate_source": api.Enum("OWNER", "BUSINESS"), "property_id": id, "source": str, "items": array(schema{"type": "object"})})
 		s["properties"].(schema)["read_at"] = timestamp
 		return s
@@ -617,6 +617,11 @@ func rentalRecords(path string) schema {
 	}
 	add(schema{"organisation_id": id, "scope_kind": str, "scope_id": id, "parent_id": nullable(id), "subject_id": nullable(id), "kind": str, "state": str, "title": str, "counterparty_reference": str, "external_reference": str, "amount_minor": nullable(minor), "currency": nullable(str), "starts_at": nullable(ts), "ends_at": nullable(ts), "attributes": schema{"type": "object"}, "evidence_refs": nullable(array(id)), "approval_id": nullable(id), "assigned_to": nullable(id), "last_action": str, "closed_at": nullable(ts), "updated_at": ts})
 	switch path {
+	case "/maintenance":
+		event := obj(schema{"event_type": str, "source": str, "note": nullable(str), "evidence_media_ids": array(id), "amount_minor": nullable(minor), "occurred_at": ts})
+		job := obj(schema{"id": id, "quote_id": id, "provider_ref": nullable(id), "status": api.Enum("ASSIGNED", "IN_PROGRESS", "COMPLETION_SUBMITTED", "REWORK_REQUESTED", "ACCEPTED", "CANCELLED"), "amount_minor": minor, "invoiced_minor": nullable(minor), "currency": str, "payment_collection": api.Enum("PLATFORM", "OFF_PLATFORM"), "paid_minor": minor, "payment_status": nullable(str), "provider_acknowledged_payment": flag, "rework_count": n, "accepted_at": nullable(ts), "events": array(event)})
+		warranty := obj(schema{"starts_on": day, "ends_on": day, "status": api.Enum("ACTIVE", "CLAIMED", "EXPIRED"), "claim_request_id": nullable(id)})
+		add(schema{"unit_id": nullable(id), "asset_id": nullable(id), "tenancy_id": nullable(id), "preventive_schedule_id": nullable(id), "warranty_of_request_id": nullable(id), "description": str, "category": str, "priority": str, "responsibility": str, "responsibility_note": nullable(str), "sourcing": nullable(str), "reported_by_type": str, "status": str, "evidence_media_ids": array(id), "budget_minor": nullable(minor), "cfmeet_context_id": nullable(str), "cancel_reason": nullable(str), "quotes": array(schema{"type": "object"}), "approvals": array(schema{"type": "object"}), "job": nullable(job), "warranty": nullable(warranty)})
 	case "/tenancies":
 		checklist := obj(schema{"phase": api.Enum("MOVE_IN", "MOVE_OUT"), "status": api.Enum("OPEN", "SUBMITTED", "ACKNOWLEDGED", "DISPUTED"), "locked_at": nullable(ts)})
 		notice := obj(schema{"id": id, "template_id": nullable(id), "can_issue": flag, "notice_type": str, "summary": str, "status": api.Enum("DRAFT", "ISSUED", "DELIVERED", "ACKNOWLEDGED", "DELIVERY_FAILED", "DISPUTED"), "version": n, "issued_by": api.Enum("OWNER", "TENANT"), "delivery_channel": str, "effective_date": nullable(day)})
