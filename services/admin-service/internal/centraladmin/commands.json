@@ -216,6 +216,32 @@
   },
   "type": "object"
  },
+ "links.decide": {
+  "additionalProperties": false,
+  "properties": {
+   "decision": {
+    "enum": [
+     "CLEAR",
+     "END"
+    ]
+   },
+   "reason": {
+    "pattern": "^[A-Z][A-Z0-9_]{1,63}$",
+    "type": "string"
+   }
+  },
+  "required": [
+   "decision",
+   "reason"
+  ],
+  "type": "object"
+ },
+ "links.message.retry": {
+  "additionalProperties": false,
+  "properties": {},
+  "required": [],
+  "type": "object"
+ },
  "listings.owner.decide": {
   "additionalProperties": false,
   "properties": {

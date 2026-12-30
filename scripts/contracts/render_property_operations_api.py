@@ -1,4 +1,5 @@
 """Render the published canonical Property Operations endpoints."""
+import account_links
 import account_recovery
 import argparse
 import json
@@ -338,6 +339,21 @@ def sign_in_paths():
         spec["responses"]["422"] = {"description": "A code, contact or file is not acceptable"}
         spec["responses"]["429"] = {"description": "Too many attempts; see Retry-After"}
         paths[path] = {"post": spec}
+    for step in account_links.STEPS:
+        method, path, name, note, body, result, status, _, keyed = step
+        params = [path_id()] if "{id}" in path else []
+        params += account_links.parameters(step)
+        if keyed:
+            params.append({"name": "Idempotency-Key", "in": "header", "required": True, "schema": {"type": "string", "minLength": 1, "maxLength": 255}})
+        spec = operation(name, result, body, parameters=params)
+        spec["description"] = note
+        if status != 200:
+            spec["responses"][str(status)] = spec["responses"].pop("200")
+        if method == "POST":
+            spec["responses"]["409"] = {"description": "It changed since it was read, or was already decided"}
+            spec["responses"]["422"] = {"description": "A value is not acceptable"}
+            spec["responses"]["429"] = {"description": "Too many attempts; see Retry-After"}
+        paths.setdefault(path, {})[method.lower()] = spec
     for action in ("forgot", "reset", "change"):
         spec = operation("password" + action.title() + "Removed", done, auth=False)
         spec.update(deprecated=True, description="Passwords are not used. Always 410 PASSWORDS_NOT_USED.", responses={"410": {"description": "Passwords are not used"}})

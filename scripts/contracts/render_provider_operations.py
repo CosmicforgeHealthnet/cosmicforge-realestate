@@ -1,4 +1,5 @@
 """Cross-check Provider registrations and publish their caller and worker index."""
+import account_links
 import account_recovery
 import argparse
 import json
@@ -36,6 +37,8 @@ def routes(sources, internal):
             result[op] = ("Account" if op in ("GET /me", "POST /auth/logout", "POST /auth/contact", "POST /auth/contact/verify") else "Public", "Shared domain runtime")
         for op in account_recovery.OPERATIONS:
             result[op] = ("Public", "Shared domain runtime")
+        for op in account_links.OPERATIONS:
+            result[op] = ("Account", "Shared domain runtime")
     for line in text.splitlines():
         if "Actor: func(" in line:
             scope = "Account"

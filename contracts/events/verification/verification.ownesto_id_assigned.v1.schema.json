@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/verification/verification.ownesto_id_assigned.v1.schema.json",
+  "title": "verification.ownesto_id_assigned.v1",
+  "description": "An account of one application received its permanent Ownesto ID. Producer: verification-service. Subject: realestate.verification.ownesto_id_assigned.v1. Aggregate: ownesto_account.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "verification.ownesto_id_assigned.v1"
+    },
+    "producer": {
+      "const": "verification-service"
+    },
+    "aggregate_type": {
+      "const": "ownesto_account"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "product",
+        "subject_id",
+        "ownesto_id",
+        "revision"
+      ],
+      "properties": {
+        "product": {
+          "enum": [
+            "marketplace",
+            "property-operations",
+            "property-manager",
+            "professional-services",
+            "artisan"
+          ]
+        },
+        "subject_id": {
+          "$ref": "../../schemas/event-envelope.schema.json#/$defs/uuidv7"
+        },
+        "ownesto_id": {
+          "type": "string",
+          "pattern": "^[A-HJ-NP-Z2-9]{10}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

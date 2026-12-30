@@ -311,6 +311,7 @@ NOT_V7 = {
     "auth_sessions": "platform baseline (domainkit)", "auth_refresh_tokens": "platform baseline (domainkit)",
     "idempotency_records": "platform baseline (domainkit)", "outbox_events": "platform baseline: event_id from the envelope",
     "processed_events": "platform baseline: keyed by consumer + event", "audit_events": "platform baseline (domainkit)",
+    "ownesto_profiles": "keyed by the account id (what still has to be reported to the Ownesto ID registry)",
     "account_profiles": "keyed by the account id", "account_preferences": "keyed by the account id",
     "auth_rate_events": "short-lived rate counters, pruned by the sweep",
     "report_documents": "keyed by the report id (one rendered document per submitted report)",

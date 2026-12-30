@@ -355,7 +355,7 @@ func startCrossPlatformWithStorage(t *testing.T, withOwner bool, browserOrigin s
 	extra := map[platform.Service][]string{
 		platform.MediaDocumentService: {"STORAGE_ENDPOINT", s3srv.URL, "STORAGE_REGION", "us-east-1", "STORAGE_BUCKET", "cf-media", "STORAGE_PATH_STYLE", "true",
 			"STORAGE_ACCESS_KEY_ID", "e2e-access", "STORAGE_SECRET_ACCESS_KEY", "e2e-secret", "MEDIA_SCANNER", "dev", "SCAN_POLL_INTERVAL", "100ms"},
-		platform.VerificationService: {"MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService], "SANDBOX_KYC_CALLBACK_SECRET", "e2e-sandbox-secret", "PROVIDER_POLL_INTERVAL", "200ms", "PAYMENT_SERVICE_URL", p.internal[platform.PaymentService]},
+		platform.VerificationService: {"MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService], "SANDBOX_KYC_CALLBACK_SECRET", "e2e-sandbox-secret", "OWNESTO_LOOKUP_KEY", strings.Repeat("e2e-lookup-", 4), "PROVIDER_POLL_INTERVAL", "200ms", "PAYMENT_SERVICE_URL", p.internal[platform.PaymentService]},
 		platform.NotificationService: notificationCapture(p.platformEnv),
 		platform.PaymentService: {"PAYSTACK_BASE_URL", p.paystack.server.URL, "PAYSTACK_E2E_SECRET", "sk_test_cross_e2e",
 			"PAYMENT_PROVIDER_CONFIG", fmt.Sprintf(`[{"provider_account_id":"%s","pool_id":"%s","provider":"paystack","legal_entity":"cosmicforge-ng","merchant_ref":"%d","mode":"test","countries":["NG"],"currencies":["NGN"],"categories":["HOTEL","SHORT_LET","MANAGER_FEE","PROFESSIONAL_SERVICE"],"capabilities":["COLLECTION"],"approved":true,"operational":true,"min_minor":100,"max_minor":100000000,"priority":0,"available_liquidity_minor":0,"policy_version":"e2e-v1","credentials_ref":"PAYSTACK_E2E_SECRET","approval_ref":"e2e-provider-approval"}]`, p.providerAccount, ids.New(), p.paystack.merchant)},
@@ -432,7 +432,7 @@ func startCrossPlatformWithStorage(t *testing.T, withOwner bool, browserOrigin s
 			"PROPERTY_OPERATIONS_RUN_ORIGINS", "true",
 			"PROPERTY_OPERATIONS_ORIGIN_TRUSTED_ISSUERS", string(sourceTrust),
 			"USER_TOKEN_KEY_ID", keys.kid, "USER_TOKEN_PRIVATE_KEY", security.EncodeEd25519Seed(keys.priv),
-			"PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService],
+			"PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService], "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService],
 		}
 		for _, caller := range []platform.Service{platform.PropertyManagerService, platform.MarketplaceService, platform.ArtisanService, platform.ProfessionalServicesService} {
 			extra[caller] = append(extra[caller], "PROPERTY_OPERATIONS_SERVICE_URL", p.internal[platform.PropertyOperationsService])

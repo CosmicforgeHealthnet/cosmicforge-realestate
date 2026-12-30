@@ -189,6 +189,7 @@ func New(rt *domainkit.Runtime) domainkit.App {
 // NewWith composes the service with explicit dependencies (tests).
 func NewWith(rt *domainkit.Runtime, deps Deps) domainkit.App {
 	rt.EnableRecovery(identity.Recovered)
+	rt.EnableAccountLinks("step_up_at", "EXISTS(SELECT FROM account_profiles p WHERE p.account_id=a.id AND p.email_verified_at IS NOT NULL)")
 	s := Compose(rt, deps)
 	if rt != nil && rt.Pool != nil {
 		// Operational gauges (S26-02); a no-op without an OTLP exporter.

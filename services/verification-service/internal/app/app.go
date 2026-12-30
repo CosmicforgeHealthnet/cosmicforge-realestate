@@ -17,6 +17,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/integrations/media"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/integrations/payment"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/integrations/providers"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/ownesto"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/usecases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/workers"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
@@ -34,6 +35,7 @@ type App struct {
 	Log       *slog.Logger
 	Pool      *pgxpool.Pool
 	Service   *usecases.Service
+	Registry  *ownesto.Registry
 	Idem      *idempotency.Store
 	Outbox    *outbox.Store
 	Providers *providers.Registry
@@ -88,6 +90,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, ov Overrid
 		Validity: cfg.Validity, ProviderTimeout: cfg.ProviderTimeout, MaxSubmitTries: cfg.MaxSubmitTries,
 		MaxPollTries: cfg.MaxPollTries, PollInterval: cfg.PollInterval, Now: ov.Now,
 	}, log)
+	a.Registry = ownesto.New(pool, a.Outbox, []byte(cfg.LookupKey.Reveal()), ov.Now, log)
 	if ov.Payment != nil {
 		a.Service.SetPayment(ov.Payment)
 	} else if cfg.PaymentServiceURL != "" {
@@ -100,7 +103,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger, ov Overrid
 	}
 	a.Health = health.New(string(platform.VerificationService), cfg.Environment, 2*time.Second,
 		health.Check{Name: "postgres", Fn: database.Ping(pool)})
-	a.Router = vhttp.NewRouter(vhttp.Config{Pool: pool, Service: a.Service, Idempotency: a.Idem, Verifier: cfg.Identity.Verifier, Health: a.Health, Logger: log})
+	a.Router = vhttp.NewRouter(vhttp.Config{Pool: pool, Service: a.Service, Idempotency: a.Idem, Verifier: cfg.Identity.Verifier, Health: a.Health, Logger: log, Registry: a.Registry})
 	return a, nil
 }
 
@@ -132,6 +135,6 @@ func (a *App) Worker(ctx context.Context) (*workers.Runner, *jetstream.Conn, err
 	a.Health = health.New(string(platform.VerificationService), a.Cfg.Environment, 2*time.Second,
 		health.Check{Name: "postgres", Fn: database.Ping(a.Pool)}, health.Check{Name: "nats", Fn: conn.Ready})
 	r := workers.New(workers.Config{Owner: owner, DispatchInterval: a.Cfg.DispatchPollInterval, ExpiryInterval: a.Cfg.ExpiryPollInterval},
-		a.Service, relay, a.Outbox, a.Idem, a.Log)
+		a.Service, a.Registry, relay, a.Outbox, a.Idem, a.Log)
 	return r, conn, nil
 }

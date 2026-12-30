@@ -11,4 +11,8 @@ var Measures = []vitals.Measure{
 	`SELECT 'verification','reviews_oldest_seconds','OPEN',coalesce(extract(epoch FROM now()-min(created_at)),0)::float8 FROM manual_reviews WHERE status<>'DECIDED'`,
 	`SELECT 'verification','past_expiry','VERIFIED',count(*)::float8 FROM verification_cases WHERE status='VERIFIED' AND expires_at<now()-interval '1 hour'`,
 	`SELECT 'verification','withdrawals_oldest_seconds','PENDING',coalesce(extract(epoch FROM now()-min(updated_at)),0)::float8 FROM financial_attestations WHERE state='WITHDRAWAL_PENDING'`,
+	`SELECT 'linking','reviews_oldest_seconds','OPEN',coalesce(extract(epoch FROM now()-min(updated_at)),0)::float8 FROM ownesto_links WHERE suspended_for='REPORT' AND cleared_at IS NULL OR sharing='HELD' AND state<>'REVOKED'`,
+	`SELECT 'linking','messages_oldest_seconds','QUEUED',coalesce(extract(epoch FROM now()-min(created_at)),0)::float8 FROM ownesto_link_alerts WHERE state='QUEUED'`,
+	`SELECT 'linking','messages_failed',state,count(*)::float8 FROM ownesto_link_alerts WHERE state='FAILED' AND next_attempt_at IS NULL AND id>':day'::uuid GROUP BY state`,
+	`SELECT 'linking','reported_1d','REPORTED',count(*)::float8 FROM ownesto_link_events WHERE action='REPORTED' AND id>':day'::uuid`,
 }

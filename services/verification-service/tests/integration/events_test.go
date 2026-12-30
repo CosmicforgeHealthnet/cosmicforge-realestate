@@ -118,7 +118,7 @@ func TestWorkerRunnerEndToEndAndGracefulStop(t *testing.T) {
 	_ = conn.EnsureStream(ctx, js.StreamConfig{Name: "REALESTATE_VERIFICATION", Subjects: []string{"realestate.verification.>"}})
 	relay, _ := outbox.NewWorker(h.app.Outbox, conn, outbox.WorkerConfig{Owner: "runner", PollInterval: 20 * time.Millisecond, Logger: logging.Discard()})
 	r := workers.New(workers.Config{Owner: "runner", DispatchInterval: 20 * time.Millisecond, ExpiryInterval: time.Second},
-		h.app.Service, relay, h.app.Outbox, h.app.Idem, logging.Discard())
+		h.app.Service, h.app.Registry, relay, h.app.Outbox, h.app.Idem, logging.Discard())
 	var wg sync.WaitGroup
 	wg.Add(1)
 	go func() { defer wg.Done(); r.Run(ctx) }()

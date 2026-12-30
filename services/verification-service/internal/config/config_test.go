@@ -47,6 +47,13 @@ func TestLoad(t *testing.T) {
 	m = env(t)
 	m["APP_ENV"], m["VERIFICATION_PROVIDERS"] = "production", "manual-review"
 	delete(m, "SANDBOX_KYC_CALLBACK_SECRET")
+	for _, key := range []string{"", "too-short"} { // needed to find accounts by contact
+		m["OWNESTO_LOOKUP_KEY"] = key
+		if _, err := Load(sharedcfg.FromMap(m), ModeAPI); err == nil || !strings.Contains(err.Error(), "OWNESTO_LOOKUP_KEY") {
+			t.Fatalf("key %q: %v", key, err)
+		}
+	}
+	m["OWNESTO_LOOKUP_KEY"] = strings.Repeat("k", 32)
 	if c, err := Load(sharedcfg.FromMap(m), ModeAPI); err != nil || c.DefaultProvider != "manual-review" {
 		t.Fatalf("staff decide: %+v %v", c, err)
 	}

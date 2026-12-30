@@ -66,6 +66,11 @@ def adapt(name, data):
             (b"\t\tif err = organisation.Transition",
              b"\t\tif in.Review != nil {\n\t\t\tif err = h.consumeCitedSuspension(ctx, tx, t, in, sourceProof); err != nil {\n\t\t\t\treturn 0, nil, err\n\t\t\t}\n\t\t}\n\t\tif err = organisation.Transition"),
         ],
+        # verification-service also announces linked accounts; this consumer
+        # takes the results of checks only.
+        "internal/workers/runtime.go": [
+            (b'FilterSubjects: []string{r.prefix + ".verification.>"}', b"FilterSubjects: verificationSubjects(r.prefix)"),
+        ],
         "internal/http/tenant.go": [
             (b"\tProjects       *httpx.Client",
              b"\tProjects       *httpx.Client\n\tCompanyReviews *httpx.Client"),

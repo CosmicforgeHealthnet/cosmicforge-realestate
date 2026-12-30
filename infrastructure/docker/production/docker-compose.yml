@@ -142,6 +142,7 @@ services:
       DATABASE_URL_FILE: /run/secrets/property-operations/api-database-url
       HTTP_ADDR: ":8080"
       PROPERTY_OPERATIONS_RUN_ORIGINS: "true"
+      VERIFICATION_SERVICE_URL: http://verification-api:8080
       PROFESSIONAL_SERVICES_SERVICE_URL: http://professional-services-api:8080
     env_file:
       - path: ${SECRETS_DIR:-/etc/cosmicforge}/property-operations-api.env
@@ -168,6 +169,7 @@ services:
       PROPERTY_OPERATIONS_BUSINESS_NATS_URL_FILE: /run/secrets/property-operations/business-nats-url
       HTTP_ADDR: ":8081"
       PROPERTY_OPERATIONS_RUN_ORIGINS: "true"
+      VERIFICATION_SERVICE_URL: http://verification-api:8080
       PROFESSIONAL_SERVICES_SERVICE_URL: http://professional-services-api:8080
     env_file:
       - path: ${SECRETS_DIR:-/etc/cosmicforge}/property-operations-worker.env

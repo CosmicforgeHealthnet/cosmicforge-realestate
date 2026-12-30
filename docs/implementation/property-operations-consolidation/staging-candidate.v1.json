@@ -40,7 +40,7 @@
     "retain_existing_acl_sha256": "0fd388f7e279ab8c8fa10b9ec1608156f8cf24be0e3ae0cd23a5c156b7de6dcc"
   },
   "activated": false,
-  "current_compose_sha256": "a262af20e09fad9582450e2611578316bfd1bdb62e319c8da3d35ac97feb0406",
+  "current_compose_sha256": "4399d9c0ab78674b1a13fe713318fe557274cda28b403f879568a452edcf5d05",
   "current_env_template_sha256": "082af78b0b6ca1484ab4fcb7d56fd53bd968a2a76f7e53c4f39ae66468a444ff",
   "evidence_plan": {
     "mixed_release_allowed": false,
@@ -256,7 +256,8 @@
           "DATABASE_URL_FILE": "/run/secrets/property-operations/api-database-url",
           "HTTP_ADDR": ":8080",
           "PROFESSIONAL_SERVICES_SERVICE_URL": "http://professional-services-api:8080",
-          "PROPERTY_OPERATIONS_RUN_ORIGINS": "false"
+          "PROPERTY_OPERATIONS_RUN_ORIGINS": "false",
+          "VERIFICATION_SERVICE_URL": "http://verification-api:8080"
         },
         "healthcheck": {
           "interval": "15s",
@@ -344,7 +345,8 @@
           "PROFESSIONAL_SERVICES_SERVICE_URL": "http://professional-services-api:8080",
           "PROPERTY_OPERATIONS_BUSINESS_NATS_URL_FILE": "/run/secrets/property-operations/business-nats-url",
           "PROPERTY_OPERATIONS_OWNER_NATS_URL_FILE": "/run/secrets/property-operations/owner-nats-url",
-          "PROPERTY_OPERATIONS_RUN_ORIGINS": "false"
+          "PROPERTY_OPERATIONS_RUN_ORIGINS": "false",
+          "VERIFICATION_SERVICE_URL": "http://verification-api:8080"
         },
         "healthcheck": {
           "interval": "15s",
@@ -407,7 +409,7 @@
   "pending_template_files": [
     {
       "path": "infrastructure/docker/service-env/property-operations-api.env.example",
-      "sha256": "29e2b744e68dc78ea86e661e0fc035210fd1f2a3c3a010f5dbfe3e8db8c05fa6"
+      "sha256": "587c597ef0181ef56e7f035107800c15c614164ea25ccb91f7ab0f930df027b0"
     },
     {
       "path": "infrastructure/docker/service-env/property-operations-migrate.env.example",
@@ -415,7 +417,7 @@
     },
     {
       "path": "infrastructure/docker/service-env/property-operations-worker.env.example",
-      "sha256": "1e0da0c2acf91c44ecde9bdbd1221963c989f6ba8248019a7e169554d24b86d1"
+      "sha256": "22777a0df7d902839a7e4fd635321a43bf866ee3382b541d2d7cdba74a2fcc53"
     },
     {
       "path": "infrastructure/docker/staging/property-operations.pending.yml",

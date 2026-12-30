@@ -138,3 +138,13 @@ tests:
         exp_alerts:
           - exp_labels: {"severity": "critical", "area": "resources", "mountpoint": "/", "fstype": "ext4"}
             exp_annotations: {"summary": "Less than 8 % of the disk / is free.", "runbook": "docs/deployment/monitoring.md#diskfull"}
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"marketplace\",family=\"linking\",kind=\"reports_oldest_seconds\",state=\"PENDING\",job=\"j\",instance=\"i\"}", values: "1200x20"}
+      - {series: "cf_observation{database=\"artisan\",family=\"linking\",kind=\"reports_oldest_seconds\",state=\"PENDING\",job=\"j\",instance=\"i\"}", values: "30x20"}
+    alert_rule_test:
+      - alertname: AccountReportsLate
+        eval_time: 15m
+        exp_alerts:
+          - exp_labels: {"severity": "critical", "area": "linking", "database": "marketplace", "family": "linking", "kind": "reports_oldest_seconds", "state": "PENDING", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "Accounts of marketplace have not reached the Ownesto ID registry for 15 minutes.", "runbook": "docs/deployment/monitoring.md#accountreportslate"}

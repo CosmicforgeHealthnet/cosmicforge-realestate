@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/verification/verification.account_link_revoked.v1.schema.json",
+  "title": "verification.account_link_revoked.v1",
+  "description": "A link ended; nothing may be shared through it any more. Consumers drop anything they cached from it and ask the registry again. Producer: verification-service. Subject: realestate.verification.account_link_revoked.v1. Aggregate: ownesto_link.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "verification.account_link_revoked.v1"
+    },
+    "producer": {
+      "const": "verification-service"
+    },
+    "aggregate_type": {
+      "const": "ownesto_link"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "link_id",
+        "parties",
+        "scopes",
+        "sharing",
+        "version"
+      ],
+      "properties": {
+        "link_id": {
+          "$ref": "../../schemas/event-envelope.schema.json#/$defs/uuidv7"
+        },
+        "parties": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "required": [
+              "product",
+              "subject_id"
+            ],
+            "properties": {
+              "product": {
+                "enum": [
+                  "marketplace",
+                  "property-operations",
+                  "property-manager",
+                  "professional-services",
+                  "artisan"
+                ]
+              },
+              "subject_id": {
+                "$ref": "../../schemas/event-envelope.schema.json#/$defs/uuidv7"
+              }
+            }
+          }
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sharing": {
+          "enum": [
+            "OPEN",
+            "HELD"
+          ]
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

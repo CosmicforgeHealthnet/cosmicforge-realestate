@@ -307,6 +307,43 @@ groups:
         annotations:
           summary: 'An expired verification still counts somewhere.'
           runbook: docs/deployment/monitoring.md#verificationpastexpiry
+  - name: linking
+    rules:
+      - alert: AccountReportsLate
+        expr: 'cf_observation{family="linking",kind="reports_oldest_seconds"} > 900'
+        for: 10m
+        labels: {severity: critical, area: linking}
+        annotations:
+          summary: 'Accounts of {{ $labels.database }} have not reached the Ownesto ID registry for 15 minutes.'
+          runbook: docs/deployment/monitoring.md#accountreportslate
+      - alert: LinkMessagesLate
+        expr: 'cf_observation{family="linking",kind="messages_oldest_seconds"} > 900'
+        for: 10m
+        labels: {severity: critical, area: linking}
+        annotations:
+          summary: 'A message about a linked account has waited for more than 15 minutes.'
+          runbook: docs/deployment/monitoring.md#linkmessageslate
+      - alert: LinkMessagesFailing
+        expr: 'cf_observation{family="linking",kind="messages_failed"} > 0'
+        for: 15m
+        labels: {severity: warning, area: linking}
+        annotations:
+          summary: 'Messages about linked accounts could not be delivered.'
+          runbook: docs/deployment/monitoring.md#linkmessagesfailing
+      - alert: LinkReviewsLate
+        expr: 'cf_observation{family="linking",kind="reviews_oldest_seconds"} > 86400'
+        for: 1h
+        labels: {severity: warning, area: linking}
+        annotations:
+          summary: 'A reported or held account link has waited for a member of staff for a day.'
+          runbook: docs/deployment/monitoring.md#linkreviewslate
+      - alert: LinkReportsMany
+        expr: 'cf_observation{family="linking",kind="reported_1d"} > 10'
+        for: 15m
+        labels: {severity: warning, area: linking}
+        annotations:
+          summary: 'More than ten people reported account links in a day.'
+          runbook: docs/deployment/monitoring.md#linkreportsmany
   - name: files
     rules:
       - alert: FilesWaiting

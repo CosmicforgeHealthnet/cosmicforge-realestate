@@ -15,6 +15,10 @@ info:
     | create / read / process | the seven user-domain services |
     | review / expire | admin-service with a delegated admin actor (`actor_domain=admin`) |
 
+    `/internal/v1/ownesto` is the one registry of Ownesto IDs and account links.
+    The five applications may call it, each only for its own accounts, and for a
+    person only while acting for that person.
+
     A domain service may only initiate verification of subjects in its own
     domain, for types approved for that domain. Cases not visible to the caller
     return 404.
@@ -315,6 +319,276 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /internal/v1/ownesto/accounts/{id}:
+    put:
+      operationId: syncOwnestoAccount
+      summary: "Record an account of the calling application and give it its permanent Ownesto ID; repeating it answers the same one"
+      tags: [Ownesto accounts]
+      parameters:
+        - {$ref: "#/components/parameters/OwnestoRecord"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/OwnestoSubject"}
+      responses:
+        "200":
+          description: The account and its identifier.
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: "#/components/schemas/OwnestoAccount"}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+    get:
+      operationId: getOwnestoAccount
+      summary: "Read the Ownesto ID of an account of the calling application"
+      tags: [Ownesto accounts]
+      parameters:
+        - {$ref: "#/components/parameters/OwnestoRecord"}
+      responses:
+        "200":
+          description: The account and its identifier.
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: "#/components/schemas/OwnestoAccount"}}}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /internal/v1/ownesto/accounts/{id}/link-requests:
+    get:
+      operationId: listOwnestoLinkRequests
+      summary: "List link requests of an account, newest first"
+      tags: [Ownesto accounts]
+      parameters:
+        - {$ref: "#/components/parameters/OwnestoRecord"}
+        - {name: direction, in: query, schema: {enum: [incoming, outgoing]}}
+        - {name: before, in: query, description: "id of the last entry read", schema: {$ref: "#/components/schemas/UUIDv7"}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        "200":
+          description: One page.
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: "#/components/schemas/OwnestoLinkRequest"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /internal/v1/ownesto/accounts/{id}/links:
+    get:
+      operationId: listOwnestoLinks
+      summary: "List linked accounts, newest first"
+      tags: [Ownesto accounts]
+      parameters:
+        - {$ref: "#/components/parameters/OwnestoRecord"}
+        - {name: ended, in: query, description: "true also lists links that ended", schema: {type: boolean, default: false}}
+        - {name: before, in: query, description: "id of the last entry read", schema: {$ref: "#/components/schemas/UUIDv7"}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        "200":
+          description: One page.
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: "#/components/schemas/OwnestoLink"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /internal/v1/ownesto/accounts/{id}/history:
+    get:
+      operationId: listOwnestoHistory
+      summary: "List the consent history of an account"
+      tags: [Ownesto accounts]
+      parameters:
+        - {$ref: "#/components/parameters/OwnestoRecord"}
+        - {name: before, in: query, description: "id of the last entry read", schema: {$ref: "#/components/schemas/UUIDv7"}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        "200":
+          description: One page.
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: "#/components/schemas/OwnestoHistoryEntry"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /internal/v1/ownesto/accounts/{id}/inbox:
+    get:
+      operationId: listOwnestoInbox
+      summary: "List the in-app messages of an account and mark them as delivered"
+      tags: [Ownesto accounts]
+      parameters:
+        - {$ref: "#/components/parameters/OwnestoRecord"}
+        - {name: before, in: query, description: "id of the last entry read", schema: {$ref: "#/components/schemas/UUIDv7"}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        "200":
+          description: One page.
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: "#/components/schemas/OwnestoAlert"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /internal/v1/ownesto/accounts/{id}/counterparts:
+    get:
+      operationId: listOwnestoCounterparts
+      summary: "Name the accounts directly linked with this one that share a scope; asked at every use, never followed further"
+      tags: [Ownesto accounts]
+      parameters:
+        - {$ref: "#/components/parameters/OwnestoRecord"}
+        - {name: product, in: query, required: true, schema: {$ref: "#/components/schemas/OwnestoProduct"}}
+        - {name: scope, in: query, required: true, schema: {$ref: "#/components/schemas/OwnestoScope"}}
+      responses:
+        "200":
+          description: Linked accounts; empty when nothing is shared.
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: "#/components/schemas/OwnestoCounterpart"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /internal/v1/ownesto/link-requests:
+    post:
+      operationId: createOwnestoLinkRequest
+      summary: "Ask to link the signed-in account with one of another application; the answer never shows whether that account exists"
+      tags: [Ownesto accounts]
+      parameters:
+        - {$ref: "#/components/parameters/IdempotencyKey"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/OwnestoAsk"}
+      responses:
+        "202":
+          description: The request, valid for ten minutes.
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: "#/components/schemas/OwnestoLinkRequest"}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+        "429": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /internal/v1/ownesto/link-requests/{id}/{action}:
+    post:
+      operationId: answerOwnestoLinkRequest
+      summary: "Approve, reject, cancel or report a link request for the signed-in account"
+      tags: [Ownesto accounts]
+      parameters:
+        - {$ref: "#/components/parameters/OwnestoRecord"}
+        - {$ref: "#/components/parameters/IdempotencyKey"}
+        - {name: action, in: path, required: true, schema: {enum: [approve, reject, cancel, report]}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/OwnestoAnswer"}
+      responses:
+        "200":
+          description: The new link after an approval, otherwise the request.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: {anyOf: [{$ref: "#/components/schemas/OwnestoLink"}, {$ref: "#/components/schemas/OwnestoLinkRequest"}]}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /internal/v1/ownesto/links/{id}/{action}:
+    post:
+      operationId: changeOwnestoLink
+      summary: "End, report or restore a link for one of its two sides"
+      tags: [Ownesto accounts]
+      parameters:
+        - {$ref: "#/components/parameters/OwnestoRecord"}
+        - {$ref: "#/components/parameters/IdempotencyKey"}
+        - {name: action, in: path, required: true, schema: {enum: [revoke, report, restore]}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/OwnestoAnswer"}
+      responses:
+        "200":
+          description: The link after the change.
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: "#/components/schemas/OwnestoLink"}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /internal/v1/ownesto/alerts/claim:
+    post:
+      operationId: claimOwnestoAlerts
+      summary: "Take the messages that are due for accounts of the calling application"
+      tags: [Ownesto accounts]
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+      responses:
+        "200":
+          description: Messages to send, or to read back when notification_id is set.
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: "#/components/schemas/OwnestoAlert"}}}}
+        "403": {$ref: "#/components/responses/Error"}
+  /internal/v1/ownesto/alerts/{id}/outcome:
+    post:
+      operationId: reportOwnestoAlert
+      summary: "Record what became of a message; accepted by a provider is not delivered"
+      tags: [Ownesto accounts]
+      parameters:
+        - {$ref: "#/components/parameters/OwnestoRecord"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/OwnestoOutcome"}
+      responses:
+        "204": {description: Recorded.}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /internal/v1/ownesto/alerts/{id}/retry:
+    post:
+      operationId: retryOwnestoAlert
+      summary: "Send a message again that was given up (admin-service); the link is not touched"
+      tags: [Ownesto accounts]
+      parameters:
+        - {$ref: "#/components/parameters/OwnestoRecord"}
+        - {$ref: "#/components/parameters/IdempotencyKey"}
+      responses:
+        "200": {description: Queued again.}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /internal/v1/ownesto/reviews/{id}/decision:
+    post:
+      operationId: decideOwnestoLink
+      summary: "Decide a held or reported link (admin-service with a named administrator); this never approves a link for a person"
+      tags: [Ownesto accounts]
+      parameters:
+        - {$ref: "#/components/parameters/OwnestoRecord"}
+        - {$ref: "#/components/parameters/IdempotencyKey"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/OwnestoReview"}
+      responses:
+        "200":
+          description: The link after the decision.
+          content:
+            application/json:
+              schema: {type: object, required: [data], properties: {data: {$ref: "#/components/schemas/OwnestoLink"}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
 components:
   securitySchemes:
     ServiceBearer: {type: http, scheme: bearer, bearerFormat: "service+jwt (EdDSA)"}
@@ -323,6 +597,7 @@ components:
     IdempotencyKey: {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 1, maxLength: 255}}
     Cursor: {name: cursor, in: query, schema: {type: string}}
     Limit: {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+    OwnestoRecord: {name: id, in: path, required: true, schema: {$ref: "#/components/schemas/UUIDv7"}}
   responses:
     Case:
       description: Verification case.
@@ -432,3 +707,150 @@ components:
         assigned_admin_id: {type: [string, "null"]}
         assigned_at: {type: [string, "null"], format: date-time}
         created_at: {type: string, format: date-time}
+    OwnestoProduct: {enum: [marketplace, property-operations, property-manager, professional-services, artisan]}
+    OwnestoID: {type: string, pattern: "^[A-HJ-NP-Z2-9]{10}$", description: "Public and permanent. Never a credential, and proof of nothing."}
+    OwnestoScope: {enum: [profile.basic, identity.status, acquisitions.read, projects.read, records.read, properties.read, engagements.read]}
+    OwnestoSubject:
+      type: object
+      additionalProperties: false
+      required: [revision, state, display_name]
+      properties:
+        revision: {type: integer, minimum: 1, description: "Grows with every change; an older one is ignored."}
+        state: {enum: [ACTIVE, SUSPENDED, RETIRED]}
+        display_name: {type: string, maxLength: 400}
+        email: {type: string, description: "Confirmed address; kept as a keyed digest."}
+        phone: {type: string, description: "Confirmed number; kept as a keyed digest."}
+        identity: {type: object, required: [domain, id], properties: {domain: {const: individual-owner}, id: {$ref: "#/components/schemas/UUIDv7"}}}
+    OwnestoAccount:
+      type: object
+      required: [product, subject_id, ownesto_id, state, revision, assigned_at]
+      properties:
+        product: {$ref: "#/components/schemas/OwnestoProduct"}
+        subject_id: {$ref: "#/components/schemas/UUIDv7"}
+        ownesto_id: {$ref: "#/components/schemas/OwnestoID"}
+        state: {enum: [ACTIVE, SUSPENDED, RETIRED]}
+        revision: {type: integer}
+        assigned_at: {type: string, format: date-time}
+    OwnestoProof:
+      type: object
+      additionalProperties: false
+      required: [reference, method, at]
+      properties:
+        reference: {type: string, minLength: 16, maxLength: 200, description: "Bound to one session, action and request; accepted once."}
+        method: {type: string}
+        at: {type: string, format: date-time}
+    OwnestoAsk:
+      type: object
+      additionalProperties: false
+      required: [subject_id, target_product, lookup_kind, lookup_value, purpose, scopes, proof]
+      properties:
+        subject_id: {$ref: "#/components/schemas/UUIDv7"}
+        target_product: {$ref: "#/components/schemas/OwnestoProduct"}
+        lookup_kind: {enum: [OWNESTO_ID, EMAIL, PHONE]}
+        lookup_value: {type: string, maxLength: 254, description: "A contact point only after the person proved control of it. Never stored or logged."}
+        purpose: {type: string, minLength: 3, maxLength: 200}
+        scopes: {type: array, minItems: 1, maxItems: 10, items: {$ref: "#/components/schemas/OwnestoScope"}}
+        proof: {$ref: "#/components/schemas/OwnestoProof"}
+    OwnestoLinkRequest:
+      type: object
+      required: [id, direction, state, product, lookup_kind, purpose, scopes, consent_hash, version, created_at, expires_at, decided_at]
+      properties:
+        id: {$ref: "#/components/schemas/UUIDv7"}
+        direction: {enum: [INCOMING, OUTGOING]}
+        state: {enum: [PENDING, APPROVED, REJECTED, CANCELLED, EXPIRED, REVIEW]}
+        product: {$ref: "#/components/schemas/OwnestoProduct"}
+        ownesto_id: {type: string, description: "The requester, shown to the account that was asked."}
+        masked_name: {type: string}
+        lookup_kind: {enum: [OWNESTO_ID, EMAIL, PHONE]}
+        purpose: {type: string}
+        scopes: {type: array, minItems: 1, maxItems: 10, items: {$ref: "#/components/schemas/OwnestoScope"}}
+        consent_hash: {type: string}
+        version: {type: integer}
+        created_at: {type: string, format: date-time}
+        expires_at: {type: string, format: date-time}
+        decided_at: {type: [string, "null"], format: date-time}
+    OwnestoAnswer:
+      type: object
+      additionalProperties: false
+      required: [subject_id, version]
+      properties:
+        subject_id: {$ref: "#/components/schemas/UUIDv7"}
+        version: {type: integer, minimum: 1}
+        consent_hash: {type: string, description: "Exactly what the person was shown; required to approve."}
+        reason: {enum: [REPORTED, NOT_ME, ACCOUNT_COMPROMISED, FRAUD, UNWANTED]}
+        proof: {$ref: "#/components/schemas/OwnestoProof"}
+    OwnestoLink:
+      type: object
+      required: [id, product, ownesto_id, masked_name, scopes, state, sharing, can_restore, version, approved_at, revoked_at]
+      properties:
+        id: {$ref: "#/components/schemas/UUIDv7"}
+        product: {$ref: "#/components/schemas/OwnestoProduct"}
+        ownesto_id: {$ref: "#/components/schemas/OwnestoID"}
+        masked_name: {type: string}
+        scopes: {type: array, minItems: 1, maxItems: 10, items: {$ref: "#/components/schemas/OwnestoScope"}}
+        state: {enum: [ACTIVE, SUSPENDED, REVOKED]}
+        sharing: {enum: [OPEN, HELD], description: "HELD shares nothing while an identity question is looked into."}
+        reason: {type: string}
+        can_restore: {type: boolean}
+        version: {type: integer}
+        approved_at: {type: string, format: date-time}
+        revoked_at: {type: [string, "null"], format: date-time}
+    OwnestoHistoryEntry:
+      type: object
+      required: [id, request_id, link_id, action, by, product, ownesto_id, reason, scopes, occurred_at]
+      properties:
+        id: {$ref: "#/components/schemas/UUIDv7"}
+        request_id: {$ref: "#/components/schemas/UUIDv7"}
+        link_id: {type: [string, "null"]}
+        action: {type: string}
+        by: {enum: [YOU, OTHER_ACCOUNT, STAFF, SYSTEM]}
+        product: {$ref: "#/components/schemas/OwnestoProduct"}
+        ownesto_id: {type: [string, "null"]}
+        reason: {type: [string, "null"]}
+        scopes: {type: array, minItems: 1, maxItems: 10, items: {$ref: "#/components/schemas/OwnestoScope"}}
+        occurred_at: {type: string, format: date-time}
+    OwnestoCounterpart:
+      type: object
+      required: [link_id, product, subject_id, ownesto_id, scopes, version, approved_at, identity_verified]
+      properties:
+        link_id: {$ref: "#/components/schemas/UUIDv7"}
+        product: {$ref: "#/components/schemas/OwnestoProduct"}
+        subject_id: {$ref: "#/components/schemas/UUIDv7"}
+        ownesto_id: {$ref: "#/components/schemas/OwnestoID"}
+        scopes: {type: array, minItems: 1, maxItems: 10, items: {$ref: "#/components/schemas/OwnestoScope"}}
+        version: {type: integer}
+        approved_at: {type: string, format: date-time}
+        identity_verified: {type: boolean}
+    OwnestoAlert:
+      type: object
+      required: [id, subject_id, ownesto_id, channel, state, reason, action, request_id, link_id, other_product, other_ownesto_id, occurred_at, attempts, notification_id]
+      properties:
+        id: {$ref: "#/components/schemas/UUIDv7"}
+        subject_id: {$ref: "#/components/schemas/UUIDv7"}
+        ownesto_id: {$ref: "#/components/schemas/OwnestoID"}
+        channel: {enum: [IN_APP, EMAIL, SMS]}
+        state: {enum: [QUEUED, SENT, DELIVERED, FAILED, UNAVAILABLE]}
+        reason: {type: [string, "null"]}
+        action: {type: string}
+        request_id: {$ref: "#/components/schemas/UUIDv7"}
+        link_id: {type: [string, "null"]}
+        other_product: {$ref: "#/components/schemas/OwnestoProduct"}
+        other_ownesto_id: {$ref: "#/components/schemas/OwnestoID"}
+        occurred_at: {type: string, format: date-time}
+        attempts: {type: integer}
+        notification_id: {type: [string, "null"]}
+    OwnestoOutcome:
+      type: object
+      additionalProperties: false
+      required: [state]
+      properties:
+        state: {enum: [QUEUED, SENT, DELIVERED, FAILED, UNAVAILABLE]}
+        reason: {type: string, pattern: "^[A-Z][A-Z0-9_]{1,63}$"}
+        notification_id: {type: [string, "null"]}
+    OwnestoReview:
+      type: object
+      additionalProperties: false
+      required: [decision, reason]
+      properties:
+        decision: {enum: [CLEAR, END]}
+        reason: {type: string, pattern: "^[A-Z][A-Z0-9_]{1,63}$"}

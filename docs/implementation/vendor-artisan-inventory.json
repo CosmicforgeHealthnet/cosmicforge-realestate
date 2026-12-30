@@ -7,7 +7,7 @@
     "journeys": {
       "DONE": 43
     },
-    "public_per_prefix": 536,
+    "public_per_prefix": 551,
     "internal": 207,
     "event_schemas": 98,
     "durables": 18,
@@ -16,20 +16,23 @@
       "admin-service": 19,
       "business-operations-service": 58,
       "individual-owner-service": 41,
-      "marketplace-service": 24,
+      "marketplace-service": 25,
       "media-document-service": 3,
-      "notification-service": 19,
+      "notification-service": 20,
       "payment-service": 15,
-      "professional-services-service": 26,
-      "property-manager-service": 28,
-      "property-operations-service": 10,
-      "vendor-artisan-service": 213,
-      "verification-service": 7
+      "professional-services-service": 27,
+      "property-manager-service": 29,
+      "property-operations-service": 11,
+      "vendor-artisan-service": 214,
+      "verification-service": 8
     }
   },
   "legacy_prefix": "/api/v1/artisan",
   "public_operations": [
     "DELETE /api/v1/vendor-artisan/auth/sessions/{id}",
+    "GET /api/v1/vendor-artisan/account-links",
+    "GET /api/v1/vendor-artisan/account-links/history",
+    "GET /api/v1/vendor-artisan/account-links/notices",
     "GET /api/v1/vendor-artisan/artisan/analytics",
     "GET /api/v1/vendor-artisan/artisan/assets/{id}/service-history",
     "GET /api/v1/vendor-artisan/artisan/bookings",
@@ -95,7 +98,9 @@
     "GET /api/v1/vendor-artisan/finance/wallet-readback",
     "GET /api/v1/vendor-artisan/insurance/claims/{id}",
     "GET /api/v1/vendor-artisan/insurance/policies",
+    "GET /api/v1/vendor-artisan/link-requests",
     "GET /api/v1/vendor-artisan/me",
+    "GET /api/v1/vendor-artisan/me/ownesto-id",
     "GET /api/v1/vendor-artisan/memberships",
     "GET /api/v1/vendor-artisan/memberships/{id}",
     "GET /api/v1/vendor-artisan/memberships/{id}/performance",
@@ -222,6 +227,9 @@
     "PATCH /api/v1/vendor-artisan/vendor/suppliers/{id}",
     "PATCH /api/v1/vendor-artisan/vendor/warehouses/{id}",
     "PATCH /api/v1/vendor-artisan/workspaces/{id}",
+    "POST /api/v1/vendor-artisan/account-links/{id}/report",
+    "POST /api/v1/vendor-artisan/account-links/{id}/restore",
+    "POST /api/v1/vendor-artisan/account-links/{id}/revoke",
     "POST /api/v1/vendor-artisan/analytics/recommendations",
     "POST /api/v1/vendor-artisan/artisan/assignments/{id}/arrive",
     "POST /api/v1/vendor-artisan/artisan/assignments/{id}/depart",
@@ -346,6 +354,13 @@
     "POST /api/v1/vendor-artisan/insurance/policies",
     "POST /api/v1/vendor-artisan/invitations/{id}/accept",
     "POST /api/v1/vendor-artisan/invitations/{id}/decline",
+    "POST /api/v1/vendor-artisan/link-requests",
+    "POST /api/v1/vendor-artisan/link-requests/contact-codes",
+    "POST /api/v1/vendor-artisan/link-requests/contact-codes/verify",
+    "POST /api/v1/vendor-artisan/link-requests/{id}/approve",
+    "POST /api/v1/vendor-artisan/link-requests/{id}/cancel",
+    "POST /api/v1/vendor-artisan/link-requests/{id}/reject",
+    "POST /api/v1/vendor-artisan/link-requests/{id}/report",
     "POST /api/v1/vendor-artisan/memberships/{id}/qualifications",
     "POST /api/v1/vendor-artisan/memberships/{id}/revoke",
     "POST /api/v1/vendor-artisan/memberships/{id}/shifts",
@@ -977,6 +992,10 @@
         {
           "file": "00043_account_recovery.sql",
           "sha256_lf": "e6753e7cbde67682d309556a0f2bab4a9158a73d1f185bbd8368bf5036b8a30d"
+        },
+        {
+          "file": "00044_account_changes.sql",
+          "sha256_lf": "5ed5c841c5e2a9e1076234619960d90c4bf77484f5e73c7ccd36c3c2c41cb961"
         }
       ]
     },
@@ -1572,6 +1591,10 @@
       {
         "file": "00024_account_recovery.sql",
         "sha256_lf": "9aafed98d9fab75d1ed00b44a7cdb78970209d7ac217d31b0a7f7f73b2c27d8f"
+      },
+      {
+        "file": "00025_account_links.sql",
+        "sha256_lf": "62ade0421b6527caeed9b49f2b629ac66ec727112a8b26642ff8b43adc3fa20b"
       }
     ],
     "media-document-service": [
@@ -1664,6 +1687,10 @@
       {
         "file": "00019_email_receipts.sql",
         "sha256_lf": "b2d8189b1357adcd236bb490f2290509c763ba13b1e8cae761540aff44316e99"
+      },
+      {
+        "file": "00020_account_links.sql",
+        "sha256_lf": "06176ac45b202958374d82eb44e2130ae5d7c144e09b793b90ca6c8e7c93c5e3"
       }
     ],
     "payment-service": [
@@ -1832,6 +1859,10 @@
       {
         "file": "00026_account_recovery.sql",
         "sha256_lf": "9aafed98d9fab75d1ed00b44a7cdb78970209d7ac217d31b0a7f7f73b2c27d8f"
+      },
+      {
+        "file": "00027_account_links.sql",
+        "sha256_lf": "77d32635fd89b7757d475a92a3687ad918648eaeaec17d8e0dfe4ffd99e7424e"
       }
     ],
     "property-manager-service": [
@@ -1946,6 +1977,10 @@
       {
         "file": "00028_account_recovery.sql",
         "sha256_lf": "9aafed98d9fab75d1ed00b44a7cdb78970209d7ac217d31b0a7f7f73b2c27d8f"
+      },
+      {
+        "file": "00029_account_links.sql",
+        "sha256_lf": "7df13fc68c95dbfb27a4e3d5565ab0be53507c884a834e88f71882ab83be28b7"
       }
     ],
     "property-operations-service": [
@@ -1988,6 +2023,10 @@
       {
         "file": "00010_one_identity.sql",
         "sha256_lf": "9fa77b819003391e7018a233a1fcafbef9c92454cee12ffcf66119918d9ba5b1"
+      },
+      {
+        "file": "00011_account_links.sql",
+        "sha256_lf": "4d03dbfe3256998751099f0015387e23cf22821369642f3b9da48e99d0eb76ec"
       }
     ],
     "vendor-artisan-service": [
@@ -3541,6 +3580,14 @@
         "file": "00213_company_repairs.sql",
         "sha256_lf": "bca1ed3b161114b7e2446cc784a9799f9557462b995a2f659b1c83192afada32",
         "tables_introduced": []
+      },
+      {
+        "file": "00214_account_links.sql",
+        "sha256_lf": "77d32635fd89b7757d475a92a3687ad918648eaeaec17d8e0dfe4ffd99e7424e",
+        "tables_introduced": [
+          "ownesto_profiles",
+          "ownesto_contact_codes"
+        ]
       }
     ],
     "verification-service": [
@@ -3571,6 +3618,10 @@
       {
         "file": "00007_decision_basis.sql",
         "sha256_lf": "55b6db58f29b1221cf368e1b9638dafa29278cd3974f346dfa43852dc39e14d0"
+      },
+      {
+        "file": "00008_ownesto_registry.sql",
+        "sha256_lf": "60380f130ab5c80608aaa75523c43915f2c237d190e4815c9033fec6b4da5649"
       }
     ]
   }

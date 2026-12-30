@@ -154,6 +154,13 @@ def main():
                     if expected.count(old) != 1:
                         raise SystemExit("Review the Owner availability confirmation")
                     expected = expected.replace(old, changed)
+            if path == "internal/usecases/catalog.go":
+                # verification-service also announces linked accounts; this
+                # consumer takes the results of checks only.
+                filters = b'Filters: []string{prefix + ".verification.>"}'
+                if expected.count(filters) != 1:
+                    raise SystemExit("Review the Owner verification subscription")
+                expected = expected.replace(filters, b"Filters: verificationSubjects(prefix)")
             if path == "internal/usecases/verification.go":
                 # Both reads in SyncMyVerification must see the command transaction.
                 # A pool read after reconciliation returns the previous decision.

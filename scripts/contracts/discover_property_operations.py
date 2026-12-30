@@ -423,7 +423,7 @@ def broker_inventory(src):
             elif symbol == "NotificationConsumer":
                 filters[durable].add("business.notification.requested.v1")
             elif symbol in ("ConsumerVerification", "VerificationConsumer"):
-                filters[durable].add("verification.>")
+                filters[durable].update("verification." + x + ".v1" for x in ("submitted", "processing", "manual_review_required", "verified", "rejected", "expired"))
             elif symbol == "ConsumerMedia":
                 filters[durable].update(["media.ready.v1", "media.rejected.v1", "media.deleted.v1"])
             elif symbol.startswith("Consumer") and file.endswith("/consumers.go"):

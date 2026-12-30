@@ -49,7 +49,7 @@ func (m *Module) Routes() []core.Route {
 		core.Plain(post, "/auth/contact", "", "Send a code to a new email address or phone number", m.changeContact, core.StepUp(), core.Status(http.StatusAccepted)),
 		core.Plain(post, "/auth/contact/verify", "", "Confirm the email address or phone number and end other sessions", m.confirmContact),
 		core.Post("/account/close", "", "Close the account; records that must be kept stay", m.close, core.StepUp()),
-	), core.Tagged("Identity", m.recoveryRoutes()...)...)
+	), core.Tagged("Identity", append(m.recoveryRoutes(), core.Links()...)...)...)
 }
 
 // Registration is the sign-up request.

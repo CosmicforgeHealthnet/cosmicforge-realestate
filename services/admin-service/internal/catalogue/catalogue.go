@@ -117,6 +117,8 @@ var All = prepare([]Capability{
 	post("verification.reassign", "Take over a review that another administrator holds", "verification.decide", verification, "/verifications/{id}/reassign", "/internal/v1/verifications/{id}/manual-review/reassign"),
 	post("verification.decide", "Decide a verification", "verification.decide", verification, "/verifications/{id}/decision", "/internal/v1/verifications/{id}/manual-review/decision"),
 	post("verification.expire", "End a verification that is no longer true", "verification.decide", verification, "/verifications/{id}/expire", "/internal/v1/verifications/{id}/expire"),
+	post("links.decide", "Clear or end a link between accounts that was reported or held", "verification.decide", verification, "/account-links/{id}/decision", "/internal/v1/ownesto/reviews/{id}/decision"),
+	noBody(post("links.message.retry", "Send a message about a linked account again", "verification.decide", verification, "/account-links/messages/{id}/retry", "/internal/v1/ownesto/alerts/{id}/retry")),
 
 	// Documents and evidence.
 	read("documents.view", "A document's record", "documents.read", media, "/documents/{id}", "/internal/v1/media/{id}"),
@@ -274,7 +276,7 @@ var views = map[platform.Service]map[string]string{
 		"audit":      "financial-audit",
 		"operations": "event-deliveries",
 	},
-	verification: {"verification": "verifications verification-decisions verification-evidence verification-attempts", "audit": "audit-events", "operations": "event-deliveries"},
+	verification: {"verification": "verifications verification-decisions verification-evidence verification-attempts ownesto-accounts ownesto-links ownesto-link-requests ownesto-alerts", "audit": "audit-events", "operations": "event-deliveries"},
 	media:        {"documents": "documents document-access document-downloads deletion-requests", "audit": "audit-events", "operations": "event-deliveries"},
 	notices:      {"notifications": "notifications notification-deliveries notification-templates", "audit": "audit-events", "operations": "event-deliveries"},
 }

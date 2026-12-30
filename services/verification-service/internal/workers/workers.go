@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/ownesto"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/verification-service/internal/usecases"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/idempotency"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/outbox"
@@ -27,6 +28,7 @@ type Config struct {
 type Runner struct {
 	cfg   Config
 	svc   *usecases.Service
+	links *ownesto.Registry
 	relay *outbox.Worker
 	store *outbox.Store
 	idem  *idempotency.Store
@@ -34,14 +36,14 @@ type Runner struct {
 }
 
 // New builds a runner.
-func New(cfg Config, svc *usecases.Service, relay *outbox.Worker, store *outbox.Store, idem *idempotency.Store, log *slog.Logger) *Runner {
+func New(cfg Config, svc *usecases.Service, links *ownesto.Registry, relay *outbox.Worker, store *outbox.Store, idem *idempotency.Store, log *slog.Logger) *Runner {
 	if cfg.BatchSize <= 0 {
 		cfg.BatchSize = 20
 	}
 	if cfg.HousekeepingInterval <= 0 {
 		cfg.HousekeepingInterval = time.Hour
 	}
-	return &Runner{cfg: cfg, svc: svc, relay: relay, store: store, idem: idem, log: log}
+	return &Runner{cfg: cfg, svc: svc, links: links, relay: relay, store: store, idem: idem, log: log}
 }
 
 // Run blocks until ctx is cancelled and all loops have stopped.
@@ -73,6 +75,9 @@ func (r *Runner) Run(ctx context.Context) {
 	})
 	loop("expiry", r.cfg.ExpiryInterval, func(ctx context.Context) error {
 		if _, err := r.svc.ExpireDue(ctx, r.cfg.BatchSize); err != nil {
+			return err
+		}
+		if _, err := r.links.ExpireDue(ctx, 100); err != nil {
 			return err
 		}
 		_, err := r.svc.WithdrawExpiredAttestations(ctx, r.cfg.BatchSize)

@@ -13,6 +13,7 @@ The route lists are verified against the Go registrations (App.Public,
 App.Actor, App.Internal closures plus the shared domainkit account routes):
 an undocumented or stale route fails --check, as does any drift in output.
 """
+import account_links
 import account_recovery
 import ast
 import glob
@@ -149,12 +150,20 @@ ACCOUNT = [
     ("POST", "/auth/contact", "account", "Confirm the phone number given at registration, or move to a new phone number or email address. Needs a sign-in from the last 15 minutes. A code goes to the new address or number.", {"email": EMAIL, "phone": PHONE}, 202),
     ("POST", "/auth/contact/verify", "account", "Confirm the new contact point with its code. Every other session ends and the previous email address is told.", {"challenge_id": UUID, "code": CODE}, 204),
 ] + [("POST", path, "public", note, body["properties"], status) for path, _, note, body, _, status in account_recovery.STEPS]
+LINKS = {(step[0], step[1]): step for step in account_links.STEPS}
+LINK_ACCOUNT = [(method, path, "account", note, body["properties"] if body else None, status) for method, path, _, note, body, _, status, _, _ in account_links.STEPS]
+STEP_UP = [
+    ("POST", "/auth/step-up/challenge", "account", "Send a code to confirm that it is you before a sensitive action. It goes to the confirmed email address or phone number.", None, 202),
+    ("POST", "/auth/step-up", "account", "Confirm the session with that code for the next 15 minutes.", {"challenge_id": UUID, "code": CODE}, 204),
+]
 
 
 def account_routes(cfg):
     """The shared account routes, less those the domain documents itself."""
     own = {(m, p) for m, p, *_ in cfg["routes"]}
-    return [r for r in ACCOUNT if (r[0], r[1]) not in own]
+    # Staff accounts are never linked with anybody's own accounts.
+    shared = ACCOUNT + ([] if cfg["service"] == "admin-service" else LINK_ACCOUNT) + (STEP_UP if cfg["service"] == "marketplace-service" else [])
+    return [r for r in shared if (r[0], r[1]) not in own]
 
 SERVICES = {
     "marketplace": {
@@ -1628,7 +1637,7 @@ def openapi(domain, cfg):
             if path.endswith("/schema"):
                 params.append({"name": "version", "in": "query", "schema": I})
         if method != "GET":
-            keys_optional = (*RECOVERY,"/vendor-artisan/listings/{id}/document","/project-supply/evidence","/auth/email-change","/auth/email-change/verify","/auth/recovery","/auth/recovery/verify","/auth/register","/auth/login","/auth/contact","/auth/contact/verify", "/auth/refresh", "/auth/logout-all", "/auth/otp/request", "/auth/otp/verify", "/auth/step-up/request", "/auth/step-up/verify", "/listings/{id}/views", "/mfa/enrol", "/mfa/confirm", "/workspaces/{id}/verification-uploads/{media_id}/complete")
+            keys_optional = (*RECOVERY,*(o.split()[1] for o in account_links.UNKEYED),"/auth/step-up","/auth/step-up/challenge","/vendor-artisan/listings/{id}/document","/project-supply/evidence","/auth/email-change","/auth/email-change/verify","/auth/recovery","/auth/recovery/verify","/auth/register","/auth/login","/auth/contact","/auth/contact/verify", "/auth/refresh", "/auth/logout-all", "/auth/otp/request", "/auth/otp/verify", "/auth/step-up/request", "/auth/step-up/verify", "/listings/{id}/views", "/mfa/enrol", "/mfa/confirm", "/workspaces/{id}/verification-uploads/{media_id}/complete")
             params.append({"name": "Idempotency-Key", "in": "header", "required": method in ("POST", "PUT", "PATCH") and path not in keys_optional, "schema": S})
         if domain == "artisan" and path=="/vendor/product-revisions":
             params.append({"name":"cursor","in":"query","schema":UUID})
@@ -1653,6 +1662,10 @@ def openapi(domain, cfg):
             for name in ("q","region","brand","condition","category_key","category_type_id","collection","mode","in_stock","min_price_minor","max_price_minor","min_rating","cursor","limit"):
                 filter_schema = {"min_price_minor":{"type":"integer","minimum":1},"max_price_minor":{"type":"integer","minimum":1},"min_rating":{"type":"integer","minimum":1,"maximum":5},"min_capacity":{"type":"integer","minimum":1,"maximum":1000},"limit": {"type":"integer","minimum":1,"maximum":50}, "cursor":UUID, "in_stock":B, "category_type_id":UUID}.get(name,S)
                 params.append({"name": name, "in": "query", "required": False, "schema": filter_schema})
+        link = LINKS.get((method, path)) if cfg["service"] != "admin-service" else None
+        if link:
+            params += account_links.parameters(link)
+            op["responses"][str(status)]["content"]["application/json"]["schema"]["properties"]["data"] = link[5]
         if "X-MFA-Code" in summary:
             params.append({"name": "X-MFA-Code", "in": "header", "required": True, "schema": S})
         if params:
@@ -1663,6 +1676,8 @@ def openapi(domain, cfg):
                 op["requestBody"]["content"]["application/json"]["schema"].update(oneOf=[{"required": ["email"]}, {"required": ["phone"]}])
             if path == "/auth/register":
                 op["requestBody"]["content"]["application/json"]["schema"]["required"] = list(body)
+            if link:
+                op["requestBody"]["content"]["application/json"]["schema"] = link[4]
             if path in RECOVERY:
                 op["requestBody"]["content"]["application/json"]["schema"] = RECOVERY[path][3]
             if source and source["request"].get("required"):
