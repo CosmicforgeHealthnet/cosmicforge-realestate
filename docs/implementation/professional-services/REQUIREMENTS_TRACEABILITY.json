@@ -21828,7 +21828,7 @@
      "name": "TestCrossPlatformBootsEveryOwningService",
      "result": "pass",
      "at": [
-      "tests/e2e/cross_platform_test.go:565"
+      "tests/e2e/cross_platform_test.go:550"
      ]
     },
     {
