@@ -281,6 +281,36 @@ abstract interface class EnrollmentApi {
 }
 
 enum Problem implements Exception {
+  leaseFuture(
+    'Wait for the start date in the property’s time zone before recording possession.',
+  ),
+  firstRent(
+    'Check the initial rent in Payment history. Move-in requires confirmation from the payment service.',
+  ),
+  depositMissing(
+    'Move-in requires confirmation that the deposit is funded. Check its current status before retrying.',
+  ),
+  fundsReceived(
+    'Payment has been received. Use move-out to reconcile funds before ending the tenancy.',
+  ),
+  partPaid(
+    'This obligation already has a payment. Review the receipt and refund options.',
+  ),
+  rentChange(
+    'Explain the rent change to the tenant in at least ten characters.',
+  ),
+  rentCycle('Choose a term that contains a whole number of rent cycles.'),
+  termination(
+    'Serve a termination notice first or choose a date at the end of the term.',
+  ),
+  accessDue(
+    'Record each return in Access inventory before confirming all returns.',
+  ),
+  inspectionRequired('Complete and submit the departure inspection first.'),
+  depositPending(
+    'Wait for the payment service to confirm settlement before completing move-out.',
+  ),
+  ackMissing('Attach the signed tenant checklist before submitting.'),
   scanning(
     'Evidence is still being checked. Wait before submitting again, or replace the file.',
   ),

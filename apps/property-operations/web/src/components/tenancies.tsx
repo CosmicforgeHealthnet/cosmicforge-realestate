@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { call } from "@/lib/browser-api";
 import { tenancyStatus, type Obligation, type Tenancy } from "@/lib/tenancy-contracts";
+import { LeaseActions, RentRecord } from "./tenancy-actions";
 import { words } from "./dashboard";
 import { Button, Problem } from "./ui";
 
@@ -54,6 +55,8 @@ export function Tenancies({ accountId, workspaceId }: { accountId: string; works
 function TenancyRecord({ accountId, workspaceId, id, close }: { accountId: string; workspaceId: string; id: string; close: () => void }) {
   const [history, setHistory] = useState<(string | undefined)[]>([undefined]);
   const cursor = history.at(-1);
+  const [ledger,showLedger]=useState<string>();
+  const scope={workspaceId,tenancyId:id};
   const tenant = useQuery({
     queryKey: ["tenancy", accountId, workspaceId, id],
     queryFn: ({ signal }) => call<Tenancy>("owner-tenancy", { workspaceId, tenancyId: id }, signal),
@@ -80,6 +83,7 @@ function TenancyRecord({ accountId, workspaceId, id, close }: { accountId: strin
         </div>}
       </dl>}
     </section>
+    {tenant.data&&<LeaseActions scope={scope} lease={tenant.data}/>}
     <section className="panel stack">
       <h2>Rent obligations</h2>
       <Problem value={rent.error} />
@@ -91,6 +95,8 @@ function TenancyRecord({ accountId, workspaceId, id, close }: { accountId: strin
           <span>Due {item.due_date} · {money(item.amount_minor, item.currency)}</span>
           <span>Paid {money(item.paid_minor, item.currency)} · Refunded {money(item.refunded_minor, item.currency)}</span>
         </div>
+        <Button variant="secondary" aria-expanded={ledger===item.id} onClick={()=>showLedger(ledger===item.id?undefined:item.id)}>Payment history · {item.due_date}</Button>
+        {ledger===item.id&&<RentRecord scope={{...scope,target:item.id}}/>}
       </li>)}</ul>
       <PageButtons history={history} setHistory={setHistory} next={rent.data?.cursor} />
     </section>

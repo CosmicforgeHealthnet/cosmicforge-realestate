@@ -23,3 +23,5 @@ Viewings is available from the personal navigation and All tools directory. List
 Applications is reachable in the personal navigation and All tools on both clients. On narrow web screens the workspace navigation scrolls horizontally, the selected module scrolls into view and the labelled header controls use icons. The first header control opens the full directory.
 
 Personal → Agreements is available from Home or All tools. The shared directory includes search terms for signatories, templates and activation. A direct agreement starts with an authorised property. Marketplace actions are absent from this directory.
+
+Personal → Tenancies → Open tenancy contains Handover & term, Access inventory, Arrival inspection, Renewals, Move-out, Departure inspection and per-period Payment history. The directory indexes handover, inspections, arrears and renewals. Visibility follows the current tenancy status.

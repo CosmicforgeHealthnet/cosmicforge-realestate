@@ -95,7 +95,7 @@ export function Agreements({workspaceId}:{workspaceId:string}){
  </section>;
 }
 
-function AgreementFile({workspaceId,label,onFile}:{workspaceId:string;label:string;onFile:(id?:string)=>void}){
+export function AgreementFile({workspaceId,label,onFile,kind="AGREEMENT"}:{kind?:"AGREEMENT"|"TENANCY";workspaceId:string;label:string;onFile:(id?:string)=>void}){
  const active=useRef<AbortController|null>(null);
  const [file,setFile]=useState<EvidenceFile>();
  const [progress,setProgress]=useState("");
@@ -117,7 +117,7 @@ function AgreementFile({workspaceId,label,onFile}:{workspaceId:string;label:stri
     const {bytes,...meta}=await inspectEvidence(f);
     const key=meta.filename+meta.checksum_sha256;
     if(intent.current.key!==key)intent.current={key,id:crypto.randomUUID()};
-    const result=await call<{media:EvidenceFile;upload:unknown}>("agreement-upload",{workspaceId,...meta,evidence_type:"AGREEMENT",intent:intent.current.id},signal);
+    const result=await call<{media:EvidenceFile;upload:unknown}>("agreement-upload",{workspaceId,...meta,evidence_type:kind,intent:intent.current.id},signal);
     setProgress("Uploading document…");
     await sendEvidence(signedUpload.parse(result.upload),bytes,signal);
     pending={mediaId:result.media.media_id,intent:crypto.randomUUID()};setReceipt(pending);

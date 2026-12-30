@@ -21,3 +21,5 @@ Personal agreements use owner portfolio read for the queue and legal template re
 Purchase claims added after 475ed5a0 use a separate canonical account context. Candidates require a current acquisitions.read link to Marketplace. Check the recipient workspace and the legal buyer before claiming. Seller access resolves the current verified workspace scope and the original seller. See services/property-operations-service/internal/app/property_claims.go and internal/passport/claims.go. The separate Marketplace customer endpoints cannot use owner credentials.
 
 A claimant can withdraw their own claim from the account context. This action checks ownership of the claim, version and permitted state. It skips the receiving workspace and link check in propertyClaims.act. Starting a claim and confirming receipt still require a matching recipient workspace.
+
+Personal tenancy reads and mutations require an owner bearer with property-scoped CapTenancyManage. Payment history and rent obligations require CapRentView. Decisions use CapTenancyManage. Tenant acknowledgement, payment receipt projection and dispute arbitration remain with their actual actors.

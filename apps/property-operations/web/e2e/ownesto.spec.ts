@@ -394,3 +394,30 @@ test("agreement activation waits for independent tenant confirmation",async({pag
   await expect(page.locator("summary").filter({hasText:/Version 2/})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
 });
+
+test("tenancy handovers, inspection state and partly paid rent decisions",async({page})=>{
+  await enter(page);
+  await confirm(page);
+  await page.getByRole("button",{name:"Personal Personal"}).click();
+  await page.getByRole("button",{name:"Maybe later"}).click();
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await button("Tenancies").click();
+  await page.getByRole("button",{name:/Open tenancy Imani Bello/}).click();
+  await button("Access inventory").click();
+  await expect(page.getByText(/^Returned 1 of 2/)).toBeVisible();
+  await button("Arrival inspection").click();
+  await expect(page.getByText(/Waiting for the tenant to review/)).toBeVisible();
+  await expect(button("Submit inspection")).toHaveCount(0);
+  await button("Payment history · 2026-12-01").click();
+  await page.getByText("Review an obligation decision",{exact:true}).click();
+  await expect(page.locator('select[name="action"] option')).toHaveCount(2);
+  await expect(page.locator('select[name="action"] option[value="WAIVE"]')).toHaveCount(0);
+  await page.locator('select[name="action"]').selectOption("DISPUTE");
+  await page.locator('select[name="reason"]').selectOption("AMOUNT_QUERY");
+  await button("Record decision").click();
+  await expect(page.getByLabel(/Apply this decision/)).toBeFocused();
+  await button("Renewals").click();
+  await expect(button("Propose renewal")).toBeVisible();
+  await button("Move-out").click();
+  await expect(page.getByLabel("Agreed move-out date")).toHaveAttribute("min","2027-01-31");
+});

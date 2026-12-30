@@ -2,7 +2,14 @@ part of 'owner_operations.dart';
 
 typedef _LeaseInput = Map<String, dynamic>;
 
-class _AgreementControls extends StatefulWidget {
+abstract interface class _DocumentHost {
+  Gateway get api;
+  Future<T?> Function<T>(Future<T> Function(Session)) get run;
+  ValueChanged<bool> get picking;
+  ValueChanged<VoidCallback?> get cancel;
+}
+
+class _AgreementControls extends StatefulWidget implements _DocumentHost {
   const _AgreementControls({
     super.key,
     required this.row,
@@ -15,10 +22,14 @@ class _AgreementControls extends StatefulWidget {
   });
   final LeaseAgreement? row;
   final String property;
+  @override
   final Gateway api;
+  @override
   final Future<T?> Function<T>(Future<T> Function(Session)) run;
   final Future<void> Function(AgreementAction, _LeaseInput) send;
+  @override
   final ValueChanged<bool> picking;
+  @override
   final ValueChanged<VoidCallback?> cancel;
   @override
   State<_AgreementControls> createState() => _LeaseState();
@@ -395,7 +406,7 @@ class _AgreementFile extends StatefulWidget {
     required this.label,
     required this.ready,
   });
-  final _AgreementControls parent;
+  final _DocumentHost parent;
   final String label;
   final ValueChanged<String?> ready;
   @override
@@ -433,7 +444,7 @@ class _FileState extends State<_AgreementFile> {
       final media = await p.run(
         (s) => p.api.uploadProof(
           s,
-          'AGREEMENT',
+          p is _AgreementControls ? 'AGREEMENT' : 'TENANCY',
           file,
           intents['${file.digest}/${file.name}'] ??= p.api.newIntent(),
           token,

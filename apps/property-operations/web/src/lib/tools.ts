@@ -46,7 +46,7 @@ export const tools = [
     "key": "tenancies",
     "title": "Tenancies",
     "detail": "Tenancy records and rent obligations",
-    "keywords": "lease rent due arrears tenants",
+    "keywords": "lease rent due arrears tenants renewals move-in move-out keys handover inspections payment history",
     "scope": "personal"
   },
   {

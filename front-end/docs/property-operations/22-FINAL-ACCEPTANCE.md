@@ -46,3 +46,7 @@ Marketplace checkpoint after 50612900. INTERNAL_BLOCKER_REMAINS. All 4,837 decla
 J08 lease checkpoint · INTERNAL_BLOCKER_REMAINS. 4,837 operations have provisional dispositions. 180 of 1,929 provisional requirements have mappings, including 179 web and 180 Flutter. These are client mappings, with separate evidence columns. 1,749 requirements lack mappings. Staging acceptance, full device coverage and deployment remain open.
 
 After the purchase claims merge, INTERNAL_BLOCKER_REMAINS. 4,868 declarations, 1,928 user-facing and 11 background requirements. 179 web and 180 Flutter mappings leave 1,759 provisional requirements without a mapping. The new lease regression passed locally. The previous hosted Ownesto build at 6ae54dc3 passed. The new staging build and outstanding coverage need independent checks.
+
+### Tenancy delivery
+
+INTERNAL_BLOCKER_REMAINS. The local signed browser reaches the personal handover, renewal withdrawal, departure and rent waiver scenarios in 19. The platform and company acceptance gaps in 21 remain. The delivery commit is the first staging commit adding mobile/lib/src/tenancy_gateway.dart.

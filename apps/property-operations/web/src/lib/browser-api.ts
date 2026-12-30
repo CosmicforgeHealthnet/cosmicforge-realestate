@@ -15,6 +15,18 @@ export class ApiProblem extends Error {
     if (this.code === "EVIDENCE_NOT_READY") return "The files are still being checked. Wait before submitting again.";
     if (this.code === "RECOVERY_FILE_INVALID") return "Choose a PDF, JPEG or PNG file no larger than 15 MB.";
     if (this.code === "COMPANY_IDENTITY_ATTACHED") return "This account already has a company identity. Check your workspace list.";
+    if (this.code === "AGREEMENT_NOT_STARTED") return "Wait for the start date in the property’s time zone before recording possession.";
+    if (this.code === "INITIAL_RENT_UNPAID") return "Check the initial rent in Payment history. Move-in requires confirmation from the payment service.";
+    if (this.code === "DEPOSIT_NOT_FUNDED") return "Move-in requires confirmation that the deposit is funded. Check its current status before retrying.";
+    if (this.code === "PAYMENTS_RECEIVED") return "Payment has been received. Use move-out to reconcile funds before ending the tenancy.";
+    if (this.code === "OBLIGATION_PARTLY_PAID") return "This obligation already has a payment. Review the receipt and refund options.";
+    if (this.code === "RENT_CHANGE_EXPLANATION_REQUIRED") return "Explain the rent change to the tenant in at least ten characters.";
+    if (this.code === "TERM_NOT_WHOLE_CYCLES") return "Choose a term that contains a whole number of rent cycles.";
+    if (this.code === "TERMINATION_REQUIRED") return "Serve a termination notice first or choose a date at the end of the term.";
+    if (this.code === "KEYS_OUTSTANDING") return "Record each return in Access inventory before confirming all returns.";
+    if (this.code === "MOVE_OUT_CHECKLIST_REQUIRED") return "Complete and submit the departure inspection first.";
+    if (this.code === "DEPOSIT_SETTLEMENT_PENDING") return "Wait for the payment service to confirm settlement before completing move-out.";
+    if (this.code === "TENANT_ACK_EVIDENCE_REQUIRED") return "Attach the signed tenant checklist before submitting.";
     if (this.code === "OFFER_EXPIRED") return "Set a new expiry before sending the offer.";
     if (this.code === "OFFER_PRICE_STALE") return "The listing price changed. Edit the draft and review the new price before sending.";
     if (this.code === "DECLINE_REASON_NOT_CONFIGURED") return "This reason is unavailable under the current policy. Review your selection.";

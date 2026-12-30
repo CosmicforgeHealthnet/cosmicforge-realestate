@@ -13,6 +13,7 @@ part 'listing_market.dart';
 part 'listing_controls.dart';
 part 'rental_controls.dart';
 part 'agreement_controls.dart';
+part 'tenancy_controls.dart';
 part 'agreement_editor.dart';
 part 'viewing_controls.dart';
 part 'inquiry_controls.dart';
@@ -591,6 +592,25 @@ class _OwnerOperationsState extends State<OwnerOperations> {
           'Outstanding · ${lease.count} open',
           formatAmount(lease.currency, amount),
         ),
+      _TenancyControls(
+        key: ValueKey(lease.id),
+        lease: lease,
+        api: api,
+        run: run,
+        picking: widget.picking,
+        cancel: (value) => setState(() => cancel = value),
+        keyFor: keyFor,
+        updated: (row) {
+          setState(() {
+            detail = row;
+            dues = null;
+            rentCursor = null;
+            rentHistory.clear();
+            request = null;
+            notice = 'Tenancy updated · ${displayWords(row.status)}';
+          });
+        },
+      ),
       OutlinedButton(
         onPressed: busy ? null : () => obligations(lease),
         child: const Text('View rent obligations'),
@@ -609,6 +629,19 @@ class _OwnerOperationsState extends State<OwnerOperations> {
               metadata('Paid', formatAmount(item.currency, item.paid)),
               metadata('Refunded', formatAmount(item.currency, item.refunded)),
               metadata('Reference', item.id),
+              _RentReview(
+                key: ValueKey(item.id),
+                api: api,
+                lease: lease,
+                item: item,
+                run: run,
+                keyFor: keyFor,
+                reload: () async {
+                  request = null;
+                  await open(lease);
+                  if (mounted) await obligations(lease);
+                },
+              ),
             ],
           ),
         if (shown < result.rows.length)

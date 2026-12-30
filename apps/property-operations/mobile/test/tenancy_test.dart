@@ -1,0 +1,155 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:cosmicforge_property_operations/src/gateway.dart';
+import 'package:cosmicforge_property_operations/src/models.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  const id = '0193bc5e-f780-7000-8000-000000000001',
+      other = '0193bc5e-f780-7000-8000-000000000002',
+      property = '0193bc5e-f780-7000-8000-000000000003';
+  final session = Session(
+    accountId: other,
+    id: id,
+    accessToken: 'fixture-canonical',
+    refreshToken: 'fixture-refresh',
+    expiresAt: DateTime.now().add(const Duration(minutes: 10)),
+  );
+  const raw = {
+    'id': id,
+    'property_id': property,
+    'agreement_id': other,
+    'tenant_display_name': 'Test tenant',
+    'frequency': 'MONTHLY',
+    'currency': 'NGN',
+    'status': 'ACTIVE',
+    'start_date': '2026-02-01',
+    'end_date': '2027-01-31',
+    'rent_minor': 24000000,
+    'recurring_fees_minor': 0,
+  };
+  final lease = OwnerTenancy(raw);
+  const due = {
+    'id': other,
+    'tenancy_id': id,
+    'kind': 'RENT',
+    'currency': 'NGN',
+    'status': 'OVERDUE',
+    'amount_minor': 24000000,
+    'paid_minor': 100,
+    'refunded_minor': 0,
+    'due_date': '2026-02-02',
+    'period_start': '2026-02-01',
+    'period_end': '2026-02-28',
+  };
+  test(
+    'Ledger cannot waive partly paid rent or cross tenancy and currency boundaries',
+    () {
+      final item = RentDue(due, id);
+      expect(RentLedger(due, lease, item).choices, ['DISPUTE']);
+      expect(RentLedger({...due, 'status': 'DISPUTED'}, lease, item).choices, [
+        'REINSTATE',
+      ]);
+      expect(
+        RentLedger({...due, 'paid_minor': 0}, lease, item).choices,
+        contains('WAIVE'),
+      );
+      for (final change in [
+        {'tenancy_id': other},
+        {'id': id},
+        {'currency': 'USD'},
+      ]) {
+        expect(
+          () => RentLedger({...due, ...change}, lease, item),
+          throwsA(isA<Problem>()),
+        );
+      }
+    },
+  );
+  test('Inspections cannot cross phases or tenancies', () {
+    const checklist = {
+      'phase': 'MOVE_IN',
+      'status': 'OPEN',
+      'items': [],
+      'tenancy_id': id,
+    };
+    expect(InspectionRecord(checklist, id, false).items, isEmpty);
+    expect(
+      () => InspectionRecord(checklist, id, true),
+      throwsA(isA<Problem>()),
+    );
+    expect(
+      () => InspectionRecord(checklist, other, false),
+      throwsA(isA<Problem>()),
+    );
+  });
+  test(
+    'Personal bearer, explicit intent and server readback for a partial return',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final api = Gateway('http://127.0.0.1:${server.port}');
+      addTearDown(() => server.close(force: true));
+      addTearDown(api.close);
+      final intent = api.newIntent();
+      var writes = 0, reads = 0;
+      const item = {
+        'id': other,
+        'label': 'Garden',
+        'quantity': 3,
+        'item_type': 'KEY',
+        'issued_at': '2026-02-01T10:00:00Z',
+      };
+      server.listen((r) async {
+        final res = r.response;
+        res.headers.contentType = ContentType.json;
+        final body = await utf8.decoder.bind(r).join();
+        Object data;
+        if (r.uri.path.endsWith('/auth/origin-access')) {
+          data = {'origin': 'OWNER', 'access_token': 'fixture-owner'};
+        } else {
+          expect(r.headers.value('Authorization'), 'Bearer fixture-owner');
+          if (r.method == 'POST') {
+            expect(
+              r.uri.path,
+              '/api/v1/owner/tenancies/$id/keys/$other/return',
+            );
+            expect(r.headers.value('Idempotency-Key'), intent);
+            expect(jsonDecode(body), {'returned_quantity': 2});
+            writes++;
+            data = {
+              ...item,
+              'returned_at': '2026-04-04T10:00:00Z',
+              'returned_quantity': 2,
+              if (writes > 1) 'id': property,
+            };
+          } else if (r.uri.path.endsWith('/keys')) {
+            data = [item];
+          } else {
+            expect(r.uri.path, '/api/v1/owner/tenancies/$id');
+            reads++;
+            data = raw;
+          }
+        }
+        res.write(jsonEncode({'data': data}));
+        await res.close();
+      });
+      final keys =
+          await api.tenancySection(session, lease, LeasePanel.access)
+              as List<AccessRecord>;
+      expect(keys.single.count, 3);
+      Future<OwnerTenancy> send(String target) => api.updateTenancy(
+        session,
+        lease,
+        LeaseTask.returnItem,
+        {'returned_quantity': 2},
+        intent,
+        target: target,
+      );
+      await expectLater(send('../other'), throwsA(isA<Problem>()));
+      expect((await send(other)).id, id);
+      await expectLater(send(other), throwsA(isA<Problem>()));
+      expect(writes, 2);
+      expect(reads, 1);
+    },
+  );
+}

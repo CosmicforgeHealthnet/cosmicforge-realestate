@@ -59,3 +59,7 @@ Personal Home → Applications. The paginated queue opens participant details, c
 ### J08 · Personal agreements
 
 From Agreements, filter the queue by lifecycle status or start a direct agreement from a property. Open the saved version for rent cycle, collection, deposit, optional fees, conditions, commercial responsibilities, parties, document references and history. Edits use the current draft version. During review, reopen before changing terms or requesting signatures. Signing shows outstanding confirmations per party. Activation requires a separate confirmation and successful server response. Effective agreements show their tenancy reference. Cancellation needs a reason and explicit consent.
+
+### Personal tenancy lifecycle
+
+Tenancies → Open tenancy shows possession, access inventory, rent history and decisions. Active tenancies add arrival inspection, renewals and move-out. Starting departure unlocks the departure inspection. Issued and returned quantities are separate. Ended records retain inspection history. Web components live in `tenancies.tsx` and `tenancy-actions.tsx`. Flutter uses `owner_operations.dart` and `tenancy_controls.dart`.

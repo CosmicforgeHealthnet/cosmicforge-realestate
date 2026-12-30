@@ -25,6 +25,7 @@ part 'viewing_gateway.dart';
 part 'visit_gateway.dart';
 part 'rental_gateway.dart';
 part 'agreement_gateway.dart';
+part 'tenancy_gateway.dart';
 part 'identity_link.dart';
 part 'recovery_gateway.dart';
 part 'evidence_gateway.dart';
@@ -164,6 +165,20 @@ class Gateway
             method == 'GET') {
           return {};
         }
+        if (code == 'AGREEMENT_NOT_STARTED') throw Problem.leaseFuture;
+        if (code == 'INITIAL_RENT_UNPAID') throw Problem.firstRent;
+        if (code == 'DEPOSIT_NOT_FUNDED') throw Problem.depositMissing;
+        if (code == 'PAYMENTS_RECEIVED') throw Problem.fundsReceived;
+        if (code == 'OBLIGATION_PARTLY_PAID') throw Problem.partPaid;
+        if (code == 'RENT_CHANGE_EXPLANATION_REQUIRED')
+          throw Problem.rentChange;
+        if (code == 'TERM_NOT_WHOLE_CYCLES') throw Problem.rentCycle;
+        if (code == 'TERMINATION_REQUIRED') throw Problem.termination;
+        if (code == 'KEYS_OUTSTANDING') throw Problem.accessDue;
+        if (code == 'MOVE_OUT_CHECKLIST_REQUIRED')
+          throw Problem.inspectionRequired;
+        if (code == 'DEPOSIT_SETTLEMENT_PENDING') throw Problem.depositPending;
+        if (code == 'TENANT_ACK_EVIDENCE_REQUIRED') throw Problem.ackMissing;
         if (code == 'EVIDENCE_NOT_READY') throw Problem.scanning;
         if (code == 'INVALID_RECOVERY') throw Problem.recoveryEnded;
         if (code == 'INVITATION_UNAVAILABLE') throw Problem.invitation;

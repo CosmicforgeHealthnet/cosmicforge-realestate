@@ -258,6 +258,10 @@ class OwnerTenancy extends OperationRecord {
   OwnerTenancy(Map<String, dynamic> raw)
     : title = _text(raw, 'tenant_display_name'),
       agreement = _id(raw, 'agreement_id'),
+      customer = raw['customer_ref_id'] == null
+          ? null
+          : _id(raw, 'customer_ref_id'),
+      depositHandling = _optional(raw, 'deposit_handling'),
       start = _day(raw, 'start_date'),
       end = raw['end_date'] == null ? null : _day(raw, 'end_date'),
       frequency = _text(raw, 'frequency'),
@@ -273,14 +277,15 @@ class OwnerTenancy extends OperationRecord {
   }
   @override
   final String title;
-  final String start, agreement, frequency, currency;
+  final String start, agreement, frequency, currency, depositHandling;
+  final String? customer;
   final String? end;
   final int rent, fees;
   int? outstanding, count;
 }
 
 class RentDue {
-  RentDue(Map<String, dynamic> raw, String tenancy)
+  RentDue(Map<String, dynamic> raw, this.tenancy)
     : id = _id(raw, 'id'),
       kind = _text(raw, 'kind'),
       status = _text(raw, 'status'),
@@ -291,7 +296,7 @@ class RentDue {
       refunded = _integer(raw, 'refunded_minor') {
     if (_id(raw, 'tenancy_id') != tenancy) throw Problem.contract;
   }
-  final String id, kind, status, due, currency;
+  final String id, kind, status, due, currency, tenancy;
   final int amount, paid, refunded;
 }
 
