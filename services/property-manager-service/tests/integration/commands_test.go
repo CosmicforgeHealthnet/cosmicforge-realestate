@@ -98,6 +98,33 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 	if n := len(k.Actor(admin, "GET", "/delegated-actions", "", nil).Items()); n < 55 {
 		t.Fatalf("registry %d actions", n)
 	}
+	controlPath := "/property-controls?mandate_source=OWNER&mandate_id=" + mandate + "&control="
+	for _, tc := range []struct {
+		path   string
+		status int
+	}{
+		{controlPath + "REQUEST", 403}, {controlPath + "OTHER", 400},
+		{strings.Replace(controlPath, "OWNER", "BUSINESS", 1) + "REQUEST", 400},
+		{strings.Replace(controlPath, mandate, "bad", 1) + "REQUEST", 400},
+		{strings.Replace(controlPath, mandate, ids.New().String(), 1) + "REQUEST", 404},
+	} {
+		if r := k.Actor(admin, "GET", tc.path, "", nil); r.Status != tc.status {
+			t.Fatalf("control %s: %d want %d", tc.path, r.Status, tc.status)
+		}
+	}
+	if _, err := k.RT.Pool.Exec(context.Background(), "UPDATE owner_mandates SET capabilities=array_append(capabilities,'access.grant'),version=version+1 WHERE id=$1", mandate); err != nil {
+		t.Fatal(err)
+	}
+	k.Owner.Reply = func(c domaintest.Call) (int, any) {
+		if c.Actor != admin || c.Query != "control=REQUEST" || !strings.HasSuffix(c.Path, "/managed/properties/"+property.String()+"/controls") {
+			t.Error("wrong control scope")
+		}
+		return 200, []map[string]any{{"kind": "DEVICE", "id": ids.New(), "label": "North gate", "state": "ACTIVE", "private_key": "never-forward"}}
+	}
+	if r := k.Actor(admin, "GET", controlPath+"REQUEST", "", nil); r.Status != 200 || len(r.Items()) != 1 || strings.Contains(string(r.Raw), "never-forward") {
+		t.Fatalf("control choices %s", r.Raw)
+	}
+	k.Owner.Reply = src.reply
 	budgetPath := "/commercial?mandate_source=OWNER&mandate_id=" + mandate + "&section="
 	if r := k.Actor(admin, "GET", budgetPath+"BUDGETS", "", nil); r.Status != 403 {
 		t.Fatalf("no charge authority %d", r.Status)
@@ -367,6 +394,9 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 		t.Fatalf("no scope grant yet: %d %s", d.Status, d.Raw)
 	}
 	k.Actor(admin, "POST", "/firms/"+firm+"/scope-grants", "g-tolu", map[string]any{"membership_id": membership, "mandate_source": "OWNER", "mandate_id": mandate, "capabilities": []string{"report.submit"}})
+	if r := k.Actor(tolu, "GET", controlPath+"REQUEST", "", nil); r.Status != 403 {
+		t.Fatalf("report scope cannot read controls: %d", r.Status)
+	}
 	src.answer["OWNER_APPROVAL_REQUEST"] = committed(map[string]any{"approval_request_id": ids.New().String()})
 	d := cmd(tolu, "s-2", "OWNER_APPROVAL_REQUEST", report, "")
 	calls = k.Owner.Calls()

@@ -62300,6 +62300,245 @@
         "summary": "Publish an immutable public snapshot: needs a verified owner, an active service area, a published package with a published price book and capacity, and consent."
       }
     },
+    "/api/v1/property-manager/property-controls": {
+      "get": {
+        "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
+        "operationId": "property_managerGET_property_controls",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mandate_source",
+            "required": true,
+            "schema": {
+              "enum": [
+                "OWNER"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mandate_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "control",
+            "required": true,
+            "schema": {
+              "enum": [
+                "REQUEST",
+                "REVOKE",
+                "POLICY"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "control": {
+                          "enum": [
+                            "REQUEST",
+                            "REVOKE",
+                            "POLICY"
+                          ],
+                          "type": "string"
+                        },
+                        "items": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "coverage_minor": {
+                                "anyOf": [
+                                  {
+                                    "format": "int64",
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "currency": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "ends_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "ends_on": {
+                                "anyOf": [
+                                  {
+                                    "format": "date",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "kind": {
+                                "enum": [
+                                  "DEVICE",
+                                  "viewing_request",
+                                  "tenancy",
+                                  "shortlet_booking",
+                                  "maintenance_job",
+                                  "GRANT",
+                                  "POLICY"
+                                ],
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "purpose": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "starts_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "starts_on": {
+                                "anyOf": [
+                                  {
+                                    "format": "date",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "version": {
+                                "anyOf": [
+                                  {
+                                    "format": "int64",
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "label",
+                              "state",
+                              "purpose",
+                              "starts_at",
+                              "ends_at",
+                              "starts_on",
+                              "ends_on",
+                              "currency",
+                              "coverage_minor",
+                              "version"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "mandate_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "mandate_source": {
+                          "enum": [
+                            "OWNER"
+                          ],
+                          "type": "string"
+                        },
+                        "property_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "control",
+                        "items",
+                        "mandate_id",
+                        "mandate_source",
+                        "property_id"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Platform error envelope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Access and owner-recorded insurance choices. Requires a fresh owner mandate, staff inspection scope and access.grant, access.revoke or property.edit. Excludes contact details, secrets and files."
+      }
+    },
     "/api/v1/property-manager/provider-matches": {
       "post": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",

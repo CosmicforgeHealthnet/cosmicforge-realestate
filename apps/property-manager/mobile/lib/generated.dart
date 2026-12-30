@@ -2287,6 +2287,17 @@ const routes = {
     "query": [
       "firm_id"
     ]
+  },
+  "P290": {
+    "method": "GET",
+    "path": "/api/v1/property-manager/property-controls",
+    "auth": true,
+    "keyed": false,
+    "query": [
+      "mandate_source",
+      "mandate_id",
+      "control"
+    ]
   }
 };
 class P001Body {
@@ -16198,6 +16209,38 @@ class P289Result {
   int get revision => data['revision'] as int;
   List<String>? get sections => data['sections'] == null ? null : (data['sections'] as List).map<String>((item) => item as String).toList();
 }
+class P290Query {
+  final Json data;
+  const P290Query(this.data);
+  String get mandate_source => data['mandate_source'] as String;
+  String get mandate_id => data['mandate_id'] as String;
+  String get control => data['control'] as String;
+}
+class P290ResultItemsItem {
+  final Json data;
+  const P290ResultItemsItem(this.data);
+  int? get coverage_minor => data['coverage_minor'] == null ? null : data['coverage_minor'] as int;
+  String? get currency => data['currency'] == null ? null : data['currency'] as String;
+  String? get ends_at => data['ends_at'] == null ? null : data['ends_at'] as String;
+  String? get ends_on => data['ends_on'] == null ? null : data['ends_on'] as String;
+  String get id => data['id'] as String;
+  String get kind => data['kind'] as String;
+  String get label => data['label'] as String;
+  String? get purpose => data['purpose'] == null ? null : data['purpose'] as String;
+  String? get starts_at => data['starts_at'] == null ? null : data['starts_at'] as String;
+  String? get starts_on => data['starts_on'] == null ? null : data['starts_on'] as String;
+  String get state => data['state'] as String;
+  int? get version => data['version'] == null ? null : data['version'] as int;
+}
+class P290Result {
+  final Json data;
+  const P290Result(this.data);
+  String get control => data['control'] as String;
+  List<P290ResultItemsItem> get items => (data['items'] as List).map<P290ResultItemsItem>((item) => P290ResultItemsItem(item as Json)).toList();
+  String get mandate_id => data['mandate_id'] as String;
+  String get mandate_source => data['mandate_source'] as String;
+  String get property_id => data['property_id'] as String;
+}
 class ManagerClient {
   final Send send;
   const ManagerClient(this.send);
@@ -16490,4 +16533,5 @@ class ManagerClient {
   Future<P287Result> p287({P287Path? path}) async => P287Result(await send('P287', path: path?.data));
   Future<P288Result> p288({P288Query? query}) async => P288Result(await send('P288', query: query?.data));
   Future<P289Result> p289({P289Query? query, P289Body? body, required String key}) async => P289Result(await send('P289', query: query?.data, body: body?.data, key: key));
+  Future<P290Result> p290({P290Query? query}) async => P290Result(await send('P290', query: query?.data));
 }

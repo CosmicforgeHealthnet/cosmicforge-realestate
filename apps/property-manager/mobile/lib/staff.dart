@@ -81,7 +81,8 @@ bool validGrantTerm(String mode, DateTime? end, DateTime now, String reason) {
 }
 
 class _LocalTime extends StatelessWidget {
-  const _LocalTime(this.label, this.value, this.change);
+  const _LocalTime(this.label, this.value, this.change, {this.past = false});
+  final bool past;
   final String label;
   final DateTime? value;
   final ValueChanged<DateTime?> change;
@@ -105,8 +106,8 @@ class _LocalTime extends StatelessWidget {
       final day = await showDatePicker(
         context: context,
         initialDate: value ?? now,
-        firstDate: DateUtils.dateOnly(now),
-        lastDate: DateTime(now.year + 5),
+        firstDate: past ? DateTime(1900) : DateUtils.dateOnly(now),
+        lastDate: past ? now : DateTime(now.year + 5),
       );
       if (day == null || !context.mounted) return;
       final time = await showTimePicker(

@@ -288,3 +288,4 @@ P286,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandat
 P287,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/offerings/{id},workflow,referenced,unverified,"handler contract, UI and gateway proof"
 P288,GET,/api/v1/property-manager/dashboard-preferences,workflow,referenced,unverified,"handler contract, UI and gateway proof"
 P289,PUT,/api/v1/property-manager/dashboard-preferences,workflow,referenced,unverified,"handler contract, UI and gateway proof"
+P290,GET,/api/v1/property-manager/property-controls,workflow,referenced,unverified,"handler contract, UI and gateway proof"

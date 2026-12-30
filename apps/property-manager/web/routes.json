@@ -2283,5 +2283,16 @@
     "query": [
       "firm_id"
     ]
+  },
+  "P290": {
+    "method": "GET",
+    "path": "/api/v1/property-manager/property-controls",
+    "auth": true,
+    "keyed": false,
+    "query": [
+      "mandate_source",
+      "mandate_id",
+      "control"
+    ]
   }
 }

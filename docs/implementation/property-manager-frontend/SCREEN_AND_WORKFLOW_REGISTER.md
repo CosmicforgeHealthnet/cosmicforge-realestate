@@ -45,3 +45,5 @@ Native property actions now include approval proposals, owner review, cancellati
 Flutter Professional Services now includes invitations and conversation consent, engagement disclosure, file scanning and verified report retrieval, charge disputes, complaints and appeals. Provider calls and the full signed workflow are unverified. On both clients, owner stays use the live P246 version and state. Business front desk actions remain excluded by the source.
 
 Portfolio now has signed acceptance for both mandate types through Work and back to Repairs. Viewing edits send paired times, source-specific cancellation reasons and Business prospect references. Browser simulation covers cancellation before dispatch.
+
+Property → Manage this property → Temporary access, Review access or Insurance claims. P290 resolves current source choices by action. Scanned evidence is required before recording a claim. The owner approves access issuance and remains responsible for insurer submission.

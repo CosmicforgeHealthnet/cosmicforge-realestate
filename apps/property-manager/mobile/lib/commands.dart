@@ -1200,6 +1200,37 @@ class _PropertyWorkState extends State<PropertyWork> {
                       ),
                 ],
               ),
+              if (owner)
+                for (final c in const [
+                  ('ACCESS_ISSUE', 'REQUEST', 'Temporary access'),
+                  ('ACCESS_REVOKE', 'REVOKE', 'Review access'),
+                  ('INSURANCE_INCIDENT', 'POLICY', 'Insurance claims'),
+                ])
+                  if (actions.containsKey(c.$1))
+                    ExpansionTile(
+                      title: Text(c.$3),
+                      key: ValueKey('${c.$1}.$refresh'),
+                      children: [
+                        Load(
+                          () => sdk.p290(
+                            query: P290Query({...log.scope, 'control': c.$2}),
+                          ),
+                          (d) {
+                            if (d.mandate_id != widget.x.mandate_id ||
+                                d.property_id != widget.x.property_id ||
+                                d.mandate_source != 'OWNER' ||
+                                d.control != c.$2) {
+                              return const Text(
+                                'Refresh the property to confirm the assignment.',
+                              );
+                            }
+                            return _Controls(widget.g, d, (values, key) async {
+                              last = await log.perform(c.$1, values, key);
+                            }, updated);
+                          },
+                        ),
+                      ],
+                    ),
               if (has(sections[section] ?? '!'))
                 Load(
                   () => read(section),

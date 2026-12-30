@@ -8,6 +8,71 @@ import 'package:property_manager/gateway.dart';
 import 'package:property_manager/generated.dart';
 
 void main() {
+  test(
+    'temporary access can only refer to an eligible record during its window',
+    () {
+      const visit = P290ResultItemsItem({
+        'id': 'visit',
+        'kind': 'viewing_request',
+        'starts_at': '2099-01-01T10:00:00Z',
+        'ends_at': '2099-01-01T11:00:00Z',
+      });
+      final start = DateTime.utc(2099, 1, 1, 9, 30),
+          end = DateTime.utc(2099, 1, 1, 11, 30);
+      expect(accessWindow(visit, 'lobby', start, end)['relation_id'], 'visit');
+      expect(
+        () => accessWindow(
+          visit,
+          'lobby',
+          start,
+          end.add(const Duration(seconds: 1)),
+        ),
+        throwsA(isA<GatewayError>()),
+      );
+      expect(
+        () => accessWindow(
+          const P290ResultItemsItem({'kind': 'manager_assignment'}),
+          'lobby',
+          start,
+          end,
+        ),
+        throwsA(isA<GatewayError>()),
+      );
+      expect(
+        revokeReasons(const P290ResultItemsItem({'state': 'REQUESTED'})),
+        isNot(contains('CREDENTIAL_COMPROMISED')),
+      );
+      expect(
+        revokeReasons(const P290ResultItemsItem({'state': 'ISSUED'})),
+        contains('CREDENTIAL_COMPROMISED'),
+      );
+    },
+  );
+  test(
+    'claim keeps the local incident date and checks amount against the policy',
+    () {
+      const policy = P290ResultItemsItem({
+        'id': 'policy',
+        'currency': 'NGN',
+        'version': 4,
+        'coverage_minor': 43005,
+        'starts_on': '2024-01-02',
+        'ends_on': '2024-01-18',
+      });
+      Json terms(int day, String amount) => incidentTerms(
+        policy,
+        DateTime(2024, 1, day, 0, 15),
+        amount,
+        'Roof leak',
+        'DAMAGE',
+      );
+      expect(terms(2, '430.05')['incident_date'], '2024-01-02');
+      expect(terms(18, '430.05')['claimed_minor'], 43005);
+      expect(() => terms(19, '1'), throwsA(isA<GatewayError>()));
+      expect(() => terms(3, '430.06'), throwsA(isA<GatewayError>()));
+    },
+  );
+
   test("rooms preserve slot and versions, occupied rooms cannot be freed", () {
     const q = {
       'record': 'ASSIGNMENT_OPTION',

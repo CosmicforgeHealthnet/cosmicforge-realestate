@@ -14292,5 +14292,47 @@
     "Test": "TestDelegatedCommandsAgainstBusinessSource",
     "Action": "pass",
     "Elapsed": 2.09
+  },
+  {
+    "run": "pm-controls3",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/legacyview",
+    "Test": "TestDispatchInventory",
+    "Action": "pass",
+    "Elapsed": 0.03
+  },
+  {
+    "run": "pm-controls3",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/tests/integration",
+    "Test": "TestMaintenanceInsurerReferral",
+    "Action": "pass",
+    "Elapsed": 3.02
+  },
+  {
+    "run": "pm-controls3",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/tests/integration",
+    "Test": "TestShortletPropertyClockAndAccessWindow",
+    "Action": "pass",
+    "Elapsed": 3.43
+  },
+  {
+    "run": "pm-controlpm",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestRoutesAreUniqueAndServed",
+    "Action": "pass",
+    "Elapsed": 0
+  },
+  {
+    "run": "pm-controlpm",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestClientDefinitions",
+    "Action": "pass",
+    "Elapsed": 0.04
+  },
+  {
+    "run": "pm-controlpm",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestDelegatedCommandsAgainstOwnerSource",
+    "Action": "pass",
+    "Elapsed": 2.39
   }
 ]

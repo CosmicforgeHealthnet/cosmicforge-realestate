@@ -49,7 +49,7 @@ void main() {
     expect(find.text('Welcome back'), findsOneWidget);
   });
   test('public registry excludes internal operations', () {
-    expect(routes.length, 289);
+    expect(routes.length, 290);
     expect(routes['P285']!['path'], '/api/v1/property-manager/me/ownesto-id');
     expect(
       routes.values.every(

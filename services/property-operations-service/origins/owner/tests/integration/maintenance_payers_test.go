@@ -109,6 +109,14 @@ func TestMaintenanceInsurerReferral(t *testing.T) {
 	h.expect(r, 201, "")
 	var policy usecases.PolicyView
 	r.data(t, &policy)
+	mgr := h.activeManagerWithGrants(o, p.ID, 100000, 100000, "ACT_WITHIN_LIMIT", "FULL_MANAGEMENT", []string{"property.view", "property.edit"})
+	control := h.do(call{method: "GET", path: internal + "/managed/properties/" + p.ID.String() + "/controls?control=POLICY", as: platform.PropertyManagerService, delegate: mgr})
+	h.expect(control, 200, "")
+	var choices []map[string]any
+	control.data(t, &choices)
+	if len(choices) != 1 || choices[0]["id"] != policy.ID.String() || choices[0]["policy_ref"] != nil || choices[0]["document_media_id"] != nil {
+		t.Fatal("policy projection")
+	}
 	open := func() usecases.MaintenanceView {
 		r := h.post(o, "/maintenance", map[string]any{"property_id": p.ID, "title": "Inspect wall", "description": "Crack in the outer wall", "category": "PLUMBING", "priority": "NORMAL"})
 		h.expect(r, 201, "")

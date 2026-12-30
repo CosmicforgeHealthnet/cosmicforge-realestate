@@ -100,6 +100,7 @@ func (m *Module) Routes() []api.Route {
 			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "status"}, api.Param{Name: "listing_id"}),
 		a(g, "/professional-appointments", 200, nil, m.ownerOnlyList("professional-appointments", firms.CapMaintenance), "Professional appointments on a managed owner property, read live from the owner under its professionals capability (no PM copy).",
 			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
+		a(g, "/property-controls", 200, nil, m.controls, "Access and owner-recorded insurance choices. Requires a fresh owner mandate, staff inspection scope and access.grant, access.revoke or property.edit. Excludes contact details, secrets and files.", api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "control", Required: true}),
 		a(g, "/commercial", 200, nil, m.ownerOnlyList("commercial", firms.CapListing), "Commercial terms and letters of intent on a managed owner property, without applicant identities, read live (no PM copy).",
 			api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}, api.Param{Name: "section", Description: "TERMS by default. BUDGETS requires service charge authority and staff tenancy scope."}),
 		a(g, "/land", 200, nil, m.ownerOnlyList("land", firms.CapInspection), "Land terms of a managed owner property, read live (no PM copy).",
@@ -1244,4 +1245,54 @@ func (m *Module) ownerAuthorization(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	domainkit.Data(w, http.StatusOK, out)
+}
+
+// Choice deliberately whitelists the small set of fields the manager needs.
+type Choice struct {
+	ID            ids.ID     `json:"id"`
+	Kind          string     `json:"kind"`
+	Label         string     `json:"label"`
+	State         string     `json:"state"`
+	Purpose       *string    `json:"purpose"`
+	StartsAt      *time.Time `json:"starts_at"`
+	EndsAt        *time.Time `json:"ends_at"`
+	StartsOn      *string    `json:"starts_on"`
+	EndsOn        *string    `json:"ends_on"`
+	Currency      *string    `json:"currency"`
+	CoverageMinor *int64     `json:"coverage_minor"`
+	Version       *int64     `json:"version"`
+}
+
+func (m *Module) controls(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "private, no-store")
+	ctx, q := r.Context(), r.URL.Query()
+	control := q.Get("control")
+	capability := map[string]string{"REQUEST": "access.grant", "REVOKE": "access.revoke", "POLICY": "property.edit"}[control]
+	id, err := ids.ParseV7(q.Get("mandate_id"))
+	if err != nil || q.Get("mandate_source") != "OWNER" || capability == "" {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a valid OWNER mandate and REQUEST, REVOKE or POLICY."))
+		return
+	}
+	md, err := m.resolve(ctx, m.rt.Pool, "OWNER", id, firms.CapInspection)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	if !md.Live || !slices.Contains(md.Capabilities, capability) {
+		domainkit.Fail(w, r, apperrors.PermissionDenied("This control is not delegated."))
+		return
+	}
+	if m.rt.Now().Sub(md.SyncedAt) > FreshFor {
+		domainkit.Fail(w, r, apperrors.Conflict("MANDATE_STALE", "Refresh this mandate first."))
+		return
+	}
+	rows := []Choice{}
+	if err = m.rt.CallOwner(ctx, md.ManagerAccountID, http.MethodGet, "/managed/properties/"+md.PropertyID.String()+"/controls?control="+control, "", nil, &rows); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	if rows == nil {
+		rows = []Choice{}
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": rows, "mandate_id": id, "mandate_source": "OWNER", "control": control, "property_id": md.PropertyID})
 }

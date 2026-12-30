@@ -266,6 +266,9 @@ func (s *Service) ReceiveDelegatedCommand(ctx context.Context, subj authz.Subjec
 		if err != nil {
 			return err
 		}
+		if grant, ok := result.(GrantView); ok {
+			result = map[string]any{"id": grant.ID, "property_id": grant.PropertyID, "device_id": grant.DeviceID, "status": grant.Status, "version": grant.Version, "starts_at": grant.StartsAt, "ends_at": grant.EndsAt}
+		}
 		raw, _ := json.Marshal(result)
 		out = CommandReceipt{CommandID: in.CommandID, State: "COMMITTED", Result: raw, CreatedAt: s.now()}
 		if _, err = tx.Exec(ctx, `INSERT INTO delegated_command_receipts(command_id,assignment_id,property_id,manager_ref_id,performed_by,action,capability,digest,approval_id,state,result,created_at)
@@ -420,6 +423,23 @@ func checkCommandTarget(ctx context.Context, in DelegatedCommandInput, property 
 	}
 	if !belongs {
 		return notFound("command_target")
+	}
+	if table == "access_grants" || table == "insurance_policies" {
+		if _, ok := in.Payload["version"]; ok {
+			var expected struct {
+				Version int64 `json:"version"`
+			}
+			if decodePayload(in.Payload, &expected) != nil || expected.Version < 1 {
+				return apperrors.InvalidRequest("Choose a current record version.")
+			}
+			var current int64
+			if err := mustTx(ctx).QueryRow(ctx, "SELECT version FROM "+table+" WHERE id=$1 AND property_id=$2 FOR UPDATE", id, property).Scan(&current); err != nil {
+				return err
+			}
+			if expected.Version != current {
+				return conflict("VERSION_CONFLICT", "The record changed. Review it again.")
+			}
+		}
 	}
 	return nil
 }

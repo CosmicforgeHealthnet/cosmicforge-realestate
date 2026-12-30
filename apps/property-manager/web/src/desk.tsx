@@ -1,3 +1,4 @@
+import { ControlChoices, controls } from "./controls";
 import { DownloadVisit } from "./field";
 import { Procurement } from "./procurement";
 import {
@@ -467,7 +468,9 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
   const edit = (
     a: string,
     name: string,
-    payload: (v: Values) => Record<string, unknown>,
+    payload: (
+      v: Values,
+    ) => Record<string, unknown> | Promise<Record<string, unknown>>,
     fields?: ReactNode,
   ) => {
     const rule = registry.find((r) => r.action === a);
@@ -487,10 +490,11 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
           confirm
           done={() => {}}
           run={async (v, key) => {
-            const values = payload(v);
+            const values = await payload(v);
             if (!needs && !v.seekApproval) return dispatch(a, values, key);
             const value = values.amount_minor ?? values.rent_minor;
             const code = values.currency ?? v.currency;
+            show("");
             const r = await call("P019", {
               key,
               body: {
@@ -560,6 +564,9 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
   const active = available.find(
     ([op]) =>
       op === (rooms ? "P246" : orders ? "P127" : budgets ? "P045" : view),
+  );
+  const control = controls.find(
+    ([id, code]) => owner && id === view && can(code),
   );
   const approvalId = approval;
   return (
@@ -770,6 +777,20 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                 Work orders
               </button>
             )}
+            {owner &&
+              controls.map(
+                ([key, code, title]) =>
+                  can(code) && (
+                    <button
+                      key={key}
+                      aria-pressed={key === view}
+                      className={key === view ? "primary" : "secondary"}
+                      onClick={() => choose(key === view ? "" : key)}
+                    >
+                      {title}
+                    </button>
+                  ),
+              )}
             {available.map(([ref, name]) => (
               <button
                 key={ref}
@@ -781,6 +802,40 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
               </button>
             ))}
           </div>
+          {control && (
+            <Panel
+              key={view}
+              op="P290"
+              title={control[2]}
+              ctx={ctx}
+              args={{
+                query: {
+                  ...query,
+                  mandate_source: "OWNER",
+                  control: control[0],
+                },
+              }}
+            >
+              {(d) =>
+                d.control === view &&
+                d.mandate_source === "OWNER" &&
+                d.mandate_id === x.mandate_id &&
+                d.property_id === x.property_id ? (
+                  <ControlChoices
+                    data={d}
+                    edit={edit}
+                    actor={ctx.me.id}
+                    minor={feeValue}
+                  />
+                ) : (
+                  <p role="alert">
+                    This information doesn’t match the assignment. Refresh the
+                    property.
+                  </p>
+                )
+              }
+            </Panel>
+          )}
           {active && (
             <Panel
               key={view}
@@ -1490,12 +1545,14 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
           {approvalId && (
             <Panel
               ctx={ctx}
+              key={approvalId}
               op="P020"
               title="Latest approval"
               args={{ path: { approval_request_id: approvalId } }}
             >
               {(a) => {
                 if (
+                  a.id !== approvalId ||
                   a.mandate_source !== source ||
                   a.mandate_id !== x.mandate_id ||
                   !can(a.action)

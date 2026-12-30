@@ -733,6 +733,7 @@ GET	/internal/v1/property-operations/personal/managed/maintenance/{request_id}	m
 GET	/internal/v1/property-operations/personal/managed/properties/{property_id}	managerGetProperty	property-manager-service
 GET	/internal/v1/property-operations/personal/managed/properties/{property_id}/applications	managerListApplications	property-manager-service
 GET	/internal/v1/property-operations/personal/managed/properties/{property_id}/commercial	managerListCommercialRecords	property-manager-service
+GET	/internal/v1/property-operations/personal/managed/properties/{property_id}/controls	managerPropertyControls	property-manager-service
 GET	/internal/v1/property-operations/personal/managed/properties/{property_id}/deposit-obligations	managerListDepositObligations	property-manager-service
 GET	/internal/v1/property-operations/personal/managed/properties/{property_id}/land	managerListLandRecords	property-manager-service
 GET	/internal/v1/property-operations/personal/managed/properties/{property_id}/listings	managerListListings	property-manager-service

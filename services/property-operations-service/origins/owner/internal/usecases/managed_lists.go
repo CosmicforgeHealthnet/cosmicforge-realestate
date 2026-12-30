@@ -181,6 +181,37 @@ func (s *Service) ManagerListObligations(ctx context.Context, subj authz.Subject
 	return pagination.Build(out, limit, func(v ObligationView) any { return timeCursor{At: v.CreatedAt, ID: v.ID} })
 }
 
+// ManagerControls exposes operational choices only. Never return credentials,
+// customer identity, access codes, policy numbers or supporting files.
+func (s *Service) ManagerControls(ctx context.Context, subj authz.Subject, property ids.ID, control string) ([]json.RawMessage, error) {
+	var action authz.Action
+	var query string
+	switch control {
+	case "REQUEST":
+		action = "access.request"
+		query = `SELECT jsonb_build_object('id',id,'kind','DEVICE','label',label,'state',device_type) FROM access_devices WHERE property_id=$1 AND status='ACTIVE'
+ UNION ALL SELECT jsonb_build_object('id',id,'kind','viewing_request','label','Viewing','state',status,'starts_at',starts_at,'ends_at',ends_at) FROM viewing_requests WHERE property_id=$1 AND status='CONFIRMED' AND ends_at>now()
+ UNION ALL SELECT jsonb_build_object('id',id,'kind','tenancy','label','Tenancy','state',status,'starts_on',start_date,'ends_on',end_date) FROM tenancies WHERE property_id=$1 AND status IN ('PENDING_MOVE_IN','ACTIVE','RENEWAL_PENDING','TERMINATION_PENDING','MOVE_OUT_PENDING')
+ UNION ALL SELECT jsonb_build_object('id',id,'kind','shortlet_booking','label','Guest stay','state',status,'starts_on',check_in,'ends_on',check_out) FROM shortlet_bookings WHERE property_id=$1 AND status IN ('CONFIRMED','CHECKED_IN')
+ UNION ALL SELECT jsonb_build_object('id',j.id,'kind','maintenance_job','label',m.title,'state',j.status) FROM maintenance_jobs j JOIN maintenance_requests m ON m.id=j.request_id WHERE m.property_id=$1 AND j.status IN ('ASSIGNED','IN_PROGRESS','REWORK_REQUESTED')`
+	case "REVOKE":
+		action = authz.ActManagerAccessRevoke
+		query = `SELECT jsonb_build_object('id',g.id,'kind','GRANT','label',d.label,'purpose',g.purpose,'state',g.status,'starts_at',g.starts_at,'ends_at',g.ends_at,'version',g.version)
+ FROM access_grants g JOIN access_devices d ON d.id=g.device_id AND d.property_id=g.property_id WHERE g.property_id=$1 AND g.relation_type!='manager_assignment'
+ AND g.status IN ('REQUESTED','APPROVED','ISSUED','ACTIVE') ORDER BY g.starts_at DESC,g.id`
+	case "POLICY":
+		action = authz.Do(authz.CapPropertyEdit)
+		query = `SELECT jsonb_build_object('id',id,'kind','POLICY','label',insurer_name,'purpose',product_type,'state',status,'currency',currency,'coverage_minor',coverage_minor,'starts_on',starts_on,'ends_on',ends_on,'version',version)
+ FROM insurance_policies WHERE property_id=$1 AND source='OWNER_RECORDED' AND status!='CANCELLED' ORDER BY starts_on DESC,id`
+	default:
+		return nil, apperrors.InvalidRequest("Choose REQUEST, REVOKE or POLICY.")
+	}
+	if _, err := s.authorize(ctx, subj, action, property); err != nil {
+		return nil, err
+	}
+	return s.managerRows(ctx, property, query)
+}
+
 // managedRecordKinds are the further property records a delegated manager
 // may read: each under the capability its own read needs, with a projection
 // that leaves out the counterparty's identity (buyer, LOI applicant) and
@@ -233,7 +264,10 @@ func (s *Service) ManagerListRecords(ctx context.Context, subj authz.Subject, pr
 	if _, err := s.authorize(ctx, subj, authz.Do(k.cap), propertyID); err != nil {
 		return nil, err
 	}
-	rows, err := s.Pool.Query(ctx, k.sql, propertyID)
+	return s.managerRows(ctx, propertyID, k.sql)
+}
+func (s *Service) managerRows(ctx context.Context, propertyID ids.ID, query string) ([]json.RawMessage, error) {
+	rows, err := s.Pool.Query(ctx, query, propertyID)
 	if err != nil {
 		return nil, err
 	}

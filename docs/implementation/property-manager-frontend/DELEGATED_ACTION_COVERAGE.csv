@@ -53,10 +53,10 @@ C51,HOTEL_ROOM_STATUS,HOTEL,CapShortlet,,housekeeping:write,"room_id, status, ex
 C52,HOTEL_GUEST_REQUEST,HOTEL,CapShortlet,,inbox:reply,"reservation_id, request",reservation_id,no,none,false,partial editor,partial editor,partial editor,UI unverified
 C53,HOTEL_FOLIO_RECOMMEND,HOTEL,CapShortlet,,pms:read,"folio_id, recommendation",folio_id,no,none,false,partial editor,partial editor,partial editor,UI unverified
 C54,HOTEL_NIGHT_AUDIT_ACTION,HOTEL,CapShortlet,,pms:write,"business_date, step",,yes,aboveLimit,false,partial editor,partial editor,partial editor,UI unverified
-C55,ACCESS_ISSUE,ACCESS,CapInspection,access.grant,,"device_id, relation_type, relation_id, starts_at, ends_at",device_id,no,none,false,open,open,open,unverified
-C56,ACCESS_REVOKE,ACCESS,CapInspection,access.revoke,,"grant_id, reason_code",grant_id,yes,none,false,open,open,open,unverified
+C55,ACCESS_ISSUE,ACCESS,CapInspection,access.grant,,"device_id, relation_type, relation_id, starts_at, ends_at",device_id,no,none,false,partial editor,partial editor,partial editor,"P290 scoped choices, access request and revocation passed Owner PG. Browser fixture and native validation tests. Signed client dispatch and insurance submission pending."
+C56,ACCESS_REVOKE,ACCESS,CapInspection,access.revoke,,"grant_id, reason_code",grant_id,yes,none,false,partial editor,partial editor,partial editor,"P290 scoped choices, access request and revocation passed Owner PG. Browser fixture and native validation tests. Signed client dispatch and insurance submission pending."
 C57,ACCESS_KEY_TRANSFER,ACCESS,CapInspection,access.grant,,"key_id, to",key_id,yes,always,false,open,open,open,unverified
-C58,INSURANCE_INCIDENT,INSURANCE,CapInspection,property.edit,,"incident_type, occurred_at",,no,none,false,open,open,open,unverified
+C58,INSURANCE_INCIDENT,INSURANCE,CapInspection,property.edit,,"incident_type, occurred_at",,no,none,false,partial editor,partial editor,partial editor,"P290 scoped choices, access request and revocation passed Owner PG. Browser fixture and native validation tests. Signed client dispatch and insurance submission pending."
 C59,INSURANCE_CLAIM_EVIDENCE,INSURANCE,CapInspection,disputes.manage,,"incident_id, evidence_refs",incident_id,no,none,false,incident P119,incident P119,incident P119,"dedicated API, UI unverified"
 C60,OWNER_APPROVAL_REQUEST,APPROVAL,CapReport,property.view,listings:read,"requested_action, summary",,no,none,false,partial editor,partial editor,partial editor,UI unverified
 C61,REPORT_SUBMIT,REPORT,CapReport,property.view,listings:read,"period, summary",,no,none,false,reports P245,reports P245,reports P245,"dedicated API, browser fixture"

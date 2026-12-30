@@ -457,6 +457,10 @@ func listingInternalRoutes() []Route {
 			func(c *Call) ([]json.RawMessage, error) {
 				return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "land")
 			}).Internal(),
+		Get("/managed/properties/{property_id}/controls", "managerPropertyControls", tagInternal, "Live access request, revocation or owner-recorded insurance choices for this delegated property.",
+			func(c *Call) ([]json.RawMessage, error) {
+				return c.S.ManagerControls(c.Ctx, c.Subj, c.ID("property_id"), c.Query("control"))
+			}).Internal(),
 		Get("/managed/properties/{property_id}/reservations", "managerListReservations", tagInternal, "Read stays without guest identity or payment details (shortlet.bookings)",
 			func(c *Call) ([]json.RawMessage, error) {
 				return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "reservations")

@@ -817,6 +817,42 @@ test.beforeAll(async () => {
       });
     if (path === "approval-requests/" + supplyApproval)
       return send({ ...renewal, id: supplyApproval, state: "APPROVED" });
+    if (path === "property-controls") {
+      const control = new URL(req.url!, "http://local").searchParams.get(
+        "control",
+      );
+      const items =
+        control === "REQUEST"
+          ? [
+              { kind: "DEVICE", label: "North lobby", state: "LOCK" },
+              {
+                kind: "maintenance_job",
+                label: "Emergency plumbing",
+                state: "ASSIGNED",
+              },
+            ]
+          : control === "POLICY"
+            ? [
+                {
+                  kind: "POLICY",
+                  label: "Property cover",
+                  state: "ACTIVE",
+                  currency: "NGN",
+                  coverage_minor: 570000,
+                },
+              ]
+            : [
+                { kind: "GRANT", label: "Lobby pass", state: "REQUESTED" },
+                { kind: "GRANT", label: "Side gate", state: "ISSUED" },
+              ];
+      return send({
+        control,
+        mandate_id: mandate,
+        mandate_source: "OWNER",
+        property_id: property,
+        items: items.map((x) => ({ ...x, version: 4, id: randomUUID() })),
+      });
+    }
     if (hotel && path === "delegated-actions")
       return send({
         items: [
@@ -827,6 +863,22 @@ test.beforeAll(async () => {
     if (path === "delegated-actions")
       return send({
         items: [
+          {
+            action: "ACCESS_ISSUE",
+            category: "ACCESS",
+            approval: "NONE",
+          },
+          {
+            action: "ACCESS_REVOKE",
+            category: "ACCESS",
+            approval: "NONE",
+            mfa: true,
+          },
+          {
+            action: "INSURANCE_INCIDENT",
+            category: "INSURANCE",
+            approval: "NONE",
+          },
           {
             action: "COMMERCIAL_SERVICE_CHARGE",
             category: "COMMERCIAL",
@@ -1345,6 +1397,42 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
     .click();
   await page.getByRole("dialog").getByText("Go back").click();
   expect(commands).toBe(0);
+  await page
+    .getByRole("button", { name: "Temporary access", exact: true })
+    .click();
+  await page
+    .locator("summary")
+    .filter({ hasText: "Ask the owner for access" })
+    .click();
+  await page.getByLabel("Access device").selectOption({ index: 1 });
+  await page.getByLabel("Visit or occupancy").selectOption({ index: 1 });
+  await page.getByLabel("Access starts").fill("2099-04-04T10:00");
+  await page.getByLabel("Access ends").fill("2099-05-04T11:00");
+  await page
+    .getByRole("button", { name: "Ask the owner for access", exact: true })
+    .last()
+    .click();
+  await page.getByRole("dialog").getByText("Confirm", { exact: true }).click();
+  await expect(page.getByText(/Choose a window that fits/)).toBeVisible();
+  expect(commands).toBe(0);
+  await page
+    .getByRole("button", { name: "Review access", exact: true })
+    .click();
+  await expect(
+    page.getByLabel("Reason for revocation").first().locator("option"),
+  ).toHaveCount(3);
+  await expect(
+    page.getByLabel("Reason for revocation").last().locator("option"),
+  ).toHaveCount(4);
+  await page
+    .getByRole("button", { name: "Insurance claims", exact: true })
+    .click();
+  await page.locator("summary").filter({ hasText: "Record a claim" }).click();
+  await expect(page.getByLabel("Amount claimed in NGN")).toBeVisible();
+  await expect(page.getByLabel(/Incident evidence/)).toHaveAttribute(
+    "required",
+    "",
+  );
   await page.getByRole("button", { name: "Viewings", exact: true }).click();
   await page.locator("summary").filter({ hasText: "Cancel viewing" }).click();
   await page
@@ -1443,6 +1531,11 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await page
     .getByLabel("Summary for the owner")
     .fill("Pump replacement for drainage");
+  const supplied = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/session/P020") &&
+      r.request().postDataJSON().path.approval_request_id === supplyApproval,
+  );
   await page
     .getByRole("button", { name: "Request approval", exact: true })
     .click();
@@ -1450,6 +1543,7 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await expect(
     page.getByRole("heading", { name: "Approved terms" }),
   ).toBeVisible();
+  expect((await supplied).ok()).toBe(true);
   expect(renewal).toMatchObject({
     action: "SUPPLY_PURCHASE",
     amount_minor: 176323,

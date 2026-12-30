@@ -11,3 +11,5 @@ The three browser engines checked current and prior inspection ratios, denominat
 Six Playwright cases passed on the production build after cc7d04d9. Each engine covered the 25-width dashboard and a separate large-portfolio fixture with paging and search across 100 and 1,000 properties.
 
 All six production-build Playwright fixtures passed again after dashboard settings, including persistent reordering, hiding one section and compact mode in Chromium, WebKit and Firefox. A duplicate reporting-period selector was disambiguated by naming the saved default separately.
+
+The access increment passed nine Playwright fixture tests across Chromium, Firefox and WebKit. The procurement regression waits for the correct approval ID after a renewal, following CI 52773036228. The production web build and lint passed. Vite still warns about the main bundle size.

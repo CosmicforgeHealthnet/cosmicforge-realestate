@@ -737604,6 +737604,60 @@
               }
             },
             {
+              "name": "GET /property-controls",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"status 200\", function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{property_manager_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/property-manager/property-controls?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&control={{control}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "property-manager",
+                    "property-controls"
+                  ],
+                  "query": [
+                    {
+                      "key": "mandate_source",
+                      "value": "{{mandate_source}}"
+                    },
+                    {
+                      "key": "mandate_id",
+                      "value": "{{mandate_id}}"
+                    },
+                    {
+                      "key": "control",
+                      "value": "{{control}}"
+                    }
+                  ]
+                },
+                "description": "Access and owner-recorded insurance choices. Requires a fresh owner mandate, staff inspection scope and access.grant, access.revoke or property.edit. Excludes contact details, secrets and files."
+              }
+            },
+            {
               "name": "POST /delegated-commands — COMMERCIAL_INSPECT",
               "request": {
                 "method": "POST",

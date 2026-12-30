@@ -32,6 +32,8 @@ type schema = map[string]any
 
 func parameterSchema(name, path string) schema {
 	switch name {
+	case "control":
+		return api.Enum("REQUEST", "REVOKE", "POLICY")
 	case "room_view":
 		return api.Enum("ROOMS", "OPTIONS")
 	case "section":
@@ -39,6 +41,9 @@ func parameterSchema(name, path string) schema {
 	case "record_kind":
 		return api.Enum("REQUEST", "WORK_ORDER")
 	case "mandate_source", "source":
+		if path == "/property-controls" {
+			return api.Enum("OWNER")
+		}
 		return api.Enum("OWNER", "BUSINESS")
 	case "from", "to", "before":
 
@@ -419,6 +424,13 @@ func success(rt api.Route) schema {
 		return record(path, fees.Beneficiary{})
 	case "/payouts":
 		return record(path, fees.PayoutView{})
+	case "/property-controls":
+		item := model(commands.Choice{})
+		fields := item["properties"].(schema)
+		fields["kind"] = api.Enum("DEVICE", "viewing_request", "tenancy", "shortlet_booking", "maintenance_job", "GRANT", "POLICY")
+		fields["starts_on"] = nullable(schema{"type": "string", "format": "date"})
+		fields["ends_on"] = nullable(schema{"type": "string", "format": "date"})
+		return obj(schema{"items": array(item), "mandate_id": id, "property_id": id, "mandate_source": api.Enum("OWNER"), "control": api.Enum("REQUEST", "REVOKE", "POLICY")})
 	case "/maintenance-quotes":
 		return obj(schema{"mandate_id": id, "request_id": id, "quotes": array(model(providers.QuoteRow{})), "read_at": timestamp, "source": str})
 	case "/complaints", "/complaints/{complaint_id}/appeal":

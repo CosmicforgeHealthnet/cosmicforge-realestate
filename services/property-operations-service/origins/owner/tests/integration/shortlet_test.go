@@ -2,6 +2,7 @@ package integration
 
 import (
 	"context"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -106,6 +107,61 @@ func TestShortletPropertyClockAndAccessWindow(t *testing.T) {
 	h.expect(h.post(o, "/access/grants", grant), 422, "OUTSIDE_RELATION_PERIOD")
 	grant["ends_at"] = out.Add(18 * time.Hour) // 11:00 PDT
 	h.expect(h.post(o, "/access/grants", grant), 201, "")
+	mgr := h.activeManagerWithGrants(o, prop.ID, 100000, 100000, "ACT_WITHIN_LIMIT", "FULL_MANAGEMENT", []string{"property.view", "access.grant", "access.revoke"})
+	control := func(kind string) result {
+		return h.do(call{method: "GET", path: internal + "/managed/properties/" + prop.ID.String() + "/controls?control=" + kind, as: platform.PropertyManagerService, delegate: mgr})
+	}
+	var choices []map[string]any
+	for _, kind := range []string{"REQUEST", "REVOKE"} {
+		current := control(kind)
+		h.expect(current, 200, "")
+		current.data(t, &choices)
+		if len(choices) == 0 {
+			t.Fatal("missing controls")
+		}
+		for _, row := range choices {
+			for _, secret := range []string{"credential_ref", "principal_ref", "principal_label", "provider_device_ref", "customer_ref_id"} {
+				if _, ok := row[secret]; ok {
+					t.Fatalf("exposed %s", secret)
+				}
+			}
+		}
+	}
+	if r := control("POLICY"); r.status != 403 && r.status != 404 {
+		t.Fatalf("unscoped policies %d", r.status)
+	}
+	h.expect(control("other"), 400, "")
+	var assignment ids.ID
+	if err := h.db.Pool.QueryRow(context.Background(), "SELECT id FROM manager_assignments WHERE manager_ref_id=$1 AND property_id=$2", mgr.ActorID, prop.ID).Scan(&assignment); err != nil {
+		t.Fatal(err)
+	}
+	send := func(action, capability string, payload map[string]any) result {
+		body := map[string]any{"command_id": ids.New(), "assignment_id": assignment, "property_id": prop.ID, "action": action, "capability": capability, "payload": payload, "digest": digestOf(action, assignment, payload), "permission_version": 1, "performed_by": mgr.ActorID, "account_id": mgr.ActorID}
+		return h.do(call{method: "POST", path: internal + "/delegated-commands", as: platform.PropertyManagerService, delegate: mgr, key: key(), body: body})
+	}
+	created := send("ACCESS_ISSUE", "access.grant", grant)
+	h.expect(created, 201, "")
+	var receipt struct {
+		Result struct {
+			ID      ids.ID
+			Status  string
+			Version int64
+		}
+	}
+	created.data(t, &receipt)
+	if receipt.Result.Status != "REQUESTED" || strings.Contains(string(created.body), "principal_") {
+		t.Fatal("request must await the owner and protect the guest")
+	}
+	revoke := map[string]any{"grant_id": receipt.Result.ID, "reason_code": "ISSUED_IN_ERROR", "version": receipt.Result.Version + 1}
+	h.expect(send("ACCESS_REVOKE", "access.revoke", revoke), 409, "VERSION_CONFLICT")
+	revoke["version"] = receipt.Result.Version
+	revoked := send("ACCESS_REVOKE", "access.revoke", revoke)
+	h.expect(revoked, 201, "")
+	revoked.data(t, &receipt)
+	if receipt.Result.Status != "REVOKED" || strings.Contains(string(revoked.body), "principal_") {
+		t.Fatal("expected redacted revocation")
+	}
+
 }
 
 func bookingBody(l usecases.ListingView, in, out string, guest string) map[string]any {

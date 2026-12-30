@@ -331,3 +331,4 @@ P286,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandat
 P287,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/offerings/{id},property_managerGET_professional_services_mandate_source_mandate_id_offerings_id,Professionals,workflow
 P288,GET,/api/v1/property-manager/dashboard-preferences,property_managerGET_dashboard_preferences,Home,workflow
 P289,PUT,/api/v1/property-manager/dashboard-preferences,property_managerPUT_dashboard_preferences,Home,workflow
+P290,GET,/api/v1/property-manager/property-controls,property_managerGET_property_controls,Portfolio,workflow

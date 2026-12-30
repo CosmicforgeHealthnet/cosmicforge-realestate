@@ -43,3 +43,5 @@ There are now 32 PM migrations and no change to the 289 public and 43 internal o
 Commercial service charge controls are limited to BILLED proposals. No ACTUAL, PAID or ADJUSTMENT client submissions have been verified. See DELEGATED_ACTION_COVERAGE.csv for current action references.
 
 54 delegated actions have partial editors on web and native plus two related workflows. The Business hotel test executed signed service commands. The separate browser simulations cancelled before dispatch.
+
+P290 brings the current count to 290 public and 43 internal operations, with 32 migrations. All three source registers contain 290 references. 57 delegated actions have partial editors, two related workflows and two missing editors. The signed access tests run at the Owner boundary. Signed client operation counts are unchanged.

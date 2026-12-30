@@ -11,6 +11,7 @@ import 'field_views.dart';
 part 'links.dart';
 part 'guide.dart';
 part 'commands.dart';
+part 'controls.dart';
 part 'procurement.dart';
 part 'mandates.dart';
 part 'contracts.dart';
