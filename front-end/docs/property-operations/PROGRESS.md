@@ -223,3 +223,7 @@ Parent `2b3aad909f6f66c84fbf20d73ee31d87aeb2582c`. Resolve via `git log -1 --dif
 ### Milestone 7 · Professional quality and redress
 
 Parent `f0104104d418670841ed1313a91235f404ffa75d`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/quality_gateway.dart`. See 19 for evidence. Handover receipt verified. 1,578 required operations still lack mappings. Next verify the signed review and complaint lifecycle alongside professional visits and the timeline. Continue native, business, personal and CI coverage. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 7 · Professional appointments and timeline
+
+Parent `4501127397b44ec4ee42323d5ab30c189601f150`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/calendar_gateway.dart`. Signed review and complaint lifecycle, site entry, cancellation and timeline passed. See 19. 1,572 required operations unmapped. Next connect hierarchy grants, regions, branches, departments and teams in My authority. Continue device, company, personal and CI coverage. INTERNAL_BLOCKER_REMAINS.

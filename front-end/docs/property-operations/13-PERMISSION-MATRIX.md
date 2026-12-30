@@ -55,3 +55,5 @@ Document lists require the current client identity, STANDARD confidentiality and
 Handover requires a scoped client, a previously accepted ended mandate and a different eligible active successor. The service enforces client and origin restrictions.
 
 Client-scoped complaints require a matching record, mandate and version on the selected page before a decision. A proposal is required for acceptance. An unanswered complaint can escalate only after the response deadline. The service adjudicates eligibility and repeat objections.
+
+Client-scoped booking and timeline. Entry permission applies to the scheduled professional or named representative. No automatic property access on confirmation.

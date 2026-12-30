@@ -53,3 +53,5 @@ No account token is sent to storage. Signed upload parts require valid ranges an
 Only eligible standard client-visible files can be selected. No automatic transfer on termination. A changed selection requires fresh confirmation.
 
 Case documents must come from the selected mandate and be accessible. Server responses determine whether a comment is visible. An explicit opt-in is required. No financial operation follows acceptance of a proposed remedy.
+
+Appointment commands check current version and identity, separate authority and explicit permitted areas for site access. The service grants access from 30 minutes before to 30 minutes after, and revokes on cancellation.

@@ -1007,3 +1007,31 @@ test("service feedback respects complaint deadlines, version, proposal and appea
  await button("Confirm object to hidden review").click();
  await expect(page.getByText(/Objection · Open/)).toBeVisible();
 });
+
+test("professional appointments separate time from entry and the timeline separates currencies",async({page},run)=>{
+ const button=(name:string)=>page.getByRole("button",{name,exact:true});
+ await enter(page);await confirm(page);
+ await page.getByRole("button",{name:/^Iroko Estates Company/}).click();
+ await button("Professionals").click();
+ await button("Professional appointments").click();
+ await button("Review time").click();
+ const entry=page.getByLabel(/I have authority to grant/);
+ await expect(entry).not.toBeChecked();
+ await page.getByLabel(/I reviewed this time/).check();
+ await entry.check();
+ await expect(page.getByLabel(/I reviewed this time/)).not.toBeChecked();
+ await page.getByLabel("Permitted areas").fill("Garden");
+ await capture(page,run.project.name+"-appointment");
+ await entry.uncheck();
+ await expect(page.getByLabel("Permitted areas")).toHaveCount(0);
+ await page.getByLabel(/I reviewed this time/).check();
+ await button("Confirm time").click();
+ await expect(page.getByText(/Property walk-through · Confirmed/)).toBeVisible();
+ await button("Back to professionals").click();
+ await button("Work timeline").click();
+ await expect(page.getByText(/Earlier events are omitted/)).toBeVisible();
+ await expect(page.getByText("Professional charges · NGN")).toBeVisible();
+ await expect(page.getByText("Professional charges · USD")).toBeVisible();
+ await expect(page.getByText("Independent appraisals · Test valuation")).toBeVisible();
+ await capture(page,run.project.name+"-timeline");
+});

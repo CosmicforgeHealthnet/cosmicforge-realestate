@@ -431,6 +431,25 @@ export const fixture=createServer(async (req, res) => {
         return output(200,{approval:{...approval,state:"APPROVED",level:1},version:2});
       }
     }
+    const visits=professional+"/bookings";
+    if(path===visits||path.startsWith(visits+"/")||path===professional+"/timeline"){
+      assert.equal(auth,"Bearer scope-"+holder);
+      const event={id:uuid(483),account_id:uuid(484),mandate_id:uuid(236),request_id:null,representative_id:uuid(485),
+       title:"Property walk-through",state:"PROPOSED",kind:"SITE_VISIT",mode:"IN_PERSON",version:2,
+       starts_at:"2030-05-01T10:00:00Z",ends_at:"2030-05-01T11:00:00Z",timezone:"Africa/Lagos",
+       reschedules:1,directions:"Meet at the main gate",access_requirements:"Signed visitor pass",
+       attendee_name:"Test lead",attendee_authority:"Surveyor",reason:""};
+      if(path===visits)return output(200,{items:[event],next_cursor:null});
+      if(path===visits+"/"+event.id+"/answer"){
+        assert(req.headers["idempotency-key"]);
+        assert.deepEqual(input,{version:2,state:"CONFIRMED",allows_access:false,scope:"",reason:""});
+        return output(200,{...event,state:"CONFIRMED",version:3});
+      }
+      return output(200,{mandates:[{id:event.mandate_id,title:"Test valuation",state:"ACTIVE",practice:"Independent appraisals",service:"VALUATION",property_ref:propertyA,project_ref:null}],
+        steps:[{...event,at:event.starts_at,remote:false,action:"",currency:"",amount_minor:0}],more:true,
+        money:["NGN","USD"].map(currency=>({currency,paid_minor:30000,refunded_minor:4000,approved_minor:0,awaiting_approval_minor:20000,disputed_minor:0})),
+        decisions:"Refer to the property service."});
+    }
     const complaints=professional+"/complaints",objection=professional+"/mandates/"+uuid(416)+"/review/object";
     if(path===objection||path===complaints||path.startsWith(complaints+"/")){
       assert.equal(auth,"Bearer scope-"+holder);

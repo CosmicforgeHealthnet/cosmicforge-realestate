@@ -51,3 +51,5 @@ Select Documents on a mandate to open the client-visible document register. Only
 Professionals → Mandates → ended mandate → File handover on web and Flutter.
 
 Professionals → My complaints. Professionals → Mandates → Service feedback.
+
+Professionals → Professional appointments or Work timeline. The latter discloses its server limits and groups charges by currency.

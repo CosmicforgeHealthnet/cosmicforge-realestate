@@ -65,3 +65,5 @@ Both apps support PDF, JPEG and PNG up to 15 MiB in the professional document fl
 Both apps support paged successor and report selection, optional files, explicit confirmation and handover receipt. Native verification pending.
 
 Review and case workflows are connected on web and Flutter. Scores have no preselected values. Native end-to-end verification is still open.
+
+Both apps implement separate time and site access choices, paged visits and a filtered timeline. Native visit and review journeys still need verification.

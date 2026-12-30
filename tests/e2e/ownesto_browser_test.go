@@ -290,6 +290,7 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 					t.Fatal("wrong successor request")
 				}
 				successorMandate = successor.begins(record)
+				successor.ok("POST", "/bookings", fields{"mandate_id": successorMandate, "kind": "SITE_VISIT", "mode": "IN_PERSON", "title": "Review site boundaries", "local_start": time.Now().UTC().AddDate(0, 0, 14).Format(time.DateOnly) + "T10:00", "timezone": "Africa/Lagos", "minutes": 45})
 			} else if step.path == "/professional-offer" {
 				if didQuote {
 					t.Fatal("duplicate professional quote request")

@@ -180,3 +180,15 @@ code { overflow-wrap: anywhere; }
 .mandate-entry dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:12px;padding-block:12px;border-block-start:1px solid var(--line);font-variant-numeric:tabular-nums}
 .mandate-entry dl dl {padding-block:4px;border:0}
 @media (max-width:640px){.mandate-register,.mandate-register .panel{padding:14px}}
+
+.practice-view h2 { font:600 clamp(1.45rem,3vw,1.9rem)/1.2 var(--ownesto-title); }
+.practice-view .mandate-entry { border-top:1px solid var(--line); padding-block:20px 8px; }
+.practice-view .case-state { background:var(--oe-raised); color:var(--oe-accent); padding:4px 12px; border-radius:6px; font-size:.9rem; }
+.practice-view summary { cursor:pointer; padding-block:10px; font-weight:600; color:var(--oe-accent); }
+.practice-view .case-deadline { padding-inline-start:12px; border-inline-start:3px solid var(--oe-accent); }
+.practice-view label:has(input[type=checkbox]) { min-height:44px; display:flex; gap:10px; align-items:center; cursor:pointer; }
+.practice-view .work-events { border-inline-start:1px solid var(--line); padding-inline-start:22px; margin-inline-start:7px; }
+.practice-view .work-events > li { position:relative; gap:6px; padding-block:18px; }
+.practice-view .work-events > li::before { content:""; position:absolute; inset-inline-start:-29px; top:24px; width:13px; height:13px; border:3px solid var(--oe-accent); background:var(--oe-surface); border-radius:50%; }
+.practice-view time { color:var(--oe-muted); font-size:.94rem; }
+.practice-view dd { font-size:1.15rem; font-weight:600; }

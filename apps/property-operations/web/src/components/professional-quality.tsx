@@ -60,10 +60,11 @@ export function ProfessionalQuality({workspace,mandate:m,back}:{workspace:Worksp
    if(!m)await cases.refetch();
   }catch(e){fail(e);}finally{send(false);}
  }
- return <section className="panel stack proposal-review">
+ return <section className="panel stack proposal-review practice-view">
   <div className="split"><h2>{m?"Service feedback":"My complaints"}</h2>
    <Button variant="ghost" disabled={busy} onClick={back}>{m?"Back to mandate":"Back to professionals"}</Button></div>
-  <p>{workspace.name} {m&&" · "+m.title+" · "+m.id}</p>
+  <div className="split"><p className="muted">{workspace.name} {m&&" · "+m.title+" · "+m.id}</p>
+   {!m&&!mode&&<Button variant="ghost" disabled={cases.isFetching} onClick={()=>cases.refetch()}>Refresh complaints</Button>}</div>
   {notice&&<p role="status">{notice}</p>}
   {mode?<form className="stack" onSubmit={submit}>
    <h3>{titles[mode]}</h3>
@@ -100,14 +101,15 @@ export function ProfessionalQuality({workspace,mandate:m,back}:{workspace:Worksp
     {(["COMPLETED","CLOSED","TERMINATED","EXPIRED"].includes(m.state)?["review","withdraw","object","complain"] as const:["complain"] as const).map(v=>
      <Button key={v} variant="secondary" onClick={()=>change(v)}>{titles[v]}</Button>)}
    </div>:<>
-   <Button variant="ghost" disabled={cases.isFetching} onClick={()=>cases.refetch()}>Refresh complaints</Button>{cases.isFetching&&<p role="status">Checking complaints…</p>}
+   {cases.isFetching&&<p role="status">Checking complaints…</p>}
    {cases.isError?<><Problem value={cases.error}/><Button onClick={()=>cases.refetch()}>Retry</Button></>:cases.data&&<>
     {!cases.data.items.length&&<p>No complaints on this page.</p>}
     {cases.data.items.map(c=><article key={c.id} className="stack mandate-entry">
-     <h3>{words(c.kind)} · {words(c.state)}</h3><p className="caption muted">Complaint · {c.id}<br/>Mandate · {c.mandate_id}</p>
+     <div className="split"><h3>{words(c.kind)}</h3><strong className="case-state">{words(c.state)}</strong></div>
+     <details><summary>Case references</summary><p className="caption muted">Complaint · {c.id}<br/>Mandate · {c.mandate_id}</p></details>
      <p>{c.statement}</p><strong>Requested · {c.wanted}</strong>
      {c.evidence_ids?.map(id=><p key={id}>Evidence · {id}</p>)}
-     {c.state==="OPEN"&&<p>Response due {date(c.respond_by)}</p>}
+     {c.state==="OPEN"&&<p className="case-deadline">Response due {date(c.respond_by)}</p>}
      {c.response&&<p>Response · {c.response}</p>}{c.proposal&&<strong>Proposal · {c.proposal}</strong>}{c.resolution&&<p>Resolution · {c.resolution}</p>}
      <div className="cluster">
       {c.state==="ANSWERED"&&c.proposal.trim()&&<Button onClick={()=>change("ACCEPT",c)}>Accept proposal</Button>}

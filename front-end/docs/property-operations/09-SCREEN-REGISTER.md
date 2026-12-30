@@ -109,3 +109,5 @@ Professionals → Mandates → Documents · requested evidence, shared versions,
 J12 · File handover. Choose an active successor, select documents and delivered reports, review and submit the transfer.
 
 J12/J23 · Professionals now has a paged complaint register and accepted mandates have service feedback. Ended work supports five scores, private comments by default, replacement reviews, withdrawal and objections.
+
+Professional appointments and Work timeline · Time confirmation, optional site access, cancellation, property/project selection and recent events by mandate.

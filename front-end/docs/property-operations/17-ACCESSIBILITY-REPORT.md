@@ -15,3 +15,5 @@ Reviewed the responsive work-approval view. The record and subject identifiers a
 Desktop and mobile Chromium exercise focus on a missing rejection reason, consent before submit, conflict announcements and changed approval terms. The inspection conflict assertion targets the text in the actual alert to avoid matching the Next.js route announcer. The workspace and tool discovery accessibility checks passed. Invoice screen reader and native device review remain open.
 
 Reviewed desktop Chromium report fixture. Disclosure controls group methods and signatures, and the altered-content case exposes an alert. Native screen reader and full WCAG checks remain outstanding.
+
+Reviewed desktop timeline and narrow Chromium complaint and appointment layouts. Time and access have distinct confirmation controls. This does not constitute a WCAG or native audit.

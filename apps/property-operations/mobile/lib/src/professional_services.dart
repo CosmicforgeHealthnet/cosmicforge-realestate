@@ -17,6 +17,7 @@ part 'delivered_reports.dart';
 part 'room_documents.dart';
 part 'file_handover.dart';
 part 'service_feedback.dart';
+part 'practice_schedule.dart';
 part 'professional_guide.dart';
 
 class ProfessionalServices extends StatefulWidget {
@@ -50,6 +51,7 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
   OwnerPage<ProfessionalItem>? directory;
   OwnerPage<PropertySummary>? properties;
   PropertySummary? property;
+  bool? showTimeline;
   bool cases = false, reports = false, mandates = false;
   QuoteRequest? receipt, review;
   Gateway get api => widget.api;
@@ -253,6 +255,14 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
       ),
     ),
     OutlinedButton(
+      onPressed: () => setState(() => showTimeline = false),
+      child: const Text('Professional appointments'),
+    ),
+    OutlinedButton(
+      onPressed: () => setState(() => showTimeline = true),
+      child: const Text('Work timeline'),
+    ),
+    OutlinedButton(
       onPressed: () => setState(() => cases = true),
       child: const Text('My complaints'),
     ),
@@ -434,7 +444,13 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
         _TourBar(tour, workspace.role == 'STAFF'),
     ],
   );
-  Widget body(BuildContext context) => cases
+  Widget body(BuildContext context) => showTimeline != null
+      ? _PracticeSchedule(
+          area: widget,
+          history: showTimeline!,
+          back: () => setState(() => showTimeline = null),
+        )
+      : cases
       ? _ServiceFeedback(
           area: widget,
           back: () => setState(() => cases = false),

@@ -84,3 +84,5 @@ J12/J23/J29 · Review the request and its source mandate, select a file and uplo
 J12 · Start from an ended appointment. A successful handover requires an explicit selection, reason, consent and a validated service receipt.
 
 J23 · Choose the mandate, describe the issue, select eligible shared evidence and request a remedy. From My complaints review the response, accept the proposal, withdraw, escalate after eligibility or appeal dismissal. Each action needs confirmation.
+
+J12/J23 · Accept a time with or without a time-limited site grant. Cancel to revoke the booking grant. Review cancelled events and work handovers in the timeline.

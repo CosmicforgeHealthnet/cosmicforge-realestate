@@ -26,3 +26,5 @@ The web fixture suite printed desktop Chromium timings of 1,108 ms for launch, 5
 Local Chromium fixtures in the 60-test run recorded launch, sign-in, Personal, tools and workspace switch in that order. Desktop 874 / 285 / 205 / 95 / 172 ms. Mobile viewport 840 / 380 / 225 / 107 / 508 ms. Single samples include automation overhead and exclude gateway latency.
 
 The delivered-report run measured desktop 689 / 264 / 202 / 74 / 172 ms and Pixel viewport 723 / 287 / 187 / 87 / 296 ms for launch / sign-in / Personal / tools / switch. Local single samples against the fixture gateway.
+
+The pre-calendar 70-case fixture run recorded desktop launch 731 ms, sign-in 292 ms, personal 180 ms, tools 78 ms and switch 163 ms. Mobile Chromium measured 696, 406, 207, 124 and 222 ms respectively. Single local samples only.
