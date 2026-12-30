@@ -49,6 +49,12 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	email := "ownesto-" + ids.New().String() + "@browser.cross"
 	market := p.linker(platform.DomainMarketplace, "linked-"+email)
 	visitor := serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: ids.New()}
+	// Only the isolated administrative fixture can publish a template. The
+	// browser must still upload a scanned document for the draft and each signer.
+	p.checked(p.actor(platform.AdminService, serviceauth.Delegation{ActorDomain: platform.DomainAdmin, ActorID: ids.New()}, "POST", "/admin/agreement-templates", map[string]any{
+		"code": "TEST_BROWSER_RENT", "country": "NG", "agreement_kind": "RESIDENTIAL_LEASE",
+		"title": "Test lease for browser journey only", "document_media_id": ids.New(), "clauses": []any{},
+	}), 201)
 	otp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Only the inbound customer action is simulated by the signed
 		// Marketplace fixture. The browser has no service credentials.
@@ -63,11 +69,16 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 			w.WriteHeader(res.status)
 			return
 		}
-		if r.Method == http.MethodPost && (r.URL.Path == "/marketplace-application" || r.URL.Path == "/marketplace-accept") {
+		if r.Method == http.MethodPost && (r.URL.Path == "/marketplace-application" || r.URL.Path == "/marketplace-accept" || r.URL.Path == "/marketplace-confirm-signature") {
 			body, err := io.ReadAll(io.LimitReader(r.Body, 37))
 			id, invalid := ids.Parse(string(body))
 			if err != nil || invalid != nil || len(body) != 36 {
 				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			if r.URL.Path == "/marketplace-confirm-signature" {
+				res := p.actor(platform.MarketplaceService, visitor, "POST", "/agreements/"+id.String()+"/customer-action", map[string]any{"action": "CONFIRM_SIGNATURE"})
+				w.WriteHeader(res.status)
 				return
 			}
 			if r.URL.Path == "/marketplace-accept" {

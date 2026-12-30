@@ -167,6 +167,8 @@ class _PortfolioHomeState extends State<PortfolioHome> {
           widget.operations!(OwnerTool.viewings, null),
       WorkspaceTool.applications: () =>
           widget.operations!(OwnerTool.applications, null),
+      WorkspaceTool.agreements: () =>
+          widget.operations!(OwnerTool.agreements, null),
       WorkspaceTool.tenancies: () => widget.operations!(OwnerTool.leases, null),
       WorkspaceTool.stays: () => widget.operations!(OwnerTool.stays, null),
       WorkspaceTool.maintenance: () =>
@@ -589,14 +591,15 @@ class _PortfolioHomeState extends State<PortfolioHome> {
           const SizedBox(height: 18),
           walkthrough(w),
           if (warning != null) Text(warning!),
-          Container(
+          Material(
             key: anchor,
-            decoration: BoxDecoration(
-              color: palette.primary,
+            color: palette.primary,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              border: step == 'portfolio'
-                  ? Border.all(width: 4, color: palette.secondary)
-                  : null,
+              side: step == 'portfolio'
+                  ? BorderSide(width: 4, color: palette.secondary)
+                  : BorderSide.none,
             ),
             child: ListTile(
               contentPadding: const EdgeInsets.symmetric(
@@ -610,7 +613,7 @@ class _PortfolioHomeState extends State<PortfolioHome> {
               subtitle: Text(
                 snapshot == null
                     ? 'Open portfolio'
-                    : '${snapshot.properties} properties · ${snapshot.tenancies} active tenancies',
+                    : '${snapshot.properties} ${snapshot.properties == 1 ? 'property' : 'properties'} · ${snapshot.tenancies} active ${snapshot.tenancies == 1 ? 'tenancy' : 'tenancies'}',
               ),
               trailing: const Icon(Icons.arrow_forward),
               onTap: widget.session.busy ? null : () => open(),
@@ -629,6 +632,7 @@ class _PortfolioHomeState extends State<PortfolioHome> {
                       OwnerTool.inquiries => Icons.question_answer_outlined,
                       OwnerTool.viewings => Icons.event_available_outlined,
                       OwnerTool.applications => Icons.person_search_outlined,
+                      OwnerTool.agreements => Icons.draw_outlined,
                       OwnerTool.leases => Icons.description_outlined,
                       OwnerTool.stays => Icons.bed_outlined,
                       OwnerTool.maintenance =>
@@ -644,6 +648,7 @@ class _PortfolioHomeState extends State<PortfolioHome> {
                               OwnerTool.viewings => WorkspaceTool.viewings,
                               OwnerTool.applications =>
                                 WorkspaceTool.applications,
+                              OwnerTool.agreements => WorkspaceTool.agreements,
                               OwnerTool.leases => WorkspaceTool.tenancies,
                               OwnerTool.stays => WorkspaceTool.stays,
                               OwnerTool.maintenance =>

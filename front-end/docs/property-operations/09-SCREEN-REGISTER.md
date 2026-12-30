@@ -55,3 +55,7 @@ Settings → Manage linked accounts includes Ownesto ID, linked and ended accoun
 Personal Home → Viewings. The schedule shows server-filtered appointment requests and statuses with previous and next cursor navigation. Details include host, time, listing, occupant consent, customer response, CF Meet status, private notes and recorded attendance. The host can confirm, change host, request a new time, cancel with a reason, check in a visitor or record the outcome when eligible.
 
 Personal Home → Applications. The paginated queue opens participant details, current screening criteria, granted evidence, appeal and decision history. A decision needs explicit confirmation. Approved and conditional applications can receive a draft offer with versioned repricing, cost review, separate send confirmation, withdrawal and status refresh.
+
+### J08 · Personal agreements
+
+From Agreements, filter the queue by lifecycle status or start a direct agreement from a property. Open the saved version for rent cycle, collection, deposit, optional fees, conditions, commercial responsibilities, parties, document references and history. Edits use the current draft version. During review, reopen before changing terms or requesting signatures. Signing shows outstanding confirmations per party. Activation requires a separate confirmation and successful server response. Effective agreements show their tenancy reference. Cancellation needs a reason and explicit consent.

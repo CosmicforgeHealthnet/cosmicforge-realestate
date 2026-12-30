@@ -81,6 +81,17 @@ def classify(contract, method, path, operation, declared):
             if feature.endswith("/approve"):
                 permission += " + matching consent hash"
             return required("Property Operations account", "Account", permission, "Linked accounts / " + feature)
+        if feature == "property-claims" or feature.startswith("property-claims/"):
+            if method == "GET":
+                permission = "Canonical account / " + ("current Marketplace acquisitions.read link" if feature.endswith("/candidates") else "own claims only")
+                return required("Purchaser", "Account", permission, "Receive a purchase / " + feature)
+            return required("Personal owner or company representative", "Verified purchase workspace",
+                            "Canonical session, verified party and matching legal purchaser, current claim version for changes",
+                            "Receive a purchase / " + feature)
+        if feature.startswith("workspaces/{id}/sold-claims"):
+            return required("Seller", "Verified selling workspace",
+                            "Canonical session, WorkspaceScope and original seller account or organisation",
+                            "Review buyer claims / " + feature)
         if feature.startswith(("auth/", "workspaces/")):
             return required("Property Operations account", "Account", "Canonical session and requested membership where applicable",
                             "Account access / " + feature, feature.endswith("/origins"))

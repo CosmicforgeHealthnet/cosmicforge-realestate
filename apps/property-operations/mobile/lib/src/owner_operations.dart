@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'gateway.dart';
@@ -11,6 +12,8 @@ import 'session_controller.dart';
 part 'listing_market.dart';
 part 'listing_controls.dart';
 part 'rental_controls.dart';
+part 'agreement_controls.dart';
+part 'agreement_editor.dart';
 part 'viewing_controls.dart';
 part 'inquiry_controls.dart';
 part 'viewing_slots.dart';
@@ -231,7 +234,9 @@ class _OwnerOperationsState extends State<OwnerOperations> {
     ),
   );
   List<Widget> browse() => [
-    if (listing || tool == OwnerTool.maintenance)
+    if (listing ||
+        tool == OwnerTool.maintenance ||
+        tool == OwnerTool.agreements)
       FilledButton.icon(
         onPressed: busy
             ? null
@@ -242,7 +247,13 @@ class _OwnerOperationsState extends State<OwnerOperations> {
                 choose();
               },
         icon: const Icon(Icons.add),
-        label: Text(listing ? 'Create listing' : 'Report a repair'),
+        label: Text(
+          tool == OwnerTool.agreements
+              ? 'Create agreement'
+              : listing
+              ? 'Create listing'
+              : 'Report a repair',
+        ),
       ),
     const SizedBox(height: 12),
     _Choice(
@@ -283,6 +294,7 @@ class _OwnerOperationsState extends State<OwnerOperations> {
             [
               displayWords(row.status),
               switch (row) {
+                LeaseAgreement a => displayWords(a.kind),
                 OwnerTenancy t =>
                   '${t.start} · ${formatAmount(t.currency, t.rent)}',
                 Inquiry i => displayWords(i.priority),
@@ -340,36 +352,78 @@ class _OwnerOperationsState extends State<OwnerOperations> {
         trailing: const Icon(Icons.swap_horiz),
         onTap: () => setState(() => property = null),
       ),
-      if (listing)
-        _Choice(
-          label: 'Transaction type',
-          choices: listingTypes,
-          value: transaction,
-          onChanged: (v) => setState(() => transaction = v),
-        )
+      if (tool == OwnerTool.agreements)
+        agreementControls(null)
       else ...[
-        _Choice(
-          label: 'Priority',
-          choices: maintenancePriorities,
-          value: priority,
-          onChanged: (v) => setState(() => priority = v),
-        ),
-        TextField(
-          controller: category,
-          maxLength: 40,
-          decoration: const InputDecoration(
-            labelText: 'Category',
-            hintText: 'PLUMBING',
+        if (listing)
+          _Choice(
+            label: 'Transaction type',
+            choices: listingTypes,
+            value: transaction,
+            onChanged: (v) => setState(() => transaction = v),
+          )
+        else ...[
+          _Choice(
+            label: 'Priority',
+            choices: maintenancePriorities,
+            value: priority,
+            onChanged: (v) => setState(() => priority = v),
           ),
+          TextField(
+            controller: category,
+            maxLength: 40,
+            decoration: const InputDecoration(
+              labelText: 'Category',
+              hintText: 'PLUMBING',
+            ),
+          ),
+        ],
+        _CopyFields(title, description, listing: listing),
+        FilledButton(
+          onPressed: busy ? null : create,
+          child: Text(listing ? 'Save listing draft' : 'Submit repair request'),
         ),
       ],
-      _CopyFields(title, description, listing: listing),
-      FilledButton(
-        onPressed: busy ? null : create,
-        child: Text(listing ? 'Save listing draft' : 'Submit repair request'),
-      ),
     ],
   ];
+
+  Widget agreementControls(LeaseAgreement? row) => _AgreementControls(
+    key: ValueKey(
+      [
+        property?.id,
+        row?.id,
+        row?.version,
+        row?.revision?.number,
+        row?.status,
+        row?.signatures,
+      ].join('/'),
+    ),
+    row: row,
+    property: row?.propertyId ?? property!.id,
+    api: api,
+    picking: widget.picking,
+    cancel: (value) => setState(() => cancel = value),
+    run: run,
+    send: (action, body) async {
+      final result = await run(
+        (s) => api.changeAgreement(
+          s,
+          row,
+          action,
+          body,
+          keyFor([row?.id, row?.version, action.name, body]),
+        ),
+      );
+      if (result == null || !mounted) return;
+      setState(() {
+        detail = result;
+        choosing = false;
+        property = null;
+        notice = 'Agreement saved · ${displayWords(result.status)}';
+      });
+    },
+  );
+
   List<Widget> view(OperationRecord record) => [
     Text(record.title, style: Theme.of(context).textTheme.headlineSmall),
     Padding(
@@ -417,6 +471,7 @@ class _OwnerOperationsState extends State<OwnerOperations> {
         },
         reload: () => open(lead),
       ),
+    if (record is LeaseAgreement) agreementControls(record),
     if (record case final RentalApplication rental)
       _RentalControls(
         key: ValueKey([rental.id, rental.version, rental.status].join('/')),

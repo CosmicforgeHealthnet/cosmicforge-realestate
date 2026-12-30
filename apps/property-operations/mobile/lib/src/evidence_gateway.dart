@@ -218,7 +218,9 @@ extension EvidenceGateway on Gateway {
         'size_bytes': file.bytes.length,
         'mime_type': file.mime,
         'checksum_sha256': file.digest,
-        'media_class': 'VERIFICATION_DOCUMENT',
+        'media_class': kind == 'AGREEMENT'
+            ? 'DOCUMENT'
+            : 'VERIFICATION_DOCUMENT',
         'document_type': kind,
         'access_classification': 'DOMAIN_RESTRICTED',
       },

@@ -44,6 +44,14 @@ enum OwnerTool {
     'APPEAL',
     'HUMAN_REVIEW',
   ]),
+  agreements('Agreements', 'agreements', [
+    'DRAFT',
+    'REVIEW',
+    'SIGNING',
+    'FULLY_SIGNED',
+    'EFFECTIVE',
+    'CANCELLED',
+  ]),
   leases('Tenancies', 'tenancies', [
     'PENDING_MOVE_IN',
     'ACTIVE',
@@ -128,6 +136,7 @@ sealed class OperationRecord {
     OwnerTool.viewings => Viewing(raw),
     OwnerTool.applications => RentalApplication(raw),
     OwnerTool.listings => OwnerListing(raw, detail: detail),
+    OwnerTool.agreements => LeaseAgreement(raw),
     OwnerTool.leases => OwnerTenancy(raw),
     OwnerTool.stays => Stay(raw),
     OwnerTool.maintenance => MaintenanceTicket(raw),
@@ -400,6 +409,10 @@ extension OperationsGateway on Gateway {
             (result is! Viewing ||
                 row.listing != result.listing ||
                 row.customer != result.customer)) ||
+        (row is LeaseAgreement &&
+            (result is! LeaseAgreement ||
+                result.offer != row.offer ||
+                result.kind != row.kind)) ||
         result.id != row.id ||
         result.propertyId != row.propertyId ||
         (row is Inquiry &&

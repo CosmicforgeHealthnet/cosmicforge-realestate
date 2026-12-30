@@ -29,3 +29,5 @@ J31 is implemented on both clients. Chromium exercised eleven account routes wit
 J08. Personal viewing appointments now use the same schedule, host, timing, consent, check-in and outcome operations on both clients. Native device exercise and customer rescheduling acceptance remain open.
 
 Personal rental queue, screening, evidence, decisions and rental offers have web and Flutter implementations. A private grant opens in a separate tab on web and downloads through isolated storage to a system-selected destination in Flutter. Signed native and device evidence for this workflow remains open.
+
+J08 now includes agreement drafting, history, party changes, review, signing, activation and cancellation on both clients. Flutter uses native file and date pickers and confirmation dialogs. A widget test exercises the pending tenant state in both themes. Full native gateway and device testing remains open.

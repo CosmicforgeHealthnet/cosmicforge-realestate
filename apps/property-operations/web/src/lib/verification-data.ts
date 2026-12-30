@@ -16,7 +16,7 @@ const verification = "/api/v1/owner/verification";
 export type IdentityCase = z.infer<typeof review>;
 export type EvidenceFile = z.infer<typeof media>;
 
-export async function identityData(action: string, value: unknown, bearer: string, uploadKind: z.ZodType<string> = evidenceType) {
+export async function identityData(action: string, value: unknown, bearer: string, uploadKind: z.ZodType<string> = evidenceType, mediaClass: "DOCUMENT"|"VERIFICATION_DOCUMENT"="VERIFICATION_DOCUMENT") {
   if (action === "identity-cases") {
     const input = z.strictObject({ cursor: z.string().max(512).optional() }).parse(value);
     const query = new URLSearchParams({ limit: "20" });
@@ -47,7 +47,7 @@ export async function identityData(action: string, value: unknown, bearer: strin
         url: z.url(), method: z.literal("PUT"), headers: z.record(z.string(), z.string()).optional(),
       }),
     }), await gateway("/api/v1/media/uploads", "POST", {
-      ...metadata, media_class: "VERIFICATION_DOCUMENT", document_type: evidence_type,
+      ...metadata, media_class: mediaClass, document_type: evidence_type,
       access_classification: "DOMAIN_RESTRICTED",
     }, bearer, { idempotencyKey: intent }));
   }

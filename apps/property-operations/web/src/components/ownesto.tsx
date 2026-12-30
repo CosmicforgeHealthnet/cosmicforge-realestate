@@ -5,7 +5,8 @@ import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/reac
 import { Enquiries } from "./enquiries";
 import { Viewings } from "./viewings";
 import { Applications } from "./rental-applications";
-import { FileUser, CalendarCheck, MessageSquareText, Settings, ArrowLeftRight, LogOut, LayoutDashboard, Building2, ClipboardList, CircleHelp, KeyRound, BriefcaseBusiness, Wrench, CalendarDays, FileChartColumn } from "lucide-react";
+import { Agreements } from "./agreements";
+import { FileSignature, FileUser, CalendarCheck, MessageSquareText, Settings, ArrowLeftRight, LogOut, LayoutDashboard, Building2, ClipboardList, CircleHelp, KeyRound, BriefcaseBusiness, Wrench, CalendarDays, FileChartColumn } from "lucide-react";
 import { ApiProblem, bindAccount, call } from "@/lib/browser-api";
 import type { Workspace } from "@/lib/contracts";
 import { AccountEntry } from "./account-entry";
@@ -22,7 +23,7 @@ import { Team } from "./team";
 import { WorkspaceGuide } from "./workspace-guide";
 
 const logoutMarker = "ownesto:logout-pending";
-type Section = "applications" | "viewings" | "inquiries" | "home" | "portfolio" | "listings" | "tenancies" | "professionals" | "maintenance" | "stays" | "reports" | "help" | "team";
+type Section = "agreements" | "applications" | "viewings" | "inquiries" | "home" | "portfolio" | "listings" | "tenancies" | "professionals" | "maintenance" | "stays" | "reports" | "help" | "team";
 import { Brand, Button, Problem } from "./ui";
 
 type Account = { id: string; state: string };
@@ -203,6 +204,7 @@ function Application() {
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "inquiries" ? "page" : undefined} variant="ghost" onClick={() => navigate("inquiries")}><MessageSquareText size={18} aria-hidden /> Enquiries</Button>}
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "viewings" ? "page" : undefined} variant="ghost" onClick={() => navigate("viewings")}><CalendarCheck size={18} aria-hidden /> Viewings</Button>}
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "applications" ? "page" : undefined} variant="ghost" onClick={() => navigate("applications")}><FileUser size={18} aria-hidden /> Applications</Button>}
+          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "agreements" ? "page" : undefined} variant="ghost" onClick={() => navigate("agreements")}><FileSignature size={18} aria-hidden /> Agreements</Button>}
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "tenancies" ? "page" : undefined} variant="ghost" onClick={() => navigate("tenancies")}><KeyRound size={18} aria-hidden /> Tenancies</Button>}
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "maintenance" ? "page" : undefined} variant="ghost" onClick={() => navigate("maintenance")}><Wrench size={18} aria-hidden /> Maintenance</Button>}
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "stays" ? "page" : undefined} variant="ghost" onClick={() => navigate("stays")}><CalendarDays size={18} aria-hidden /> Short lets</Button>}
@@ -212,7 +214,7 @@ function Application() {
         </nav>}
         <main className="workspace-content stack" id="main">
           <h1>{settings ? "Settings" : !workspace ? "Your workspaces" : {
-            inquiries:"Enquiries", viewings:"Viewings", applications:"Applications", team:"Team and access", home: "Overview", portfolio: "Portfolio", listings: "Listings", tenancies: "Tenancies", professionals: "Professionals", maintenance: "Maintenance", stays: "Short lets", reports: "Reports", help: "Help",
+            inquiries:"Enquiries", viewings:"Viewings", applications:"Applications", agreements:"Agreements", team:"Team and access", home: "Overview", portfolio: "Portfolio", listings: "Listings", tenancies: "Tenancies", professionals: "Professionals", maintenance: "Maintenance", stays: "Short lets", reports: "Reports", help: "Help",
           }[section]}</h1>
           {workspace && !settings && <WorkspaceGuide
             key={"guide:" + account.id + ":" + workspace.id} scope={account.id + ":" + workspace.id}
@@ -228,6 +230,7 @@ function Application() {
             : section === "inquiries" ? workspace.kind==="INDIVIDUAL" && <Enquiries key={account.id+workspace.id} workspaceId={workspace.id}/>
             : section === "viewings" ? workspace.kind==="INDIVIDUAL" && <Viewings key={account.id+workspace.id} workspaceId={workspace.id}/>
             : section === "applications" ? workspace.kind==="INDIVIDUAL" && <Applications key={account.id+workspace.id} workspaceId={workspace.id}/>
+            : section === "agreements" ? workspace.kind==="INDIVIDUAL" && <Agreements key={account.id+workspace.id} workspaceId={workspace.id}/>
             : section === "tenancies" ? <Tenancies key={"tenancies:" + workspace.id} workspaceId={workspace.id} accountId={account.id} />
             : section === "professionals" ? <Professionals key={"professionals:" + workspace.id} workspace={workspace} accountId={account.id} />
             : (section === "maintenance" || section === "stays") ? <PropertyOperations key={section + workspace.id} workspaceId={workspace.id} accountId={account.id} maintenance={section === "maintenance"} />

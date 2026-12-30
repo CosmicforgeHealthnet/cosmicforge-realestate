@@ -30,6 +30,12 @@ enum WorkspaceTool {
     "screening information tenancy decisions appeals rental offer",
     "personal",
   ),
+  agreements(
+    "Agreements",
+    "Prepare lease terms, review parties and track signatures",
+    "tenancy lease contract signatories templates activation",
+    "personal",
+  ),
   tenancies(
     "Tenancies",
     "Tenancy records and rent obligations",

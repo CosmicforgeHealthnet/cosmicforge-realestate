@@ -374,3 +374,23 @@ test("rental review separates screening, evidence and the owner's decision",asyn
   await expect(page.getByText(/Reference letter · Requested/i)).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
 });
+
+test("agreement activation waits for independent tenant confirmation",async({page})=>{
+  await enter(page);
+  await confirm(page);
+  await page.getByRole("button",{name:"Personal Personal"}).click();
+  await page.getByRole("button",{name:"Maybe later"}).click();
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await button("Agreements").click();
+  const status=page.getByRole("combobox",{name:"Status",exact:true});
+  await status.selectOption("EFFECTIVE");
+  await expect(page.getByText(/^No agreements match/)).toBeVisible();
+  await status.selectOption("SIGNING");
+  await page.getByRole("button",{name:/Tomi Adebayo/}).click();
+  await expect(page.getByText(/The tenant confirms/)).toBeVisible();
+  await expect(button("Activate agreement")).toHaveCount(0);
+  await expect(button("Record signature for Tomi Adebayo")).toBeDisabled();
+  await button("Version history").click();
+  await expect(page.locator("summary").filter({hasText:/Version 2/})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
+});

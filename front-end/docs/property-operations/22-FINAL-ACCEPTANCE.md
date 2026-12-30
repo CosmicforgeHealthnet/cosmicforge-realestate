@@ -42,3 +42,7 @@ J08 viewing appointments checkpoint. INTERNAL_BLOCKER_REMAINS. The regenerated r
 J08 rental review checkpoint. INTERNAL_BLOCKER_REMAINS. There are 167 mapped requirements of 1,914 provisional requirements across 4,733 operations. Web covers 166 mappings and Flutter 167. There are 1,747 unmapped provisional requirements. Hosted suites for this revision, complete native device testing and deployment approval remain open.
 
 Marketplace checkpoint after 50612900. INTERNAL_BLOCKER_REMAINS. All 4,837 declared operations have provisional dispositions, including 1,929 provisional requirements and 167 client mappings. Hosted acceptance remains open.
+
+J08 lease checkpoint · INTERNAL_BLOCKER_REMAINS. 4,837 operations have provisional dispositions. 180 of 1,929 provisional requirements have mappings, including 179 web and 180 Flutter. These are client mappings, with separate evidence columns. 1,749 requirements lack mappings. Staging acceptance, full device coverage and deployment remain open.
+
+After the purchase claims merge, INTERNAL_BLOCKER_REMAINS. 4,868 declarations, 1,928 user-facing and 11 background requirements. 179 web and 180 Flutter mappings leave 1,759 provisional requirements without a mapping. The new lease regression passed locally. The previous hosted Ownesto build at 6ae54dc3 passed. The new staging build and outstanding coverage need independent checks.

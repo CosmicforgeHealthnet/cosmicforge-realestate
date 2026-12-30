@@ -36,6 +36,13 @@ export const tools = [
     "scope": "personal"
   },
   {
+    "key": "agreements",
+    "title": "Agreements",
+    "detail": "Prepare lease terms, review parties and track signatures",
+    "keywords": "tenancy lease contract signatories templates activation",
+    "scope": "personal"
+  },
+  {
     "key": "tenancies",
     "title": "Tenancies",
     "detail": "Tenancy records and rent obligations",

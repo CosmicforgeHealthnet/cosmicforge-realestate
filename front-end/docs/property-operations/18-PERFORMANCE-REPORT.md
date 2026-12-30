@@ -14,3 +14,5 @@ One Windows development-server run per Chromium profile after the tool directory
 | Mobile Chromium | 882 | 377 | 371 | 107 | 240 |
 
 Reproduce with npm run test:e2e -- quality.spec.ts from apps/property-operations/web. The test attaches fixture-timings-ms. Native devices, memory, bandwidth, large portfolios and production benchmarks remain open.
+
+Local browser fixture run for the agreement checkpoint, one worker. Desktop Chromium measured 721 ms to launch, 274 ms for sign-in, 185 ms for personal workspace, 76 ms to open tools and 171 ms to switch. Mobile Chromium measured 883, 290, 248, 77 and 184 ms respectively. These are individual local samples. Production latency, large portfolios, native startup and memory require separate measurements.

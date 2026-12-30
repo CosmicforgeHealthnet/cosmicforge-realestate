@@ -91,7 +91,7 @@ export const fixture=createServer(async (req, res) => {
         created_at:"2026-03-04T11:00:00Z",expires_at:"2035-01-30T12:00:00Z"};
       return output(200,[item,{...item,id:uuid(73),expires_at:"2026-03-04T11:10:00Z",purpose:"Expired request"}]);
     }
-    if (path === root + "/account") return output(200, { id: account, state: "ACTIVE", origins: ["OWNER", "BUSINESS"] });
+    if (path === root + "/account") return output(200, { id: account, version: 1, state: "ACTIVE", origins: ["OWNER", "BUSINESS"] });
     if (path === root + "/companies" && req.method === "POST") {
       const key = req.headers["idempotency-key"];
       assert.deepEqual(Object.keys(input), ["name"]);
@@ -105,6 +105,7 @@ export const fixture=createServer(async (req, res) => {
       fixtureCompanyRequests.delete(input.name);
       return output(201, { organisation_id: uuid(900), organisation_state: "DRAFT" });
     }
+    if (path === root + "/workspaces" && req.method==="GET") return output(200,{items:workspaces,next_cursor:null});
     if (path === root + "/workspaces/origins") return output(200, {
       items: workspaces.map((item, index) => ({
         origin: index === 0 ? "OWNER" : "BUSINESS", ...(index ? { organisation_id: uuid(100 + index) } : {}),
@@ -115,7 +116,7 @@ export const fixture=createServer(async (req, res) => {
     if (selection) {
       assert.equal(auth, "Bearer fixture-account-token");
       const workspace = workspaces.find((item) => item.id === selection);
-      return workspace ? output(200, { workspace, access_token: `scope-${selection}` }) : output(404, "NOT_FOUND");
+      return workspace ? output(200, { workspace, session_id: sessionId, access_token_expires_at: tokens.access_token_expires_at, access_token: `scope-${selection}` }) : output(404, "NOT_FOUND");
     }
     const selected = /\/workspaces\/([^/]+)\/properties$/.exec(path)?.[1];
     if (selected) {
@@ -170,6 +171,24 @@ export const fixture=createServer(async (req, res) => {
       const status = url.searchParams.get("status");
       res.writeHead(200, {"Content-Type":"application/json"});
       return res.end(JSON.stringify({data:status && status!=="NEW"?[]:[lead],page:{has_more:false,next_cursor:null}}));
+    }
+    if(path.startsWith("/api/v1/owner/agreements")){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      if(req.method!=="GET")return output(503,"PROVIDER_UNAVAILABLE");
+      const created_at="2026-12-01T10:00:00Z";
+      const lease={id:uuid(95),property_id:draft.id,listing_id:uuid(30),offer_id:uuid(96),agreement_kind:"RESIDENTIAL_LEASE",
+        source:"RENTAL_OFFER",status:"SIGNING",version:4,signing_method:"OFFLINE",signing_version_no:2,
+        created_at,updated_at:created_at,current_version:{version_no:2,created_at,terms:{start_date:"2027-01-01",term_months:12,due_day:1,
+          frequency:"MONTHLY",currency:"NGN",rent_minor:24000000,rent_collection:"PLATFORM",deposit_handling:"OFF_PLATFORM",deposit_minor:60000000}},
+        participants:[{id:uuid(97),role:"OWNER",party_domain:"individual-owner",display_name:"Ada Okeke",sign_required:true},
+          {id:uuid(98),role:"TENANT",party_domain:"marketplace",display_name:"Tomi Adebayo",sign_required:true}],
+        signatures:[{participant_id:uuid(97),status:"SIGNED",method:"OFFLINE",signed_at:created_at,attested_by:"OWNER"},
+          {participant_id:uuid(98),status:"AWAITING_CONFIRMATION",method:"OFFLINE"}]};
+      if(path.endsWith("/"+lease.id))return output(200,lease);
+      if(path.endsWith("/"+lease.id+"/versions"))return output(200,[lease.current_version]);
+      const status=url.searchParams.get("status");
+      res.writeHead(200,{"Content-Type":"application/json"});
+      return res.end(JSON.stringify({data:status&&status!==lease.status?[]:[lease],page:{has_more:false,next_cursor:null}}));
     }
     if(path.startsWith("/api/v1/owner/applications")){
       assert.equal(auth,"Bearer fixture-owner-token");

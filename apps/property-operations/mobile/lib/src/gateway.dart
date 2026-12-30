@@ -24,6 +24,7 @@ part 'account_link_gateway.dart';
 part 'viewing_gateway.dart';
 part 'visit_gateway.dart';
 part 'rental_gateway.dart';
+part 'agreement_gateway.dart';
 part 'identity_link.dart';
 part 'recovery_gateway.dart';
 part 'evidence_gateway.dart';
