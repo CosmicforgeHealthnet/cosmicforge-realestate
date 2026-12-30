@@ -243,9 +243,17 @@ jobs:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: bash "$GITHUB_WORKSPACE/scripts/ci/postgres-clients.sh"
       - uses: actions/setup-node@v4
-        if: matrix.suite == 'ownesto'
+        if: matrix.suite == 'ownesto' || matrix.suite == 'platform'
         with:
           node-version: '24'
+      - name: Prepare the manager browser harness required by the platform suite
+        if: matrix.suite == 'platform'
+        working-directory: apps/property-manager/web
+        run: |
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium
+          echo "CF_E2E_PM_BROWSER=1" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         if: matrix.suite == 'ownesto'
         with:
