@@ -216,3 +216,7 @@ Production Next build and lint passed. Two Chromium fixtures passed (18.2 s, des
 ### Delivered reports
 
 TestOwnestoBrowserRegistrationRealProcess passed on isolated PostgreSQL with the signed gateway in 230.77 s. A separate qualified professional created the title case, signed and delivered a report. The personal client read it, checked the signed content, sent a query, read it back and acknowledged that revision. Next production build and lint, inventory, directory, 64 desktop and Pixel Chromium fixtures (2.7 min), Flutter analysis and 141 tests passed. The company fixture rejected an unsafe attachment URL and refused acknowledgement after content was changed. A successful file grant and native save remain unverified.
+
+### Professional document exchange
+
+Next production build, lint, Flutter analysis, 143 tests and regenerated contract and directory checks passed. TestOwnestoBrowserRegistrationRealProcess passed in 185.66 s via the signed local gateway with isolated PostgreSQL. A separate professional requested a survey, the owner supplied a synthetic PDF through multipart storage, waited for the scan, shared it and requested a download grant. The test matched the returned checksum and link. Actual file save remains unverified. Two browser fixtures passed in 30.9 s. They simulate missing parts, an interrupted PUT, resumption, no bearer at storage, quarantine and explicit sharing only after scan. Flutter tests cover expiry, mixed mandates, duplicate and missing parts and visibility.

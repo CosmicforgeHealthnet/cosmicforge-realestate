@@ -283,6 +283,7 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 				mandate := law.ok("GET", "/mandates/"+step.id, nil)
 				active := law.begins(mandate)
 				law.invoice(active, 5000000)
+				law.ok("POST", "/mandates/"+active+"/evidence/requests", fields{"from": "CLIENT", "items": []any{fields{"category": "SURVEY", "label": "Survey drawing", "confidentiality": "STANDARD", "required": true}}})
 				law.report(active, "TITLE_REPORT", "TITLE_SEARCH", fields{"case_id": law.title(active)})
 				law.ok("POST", "/mandates/"+active+"/questions", fields{"question": "Which registry should we check first?"})
 				law.ok("POST", "/mandates/"+active+"/changes", fields{"kind": "SCOPE", "description": "Include a separate registry index in the signed report."})

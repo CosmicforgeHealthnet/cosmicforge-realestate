@@ -251,6 +251,13 @@ extension EvidenceGateway on Gateway {
     ProofFile file,
     CancelToken cancel,
     ProgressCallback progress,
+  ) => _putBytes(target, file.bytes, cancel, progress);
+
+  Future<void> _putBytes(
+    _Json target,
+    Uint8List bytes,
+    CancelToken cancel,
+    ProgressCallback progress,
   ) async {
     if (cancel.isCancelled) throw Problem.network;
     final uri = Uri.tryParse(_text(target, 'url'));
@@ -282,7 +289,7 @@ extension EvidenceGateway on Gateway {
       }
       headers[key] = e.value as String;
     }
-    headers['content-length'] = file.bytes.length.toString();
+    headers['content-length'] = bytes.length.toString();
     // Signed URLs go to object storage in an isolated client, never with an account bearer.
     final storage = Dio(
       BaseOptions(
@@ -296,7 +303,7 @@ extension EvidenceGateway on Gateway {
     try {
       await storage.putUri<void>(
         uri,
-        data: Stream.value(file.bytes),
+        data: Stream.value(bytes),
         options: Options(headers: headers),
         cancelToken: cancel,
         onSendProgress: progress,

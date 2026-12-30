@@ -1,5 +1,6 @@
 "use client";
 
+import {RoomDocuments} from "./room-documents";
 import {ProfessionalInvoices} from "./professional-invoices";
 import {MandateRegister,registers} from "./mandate-register";
 import type {DeskSection} from "@/lib/mandate-register";
@@ -17,6 +18,7 @@ type Review={row:Mandate;change?:Revision;accept?:boolean};
 const day=(v:string|null)=>v?.slice(0,10);
 export function ProfessionalMandates({workspace,back}:{workspace:Workspace;back:()=>void}){
  const ref={workspaceId:workspace.id};
+ const [room,documents]=useState(false);
  const [billing,invoices]=useState(false);
  const [register,show]=useState<DeskSection>();
  const [cursor,page]=useState<string>();
@@ -28,7 +30,7 @@ export function ProfessionalMandates({workspace,back}:{workspace:Workspace;back:
  const token=useRef({key:"",intent:""});
  const key=["mandates",workspace.id,workspace.membership_version];
  const list=useQuery({queryKey:[...key,cursor],enabled:!mandateId,queryFn:({signal})=>call<{items:MandateRow[];next_cursor:string|null}>("mandates",{...ref,cursor},signal)});
- const detail=useQuery({queryKey:[...key,"detail",mandateId],enabled:!!mandateId&&!review&&!register&&!billing,queryFn:({signal})=>call<Mandate>("mandate",{...ref,mandateId},signal)});
+ const detail=useQuery({queryKey:[...key,"detail",mandateId],enabled:!!mandateId&&!review&&!register&&!billing&&!room,queryFn:({signal})=>call<Mandate>("mandate",{...ref,mandateId},signal)});
  const current=mandateId?detail:list;
  const row=review?.row??detail.data;
  function choose(v?:Review){setError(undefined);tell("");open(v);}
@@ -46,6 +48,7 @@ export function ProfessionalMandates({workspace,back}:{workspace:Workspace;back:
    await detail.refetch();
   }catch(e){setError(e);}finally{sending(false);}
  }
+ if(room&&row)return <RoomDocuments workspace={workspace} mandate={row} back={()=>{documents(false);detail.refetch();}}/>;
  if(billing&&row)return <ProfessionalInvoices workspace={workspace} mandate={row} back={()=>{invoices(false);detail.refetch();}}/>;
  if(register&&row)return <MandateRegister key={row.id+register} workspace={workspace} mandate={row} section={register} back={()=>{show(undefined);detail.refetch();}}/>;
  return <section className="panel stack proposal-review">
@@ -95,6 +98,7 @@ export function ProfessionalMandates({workspace,back}:{workspace:Workspace;back:
      <nav className="cluster" aria-label="Mandate records">
        {(Object.keys(registers) as DeskSection[]).map(name=><Button variant="secondary" key={name} onClick={()=>{tell("");show(name);}}>{registers[name]}</Button>)}
        <Button variant="secondary" onClick={()=>{tell("");invoices(true);}}>Invoices</Button>
+       <Button variant="secondary" onClick={()=>{tell("");documents(true);}}>Documents</Button>
      </nav>
      <h3>Professional team</h3>
      {!row.members?.length&&<p>No members returned.</p>}

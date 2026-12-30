@@ -1024,6 +1024,33 @@ try {
     assert.deepEqual((await throughGateway(name,"mandate-register")).data.items,[]);
     await button("Back to mandate").click();
   }
+  const docs=(await throughGateway("Documents","room-documents")).data.items;
+  assert.ok(docs.some(d=>d.label==="Survey drawing"&&d.mandate_id===mandate.id));
+  await button("Review document Survey drawing").click();
+  await page.getByLabel("Choose private document").setInputFiles({name:"test-survey.pdf",mimeType:"application/pdf",
+      buffer:Buffer.from("%PDF-1.7\n"+"Survey drawing sample.".repeat(80))});
+  const started=await throughGateway("Upload for scanning","room-upload");
+  const refreshed=page.getByText("Scan status · Ready");
+  for(let i=0;i<30;i++){
+    if(await refreshed.isVisible())break;
+    const check=button("Check scan status");
+    if(await check.isVisible())await check.click();
+    await page.waitForTimeout(500);
+  }
+  await wait(refreshed);
+  await page.getByLabel("Document source").fill("Test survey copy");
+  await page.getByRole("checkbox",{name:/I can share this file/}).check();
+  const shared=(await throughGateway("Share document","room-attach")).data;
+  assert.equal(shared.media_id,started.data.media_id);
+  assert.equal(shared.state,"PROVIDED");
+  await wait(page.getByText("Survey drawing · Provided · Revision 1"));
+  await button("Review document Survey drawing").click();
+  await page.getByLabel("Reason for opening").fill("Confirm the survey drawing");
+  const fileGrant=(await throughGateway("Request document access","room-file")).data;
+  assert.equal(fileGrant.sha256,shared.sha256);
+  await wait(page.getByRole("link",{name:"Open private document"}));
+  await button("All documents").click();
+  await button("Back to mandate").click();
   await button("End mandate").click();
   await page.getByLabel("Reason for ending").fill("Test title search is no longer needed.");
   await page.getByRole("checkbox",{name:/I reviewed this decision for/}).check();

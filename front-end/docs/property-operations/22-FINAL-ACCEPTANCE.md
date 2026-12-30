@@ -84,3 +84,5 @@ Professional billing checkpoint · INTERNAL_BLOCKER_REMAINS. 4,960 classified, 1
 My authority checkpoint · INTERNAL_BLOCKER_REMAINS. 330 web mappings, 331 Flutter mappings, 237 rows with some gateway evidence, 1,618 required operations unmapped.
 
 Professional report checkpoint · INTERNAL_BLOCKER_REMAINS. 340 web mappings, 341 Flutter mappings, 241 rows with some gateway evidence, 1,608 required operations unmapped.
+
+Professional document checkpoint · INTERNAL_BLOCKER_REMAINS. 354 web mappings, 355 Flutter mappings, 248 rows with some gateway evidence and 1,594 required operations unmapped.

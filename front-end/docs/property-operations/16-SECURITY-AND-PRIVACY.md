@@ -47,3 +47,5 @@ No automatic transaction follows work approval, invoice viewing, consent, a redi
 Approval list pagination advances by scanned candidates even on an empty visible page. The client checks organisation and policy on every response. Submissions re-read the membership and request and compare the version, current level and operation digest before sending a versioned decision with an idempotency key. No request automatically executes its underlying operation.
 
 The reader parses signed content, checks content and manifest hashes against the selected report and requires positive integrity and signature results from the service before offering acknowledgement or file access. It does not claim legal equivalence or ownership. Client remarks alone are accepted. Download requests require a purpose.
+
+No account token is sent to storage. Signed upload parts require valid ranges and expiry. The gateway issues the session under professional client ownership. Completion and READY do not share the document. Explicit sharing requires a source and consent. The client checks version before submit, but the provider submission contract has no atomic expected-version field.

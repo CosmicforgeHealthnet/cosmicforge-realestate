@@ -904,3 +904,44 @@ test("delivered reports reject altered content and unsafe file links",async({pag
  await button("Confirm receipt").click();
  await expect(page.getByRole("checkbox",{name:/I received revision/})).not.toBeChecked();
 });
+
+test("mandate evidence resumes the missing part and waits for scan and consent",async({page},run)=>{
+ const button=(name:string)=>page.getByRole("button",{name,exact:true});
+ const parts:string[]=[];
+ await page.route("https://storage.example.test/survey/*",async route=>{
+  const request=route.request();
+  const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"PUT, OPTIONS","Access-Control-Allow-Headers":"*"};
+  if(request.method()==="OPTIONS")return route.fulfill({status:204,headers});
+  expect(request.method()).toBe("PUT");
+  expect(request.headers().authorization).toBeUndefined();
+  parts.push(request.postDataBuffer()!.toString());
+  if(parts.length===1)return route.abort();
+  await route.fulfill({status:200,headers});
+ });
+ await enter(page);await confirm(page);
+ await page.getByRole("button",{name:/^Iroko Estates Company/}).click();
+ await button("Professionals").click();
+ await button("Mandates").click();
+ await button("Open mandate Test valuation mandate").click();
+ await button("Documents").click();
+ await button("Review document Locked evidence").click();
+ await expect(page.getByText(/This file is locked/)).toBeVisible();
+ await expect(button("Request document access")).toHaveCount(0);
+ await button("All documents").click();
+ await button("Review document Survey drawing").click();
+ await page.getByLabel("Choose private document").setInputFiles({name:"survey.pdf",mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.7part-two")});
+ await button("Upload for scanning").click();
+ await expect(page.getByText(/Couldn’t connect|couldn’t complete|couldn’t confirm/).first()).toBeVisible();
+ await button("Resume upload").click();
+ await expect(page.getByText("Scan status · Processing")).toBeVisible();
+ await expect(button("Share document")).toHaveCount(0);
+ expect(parts).toEqual(["part-two","part-two"]);
+ await button("Check scan status").click();
+ await page.getByLabel("Document source").fill("Surveyor office");
+ await button("Share document").click();
+ await expect(page.getByRole("checkbox",{name:/I can share this file/})).not.toBeChecked();
+ await page.getByRole("checkbox",{name:/I can share this file/}).check();
+ await capture(page,run.project.name+"-room");
+ await button("Share document").click();
+ await expect(page.getByText("Survey drawing · Provided · Revision 1")).toBeVisible();
+});

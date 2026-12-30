@@ -78,3 +78,5 @@ J12/J17/J21/J23 · Select an invoice in a mandate, inspect line items, then deci
 J20/J21 · Select a business → My authority → expand direct grants or inspect an approval by status → review the deadline, operation, limit and policy → choose an action, enter a reason and confirm → read the server state. Further levels may still be required.
 
 J12/J23 · Choose the exact delivered revision, review findings and signature status, request clarification and confirm receipt separately. Neither a charge nor a work approval is initiated.
+
+J12/J23/J29 · Review the request and its source mandate, select a file and upload missing parts. Resume from the open screen after interruption. Check scan status and confirm the source and authority before sharing. Obtain a fresh grant with a purpose to open a shared file.

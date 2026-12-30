@@ -45,3 +45,5 @@ Professionals → Mandates → selected mandate → Invoices → invoice number 
 My authority is available to active business members from Home and All tools. Personal workspaces have no access. The queue is hidden without an active direct read grant.
 
 Delivered reports is in the Professionals directory in both workspaces. Property performance reports remain in Reports.
+
+Select Documents on a mandate to open the client-visible document register. Only active and paused mandates allow delivery against client requests.

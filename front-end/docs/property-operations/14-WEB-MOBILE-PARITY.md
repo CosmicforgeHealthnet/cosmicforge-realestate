@@ -59,3 +59,5 @@ Invoices, charge details, external record decisions, disputes and charge-specifi
 My authority implemented on web and Flutter. Populated Chromium tests cover reviewer and requester controls plus a second restricted company. Flutter model tests check rules and paging. Native UI verification outstanding.
 
 Delivered reports have separate web and Flutter screens. Flutter validates the downloaded attachment length and checksum before opening the native save dialog. Web checks the grant, checksum reference, scheme and expiry before offering a short-lived link.
+
+Both apps support PDF, JPEG and PNG up to 15 MiB in the professional document flow. Flutter uses the device picker, a separate transfer client and hash checks before save. Web opens expiring file links. Transfers resume in the open review only.

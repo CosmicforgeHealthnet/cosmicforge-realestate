@@ -49,3 +49,5 @@ Professional charge decisions stay in the current personal or company origin. Co
 My authority resolves the current verified business source and reads /api/v1/business/staff/me with the matching origin token. The queue uses the canonical scoped token. The UI checks direct grants for the exact target or inherited company grants, denies, amount and currency, previous reviewers and requester. The service enforces live role, timing, MFA, delegated powers and separation of duties. Delegated-only and intermediate inherited authority can require further client support.
 
 Report access is bound to the current professional client and workspace. The service records reads and checks each file request. A mismatch in mandate, report, revision or manifest blocks acknowledgement.
+
+Document lists require the current client identity, STANDARD confidentiality and client visibility. Quarantine blocks downloads. Re-check the target document and mandate before a new revision. The source service controls scanning and final authority.

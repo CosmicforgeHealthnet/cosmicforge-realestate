@@ -14,7 +14,7 @@ class _MandatesState extends State<_Mandates> {
   OwnerPage<ClientMandate>? page;
   ClientMandate? selected;
   MandateSection? register;
-  bool billing = false;
+  bool room = false, billing = false;
   Map<String, dynamic>? proposal;
   String? cursor, id, error, notice, hash, intent;
   String reason = '';
@@ -250,6 +250,10 @@ class _MandatesState extends State<_Mandates> {
               onPressed: () => setState(() => billing = true),
               child: const Text('Invoices'),
             ),
+            OutlinedButton(
+              onPressed: () => setState(() => room = true),
+              child: const Text('Documents'),
+            ),
           ],
         ),
         Text(
@@ -303,7 +307,12 @@ class _MandatesState extends State<_Mandates> {
   }
 
   @override
-  Widget build(BuildContext context) => billing && selected != null
+  Widget build(BuildContext context) => room && selected != null
+      ? _RoomDocuments(widget.area, selected!, () {
+          room = false;
+          load(entry: id);
+        })
+      : billing && selected != null
       ? _Invoices(widget.area, selected!, () {
           billing = false;
           load(entry: id);

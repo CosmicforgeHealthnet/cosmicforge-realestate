@@ -211,3 +211,7 @@ Parent `68817f0d29544d7dfd75bc0535a3ba01a56d17c6`. Resolve via `git log -1 --dif
 ### Milestone 7 · Signed professional reports
 
 Parent `cf49fed83cf7cb6a07ba92fa6dd1150ebd4352cd`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/delivered_gateway.dart`. Ten mappings added. Signed personal browser verified four report operations. See 19 for results and limitations. 1,608 required operations unmapped. Next connect shared documents, multipart uploads, scan status and file grants, then handover and remaining workflows. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 7 · Professional document exchange
+
+Parent `e3a8a99eea29d4f3d2cab9662a7bbf1c7840fed4`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/room_gateway.dart`. Fourteen mappings added including seven signed personal operations. See 19 for evidence. 1,594 required operations unmapped. Next add selective file handover to a successor appointment and professional review and complaints, then continue remaining business and personal workflows. Device and CI checks outstanding. INTERNAL_BLOCKER_REMAINS.

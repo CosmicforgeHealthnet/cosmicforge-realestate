@@ -431,6 +431,29 @@ export const fixture=createServer(async (req, res) => {
         return output(200,{approval:{...approval,state:"APPROVED",level:1},version:2});
       }
     }
+    const room=professional+"/mandates/"+uuid(236)+"/evidence";
+    if(path===room||path.startsWith(professional+"/files")||path.startsWith(professional+"/evidence/")){
+      assert.equal(auth,"Bearer scope-"+holder);
+      const entry={id:uuid(410),mandate_id:uuid(236),label:"Survey drawing",version:1,revision:0,category:"SURVEY",client_visible:true,required:true,
+       confidentiality:"STANDARD",requested_from:"CLIENT",media_id:null,state:"REQUESTED",mime_type:"",size_bytes:0,sha256:"",due_on:null,reason:"",provenance:""};
+      const media_id=uuid(413), pathId=professional+"/files/"+media_id;
+      if(path===room)return output(200,{items:[entry,{...entry,id:uuid(411),label:"Locked evidence",media_id:uuid(412),state:"QUARANTINED",size_bytes:100,sha256:"a".repeat(64),requested_from:"PROVIDER"}]});
+      if(path===professional+"/files"){
+        assert.equal(input.resumable,true);assert.equal(input.size_bytes,16);
+        return output(201,{media_id,parts:{part_size_bytes:8,part_count:2}});
+      }
+      if(path===pathId+"/parts"){
+        const expires_at="2035-09-10T00:00:00Z";
+        return output(200,{part_size_bytes:8,part_count:2,received:[1],expires_at,next:[
+          {number:2,method:"PUT",url:"https://storage.example.test/survey/2",headers:null,expires_at,size_bytes:8}]});
+      }
+      if(path===pathId+"/complete")return output(200,{media_id,status:"PROCESSING"});
+      if(path===pathId)return output(200,{media_id,status:"READY"});
+      if(path===professional+"/evidence/"+entry.id+"/file"){
+        assert.deepEqual(input,{media_id,provenance:"Surveyor office"});
+        return output(200,{...entry,media_id,revision:1,version:2,state:"PROVIDED",sha256:"c".repeat(64),size_bytes:16,mime_type:"application/pdf"});
+      }
+    }
     if(path.startsWith(professional+"/reports")){
       assert.equal(auth,"Bearer scope-"+holder);
       const hash=v=>createHash("sha256").update(v).digest("hex");
