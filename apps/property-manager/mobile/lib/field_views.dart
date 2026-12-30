@@ -8,7 +8,8 @@ import 'media.dart';
 class FieldDownloads extends StatelessWidget {
   final FieldQueue queue;
   final VoidCallback reload;
-  const FieldDownloads(this.queue, this.reload, {super.key});
+  final String? firm;
+  const FieldDownloads(this.queue, this.reload, {this.firm, super.key});
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: queue,
@@ -24,7 +25,7 @@ class FieldDownloads extends StatelessWidget {
             onPressed: queue.busy
                 ? null
                 : () async {
-                    await queue.sync();
+                    await queue.sync(firm: firm);
                     if (context.mounted) reload();
                   },
             icon: const Icon(Icons.sync),
@@ -33,7 +34,7 @@ class FieldDownloads extends StatelessWidget {
         if (queue.busy) const LinearProgressIndicator(),
         if (queue.progress.isNotEmpty) Text(queue.progress),
         if (queue.error != null) Text(queue.error!),
-        for (final pair in queue.records.entries)
+        for (final pair in queue.visible(firm))
           visit(context, pair.key, pair.value),
         const Divider(),
       ],

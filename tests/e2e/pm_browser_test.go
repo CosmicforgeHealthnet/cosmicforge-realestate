@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
@@ -38,7 +39,27 @@ func TestPropertyManagerBrowserRealProcess(t *testing.T) {
 	representative, employee := "rep-"+email, "staff-"+email
 	invitation := regexp.MustCompile(`invitation_id=([0-9a-f-]{36})(?:&|&amp;|\\u0026)token=([A-Za-z0-9_-]+)`)
 	buyer := p.linker(platform.DomainMarketplace, "customer-"+email)
+	// Drive the customer's own authenticated account in the test goroutine.
+	// Neither browser receives the other account's credentials.
+	type buyerAction struct {
+		name string
+		done chan struct{}
+	}
+	actions := make(chan buyerAction)
 	otp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" && strings.HasPrefix(r.Host, "127.0.0.1:") && r.Header.Get("X-Browser-Test") == "customer" && r.Header.Get("Origin") == "" {
+			a := buyerAction{r.URL.Path, make(chan struct{})}
+			select {
+			case actions <- a:
+				select {
+				case <-a.done:
+					w.WriteHeader(204)
+				case <-r.Context().Done():
+				}
+			case <-r.Context().Done():
+			}
+			return
+		}
 		if r.Method != "GET" || !strings.HasPrefix(r.Host, "127.0.0.1:") {
 			http.NotFound(w, r)
 			return
@@ -82,19 +103,68 @@ func TestPropertyManagerBrowserRealProcess(t *testing.T) {
 		browser := exec.CommandContext(ctx, "node", suite)
 		browser.Dir = web
 		browser.Env = append(os.Environ(), "PM_TEST_ORIGIN="+origin, "PM_TEST_EMAIL="+email, "PM_TEST_PHONE="+testPhone(email), "PM_TEST_CUSTOMER="+buyer.id, "PM_TEST_OTP="+otp.URL, "PM_REP="+representative, "PM_REP_PHONE="+testPhone(representative), "PM_STAFF="+employee, "PM_STAFF_PHONE="+testPhone(employee))
-		if output, err := browser.CombinedOutput(); err != nil {
-			t.Fatalf("PM browser: %v\n%s", err, output)
+		var output bytes.Buffer
+		browser.Stdout, browser.Stderr = &output, &output
+		if err := browser.Start(); err != nil {
+			t.Fatal(err)
 		}
-	}
-	if os.Getenv("CF_E2E_PM_SUITE") == "company-browser.mjs" {
-		return
-	}
-	incoming := p.linkList(buyer, "/link-requests?direction=incoming")
-	if len(incoming) != 1 || incoming[0]["state"] != "CANCELLED" {
-		t.Fatal("customer request did not reflect cancellation")
-	}
-	if len(p.linkList(buyer, "/account-links")) != 0 {
-		t.Fatal("link before explicit consent")
+		exited := make(chan error, 1)
+		go func() { exited <- browser.Wait() }()
+		phase := 0
+	run:
+		for {
+			select {
+			case err := <-exited:
+				if err != nil {
+					t.Fatalf("PM browser: %v\n%s", err, output.String())
+				}
+				if suite == "signed-browser.mjs" && phase != 3 {
+					t.Fatal("missing customer consent checks")
+				}
+				t.Logf("completed %s", suite)
+				break run
+			case a := <-actions:
+				func() {
+					defer close(a.done)
+					if suite != "signed-browser.mjs" {
+						t.Fatal("unexpected customer action")
+					}
+					switch {
+					case phase == 0 && a.name == "/request":
+						incoming := p.linkList(buyer, "/link-requests?direction=incoming")
+						if len(incoming) != 1 || incoming[0]["state"] != "CANCELLED" {
+							t.Fatal("customer request did not reflect cancellation")
+						}
+						manager := &linker{domain: platform.DomainPropertyManager, id: incoming[0]["ownesto_id"].(string)}
+						p.link(buyer, "POST", "/link-requests", toOther(manager, "id"), 202)
+						if len(p.linkList(buyer, "/account-links")) != 0 {
+							t.Fatal("link before explicit consent")
+						}
+					case phase == 1 && a.name == "/verify":
+						links := p.linkList(buyer, "/account-links")
+						if len(links) != 1 || links[0]["state"] != "ACTIVE" {
+							t.Fatal("approved link missing at customer")
+						}
+					case phase == 2 && a.name == "/ended":
+						if len(p.linkList(buyer, "/account-links")) != 0 {
+							t.Fatal("link active after revocation")
+						}
+						found := false
+						for _, event := range p.linkList(buyer, "/account-links/history") {
+							if event["action"] == "REVOKED" {
+								found = true
+							}
+						}
+						if !found {
+							t.Fatal("revocation absent from customer history")
+						}
+					default:
+						t.Fatal("invalid customer action order")
+					}
+					phase++
+				}()
+			}
+		}
 	}
 }
 
@@ -121,6 +191,30 @@ func startPMBrowser(t *testing.T, addr, origin, web, gateway string) context.Con
 	})
 
 	return ctx
+}
+
+// Exercise the manager side of the isolated J15 payment and J21 handover.
+func TestPropertyManagerFinanceBrowserRealProcess(t *testing.T) {
+	if os.Getenv("CF_E2E_PM_BROWSER") != "1" || !consolidatePropertyOperations() {
+		t.Skip("requires built PM web, local Chromium and consolidated process fixture")
+	}
+	if only := os.Getenv("CF_E2E_PM_SUITE"); only != "" && only != "finance-browser.mjs" {
+		t.Skip("different browser scenario")
+	}
+	managerFeePaidByOwner(t, true)
+}
+
+func runManagerFinance(t *testing.T, p *platformEnv, m managedAgreement, fee, handover string, net int64) {
+	t.Helper()
+	email := dataMap(t, m.pm("GET", "/me", nil), 200)["email"].(string)
+	runManagerClient(t, p, email, freeAddr(t), "finance-browser.mjs", fmt.Sprintf("PM_TEST_NET=%d", net))
+	request := firstItem(t, m.pm("GET", "/payouts", nil))
+	if request == nil || request["obligation_id"] != fee || request["state"] != "PENDING_APPROVAL" || request["currency"] != "NGN" || request["amount_minor"] != float64(net) {
+		t.Fatal("request did not match released earnings or bypassed approval")
+	}
+	if dataMap(t, m.pm("GET", "/handover-cases/"+handover, nil), 200)["state"] != "COMPLETED" {
+		t.Fatal("missing completed handover")
+	}
 }
 
 // The signed personal origin publishes a real rental. Only the manager's
@@ -161,14 +255,24 @@ func TestPropertyManagerBusinessBrowserRealProcess(t *testing.T) {
 
 func runManagerVisit(t *testing.T, p *platformEnv, m managedListing, source, addr string) {
 	t.Helper()
-	last := p.capturedCode(m.mgrEmail)
+	runManagerClient(t, p, m.mgrEmail, addr, "owner-browser.mjs", "PM_TEST_SOURCE="+source, "PM_TEST_PROPERTY="+m.propertyID.String())
+	r := p.asUser(m.mgrTok, "GET", "/api/v1/property-manager/field-tasks?mandate_id="+m.mandateID, nil, "")
+	task := firstItem(t, r)
+	if task == nil || task["state"] != "EVIDENCE_SUBMITTED" || task["property_id"] != m.propertyID.String() {
+		t.Fatal("inspection not submitted on the approved property")
+	}
+}
+
+func runManagerClient(t *testing.T, p *platformEnv, email, addr, script string, extra ...string) {
+	t.Helper()
+	last := p.capturedCode(email)
 	otp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "GET" || !strings.HasPrefix(r.Host, "127.0.0.1:") || r.URL.Path != "/otp" {
 			http.NotFound(w, r)
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
-		if current := p.lastCode(m.mgrEmail); current != last {
+		if current := p.lastCode(email); current != last {
 			fmt.Fprint(w, current)
 		}
 	}))
@@ -179,17 +283,13 @@ func runManagerVisit(t *testing.T, p *platformEnv, m managedListing, source, add
 		t.Fatal(err)
 	}
 	ctx := startPMBrowser(t, addr, origin, web, p.gateway)
-	browser := exec.CommandContext(ctx, "node", "owner-browser.mjs")
+	browser := exec.CommandContext(ctx, "node", script)
 	browser.Dir = web
-	browser.Env = append(os.Environ(), "PM_TEST_ORIGIN="+origin, "PM_TEST_EMAIL="+m.mgrEmail, "PM_TEST_OTP="+otp.URL, "PM_TEST_SOURCE="+source, "PM_TEST_PROPERTY="+m.propertyID.String())
+	browser.Env = append(os.Environ(), "PM_TEST_ORIGIN="+origin, "PM_TEST_EMAIL="+email, "PM_TEST_OTP="+otp.URL)
+	browser.Env = append(browser.Env, extra...)
 	output, err := browser.CombinedOutput()
 	if err != nil {
-		t.Fatalf("%s browser: %v\n%s", source, err, output)
-	}
-	r := p.asUser(m.mgrTok, "GET", "/api/v1/property-manager/field-tasks?mandate_id="+m.mandateID, nil, "")
-	task := firstItem(t, r)
-	if task == nil || task["state"] != "EVIDENCE_SUBMITTED" || task["property_id"] != m.propertyID.String() {
-		t.Fatal("inspection not submitted on the approved property")
+		t.Fatalf("%s browser: %v\n%s", script, err, output)
 	}
 	t.Log(string(output))
 }

@@ -457,7 +457,17 @@ test.beforeAll(async () => {
       });
       return send(report, 201);
     }
-    if (path === "fees") return send({ items: [fee] });
+    if (path === "fees") {
+      const q = new URL(req.url!, "http://local").searchParams;
+      if (q.get("offset") === "25")
+        return send({
+          items: [
+            { ...fee, id: randomUUID(), charge_type: "PRORATION_CHARGE" },
+          ],
+          has_more: false,
+        });
+      return send({ items: [fee], has_more: q.get("limit") === "25" });
+    }
     if (path === "fees/" + fee.id)
       return send({ obligation: fee, history: [] });
     if (path === "fees/" + fee.id + "/readback") return send(fee);
@@ -480,8 +490,23 @@ test.beforeAll(async () => {
         state: "PENDING_APPROVAL",
         created_at: now,
       };
-      if (req.method === "GET")
-        return send({ items: keys.length >= 2 ? [payout] : [] });
+      if (req.method === "GET") {
+        const q = new URL(req.url!, "http://local").searchParams;
+        if (q.has("obligation_id"))
+          return send({
+            items:
+              q.get("obligation_id") === fee.id && keys.length >= 2
+                ? [payout]
+                : [],
+            has_more: false,
+          });
+        if (q.get("offset") === "25")
+          return send({
+            items: [{ ...payout, state: "PAID" }],
+            has_more: false,
+          });
+        return send({ items: [], has_more: q.get("limit") === "25" });
+      }
       keys.push(String(req.headers["idempotency-key"]));
       payoutBody = JSON.parse(body);
       if (keys.length === 1) {
@@ -1790,6 +1815,14 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
     page.getByText("Report reference · " + report.id, { exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Finance", exact: true }).click();
+  await page.getByRole("button", { name: "Older fees" }).click();
+  await expect(page.getByText(/Proration charge · Due/)).toBeVisible();
+  await page.getByRole("button", { name: "Newer fees" }).click();
+  await page.getByRole("button", { name: "Payouts", exact: true }).click();
+  await page.getByRole("button", { name: "Older payouts" }).click();
+  await expect(page.getByText("Paid", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Newer payouts" }).click();
+  await page.getByRole("button", { name: "Fees", exact: true }).click();
   await page.getByText(/Management · Due/).click();
   const requestPayout = async () => {
     await page

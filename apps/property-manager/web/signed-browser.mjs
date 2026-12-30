@@ -98,6 +98,55 @@ try {
     await expect(
       page.getByRole("heading", { name: "Open work by assignee" }),
     ).toBeVisible();
+    // Fresh cookies, no copied storage or injected access token.
+    const phone = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+    });
+    const press = async (name) =>
+      phone.getByRole("button", { name, exact: true }).click();
+    await phone.goto(PM_TEST_ORIGIN);
+    await phone.getByLabel("Email or verified phone").fill(PM_TEST_EMAIL);
+    await press("Send code");
+    await phone.getByLabel("Verification code").waitFor();
+    let another = "";
+    await expect
+      .poll(
+        async () => {
+          another = await (await fetch(PM_TEST_OTP + "/otp")).text();
+          return /^\d{6}$/.test(another) && another !== code;
+        },
+        { timeout: 60000 },
+      )
+      .toBe(true);
+    await phone.getByLabel("Verification code").fill(another);
+    const guideRead = phone.waitForResponse(
+      (r) => r.url().endsWith("/session/P269") && r.ok(),
+    );
+    await press("Verify code");
+    await guideRead;
+    await expect(phone.getByText("Skip tour")).toHaveCount(0);
+    await press("Interactive guide");
+    await press("Next");
+    await phone
+      .getByRole("heading", { name: "Review your sign-in details" })
+      .waitFor();
+    await press("Check my progress");
+    await phone.getByText(/Guide checklist · 1 verified/).waitFor();
+    await page.reload();
+    await page.getByText(/Guide checklist · 1 verified/).waitFor();
+    await saved("P270", () => click("Remind me later"));
+    const race = phone.waitForResponse((r) =>
+      r.url().endsWith("/session/P270"),
+    );
+    await press("Skip step");
+    expect((await race).status()).toBe(409);
+    const resume = phone.waitForResponse(
+      (r) => r.url().endsWith("/session/P269") && r.ok(),
+    );
+    await phone.reload();
+    await resume;
+    await expect(phone.getByText("Skip tour")).toHaveCount(0);
+    await phone.context().close();
     await click("Practice");
     await saved("P263", () => confirm("Open verification case"));
     await page.getByLabel("Verification document").setInputFiles({
@@ -200,6 +249,31 @@ try {
       .waitFor();
     await click("Consent history");
     await page.getByText(/Cancelled · Marketplace/).waitFor();
+    const customer = async (path) => {
+      const result = await fetch(PM_TEST_OTP + path, {
+        method: "POST",
+        headers: { "X-Browser-Test": "customer" },
+      });
+      expect(result.status).toBe(204);
+    };
+    await customer("/request");
+    await click("Requests");
+    const proposal = page
+      .locator("article")
+      .filter({ hasText: "Use my own accounts together" });
+    await expect(proposal).toContainText(process.env.PM_TEST_CUSTOMER);
+    await expect(proposal).toContainText("Verification status");
+    await saved("P281", () => confirm("Approve sharing"));
+    await customer("/verify");
+    await click("Linked accounts");
+    await expect(
+      page.getByText("Active", { exact: true }).first(),
+    ).toBeVisible();
+    await saved("P276", () => confirm("End sharing"));
+    await customer("/ended");
+    await expect(
+      page.getByText("Revoked", { exact: true }).first(),
+    ).toBeVisible();
     await click("Alerts");
     await expect
       .poll(() => seen.some(([ref, s]) => ref === "P273" && s === 200))

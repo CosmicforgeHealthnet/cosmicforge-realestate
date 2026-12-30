@@ -551,7 +551,9 @@ const routes = {
     "query": [
       "firm_id",
       "state",
-      "agreement_id"
+      "agreement_id",
+      "limit",
+      "offset"
     ]
   },
   "P071": {
@@ -1263,7 +1265,10 @@ const routes = {
     "auth": true,
     "keyed": false,
     "query": [
-      "firm_id"
+      "firm_id",
+      "obligation_id",
+      "limit",
+      "offset"
     ]
   },
   "P165": {
@@ -6596,6 +6601,8 @@ class P070Query {
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   String? get state => data['state'] == null ? null : data['state'] as String;
   String? get agreement_id => data['agreement_id'] == null ? null : data['agreement_id'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+  int? get offset => data['offset'] == null ? null : data['offset'] as int;
 }
 class P070ResultItemsItemCollection {
   final Json data;
@@ -6641,6 +6648,7 @@ class P070ResultItemsItem {
 class P070Result {
   final Json data;
   const P070Result(this.data);
+  bool get has_more => data['has_more'] as bool;
   List<P070ResultItemsItem> get items => (data['items'] as List).map<P070ResultItemsItem>((item) => P070ResultItemsItem(item as Json)).toList();
 }
 class P071Body {
@@ -6889,6 +6897,7 @@ class P074ResultItemsItem {
   String? get due_at => data['due_at'] == null ? null : data['due_at'] as String;
   int? get duration_minutes => data['duration_minutes'] == null ? null : data['duration_minutes'] as int;
   List<P074ResultItemsItemEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P074ResultItemsItemEvidenceItem>((item) => P074ResultItemsItemEvidenceItem(item as Json)).toList();
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   List<P074ResultItemsItemHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P074ResultItemsItemHistoryItem>((item) => P074ResultItemsItemHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
   P074ResultItemsItemInspection? get inspection => data['inspection'] == null ? null : P074ResultItemsItemInspection(data['inspection'] as Json);
@@ -6994,6 +7003,7 @@ class P075Result {
   String? get due_at => data['due_at'] == null ? null : data['due_at'] as String;
   int? get duration_minutes => data['duration_minutes'] == null ? null : data['duration_minutes'] as int;
   List<P075ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P075ResultEvidenceItem>((item) => P075ResultEvidenceItem(item as Json)).toList();
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   List<P075ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P075ResultHistoryItem>((item) => P075ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
   P075ResultInspection? get inspection => data['inspection'] == null ? null : P075ResultInspection(data['inspection'] as Json);
@@ -7081,6 +7091,7 @@ class P076Result {
   String? get due_at => data['due_at'] == null ? null : data['due_at'] as String;
   int? get duration_minutes => data['duration_minutes'] == null ? null : data['duration_minutes'] as int;
   List<P076ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P076ResultEvidenceItem>((item) => P076ResultEvidenceItem(item as Json)).toList();
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   List<P076ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P076ResultHistoryItem>((item) => P076ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
   P076ResultInspection? get inspection => data['inspection'] == null ? null : P076ResultInspection(data['inspection'] as Json);
@@ -7174,6 +7185,7 @@ class P077Result {
   String? get due_at => data['due_at'] == null ? null : data['due_at'] as String;
   int? get duration_minutes => data['duration_minutes'] == null ? null : data['duration_minutes'] as int;
   List<P077ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P077ResultEvidenceItem>((item) => P077ResultEvidenceItem(item as Json)).toList();
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   List<P077ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P077ResultHistoryItem>((item) => P077ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
   P077ResultInspection? get inspection => data['inspection'] == null ? null : P077ResultInspection(data['inspection'] as Json);
@@ -7267,6 +7279,7 @@ class P078Result {
   String? get due_at => data['due_at'] == null ? null : data['due_at'] as String;
   int? get duration_minutes => data['duration_minutes'] == null ? null : data['duration_minutes'] as int;
   List<P078ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P078ResultEvidenceItem>((item) => P078ResultEvidenceItem(item as Json)).toList();
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   List<P078ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P078ResultHistoryItem>((item) => P078ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
   P078ResultInspection? get inspection => data['inspection'] == null ? null : P078ResultInspection(data['inspection'] as Json);
@@ -7360,6 +7373,7 @@ class P079Result {
   String? get due_at => data['due_at'] == null ? null : data['due_at'] as String;
   int? get duration_minutes => data['duration_minutes'] == null ? null : data['duration_minutes'] as int;
   List<P079ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P079ResultEvidenceItem>((item) => P079ResultEvidenceItem(item as Json)).toList();
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   List<P079ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P079ResultHistoryItem>((item) => P079ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
   P079ResultInspection? get inspection => data['inspection'] == null ? null : P079ResultInspection(data['inspection'] as Json);
@@ -7455,6 +7469,7 @@ class P080Result {
   String? get due_at => data['due_at'] == null ? null : data['due_at'] as String;
   int? get duration_minutes => data['duration_minutes'] == null ? null : data['duration_minutes'] as int;
   List<P080ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P080ResultEvidenceItem>((item) => P080ResultEvidenceItem(item as Json)).toList();
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   List<P080ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P080ResultHistoryItem>((item) => P080ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
   P080ResultInspection? get inspection => data['inspection'] == null ? null : P080ResultInspection(data['inspection'] as Json);
@@ -7549,6 +7564,7 @@ class P081Result {
   String? get due_at => data['due_at'] == null ? null : data['due_at'] as String;
   int? get duration_minutes => data['duration_minutes'] == null ? null : data['duration_minutes'] as int;
   List<P081ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P081ResultEvidenceItem>((item) => P081ResultEvidenceItem(item as Json)).toList();
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   List<P081ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P081ResultHistoryItem>((item) => P081ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
   P081ResultInspection? get inspection => data['inspection'] == null ? null : P081ResultInspection(data['inspection'] as Json);
@@ -7636,6 +7652,7 @@ class P082Result {
   String? get due_at => data['due_at'] == null ? null : data['due_at'] as String;
   int? get duration_minutes => data['duration_minutes'] == null ? null : data['duration_minutes'] as int;
   List<P082ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P082ResultEvidenceItem>((item) => P082ResultEvidenceItem(item as Json)).toList();
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   List<P082ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P082ResultHistoryItem>((item) => P082ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
   P082ResultInspection? get inspection => data['inspection'] == null ? null : P082ResultInspection(data['inspection'] as Json);
@@ -7733,6 +7750,7 @@ class P083Result {
   String? get due_at => data['due_at'] == null ? null : data['due_at'] as String;
   int? get duration_minutes => data['duration_minutes'] == null ? null : data['duration_minutes'] as int;
   List<P083ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P083ResultEvidenceItem>((item) => P083ResultEvidenceItem(item as Json)).toList();
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   List<P083ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P083ResultHistoryItem>((item) => P083ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
   P083ResultInspection? get inspection => data['inspection'] == null ? null : P083ResultInspection(data['inspection'] as Json);
@@ -7827,6 +7845,7 @@ class P084Result {
   String? get due_at => data['due_at'] == null ? null : data['due_at'] as String;
   int? get duration_minutes => data['duration_minutes'] == null ? null : data['duration_minutes'] as int;
   List<P084ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P084ResultEvidenceItem>((item) => P084ResultEvidenceItem(item as Json)).toList();
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   List<P084ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P084ResultHistoryItem>((item) => P084ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
   P084ResultInspection? get inspection => data['inspection'] == null ? null : P084ResultInspection(data['inspection'] as Json);
@@ -7919,6 +7938,7 @@ class P085Result {
   String? get due_at => data['due_at'] == null ? null : data['due_at'] as String;
   int? get duration_minutes => data['duration_minutes'] == null ? null : data['duration_minutes'] as int;
   List<P085ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P085ResultEvidenceItem>((item) => P085ResultEvidenceItem(item as Json)).toList();
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   List<P085ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P085ResultHistoryItem>((item) => P085ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
   P085ResultInspection? get inspection => data['inspection'] == null ? null : P085ResultInspection(data['inspection'] as Json);
@@ -8011,6 +8031,7 @@ class P086Result {
   String? get due_at => data['due_at'] == null ? null : data['due_at'] as String;
   int? get duration_minutes => data['duration_minutes'] == null ? null : data['duration_minutes'] as int;
   List<P086ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P086ResultEvidenceItem>((item) => P086ResultEvidenceItem(item as Json)).toList();
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   List<P086ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P086ResultHistoryItem>((item) => P086ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
   P086ResultInspection? get inspection => data['inspection'] == null ? null : P086ResultInspection(data['inspection'] as Json);
@@ -8103,6 +8124,7 @@ class P087Result {
   String? get due_at => data['due_at'] == null ? null : data['due_at'] as String;
   int? get duration_minutes => data['duration_minutes'] == null ? null : data['duration_minutes'] as int;
   List<P087ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P087ResultEvidenceItem>((item) => P087ResultEvidenceItem(item as Json)).toList();
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   List<P087ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P087ResultHistoryItem>((item) => P087ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
   P087ResultInspection? get inspection => data['inspection'] == null ? null : P087ResultInspection(data['inspection'] as Json);
@@ -8195,6 +8217,7 @@ class P088Result {
   String? get due_at => data['due_at'] == null ? null : data['due_at'] as String;
   int? get duration_minutes => data['duration_minutes'] == null ? null : data['duration_minutes'] as int;
   List<P088ResultEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P088ResultEvidenceItem>((item) => P088ResultEvidenceItem(item as Json)).toList();
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   List<P088ResultHistoryItem>? get history => data['history'] == null ? null : (data['history'] as List).map<P088ResultHistoryItem>((item) => P088ResultHistoryItem(item as Json)).toList();
   String get id => data['id'] as String;
   P088ResultInspection? get inspection => data['inspection'] == null ? null : P088ResultInspection(data['inspection'] as Json);
@@ -10502,6 +10525,9 @@ class P164Query {
   final Json data;
   const P164Query(this.data);
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
+  String? get obligation_id => data['obligation_id'] == null ? null : data['obligation_id'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+  int? get offset => data['offset'] == null ? null : data['offset'] as int;
 }
 class P164ResultItemsItem {
   final Json data;
@@ -10522,6 +10548,7 @@ class P164ResultItemsItem {
 class P164Result {
   final Json data;
   const P164Result(this.data);
+  bool get has_more => data['has_more'] as bool;
   List<P164ResultItemsItem> get items => (data['items'] as List).map<P164ResultItemsItem>((item) => P164ResultItemsItem(item as Json)).toList();
 }
 class P165Body {

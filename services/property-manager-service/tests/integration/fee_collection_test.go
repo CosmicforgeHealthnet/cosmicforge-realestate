@@ -245,6 +245,22 @@ func TestFeeCollectionFromThePayer(t *testing.T) {
 	if p.Status != 201 || p.Data()["state"] != "PENDING_APPROVAL" || p.Data()["amount_minor"].(float64) != float64(net) {
 		t.Fatalf("payout request %d %s", p.Status, p.Raw)
 	}
+	for _, tc := range []struct {
+		query string
+		count int
+	}{
+		{"?limit=1&obligation_id=" + fid, 1}, {"?offset=1", 0}, {"?obligation_id=" + ids.New().String(), 0},
+	} {
+		r := k.Actor(mgr, "GET", "/payouts"+tc.query, "", nil)
+		if r.Status != 200 || len(r.Items()) != tc.count || r.Data()["has_more"] != false {
+			t.Fatalf("incorrect payout readback %s", r.Raw)
+		}
+	}
+	for _, bad := range []string{"?limit=201", "?obligation_id=other", "?offset=-2", "?limit=1&limit=3"} {
+		if r := k.Actor(mgr, "GET", "/payouts"+bad, "", nil); r.Status != 400 {
+			t.Fatalf("expected invalid filter %s: %d", bad, r.Status)
+		}
+	}
 	if again := k.Actor(mgr, "POST", "/payouts", "po-2", map[string]any{"obligation_id": fid}); again.Status != 409 {
 		t.Fatalf("second payout of the same earnings: %d", again.Status)
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/api"
 	"net/http"
 	"net/url"
 	"slices"
@@ -917,7 +918,22 @@ func (m *Module) listPayouts(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	m.payoutList(w, r, `SELECT p.`+strings.ReplaceAll(pcols, ",", ",p.")+` FROM fee_payouts p JOIN fee_beneficiaries b ON b.id=p.beneficiary_id WHERE b.owner_type=$1 AND b.owner_id=$2 ORDER BY p.created_at DESC LIMIT 200`, h.Type, h.ID)
+	q := r.URL.Query()
+	limit, offset, err := api.PageBounds(q, 200)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var obligation *ids.ID
+	if q.Has("obligation_id") {
+		id, err := ids.ParseV7(q.Get("obligation_id"))
+		if err != nil {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Invalid fee reference."))
+			return
+		}
+		obligation = &id
+	}
+	m.payoutList(w, r, limit, `SELECT p.`+strings.ReplaceAll(pcols, ",", ",p.")+` FROM fee_payouts p JOIN fee_beneficiaries b ON b.id=p.beneficiary_id WHERE b.owner_type=$1 AND b.owner_id=$2 AND ($3::uuid IS NULL OR p.obligation_id=$3) ORDER BY p.created_at DESC,p.id DESC LIMIT $4 OFFSET $5`, h.Type, h.ID, obligation, limit+1, offset)
 }
 
 func (m *Module) adminPayouts(w http.ResponseWriter, r *http.Request) {
@@ -929,10 +945,10 @@ func (m *Module) adminPayouts(w http.ResponseWriter, r *http.Request) {
 	if state == "" {
 		state = "PENDING_APPROVAL"
 	}
-	m.payoutList(w, r, `SELECT `+pcols+` FROM fee_payouts WHERE state=$1 ORDER BY created_at LIMIT 200`, state)
+	m.payoutList(w, r, 0, `SELECT `+pcols+` FROM fee_payouts WHERE state=$1 ORDER BY created_at LIMIT 200`, state)
 }
 
-func (m *Module) payoutList(w http.ResponseWriter, r *http.Request, sql string, args ...any) {
+func (m *Module) payoutList(w http.ResponseWriter, r *http.Request, limit int, sql string, args ...any) {
 	rows, err := m.rt.Pool.Query(r.Context(), sql, args...)
 	if err != nil {
 		domainkit.Fail(w, r, err)
@@ -947,6 +963,14 @@ func (m *Module) payoutList(w http.ResponseWriter, r *http.Request, sql string, 
 			return
 		}
 		out = append(out, p)
+	}
+	if err := rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	if limit > 0 {
+		domainkit.Data(w, http.StatusOK, map[string]any{"items": out[:min(len(out), limit)], "has_more": len(out) > limit})
+		return
 	}
 	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
 }

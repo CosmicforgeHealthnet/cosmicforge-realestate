@@ -307,6 +307,7 @@ func uniqueAs(err error, code, msg string) error {
 
 // Task is a field task.
 type Task struct {
+	FirmID            *ids.ID         `json:"firm_id"`
 	ID                ids.ID          `json:"id"`
 	MandateSource     string          `json:"mandate_source"`
 	MandateID         ids.ID          `json:"mandate_id"`
@@ -366,6 +367,9 @@ func scanTask(row pgx.Row) (Task, error) {
 		&t.ScheduledStart, &t.DurationMinutes, &t.Timezone, &t.DueAt, &t.StartedAt, &t.CompletedAt, &t.TemplateVersionID, &t.BlockedReason, &t.CreatedBy, &t.Version, &t.CreatedAt, &t.ownerType, &t.ownerID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return t, apperrors.NotFound("TASK_NOT_FOUND", "Task not found.")
+	}
+	if err == nil && t.ownerType == "FIRM" {
+		t.FirmID = &t.ownerID
 	}
 	return t, err
 }

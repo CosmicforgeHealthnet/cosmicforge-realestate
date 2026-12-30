@@ -4,10 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/api"
 	"net/http"
 	"net/url"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -122,19 +122,7 @@ func (m *Module) loadPortfolio(ctx context.Context, actor ids.ID, q url.Values, 
 	return out, err
 }
 
-func pageBounds(q url.Values) (int, int, error) {
-	limit, offset := 500, 0
-	for key, dst := range map[string]*int{"limit": &limit, "offset": &offset} {
-		if q.Has(key) {
-			n, err := strconv.Atoi(q.Get(key))
-			if err != nil || n < 0 || n > 10000000 || key == "limit" && (n < 1 || n > 500) {
-				return 0, 0, apperrors.InvalidRequest("Use a limit of 1–500 and a nonnegative offset.")
-			}
-			*dst = n
-		}
-	}
-	return limit, offset, nil
-}
+func pageBounds(q url.Values) (int, int, error) { return api.PageBounds(q, 500) }
 
 func (m *Module) portfolio(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()

@@ -13,6 +13,7 @@ type State =
   | "Requires reconciliation"
   | "Rejected";
 export type Visit = {
+  workspace: string;
   id: string;
   title: string;
   version: number;
@@ -57,6 +58,20 @@ export function fieldBook(actor: string, firm: string) {
     );
     const visit = JSON.parse(new TextDecoder().decode(bytes)) as Visit;
     if (visit.id !== id) throw invalid();
+    // Older encrypted records were keyed by the selected workspace, even
+    // when an all-work task belonged to a different firm. Recheck before use.
+    if (visit.workspace === undefined) {
+      const current = await call("P076", { path: { task_id: id }, actor });
+      if (
+        current.id !== id ||
+        current.assignee_id !== actor ||
+        (current.firm_id ?? "") !== firm
+      )
+        return;
+      visit.workspace = firm;
+      await persist(visit);
+    }
+    if (visit.workspace !== firm) throw invalid();
     return visit;
   };
   async function persist(v: Visit) {
@@ -90,6 +105,7 @@ export function fieldBook(actor: string, firm: string) {
   const save = (task: Task) =>
     lock(async () => {
       if (
+        (task.firm_id ?? "") !== firm ||
         task.assignee_id !== actor ||
         !["IN_PROGRESS", "ASSIGNED", "REWORK"].includes(task.state) ||
         !Number.isSafeInteger(task.version)
@@ -102,6 +118,7 @@ export function fieldBook(actor: string, firm: string) {
       await persist({
         id,
         title,
+        workspace: firm,
         version,
         state,
         kind,
@@ -202,6 +219,7 @@ export function fieldBook(actor: string, firm: string) {
             );
             if (
               live.id !== v.id ||
+              (live.firm_id ?? "") !== firm ||
               live.assignee_id !== actor ||
               live.version !== v.version ||
               !["IN_PROGRESS", "REWORK"].includes(live.state)

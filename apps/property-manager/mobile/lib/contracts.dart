@@ -1,5 +1,8 @@
 part of 'main.dart';
 
+String handoverReason(String value) =>
+    RegExp(r'^[A-Z][A-Z_]+$').hasMatch(value) ? title(value) : value;
+
 bool sameAppointmentQuote(Json expected, Json live, Json breakdown) =>
     [
       'id',
@@ -454,7 +457,10 @@ class _ContractsState extends State<ContractsPanel> {
       if (h.id != id) return const Text('Check the handover reference.');
       return Column(
         children: [
-          _fact(h.reason, '${title(h.state)} · Due ${when(h.due_at)}'),
+          _fact(
+            handoverReason(h.reason),
+            '${title(h.state)} · Due ${when(h.due_at)}',
+          ),
           if (h.residual_until != null)
             _fact('Limited work until', when(h.residual_until!)),
           for (final item in h.items) ...[
@@ -588,7 +594,7 @@ class _ContractsState extends State<ContractsPanel> {
                           p.items.map(
                             (h) => row(
                               h.id,
-                              h.reason,
+                              handoverReason(h.reason),
                               '${title(h.state)} · Due ${when(h.due_at)}',
                             ),
                           ),

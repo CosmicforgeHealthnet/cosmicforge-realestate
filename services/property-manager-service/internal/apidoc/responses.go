@@ -56,10 +56,19 @@ func parameterSchema(name, path string) schema {
 
 		return timestamp
 	case "offset":
+		if path == "/fees" || path == "/payouts" || path == "/field-tasks" || path == "/portfolio" {
+			return schema{"type": "integer", "minimum": 0, "maximum": 10000000, "default": 0}
+		}
 		return schema{"type": "integer", "minimum": 0}
 	case "version":
 		return api.Int
 	case "limit":
+		switch path {
+		case "/fees", "/field-tasks", "/portfolio":
+			return schema{"type": "integer", "minimum": 1, "maximum": 500, "default": 500}
+		case "/payouts":
+			return schema{"type": "integer", "minimum": 1, "maximum": 200, "default": 200}
+		}
 		return schema{"type": "integer", "minimum": 1}
 	case "max_from_price_minor":
 		return api.Int
@@ -421,7 +430,7 @@ func success(rt api.Route) schema {
 		obligation["properties"].(schema)["collection"] = schema{"type": "object", "properties": schema{
 			"intent_id": id, "quote_id": id, "allocation_id": id, "line_id": id, "net_minor": minor, "commission_minor": minor, "line_state": str, "released_minor": minor, "reserved_minor": minor, "paid_minor": minor, "refunded_minor": minor, "read_at": timestamp}}
 		if path == "/fees" {
-			return obj(schema{"items": array(obligation)})
+			return obj(schema{"items": array(obligation), "has_more": boolean})
 		}
 		if path == "/fees/{obligation_id}" {
 			return obj(schema{"obligation": obligation, "history": array(obj(schema{"from_state": nullable(str), "to_state": str, "reason_code": nullable(str), "actor": str, "created_at": timestamp}))})
@@ -430,7 +439,10 @@ func success(rt api.Route) schema {
 	case "/payout-beneficiary":
 		return record(path, fees.Beneficiary{})
 	case "/payouts":
-		return record(path, fees.PayoutView{})
+		if read {
+			return obj(schema{"items": array(model(fees.PayoutView{})), "has_more": boolean})
+		}
+		return model(fees.PayoutView{})
 	case "/sales":
 		sale := obj(schema{"record": api.Enum("SALE", "OFFER"), "id": id, "version": n, "status": str, "currency": str, "created_at": timestamp})
 		extra := schema{"sale_id": id, "offer_version": n, "amount_minor": n, "financing": str, "condition_count": n, "expires_at": timestamp, "unit_id": nullable(id), "listing_id": nullable(id), "sale_kind": str, "asking_price_minor": nullable(n), "target_closing_date": nullable(schema{"type": "string", "format": "date"}), "completed_at": nullable(timestamp)}

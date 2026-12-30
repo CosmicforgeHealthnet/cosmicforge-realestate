@@ -1904,13 +1904,20 @@ function Work({
     </Panel>
   );
 }
+function handoverReason(reason: string) {
+  return /^[A-Z][A-Z_]+$/.test(reason) ? label(reason) : reason;
+}
 function Handover({ ctx, id }: { ctx: Context; id: string }) {
   const path = { case_id: id };
   return (
     <Panel ctx={ctx} op="P109" args={{ path }} title="Handover checklist">
       {(h) => (
         <>
-          <Row title={h.reason} sub={"Due " + date(h.due_at)} state={h.state} />
+          <Row
+            title={handoverReason(h.reason)}
+            sub={"Due " + date(h.due_at)}
+            state={h.state}
+          />
           <button
             onClick={() => ctx.go("contracts/agreement/" + h.agreement_id)}
           >
@@ -2768,7 +2775,7 @@ export function Desk(ctx: Context) {
                   {(h) => (
                     <Row
                       key={h.id}
-                      title={label(h.source) + " · " + h.reason}
+                      title={label(h.source) + " · " + handoverReason(h.reason)}
                       sub={"Due " + date(h.due_at)}
                       state={h.state}
                       open={() => ctx.go("contracts/handover/" + h.id)}
@@ -3808,7 +3815,10 @@ function LinkRequest({ refresh }: { refresh: () => void }) {
     </details>
   );
 }
-function LinkCenter({ ctx }: { ctx: Context }) {
+function LinkCenter({ ctx: parent }: { ctx: Context }) {
+  // Refetch the active list after consent changes without dismissing it.
+  const [updates, setUpdates] = useState(0);
+  const ctx = { ...parent, epoch: parent.epoch + updates };
   const tabs = {
     P277: "Requests",
     P271: "Linked accounts",
@@ -3820,7 +3830,7 @@ function LinkCenter({ ctx }: { ctx: Context }) {
   const query = { limit: 10, before: pages.at(-1) };
   function refresh() {
     setPages([]);
-    ctx.refresh();
+    setUpdates((value) => value + 1);
   }
   function pager(rows: { id: string }[]) {
     return (
@@ -4042,7 +4052,36 @@ function Finance({
   const query = { firm_id: ctx.workspace || undefined };
   const canManage = ctx.manageFirm;
   const wallets = useRead("P162", { query }, ctx.epoch);
-  const payouts = useRead("P164", { query }, ctx.epoch);
+  const [feePage, setFeePage] = useState(0);
+  const [payoutPage, setPayoutPage] = useState(0);
+  const limit = 25;
+  const pages = (
+    page: number,
+    hasMore: boolean,
+    setPage: (n: number) => void,
+    items: string,
+  ) =>
+    (page > 0 || hasMore) && (
+      <nav aria-label={items + " pages"} className="actions">
+        <button disabled={!page} onClick={() => setPage(page - 1)}>
+          Newer {items}
+        </button>
+        <span aria-live="polite">Page {page + 1}</span>
+        <button disabled={!hasMore} onClick={() => setPage(page + 1)}>
+          Older {items}
+        </button>
+      </nav>
+    );
+  const payouts = useRead(
+    "P164",
+    {
+      query: {
+        ...query,
+        ...(id ? { obligation_id: id } : { limit, offset: payoutPage * limit }),
+      },
+    },
+    ctx.epoch,
+  );
   const [range, choose] = useState<{ from?: string; to?: string }>({});
   const [tab, set] = useState("Fees");
   const [status, tell] = useState("");
@@ -4255,7 +4294,14 @@ function Finance({
           <Panel
             ctx={ctx}
             op="P070"
-            args={{ query: { ...query, state: filter } }}
+            args={{
+              query: {
+                ...query,
+                state: filter,
+                limit,
+                offset: feePage * limit,
+              },
+            }}
             title={filter ? label(filter) + " fees" : "Fee obligations"}
           >
             {(d) => (
@@ -4276,6 +4322,7 @@ function Finance({
                     />
                   )}
                 </Rows>
+                {pages(feePage, d.has_more, setFeePage, "fees")}
               </>
             )}
           </Panel>
@@ -4466,6 +4513,8 @@ function Finance({
           ) : (
             <Loading {...payouts} />
           )}
+          {payouts.data &&
+            pages(payoutPage, payouts.data.has_more, setPayoutPage, "payouts")}
         </section>
       )}
       {tab === "Wallets" && (
@@ -4491,6 +4540,48 @@ function Finance({
           )}
           {canManage && (
             <details>
+              <summary>Open an earnings wallet</summary>
+              <p>
+                Verify your identity or business first. This lets you receive
+                management fees in one currency. A payout needs a separate
+                verified destination and approval.
+              </p>
+              <Action
+                name="Open wallet"
+                confirm
+                done={refresh}
+                run={(v) =>
+                  financial(
+                    "wallet." + v.currency.toUpperCase(),
+                    async (key) => {
+                      const currency = v.currency.toUpperCase();
+                      const read = await call("P163", {
+                        key,
+                        body: { ...query, currency },
+                      });
+                      if (
+                        read.currency !== currency ||
+                        read.owner_id !== (ctx.workspace || ctx.me.id)
+                      )
+                        throw new Problem(409, "VERSION_CONFLICT");
+                    },
+                  )
+                }
+              >
+                <label>
+                  Wallet currency
+                  <input
+                    name="currency"
+                    defaultValue="NGN"
+                    pattern="[A-Za-z]{3}"
+                    required
+                  />
+                </label>
+              </Action>
+            </details>
+          )}
+          {canManage && (
+            <details>
               <summary>Register a verified payout destination</summary>
               <p>
                 Use a verified recipient reference from CosmicForge Pay. Never
@@ -4501,17 +4592,25 @@ function Finance({
                 done={refresh}
                 confirm
                 run={(v) =>
-                  financial("beneficiary." + v.currency, async (key) => {
-                    await call("P163", {
-                      key,
-                      body: {
-                        ...query,
-                        currency: v.currency.toUpperCase(),
-                        beneficiary_ref: v.ref.trim(),
-                        jurisdiction: v.country.toUpperCase(),
-                      },
-                    });
-                  })
+                  financial(
+                    "beneficiary." + v.currency.toUpperCase(),
+                    async (key) => {
+                      const read = await call("P163", {
+                        key,
+                        body: {
+                          ...query,
+                          currency: v.currency.toUpperCase(),
+                          beneficiary_ref: v.ref.trim(),
+                          jurisdiction: v.country.toUpperCase(),
+                        },
+                      });
+                      if (
+                        read.currency !== v.currency.toUpperCase() ||
+                        read.owner_id !== (ctx.workspace || ctx.me.id)
+                      )
+                        throw new Problem(409, "VERSION_CONFLICT");
+                    },
+                  )
                 }
               >
                 <label>
@@ -4625,6 +4724,7 @@ const activeMember = (m: Staff) =>
 function Company({ ctx }: { ctx: Context }) {
   const path = { firm_id: ctx.workspace };
   const [tab, open] = useState("Members");
+  const [scheduleVersion, refreshSchedule] = useState(0);
   const change = ctx.refresh;
   const can = (permission: string) => ctx.capabilities.includes(permission);
   const staff = can("staff.manage");
@@ -5027,11 +5127,11 @@ function Company({ ctx }: { ctx: Context }) {
             <h2>Shift schedule</h2>
             <p>Times use {Intl.DateTimeFormat().resolvedOptions().timeZone}.</p>
             {can("shifts.manage") && (
-              <details>
+              <details key={scheduleVersion}>
                 <summary>Schedule a shift</summary>
                 <Action
                   name="Schedule shift"
-                  done={change}
+                  done={() => refreshSchedule((value) => value + 1)}
                   run={(v, key) =>
                     call("P256", {
                       key,
@@ -5077,7 +5177,7 @@ function Company({ ctx }: { ctx: Context }) {
             )}
           </section>
           <Panel
-            ctx={ctx}
+            ctx={{ ...ctx, epoch: ctx.epoch + scheduleVersion }}
             op="P255"
             args={{ query: path }}
             title="Upcoming shifts"

@@ -59,9 +59,35 @@ class FieldQueue extends ChangeNotifier {
     final raw = await gateway.storage.read(key: storageKey);
     if (raw != null && active) {
       records = jsonDecode(raw) as Json;
+      // Do not guess which workspace an older sealed download belongs to.
+      for (final id in records.keys.toList()) {
+        final entry = records[id] as Json;
+        if (entry.containsKey('workspace')) continue;
+        try {
+          final current = await gateway.sdk.p076(
+            path: P076Path({'task_id': id}),
+          );
+          if (!active) return;
+          if (current.id != id || current.assignee_id != actor) continue;
+          await persist({
+            ...records,
+            id: {...entry, 'workspace': current.firm_id},
+          });
+        } catch (_) {
+          error = 'Connect to recheck access to older visits.';
+        }
+      }
     }
   });
-  Future<void> download(P076Result t) => run(() async {
+  Iterable<MapEntry<String, dynamic>> visible(String? firm) =>
+      records.entries.where(
+        (e) => e.value.containsKey('workspace') && e.value['workspace'] == firm,
+      );
+  Future<void> download(P076Result t, {String? firm}) => run(() async {
+    if (t.firm_id != firm) {
+      error = 'Open this visit from its assigned workspace.';
+      return;
+    }
     if (t.assignee_id != actor ||
         !['ASSIGNED', 'REWORK', 'IN_PROGRESS'].contains(t.state)) {
       throw const GatewayError(403, 'UNAVAILABLE');
@@ -91,6 +117,7 @@ class FieldQueue extends ChangeNotifier {
       ...records,
       t.id: {
         'task': snapshot,
+        'workspace': firm,
         'queue': [],
         'status': 'Saved locally',
         'until': clock()
@@ -256,8 +283,8 @@ class FieldQueue extends ChangeNotifier {
     if (active) notifyListeners();
   }
 
-  Future<void> sync() => run(() async {
-    for (final id in records.keys.toList()) {
+  Future<void> sync({String? firm}) => run(() async {
+    for (final id in visible(firm).map((e) => e.key).toList()) {
       if (!active) return;
       var entry = records[id] as Json;
       if (['Requires reconciliation', 'Rejected'].contains(entry['status'])) {
@@ -271,6 +298,7 @@ class FieldQueue extends ChangeNotifier {
           // Do not upload if the visit has been revoked or reassigned.
           final live = await gateway.sdk.p076(path: P076Path({'task_id': id}));
           if (live.id != id ||
+              live.firm_id != firm ||
               live.assignee_id != actor ||
               live.version != op['expected_version'] ||
               !['IN_PROGRESS', 'REWORK'].contains(live.state)) {

@@ -14,6 +14,8 @@ export function DownloadVisit({ ctx, t }: { ctx: Context; t: Result<"P076"> }) {
     !["ASSIGNED", "IN_PROGRESS", "REWORK"].includes(t.state)
   )
     return null;
+  if ((t.firm_id ?? "") !== ctx.workspace)
+    return <p>Switch to the assigned company workspace to save this visit.</p>;
   return (
     <>
       <button

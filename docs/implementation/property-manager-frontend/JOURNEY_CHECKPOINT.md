@@ -22,14 +22,14 @@ This index covers the 30 requested product scenarios. Numbers refer to the produ
 |16|Equipment|Purchase fixture and procurement handlers|Rental, return, dispute and financial state readback|
 |17|Short stay|Reservation projections and turnover controls|Reservation through completed turnover|
 |18|Hotel|pm-hotel2, room assignment at service boundary|Native and browser check-in, folio and night audit|
-|19|Management fees|Settlement and release tests at service boundary|Client statement to payment reconciliation|
-|20|Payout|pm-payout and dropped-response browser fixture|Eligible payout and reconciled status through test Payment Service|
+|19|Management fees|pm-finance-real, signed browser statement and fee allocation after owner settlement|Verify wallet creation before payment, disputes, refunds and native reconciliation|
+|20|Payout|pm-finance-real, eligible payout with matching net read back pending approval after reload|Approval followed by test Payment transfer and final readback on all clients|
 |21|Complaint|Complaint and appeal controls|Resolution and appeal outcome through service boundary|
-|22|Handover|Task blockers and completion guards|Revoke, verify loss of access and close outstanding items|
-|23|Account linking|pm-smslinks and pm-signedlinks|Two client approvals, alerts, expiry, revocation and no privilege gain|
-|24|Cross-device guide|Optimistic revision checks and saved guide state|Use one account across two devices with conflicting revisions|
+|22|Handover|pm-finance-real, signed Owner revocation and four live checklist items through completed handover|Verify denied writes and outstanding blockers on device and web|
+|23|Account linking|pm-sharing4, signed Marketplace requester and PM browser approved, confirmed and revoked sharing. Verified both histories|Replay on native devices and verify notice delivery, expiry and privilege boundaries|
+|24|Cross-device guide|pm-sharing4, two independent Chromium sessions, saved registration check and rejected stale write|Repeat across native clients with role and workspace changes|
 |25|Recovery|pm-access2, applicant through cancellation. Android relaunch|Approved recovery, prior-session expiry and restored access|
-|26|Staff removal|pm-company2, lost access on refresh|Reject still-open views, pending mutations and local queue submissions|
+|26|Staff removal|pm-sharing4, signed shift creation and staff view closed without interaction. Flutter widget covers open detail|Verify pending mutations and queue on both physical device platforms|
 |27|Scope isolation|pm-target and permission checks|Repeat across both sources and native workspaces|
 |28|Delayed commands|Browser and native idempotency fixtures|Retry lost response against a committed source command|
 |29|Dashboard|pm-trends plus pm-controls-live chart drill-down|Compare totals and filters across populated workspaces and device sizes|

@@ -1,8 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
 import 'package:property_manager/main.dart';
 import 'package:property_manager/generated.dart';
 
 void main() {
+  test('single day statements do not cross UTC date or month boundaries', () {
+    final end = DateTime(2028, 2, 29);
+    expect(statementDates(DateTimeRange(start: end, end: end)), {
+      'from': '2028-02-29T00:00:00.000Z',
+      'to': '2028-02-29T23:59:59.000Z',
+    });
+  });
   test('formats minor units without floating point loss', () {
     expect(minorAmount(1001, 'USD'), 'USD 10.01');
     expect(minorAmount(-1, 'KWD'), 'KWD -0.001');

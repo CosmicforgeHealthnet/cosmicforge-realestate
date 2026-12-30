@@ -2,6 +2,7 @@ package integration
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -85,7 +86,7 @@ func TestFeeObligationsOncePerPeriodPaymentAuthorityAndDisputes(t *testing.T) {
 		FROM fee_obligations WHERE agreement_id=$1 AND charge_type='MANAGEMENT_FEE'`, agID, ids.New()); err != nil {
 		t.Fatal(err)
 	}
-	next := k.scalar(`SELECT id::text FROM fee_obligations WHERE agreement_id=$1 AND state='DUE'`, agID).(string)
+	next := k.scalar(`SELECT id::text FROM fee_obligations WHERE agreement_id=$1 AND state='DUE' ORDER BY period_start DESC,id DESC LIMIT 1`, agID).(string)
 	if d := ownerCall(k, owner, "POST", "/manager-fees/"+next+"/dispute", "fee-d", map[string]any{"reason": "Manager absent this month"}); d.Status != 200 || d.Data()["state"] != "DISPUTED" {
 		t.Fatalf("dispute %d %s", d.Status, d.Raw)
 	}
@@ -94,6 +95,26 @@ func TestFeeObligationsOncePerPeriodPaymentAuthorityAndDisputes(t *testing.T) {
 	}
 	if s := k.scalar(`SELECT state FROM fee_obligations WHERE id=$1`, next); s != "DISPUTED" {
 		t.Fatalf("a disputed fee is held: %v", s)
+	}
+	first := k.Actor(mgr, "GET", "/fees?limit=1&agreement_id="+agID, "", nil)
+	second := k.Actor(mgr, "GET", "/fees?limit=1&offset=1&agreement_id="+agID, "", nil)
+	if first.Status != 200 || second.Status != 200 || len(first.Items()) != 1 || len(second.Items()) != 1 || first.Data()["has_more"] != true || !strings.Contains(string(first.Raw), next) || strings.Contains(string(second.Raw), next) {
+		t.Fatal("fee pagination overlapped or omitted the most recent fee")
+	}
+	for _, bad := range []string{"?limit=501", "?limit=0", "?offset=-1", "?agreement_id=missing"} {
+		if r := k.Actor(mgr, "GET", "/fees"+bad, "", nil); r.Status != 400 {
+			t.Fatalf("expected invalid fee filters %s: %d", bad, r.Status)
+		}
+	}
+	day := k.scalar(`SELECT period_start::text FROM fee_obligations WHERE id=$1`, next).(string)
+	utc, err := time.Parse(time.DateOnly, day)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nextDay := utc.AddDate(0, 0, 1).Format(time.DateOnly)
+	window := "/fee-statements?from=" + nextDay + "T00:00:00%2B02:00&to=" + nextDay + "T01:59:59%2B02:00"
+	if st := k.Actor(mgr, "GET", window, "", nil); st.Status != 200 || len(st.Data()["lines"].([]any)) != 1 || !strings.Contains(string(st.Raw), "DISPUTED") {
+		t.Fatalf("UTC fee date with offsets %d %s", st.Status, st.Raw)
 	}
 	if st := k.Actor(mgr, "GET", "/fee-statements?from="+time.Now().UTC().AddDate(0, -1, 0).Format(time.RFC3339)+"&to="+time.Now().UTC().AddDate(0, 2, 0).Format(time.RFC3339), "", nil); st.Status != 200 || len(st.Data()["lines"].([]any)) < 2 {
 		t.Fatalf("statement %d %s", st.Status, st.Raw)

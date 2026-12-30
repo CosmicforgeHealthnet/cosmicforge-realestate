@@ -88,6 +88,9 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 	}
 	tid := tk.Data()["id"].(string)
 	path := "/field-tasks/" + tid
+	if tk.Data()["firm_id"] != firm || k.Actor(ada, "GET", path, "", nil).Data()["firm_id"] != firm {
+		t.Fatal("a firm visit must carry the authority workspace on creation and download")
+	}
 	ver := func() float64 { return k.Actor(admin, "GET", path, "", nil).Data()["version"].(float64) }
 	if r := k.Actor(ada, "POST", path+"/cancel", "no-dispatch", map[string]any{"version": ver(), "reason": "Cancel without dispatch scope"}); r.Status != 403 {
 		t.Fatalf("assignee cannot cancel: %d", r.Status)

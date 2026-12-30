@@ -127,6 +127,10 @@ func (p *platformEnv) managerFeePolicy(t *testing.T) string {
 // final fee: after termination the settled fee lets the BALANCES item
 // resolve and the handover complete.
 func TestPMJ15ManagerFeePaidByOwnerRealProcess(t *testing.T) {
+	managerFeePaidByOwner(t, false)
+}
+func managerFeePaidByOwner(t *testing.T, browser bool) {
+	t.Helper()
 	p := startOwnerPlatformOpts(t, map[string]string{pmCanonicalFixture: "1"}, true, true, true)
 	p.managerFeePolicy(t)
 	m := p.activeManagedAgreement(t, "j15", map[string]any{"model": "FIXED_PER_UNIT", "currency": "NGN", "interval": "MONTHLY", "unit_amount_minor": 5000000})
@@ -191,6 +195,10 @@ func TestPMJ15ManagerFeePaidByOwnerRealProcess(t *testing.T) {
 		return handover != nil && handover["agreement_id"] == m.agreementID && handover["state"] == "OPEN"
 	}, "PM never opened the handover")
 	hid := handover["id"].(string)
+	if browser {
+		runManagerFinance(t, p, m, fid, hid, amount-amount/10)
+		return
+	}
 	for _, it := range []string{"KEYS", "DOCUMENTS", "OPEN_TASKS"} {
 		dataMap(t, m.pm("POST", "/handover-cases/"+hid+"/items", map[string]any{"item": it, "state": "DONE"}), 200)
 	}

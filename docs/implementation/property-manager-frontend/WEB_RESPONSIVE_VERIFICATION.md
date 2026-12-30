@@ -19,3 +19,5 @@ The task activity chart passed all 25 Home widths in the three Playwright engine
 The latest guide fixture is in evidence/chromium-guided.png. The focused workspace selector has a visible outline. Guide actions passed in Chromium, Firefox and WebKit.
 
 The nine fixture tests passed after route splitting, including guide focus after loading the destination, saved layout, offline sign-out across two tabs and location consent (simulated Chromium position, no position submitted on Firefox and WebKit).
+
+The nine-case browser run includes forward and backward fee and payout page navigation, a lost response and recovery by the specific fee ID, and the original idempotency key check. These use controlled gateway fixtures. See the separate signed fee and handover screenshots for live process evidence.

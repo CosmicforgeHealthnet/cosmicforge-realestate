@@ -547,7 +547,9 @@
     "query": [
       "firm_id",
       "state",
-      "agreement_id"
+      "agreement_id",
+      "limit",
+      "offset"
     ]
   },
   "P071": {
@@ -1259,7 +1261,10 @@
     "auth": true,
     "keyed": false,
     "query": [
-      "firm_id"
+      "firm_id",
+      "obligation_id",
+      "limit",
+      "offset"
     ]
   },
   "P165": {

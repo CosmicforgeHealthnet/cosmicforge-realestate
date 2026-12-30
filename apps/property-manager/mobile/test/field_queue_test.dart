@@ -19,6 +19,27 @@ void main() {
     'kind': 'INSPECTION',
   });
   test(
+    'company downloads are unavailable in personal and unrelated workspaces',
+    () async {
+      final q = FieldQueue(Gateway(), 'user1');
+      final visit = P076Result({...task.data, 'firm_id': 'company'});
+      await q.download(visit);
+      expect(q.records, isEmpty);
+      await q.download(visit, firm: 'company');
+      expect(q.visible('company').single.key, task.id);
+      expect(q.visible(null), isEmpty);
+      expect(q.visible('elsewhere'), isEmpty);
+      await q.enqueue(task.id, 'TASK_START');
+      await q.sync(firm: 'elsewhere');
+      expect(q.error, isNull);
+      expect(q.records[task.id]['queue'], hasLength(1));
+      final restored = FieldQueue(q.gateway, 'user1');
+      await restored.restore();
+      expect(restored.visible(null), isEmpty);
+      expect(restored.visible('company').single.key, task.id);
+    },
+  );
+  test(
     'separates users and refuses online-only work or expired downloads',
     () async {
       var now = DateTime.utc(2026, 1, 1);

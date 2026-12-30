@@ -587,9 +587,9 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted && !widget.g.picking) {
-      reload();
+      if (firm == null) reload();
       if (visits.records.isNotEmpty) {
-        unawaited(visits.sync());
+        unawaited(visits.sync(firm: firm));
       }
     }
   }
@@ -637,7 +637,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                 ),
               );
             }
-            return content(wide, g, sdk, scope);
+            return FirmWatch(scope, sdk, reload, content(wide, g, sdk, scope));
           },
         ),
       );
@@ -1168,7 +1168,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                         ],
                       ),
                     if (here(['work', 'inspection'])) pointer(),
-                    if (tab == 2) FieldDownloads(visits, reload),
+                    if (tab == 2) FieldDownloads(visits, reload, firm: firm),
                     if (tab == 2)
                       TaskPages(
                         sdk,
@@ -1486,7 +1486,12 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                             body: P087Body({'version': t.version}),
                           );
                         }, () => Navigator.pop(context)),
+                      if (t.assignee_id == widget.me.id && t.firm_id != firm)
+                        const Text(
+                          'Open the assigned workspace to save this visit.',
+                        ),
                       if (t.assignee_id == widget.me.id &&
+                          t.firm_id == firm &&
                           [
                             'ASSIGNED',
                             'IN_PROGRESS',
@@ -1496,7 +1501,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                           icon: const Icon(Icons.download_for_offline_outlined),
                           label: const Text('Save for offline work'),
                           onPressed: () async {
-                            await visits.download(t);
+                            await visits.download(t, firm: firm);
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(

@@ -744633,7 +744633,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/fees?firm_id={{firm_id}}&state={{state}}&agreement_id={{agreement_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/fees?firm_id={{firm_id}}&state={{state}}&agreement_id={{agreement_id}}&limit={{limit}}&offset={{offset}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -744655,6 +744655,14 @@
                     {
                       "key": "agreement_id",
                       "value": "{{agreement_id}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "offset",
+                      "value": "{{offset}}"
                     }
                   ]
                 },
@@ -744941,7 +744949,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/payouts?firm_id={{firm_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/payouts?firm_id={{firm_id}}&obligation_id={{obligation_id}}&limit={{limit}}&offset={{offset}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -744955,6 +744963,18 @@
                     {
                       "key": "firm_id",
                       "value": "{{firm_id}}"
+                    },
+                    {
+                      "key": "obligation_id",
+                      "value": "{{obligation_id}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "offset",
+                      "value": "{{offset}}"
                     }
                   ]
                 },

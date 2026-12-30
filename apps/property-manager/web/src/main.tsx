@@ -561,6 +561,55 @@ function Workspace({
         (!m.effective_to || Date.parse(m.effective_to) > Date.now()),
     ) || [];
   const member = active.find((m) => m.firm_id === workspace);
+  // Detect revocation and role changes without remounting an unchanged form.
+  useEffect(() => {
+    if (!member || !workspace) return;
+    const controller = new AbortController();
+    const end = member.effective_to
+      ? Date.parse(member.effective_to)
+      : Infinity;
+    let pending = false;
+    const check = async () => {
+      if (Date.now() >= end) {
+        refresh();
+        return;
+      }
+      if (pending || document.hidden || !navigator.onLine) return;
+      pending = true;
+      try {
+        const { items } = await call(
+          "P144",
+          { actor: me.id },
+          controller.signal,
+        );
+        const live = items.find(
+          (row) => row.id === member.id && row.firm_id === workspace,
+        );
+        if (
+          !controller.signal.aborted &&
+          (!live ||
+            live.state !== "ACTIVE" ||
+            live.role_id !== member.role_id ||
+            live.version !== member.version)
+        )
+          refresh();
+      } catch (e) {
+        if (
+          !controller.signal.aborted &&
+          e instanceof Problem &&
+          [401, 403, 404].includes(e.status)
+        )
+          refresh();
+      } finally {
+        pending = false;
+      }
+    };
+    const timer = window.setInterval(check, 12000);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+    };
+  }, [member, workspace, me.id]);
   const roles = useRead(
     "P098",
     { path: { firm_id: workspace } },

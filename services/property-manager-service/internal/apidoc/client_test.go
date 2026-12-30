@@ -55,6 +55,28 @@ func TestClientDefinitions(t *testing.T) {
 		if data["properties"] == nil && data["items"] == nil {
 			t.Errorf("%s %s lacks data definition", rt.Method, rt.Path)
 		}
+		if rt.Method == "GET" && (rt.Path == "/fees" || rt.Path == "/payouts") {
+			want := map[string]bool{"firm_id": true, "limit": true, "offset": true}
+			maximum := 500
+			if rt.Path == "/payouts" {
+				want["obligation_id"] = true
+				maximum = 200
+			}
+			for _, v := range ps {
+				p := v.(schema)
+				if p["in"] != "query" {
+					continue
+				}
+				name := p["name"].(string)
+				delete(want, name)
+				if name == "limit" && p["schema"].(schema)["maximum"] != maximum {
+					t.Errorf("%s wrong limit", rt.Path)
+				}
+			}
+			if len(want) != 0 || data["properties"].(schema)["has_more"].(schema)["type"] != "boolean" {
+				t.Errorf("incomplete %s pagination %v", rt.Path, want)
+			}
+		}
 		if rt.Tag == "09 Professional services" {
 			proxies++
 		}

@@ -30,7 +30,8 @@ bool inTerm(P144ResultItemsItem m) {
 class FirmScope {
   final String id;
   final P098ResultItemsItem role;
-  const FirmScope(this.id, this.role);
+  final P144ResultItemsItem? membership;
+  const FirmScope(this.id, this.role, [this.membership]);
   bool can(String key) => role.capabilities?.contains(key) ?? false;
 }
 
@@ -43,13 +44,107 @@ Future<FirmScope?> readScope(ManagerClient sdk, String id) async {
     final role = (await sdk.p098(
       path: P098Path({'firm_id': id}),
     )).items.where((r) => r.id == m.role_id).firstOrNull;
-    return role == null ? null : FirmScope(id, role);
+    return role == null ? null : FirmScope(id, role, m);
   } on GatewayError catch (e) {
     if ([403, 404].contains(e.status)) {
       return null;
     }
     rethrow;
   }
+}
+
+/// Keep an open form intact while its authority is unchanged. The service
+/// separately checks each operation, including saved work uploaded later.
+class FirmWatch extends StatefulWidget {
+  final FirmScope scope;
+  final ManagerClient sdk;
+  final VoidCallback invalidate;
+  final Widget child;
+  const FirmWatch(
+    this.scope,
+    this.sdk,
+    this.invalidate,
+    this.child, {
+    super.key,
+  });
+  @override
+  State<FirmWatch> createState() => _FirmWatchState();
+}
+
+class _FirmWatchState extends State<FirmWatch> with WidgetsBindingObserver {
+  bool checking = false, closed = false;
+  late final Timer timer;
+  Timer? expiry;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    timer = Timer.periodic(const Duration(seconds: 12), (_) => check());
+    final end = widget.scope.membership?.effective_to;
+    if (end != null) {
+      expiry = Timer(
+        DateTime.parse(end).difference(DateTime.now()),
+        invalidate,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    timer.cancel();
+    expiry?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(check());
+  }
+
+  void invalidate() {
+    if (!mounted || closed) return;
+    closed = true;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    widget.invalidate();
+  }
+
+  Future<void> check() async {
+    if (!mounted || checking || closed) return;
+    final initial = widget.scope.membership;
+    if (initial == null || !inTerm(initial)) {
+      invalidate();
+      return;
+    }
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
+    checking = true;
+    try {
+      final snapshot = await widget.sdk.p144();
+      if (!mounted) return;
+      if (!snapshot.items.any(
+        (m) =>
+            m.id == initial.id &&
+            m.firm_id == widget.scope.id &&
+            m.version == initial.version &&
+            m.role_id == initial.role_id &&
+            inTerm(m),
+      )) {
+        invalidate();
+      }
+    } on GatewayError catch (e) {
+      if ([401, 403, 404].contains(e.status)) invalidate();
+    } catch (_) {
+      // A transport failure is not proof of revocation. Keep the offline
+      // visit lease and the known membership expiry, and retry next tick.
+    } finally {
+      checking = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class WorkspacePicker extends StatelessWidget {
