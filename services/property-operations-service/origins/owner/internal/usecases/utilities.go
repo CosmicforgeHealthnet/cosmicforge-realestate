@@ -730,7 +730,13 @@ func (s *Service) UpdateBudget(ctx context.Context, subj authz.Subject, id ids.I
 		if !slices.Contains(allowed[b.Status], status) {
 			return apperrors.InvalidStateTransition(b.Status, status)
 		}
-		if b.Status != "DRAFT" && (string(jsonb(in.Categories)) != string(b.Categories) || total != b.TotalExpectedMinor ||
+		var storedCategories []BudgetCategory
+		if b.Status != "DRAFT" {
+			if err := json.Unmarshal(b.Categories, &storedCategories); err != nil {
+				return err
+			}
+		}
+		if b.Status != "DRAFT" && (!slices.Equal(in.Categories, storedCategories) || total != b.TotalExpectedMinor ||
 			!schema.ParseDate(&in.PeriodEnd).Equal(b.PeriodEnd)) {
 			return conflict("BUDGET_NOT_EDITABLE", "Approved budgets are changed through ADJUSTMENT items, not edits.")
 		}

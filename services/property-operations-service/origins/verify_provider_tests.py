@@ -209,7 +209,7 @@ def verify(origin, seed=False):
             output[filename] = adapt(origin, filename, text, plan["helpers"].get(filename))
     package = HERE / origin / "tests/integration"
     for filename, expected in output.items():
-        if origin == "owner" and filename in {"manager_limits_test.go", "delegated_commands_test.go"}:
+        if origin == "owner" and filename in {"manager_limits_test.go", "delegated_commands_test.go", "maintenance_test.go"}:
             manager = runpy.run_path(str(HERE / "owner_manager_changes.py"))["apply"]
             expected = manager("tests/integration/" + filename, expected.encode()).decode()
         dest = package / filename
@@ -220,7 +220,7 @@ def verify(origin, seed=False):
         if not dest.is_file() or "tests/integration/" + filename not in REWRITTEN[origin] and dest.read_text(encoding="utf-8") != expected:
             raise ValueError(f"retained {origin} fixture differs from reviewed source: {filename}")
     added = {
-        "owner": {"agreement_cancellation_test.go", "auth_test.go", "blocked_sign_in_test.go", "listing_resume_test.go", "payment_origin_test.go", "application_scope_test.go", "assignment_atomicity_test.go", "sale_finding_scope_test.go", "shortlet_price_test.go", "passport_test.go", "professional_client_test.go"},
+        "owner": {"service_charge_test.go", "agreement_cancellation_test.go", "auth_test.go", "blocked_sign_in_test.go", "listing_resume_test.go", "payment_origin_test.go", "application_scope_test.go", "assignment_atomicity_test.go", "sale_finding_scope_test.go", "shortlet_price_test.go", "passport_test.go", "professional_client_test.go"},
         "business": {"auth_http_test.go", "mfa_test.go", "mfa_delivery_test.go", "notification_events_test.go", "passwordless_upgrade_test.go", "approval_notification_test.go", "kpi_definitions_test.go", "company_review_test.go", "platform_hold_test.go", "project_milestone_test.go", "representative_test.go", "passport_test.go", "professional_client_test.go", "market_desk_test.go"},
     }[origin]
     if {p.name for p in package.glob("*.go")} != set(output) | added:

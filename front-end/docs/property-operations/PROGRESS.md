@@ -159,3 +159,7 @@ Claims shipped in 359b3f7eadb8eb3a58c131e8e76184ca172a0e9e. Its Contracts job de
 ### Milestone 5 · Utilities and source reconciliation
 
 Base efe237b5 includes mandate scope checks from 87093147. Resolve the utility SHA with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/mobile/lib/src/utility_ledger.dart`. Nine additional routes are connected. See 19 for the signed journey, native test boundaries and source tests. 1,711 required rows lack mappings. Next connect service-charge budgets and their evidence-backed items. Exercise approved budget closure and preserve the original adjustment chain. Then resume maintenance, hospitality, business parity, dashboards and the remaining module register. Check pending Actions again on the current revision.
+
+### Service-charge closure defect
+
+Utility delivery cfbdffad7d7b5a189ed28ab46998cc2060ccb40e. Reconciled sale-linked professional visits from d587980c. Fixed unchanged approved budget closure and added a negative regression against edits and post-close entries. The full owner integration package passed in 170.132 s. Find this commit with `git log --diff-filter=A -1 --format=%H -- services/property-operations-service/origins/owner/tests/integration/service_charge_test.go`. Budget clients and signed verification underway.

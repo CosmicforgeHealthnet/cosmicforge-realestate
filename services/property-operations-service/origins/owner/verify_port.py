@@ -63,6 +63,20 @@ def main():
                 if expected.count(lock) != 1:
                     raise SystemExit("Review the assignment lock in " + path)
                 expected = expected.replace(lock, lock.replace(b"FOR UPDATE", b"FOR NO KEY UPDATE"))
+            if path == "internal/usecases/utilities.go":
+                # PostgreSQL jsonb may change formatting. Keep category order and all amounts immutable.
+                old = b'\t\tif b.Status != "DRAFT" && (string(jsonb(in.Categories)) != string(b.Categories) || total != b.TotalExpectedMinor ||'
+                if expected.count(old) != 1:
+                    raise SystemExit("Review the Owner budget closure comparison")
+                expected = expected.replace(old, (
+                    b'\t\tvar storedCategories []BudgetCategory\n'
+                    b'\t\tif b.Status != "DRAFT" {\n'
+                    b'\t\t\tif err := json.Unmarshal(b.Categories, &storedCategories); err != nil {\n'
+                    b'\t\t\t\treturn err\n'
+                    b'\t\t\t}\n'
+                    b'\t\t}\n'
+                    b'\t\tif b.Status != "DRAFT" && (!slices.Equal(in.Categories, storedCategories) || total != b.TotalExpectedMinor ||'
+                ))
             if path == "internal/usecases/agreements.go":
                 # Provider preflight checks the same write capability without
                 # taking a transaction lock. Mutations still lock after authorization.
