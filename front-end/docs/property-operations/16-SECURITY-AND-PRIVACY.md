@@ -29,3 +29,5 @@ Claims use the canonical identity for PROPERTY_CLAIM uploads. Scope results to t
 Late fee review checks scope, period, amount, policy and agreement before an idempotent empty command. The service enforces a single fee per period. An unconfirmed write requires checking rent obligations before retry.
 
 Provider account suffix is limited to four alphanumeric characters. Meter images and bill documents use the owner media flow, domain-restricted classification and readiness checks. Utility service commands do not call a charge endpoint.
+
+Repairs are restricted to personal origin access. Triage and change decisions pin the version. Written quotes, completion photos and external receipts require a ready media reference. Owners cannot submit provider payment acknowledgement. Platform settlement on acceptance is gated pending a separate review.

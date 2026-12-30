@@ -45,3 +45,5 @@ Signed browser fee write coverage requires a controlled overdue rent fixture. Cu
 No utility attachment, corrected meter or fixed/sub-meter split has signed end-to-end coverage yet. Native utility device journeys and independent verification of the signed contract for every outcome remain open. The server applies the then-current rule during resolution. It does not expose a caller-supplied rule version precondition.
 
 Budget actual and paid evidence upload still need signed browser and device tests. A concurrent change can affect what an authorised user sees while reviewing entries. Budget edits use If-Match, while the separate append-only item commands use idempotency keys. Do not treat recorded paid entries as settlement.
+
+Repairs still need signed tenant split, delegated change decision and asset history journeys, device evidence, and separate platform charge review. The underlying service can request a payment on platform work acceptance, so the clients restrict acceptance and quote approval to off-platform collection. Shared-owner approval depends on a fresh accepted tenant agreement. Real external settlement remains untested.

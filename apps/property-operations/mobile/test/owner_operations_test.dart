@@ -1082,6 +1082,8 @@ void main() {
                 ...common,
                 'status': 'OPEN',
                 'responsibility': 'OWNER',
+                'version': 1,
+                'currency': 'NGN',
                 'created_at': '2026-08-01T10:00:00Z',
               },
             }),
@@ -1097,6 +1099,98 @@ void main() {
         key,
       );
       expect(result.status, 'OPEN');
+    },
+  );
+  test(
+    'maintenance decisions pin the version, reject swapped records and block implicit payment',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final api = Gateway('http://127.0.0.1:${server.port}');
+      addTearDown(() => server.close(force: true));
+      addTearDown(api.close);
+      const raw = {
+        'id': id,
+        'property_id': property,
+        'title': 'Leak',
+        'category': 'PLUMBING',
+        'priority': 'HIGH',
+        'description': 'Leak by sink',
+        'version': 2,
+        'currency': 'NGN',
+        'status': 'OPEN',
+        'responsibility': 'PENDING_REVIEW',
+        'created_at': '2026-10-12T10:00:00Z',
+      };
+      final ticket = MaintenanceTicket(raw);
+      final intent = api.newIntent();
+      int writes = 0;
+      server.listen((r) async {
+        final res = r.response;
+        res.headers.contentType = ContentType.json;
+        final body = await utf8.decoder.bind(r).join();
+        if (r.uri.path.endsWith('/auth/origin-access')) {
+          res.write(
+            jsonEncode({
+              'data': {'origin': 'OWNER', 'access_token': 'fixture-owner'},
+            }),
+          );
+        } else {
+          writes++;
+          expect(r.uri.path, '/api/v1/owner/maintenance/$id');
+          expect(r.headers.value('Authorization'), 'Bearer fixture-owner');
+          expect(r.headers.value('If-Match'), '"2"');
+          expect(r.headers.value('Idempotency-Key'), intent);
+          expect(r.method, 'PATCH');
+          expect(jsonDecode(body), {
+            'priority': 'HIGH',
+            'responsibility': 'OWNER',
+          });
+          if (writes == 1) {
+            res.statusCode = 409;
+            res.write(
+              jsonEncode({
+                'error': {'code': 'VERSION_CONFLICT'},
+              }),
+            );
+          } else {
+            res.write(
+              jsonEncode({
+                'data': {...raw, 'id': other, 'status': 'TRIAGED'},
+              }),
+            );
+          }
+        }
+        await res.close();
+      });
+      Future<MaintenanceTicket> send(
+        RepairAction a,
+        Map<String, dynamic> input,
+      ) => api.repairUpdate(session, ticket, a, input, intent);
+      await expectLater(
+        send(RepairAction.approve, {
+          'decision': 'APPROVE',
+          'payment_collection': 'PLATFORM',
+        }),
+        throwsA(Problem.invalid),
+      );
+      await expectLater(
+        send(RepairAction.review, {'decision': 'ACCEPT'}),
+        throwsA(Problem.invalid),
+      );
+      await expectLater(
+        send(RepairAction.update, {'event_type': 'PAYMENT_ACKNOWLEDGED'}),
+        throwsA(Problem.invalid),
+      );
+      const assessment = {'priority': 'HIGH', 'responsibility': 'OWNER'};
+      await expectLater(
+        send(RepairAction.triage, assessment),
+        throwsA(Problem.conflict),
+      );
+      await expectLater(
+        send(RepairAction.triage, assessment),
+        throwsA(Problem.contract),
+      );
+      expect(writes, 2);
     },
   );
 }

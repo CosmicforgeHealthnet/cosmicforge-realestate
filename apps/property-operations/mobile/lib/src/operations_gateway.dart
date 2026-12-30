@@ -321,7 +321,48 @@ class MaintenanceTicket extends OperationRecord {
       priority = _text(raw, 'priority'),
       category = _text(raw, 'category'),
       responsibility = _text(raw, 'responsibility'),
-      created = _text(raw, 'created_at');
+      created = _text(raw, 'created_at'),
+      version = _revision(raw, 'version'),
+      currency = _currency(raw),
+      budget = raw['budget_minor'] == null
+          ? null
+          : _integer(raw, 'budget_minor'),
+      sourcing = _optional(raw, 'sourcing'),
+      note = _optional(raw, 'responsibility_note'),
+      contextId = _optional(raw, 'cfmeet_context_id'),
+      asset = _optional(raw, 'asset_id'),
+      source = _optional(raw, 'warranty_of_request_id'),
+      cancelReason = _optional(raw, 'cancel_reason'),
+      quotes = _leaseList(raw['quotes'] ?? []),
+      approvals = _leaseList(raw['approvals'] ?? []),
+      job = raw['job'] == null ? null : _object(raw['job']),
+      warranty = raw['warranty'] == null ? null : _object(raw['warranty']) {
+    for (final q in quotes) {
+      _id(q, 'id');
+      _text(q, 'scope');
+      _text(q, 'status');
+      _integer(q, 'warranty_days');
+      if (_currency(q) != currency || _integer(q, 'amount_minor') <= 0) {
+        throw Problem.contract;
+      }
+    }
+    if (job case final j?) {
+      _id(j, 'id');
+      _text(j, 'payment_collection');
+      _text(j, 'status');
+      if (_currency(j) != currency ||
+          _integer(j, 'amount_minor') < 0 ||
+          _integer(j, 'paid_minor') < 0) {
+        throw Problem.contract;
+      }
+      _leaseList(j['events'] ?? []);
+    }
+  }
+  final int version;
+  final int? budget;
+  final String currency, sourcing, note, contextId, asset, source, cancelReason;
+  final List<Map<String, dynamic>> quotes, approvals;
+  final Map<String, dynamic>? job, warranty;
   @override
   final String title;
   final String description, priority, category, responsibility, created;

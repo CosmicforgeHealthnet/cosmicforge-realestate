@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 const port = process.env.OWNESTO_REVIEW === "local" ? 3108 : 3107;
 const root = "/api/v1/property-operations";
 const uuid = (number) => `0193bc5e-f780-7000-8000-${String(number).padStart(12, "0")}`;
+let repairState;
 const account = uuid(1);
 const home = uuid(2);
 const companyA = uuid(3);
@@ -384,15 +385,31 @@ export const fixture=createServer(async (req, res) => {
     const issue = {
       id: uuid(51), property_id: draft.id, status: "OPEN", title: "Test water leak",
       description: "Fixture water leak in the kitchen.", priority: "HIGH", category: "PLUMBING",
-      responsibility: "OWNER", created_at: "2026-01-15T12:00:00Z",
+      responsibility: "OWNER", version:1, currency:"NGN", created_at: "2026-01-15T12:00:00Z",
     };
     if (path === "/api/v1/owner/maintenance" && req.method === "POST") {
       assert.equal(auth, "Bearer fixture-owner-token");
       assert.equal(input.property_id, draft.id);
       assert.equal(input.priority, issue.priority);
+      repairState=issue;
       return output(201, issue);
     }
-    if (path === "/api/v1/owner/maintenance/" + issue.id) return output(200, issue);
+    const requestPath="/api/v1/owner/maintenance/"+issue.id;
+    if(path===requestPath||path.startsWith(requestPath+"/")){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      if(req.method==="GET")return output(200,repairState??issue);
+      assert.ok(req.headers["idempotency-key"]);
+      if(req.method==="PATCH"){
+        assert.equal(req.headers["if-match"],'"1"');
+        assert.equal(input.budget_minor,1500000);
+        assert.equal(input.responsibility,"OWNER");
+        repairState={...issue,...input,version:2,status:"TRIAGED"};
+      }else if(path===requestPath+"/request-quotes"){
+        assert.equal(input.sourcing,"SELF_SOURCED");
+        repairState={...repairState,sourcing:input.sourcing,version:3,status:"QUOTING"};
+      }else return output(409,"VERSION_CONFLICT");
+      return output(200,repairState);
+    }
     if (path === "/api/v1/owner/maintenance" || path === "/api/v1/owner/shortlet/bookings") {
       assert.equal(auth, "Bearer fixture-owner-token");
       const data = path.endsWith("bookings") ? [{

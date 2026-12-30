@@ -56,3 +56,5 @@ J09 manual assessment re-reads the obligation, current tenancy, effective agreem
 J09 Utilities → shared account → versioned percentage rule → meter reading → bill → allocate → dispute → resolve. Preserve the previous distribution during review. A bill records an obligation without moving funds.
 
 J09 Service charges → new draft with currency, dates and unique categories → edit → confirm approval → record billed item → record signed adjustment referencing the original → confirm closure → read back. Paid and actual entries require media. Closed budgets are read-only.
+
+J13 personal maintenance. A self-sourced case continues from triage through written quote, off-platform assignment, extra work, invoicing, photo evidence, acceptance, attestation and warranty. Rejecting all quotes, disputing work and rework are separate choices. The signed journey also cancels a warranty follow-up.

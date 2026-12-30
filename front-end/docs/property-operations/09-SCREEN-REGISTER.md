@@ -75,3 +75,7 @@ Tenancies → Property policy displays the jurisdiction, source of rules, deposi
 Personal property details → Utilities lists account responsibility, masked references and allocation versions. Create or edit an account, choose the whole property or a unit, maintain rules, enter readings or corrections, and record or review bills.
 
 Property details → Service charges. List budgets, inspect lines, edit a draft, approve, record items and close. Corrections link to the original item and keep it visible. Evidence is required for actual and paid entries.
+
+### Personal maintenance request
+
+Open Maintenance → a request. Assess responsibility and budget, choose sourcing, record a written quote, compare providers, offer a tenant split or review a decision. A work order shows events, invoices, changes, asset history, completion review, external evidence and warranty follow-up as available. Web `repair-desk.tsx`, Flutter `repair_controls.dart`.

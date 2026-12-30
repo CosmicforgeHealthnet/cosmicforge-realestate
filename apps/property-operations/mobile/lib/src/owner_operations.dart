@@ -15,6 +15,7 @@ part 'rental_controls.dart';
 part 'agreement_controls.dart';
 part 'utility_ledger.dart';
 part 'service_charges.dart';
+part 'repair_controls.dart';
 part 'property_claims.dart';
 part 'tenancy_controls.dart';
 part 'deposit_controls.dart';
@@ -679,6 +680,25 @@ class _OwnerOperationsState extends State<OwnerOperations> {
       metadata('Responsibility', displayWords(ticket.responsibility)),
       metadata('Description', ticket.description),
       metadata('Reported', ticket.created),
+      _RepairControls(
+        key: ObjectKey(ticket),
+        row: ticket,
+        api: api,
+        run: run,
+        picking: widget.picking,
+        cancel: (value) {
+          if (mounted) setState(() => cancel = value);
+        },
+        saved: (result) {
+          if (mounted) {
+            setState(() {
+              detail = result;
+              notice = 'Maintenance record updated.';
+            });
+          }
+        },
+        reload: () => open(ticket),
+      ),
     ],
     const Divider(),
     metadata('Property', record.propertyId),

@@ -172,3 +172,9 @@ Budget journey passed in 166.78 s in the production Chromium and isolated local 
 On staging parent `bd17d39c`, both retained source audits and all three catalogue and provider checks passed. The two PostgreSQL tests for managed hotel availability and concurrent room assignment passed in 16.288s. Flutter’s two delayed-request widget regressions passed. The rebuilt Flutter browser preview displayed a sample budget and its adjustment after navigation through the property list. This visual check used isolated fixtures.
 
 Flutter analysis passed and all 118 tests passed including the two new delayed-request regressions.
+
+### Maintenance verification
+
+Production Next build and lint passed. The signed local TestOwnestoBrowserRegistrationRealProcess passed in 124.30s with the self-sourced case, eleven repair operations and earlier journeys. Approval and work acceptance both returned paid_minor = 0. Synthetic proof of external payment produced OWNER_ATTESTED. No external provider or payment was activated. The signed run used the frontend on `1cf55988` with local changes before merging `8e526d26`. After merging, both source guards and all three catalogues passed. Eight Owner PostgreSQL integration tests passed (35.204s) and reservation disclosure passed (1.234s package). Flutter analysis and 119 tests passed, then both new work review widget cases passed separately. The desktop and mobile fixture checks cover versioned assessment, confirmation, requiring a scanned quote, and retaining a cancellation draft after a 409.
+
+Full desktop and mobile Chromium suite passed, 46 cases in 2 minutes including maintenance and authenticated discovery. These cases use the isolated fixture gateway.

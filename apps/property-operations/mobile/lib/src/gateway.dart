@@ -22,6 +22,7 @@ part 'staff_gateway.dart';
 part 'professional_gateway.dart';
 part 'reports_gateway.dart';
 part 'operations_gateway.dart';
+part 'repair_gateway.dart';
 part 'inquiries_gateway.dart';
 part 'account_link_gateway.dart';
 part 'viewing_gateway.dart';

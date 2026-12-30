@@ -184,7 +184,7 @@ test("finds a professional and sends a property-scoped quote request", async ({ 
   await expect(page.getByText("Test valuation purpose", { exact: true })).toBeVisible();
 });
 
-test("reports a maintenance issue and reads personal short-let reservations", async ({ page }) => {
+test("reports a maintenance issue and reads personal short-let reservations", async ({ page },run) => {
   await enter(page);
   await confirm(page);
   await page.getByRole("button", { name: "Personal Personal" }).click();
@@ -196,6 +196,27 @@ test("reports a maintenance issue and reads personal short-let reservations", as
   await page.getByLabel("Priority").selectOption("HIGH");
   await page.getByRole("button", { name: "Create maintenance request" }).click();
   await expect(page.getByRole("heading", { name: "Test water leak", exact: true })).toBeVisible();
+  const action=(name:string)=>page.getByRole("button",{name,exact:true});
+  await action("Assess request").click();
+  await page.getByLabel("Budget (NGN)").fill("15000");
+  await action("Save assessment").click();
+  await action("Choose providers").click();
+  await action("Open quoting").click();
+  const confirmWork=page.getByRole("checkbox",{name:/I reviewed this action/});
+  await expect(confirmWork).toBeFocused();
+  await confirmWork.check();
+  await action("Open quoting").click();
+  await action("Add a quote").click();
+  await expect(action("Record quote")).toBeDisabled();
+  await expect(action("Confirm quote decision")).toHaveCount(0);
+  await capture(page,run.project.name+"-repair");
+  await action("Back to request").click();
+  await action("Review cancellation").click();
+  await page.getByLabel("Cancellation reason code").fill("DUPLICATE_REQUEST");
+  await confirmWork.check();
+  await action("Cancel request").click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByLabel("Cancellation reason code")).toHaveValue("DUPLICATE_REQUEST");
   await nav.getByRole("button", { name: "Short lets", exact: true }).click();
   await expect(page.getByText("2026-12-30 to 2027-01-02")).toBeVisible();
 });

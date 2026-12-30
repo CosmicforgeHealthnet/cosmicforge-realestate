@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import {RepairDesk} from "./repair-desk";
+import type {Repair} from "@/lib/maintenance";
 import { call } from "@/lib/browser-api";
 import { maintenancePriorities, maintenanceStatuses, stayStatuses, type MaintenanceRecord, type StayRecord } from "@/lib/operations-contracts";
 import type { PersonalProperty } from "@/lib/portfolio-contracts";
@@ -42,7 +44,7 @@ export function PropertyOperations({ accountId, workspaceId, maintenance }: {
     }} />
   </section>;
   if (recordId) return <section className="panel stack">
-    <div className="split"><h2>{detail.data && "title" in detail.data ? detail.data.title : "Reservation details"}</h2>
+    <div className="split"><h2>{detail.data && "title" in detail.data ? detail.data.title : maintenance?"Maintenance request":"Reservation details"}</h2>
       <Button variant="ghost" onClick={() => setRecordId(undefined)}>Back to records</Button>
     </div>
     <Problem value={detail.error} />
@@ -61,6 +63,8 @@ export function PropertyOperations({ accountId, workspaceId, maintenance }: {
         {detail.data.checked_out_at && <div><dt className="caption muted">Checkout recorded</dt><dd>{new Date(detail.data.checked_out_at).toLocaleString("en-NG")}</dd></div>}
       </>}
     </dl>}
+    {detail.data&&"title" in detail.data&&<RepairDesk key={recordId} workspaceId={workspaceId} record={detail.data as Repair}
+      refresh={async target=>{if(target&&target!==recordId)setRecordId(target);else await detail.refetch();void results.refetch();}}/>}
   </section>;
   return <section className="panel stack">
     <div className="split">

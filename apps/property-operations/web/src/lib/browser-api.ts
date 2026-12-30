@@ -10,6 +10,10 @@ export class ApiProblem extends Error {
   }
 
   get hint() {
+    if (this.code === "MAINTENANCE_PAYER_CHANGED") return "Refresh the work request and check the tenant agreement, expiry and your recent security verification.";
+    if (this.code === "REVIEW_PAYMENT_REQUIRED") return "Reload the work request. Platform payment needs a separate review.";
+    if (this.code === "QUOTE_NOT_AVAILABLE") return "This quote expired or is no longer available. Review current quotes.";
+    if (this.code === "OVER_BUDGET") return "This quote exceeds the budget. Review the amount and approval requirements.";
     if (this.code === "GATEWAY_NOT_CONFIGURED") return "This preview needs a configured API gateway before you can sign in.";
     if (this.code === "RECOVERY_CHANGED") return "This recovery request changed or expired. Return to sign-in and open recovery again.";
     if (this.code === "EVIDENCE_NOT_READY") return "The files are still being checked. Wait before submitting again.";
