@@ -45,3 +45,5 @@ pm-auth-sup-web2 passed all 9 Chromium, Firefox and WebKit fixtures against the 
 Signed J16 complaint and rating review, appeal and fresh publication consent passed in Chromium with the Admin and Business service processes. [Inbox after correction](evidence/pm-appeal-overturned.png).
 
 The payout and pricing revision passed TypeScript, production build, ESLint and nine Playwright checks across Chromium, Firefox and WebKit. Fixture cases distinguish a mismatch from a confirmation and reversal. The [signed browser result](evidence/pm-transfer-confirmed.png) used simulated funds.
+
+Both PostgreSQL session regression runs passed the 9 browser checks. The final run included a stale case rejection and used Chromium, Firefox and WebKit. Production bundle, ESLint and TypeScript checks passed.

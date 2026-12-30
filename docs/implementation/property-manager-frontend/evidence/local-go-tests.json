@@ -25184,5 +25184,26 @@
     "Test": "TestPriceOnlyAmendment",
     "Action": "pass",
     "Elapsed": 1.38
+  },
+  {
+    "run": "pm-price-live3",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerPriceBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 58.39
+  },
+  {
+    "run": "pm-restore-live2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerRecoveryBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 122.4
+  },
+  {
+    "run": "pm-restore-live3",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerRecoveryBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 128.46
   }
 ]

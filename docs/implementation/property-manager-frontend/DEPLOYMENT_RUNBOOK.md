@@ -2,7 +2,7 @@
 
 Use the repository Go toolchain, Node 24, Python 3.12, Flutter 3.44.2 and Java 21. From the repository root regenerate the API with `go run ./cmd/apidocgen` inside services/property-manager-service. Return to the root and run `python apps/property-manager/generate.py` and `python docs/implementation/property-manager-frontend/coverage.py`. Check the generated diff.
 
-Web lives in apps/property-manager/web. Run `npm ci`, `npm run build`, `npm run lint`, `npx playwright install` and `npm test`. Export values from .env.example in the process environment. Use `npm start` for the production bundle at http://127.0.0.1:4180. For staging use approved HTTPS origins in PM_GATEWAY and PM_ORIGIN. Keep the node process private behind the ingress. Sessions currently live in one process.
+Web lives in apps/property-manager/web. Run `npm ci`, `npm run build`, `npm run lint`, `npx playwright install` and `npm test`. Export values from .env.example in the process environment. Use `npm start` for the production bundle at http://127.0.0.1:4180. For staging use approved HTTPS origins in PM_GATEWAY and PM_ORIGIN. Keep the node process private behind the ingress. HTTPS startup requires the session store below. Loopback-only development without either setting uses volatile process storage.
 
 Mobile lives in apps/property-manager/mobile. Run `flutter pub get --enforce-lockfile`, `flutter analyze`, `flutter test`, then `flutter build apk --debug` or `flutter build ios --simulator --debug` on macOS. Supply `--dart-define=PM_GATEWAY=https://<approved-host>` for connected staging builds. Debug emulator traffic uses 10.0.2.2 port 8080. Release credentials must come from the organisation's signing service. Never distribute a debug-key build.
 
@@ -27,3 +27,9 @@ Pause old senders before migration. Check for pending VIEWING_ATTEND rows withou
 ### Supplier authority compatibility
 
 Roll out the Property Manager service and contracts before updating either client. Verify that P167 exposes supply_version for both Owner and Business mandates. Compare the selected revision with P259 before approving a test request. P139 should offer no release or claim action on expired or cancelled equipment. A manager with an old service response must refresh against a compatible service before proceeding. Never change approval terms to force a retry. During rollback, restore compatible clients first. Preserve original command references and verify the source and supplier records before resubmission.
+
+## Web session persistence
+
+Provision a private PostgreSQL database for this app. Apply `apps/property-manager/web/sessions.sql` with the migration role. Give the web runtime role only connect, schema usage and SELECT, INSERT, UPDATE, DELETE on pm_browser_sessions. Provide PM_SESSION_DATABASE_URL without query parameters and PM_SESSION_KEY from the secret manager, using a distinct 32-byte random key encoded as 64 hex digits. Share this key only among replicas in the same PM environment. Remote PostgreSQL requires verified TLS. Never point this database at a domain service or reuse another application’s key.
+
+Test `node --test sessions.test.mjs` with PM_TEST_SESSION_DATABASE_URL pointing to an isolated local test database. Monitor store errors, refresh failures and expired row counts without recording cookies or request bodies. For emergency rotation drain the web replicas, invalidate stored sessions and recovery handles, rotate the key as a group and restart. Existing users will need a fresh sign-in and pending applicants lose the local recovery handle. Use the original contact’s cancellation notice where necessary. Rolling back to a volatile server loses the same local state.

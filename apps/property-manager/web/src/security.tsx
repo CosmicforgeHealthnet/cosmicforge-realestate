@@ -18,7 +18,15 @@ const code = (
 const contact = (s: string) =>
   s.includes("@") ? { email: s.trim() } : { phone: s.trim() };
 type Proof = Operations["P027"]["body"]["evidence_type"];
-function Evidence({ kind, done }: { kind: Proof; done: () => void }) {
+function Evidence({
+  kind,
+  done,
+  recoveryId,
+}: {
+  kind: Proof;
+  done: () => void;
+  recoveryId: string;
+}) {
   const ref = useRef<HTMLInputElement>(null);
   const [pending, check] = useState(false);
   const uploaded = useRef("");
@@ -46,6 +54,7 @@ function Evidence({ kind, done }: { kind: Proof; done: () => void }) {
             await file.arrayBuffer(),
           );
           const t = await call("P027", {
+            recoveryId,
             body: {
               filename:
                 "identity." +
@@ -74,7 +83,10 @@ function Evidence({ kind, done }: { kind: Proof; done: () => void }) {
           uploaded.current = t.media_id;
           check(true);
         }
-        await call("P028", { body: { media_id: uploaded.current } });
+        await call("P028", {
+          recoveryId,
+          body: { media_id: uploaded.current },
+        });
       }}
     >
       <label>
@@ -100,12 +112,18 @@ function Evidence({ kind, done }: { kind: Proof; done: () => void }) {
 export function Recovery({ close }: { close: () => void }) {
   const [challenge, sent] = useState<Result<"P025">>(),
     [status, show] = useState<Result<"P029">>(),
+    [recoveryId, setRecoveryId] = useState<string>(),
     [proofs, need] = useState<string[]>(),
     [until, setUntil] = useState(""),
     [attached, add] = useState<string[]>([]);
   const requirements: Proof[] = ["IDENTITY_DOCUMENT", "PHOTO_WITH_DOCUMENT"];
+  const ended =
+    !!status &&
+    ["COMPLETED", "CANCELLED", "EXPIRED", "REFUSED"].includes(status.status);
   const check = async () => {
-    const r = await call("P029", { body: {} });
+    const r = await call("P029", { recoveryId, body: {} });
+    setRecoveryId(r.recovery_id);
+    add(r.attached);
     if (r.status === "EVIDENCE_NEEDED") {
       need(requirements);
       show(undefined);
@@ -118,6 +136,29 @@ export function Recovery({ close }: { close: () => void }) {
         <p role="status">
           {label(status.status)}{" "}
           {status.ready_at && " · Ready after " + date(status.ready_at)}
+        </p>
+      )}
+      {status?.status === "COMPLETED" && (
+        <p>
+          Sign in with your new contact. Previous sessions have been closed.
+        </p>
+      )}
+      {status?.status === "APPROVED" && (
+        <p>
+          Wait for the protection period to end, then check again. You can still
+          stop the change.
+        </p>
+      )}
+      {status?.status === "IN_REVIEW" && (
+        <p>
+          We’re reviewing your documents. Return here on this browser to check
+          the decision.
+        </p>
+      )}
+      {ended && status?.status !== "COMPLETED" && (
+        <p>
+          Your sign-in details were not changed. Start another request if you
+          still need access.
         </p>
       )}
       {!status && !proofs && !challenge && (
@@ -186,6 +227,7 @@ export function Recovery({ close }: { close: () => void }) {
               const r = await call("P031", {
                 body: { challenge_id: challenge.challenge_id, code: v.code },
               });
+              setRecoveryId(r.recovery_id);
               need(r.evidence_required || requirements);
               setUntil(r.expires_at);
             }}
@@ -195,7 +237,7 @@ export function Recovery({ close }: { close: () => void }) {
           <button onClick={() => sent(undefined)}>Request a new code</button>
         </>
       )}
-      {!status && proofs && (
+      {!status && proofs && recoveryId && (
         <>
           <p>
             {until && "Complete these steps before " + date(until) + "."} Upload
@@ -209,6 +251,7 @@ export function Recovery({ close }: { close: () => void }) {
                 <p key={k}>{label(k)} · Uploaded for scanning</p>
               ) : (
                 <Evidence
+                  recoveryId={recoveryId}
                   key={k}
                   kind={k}
                   done={() => add((prev) => [...prev, k])}
@@ -221,7 +264,12 @@ export function Recovery({ close }: { close: () => void }) {
               confirm
               done={() => {}}
               run={async (v) =>
-                show(await call("P030", { body: { full_name: v.name } }))
+                show(
+                  await call("P030", {
+                    recoveryId,
+                    body: { full_name: v.name },
+                  }),
+                )
               }
             >
               <label>
@@ -232,14 +280,14 @@ export function Recovery({ close }: { close: () => void }) {
           )}
         </>
       )}
-      {(status || proofs) && (
+      {!ended && (status || proofs) && (
         <>
           <Action name="Refresh recovery status" done={() => {}} run={check} />
           <Action
             name="Cancel my recovery"
             confirm
             done={close}
-            run={() => call("P026", { body: {} })}
+            run={() => call("P026", { recoveryId, body: {} })}
           />
         </>
       )}

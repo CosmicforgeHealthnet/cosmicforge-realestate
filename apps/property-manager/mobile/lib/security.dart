@@ -61,6 +61,20 @@ class _RecoveryState extends State<RecoveryScreen> {
   };
   Future<void> refresh() async {
     final r = await sdk.p029(body: P029Body({'recovery_token': token}));
+    if (const [
+      'COMPLETED',
+      'REFUSED',
+      'CANCELLED',
+      'EXPIRED',
+    ].contains(r.status)) {
+      await forget();
+      notice = r.status == 'COMPLETED'
+          ? 'Sign in with your new contact. Previous sessions have been closed.'
+          : 'Your sign-in details were not changed. Start another request if you still need access.';
+    } else if (r.status == 'IN_REVIEW') {
+      notice =
+          'We’re reviewing your documents. Return here on this device to check the decision.';
+    }
     status = r.status;
     if (r.ready_at != null) notice = 'Ready after ${when(r.ready_at!)}';
   }
@@ -124,13 +138,19 @@ class _RecoveryState extends State<RecoveryScreen> {
             ),
           if (notice.isNotEmpty)
             Semantics(liveRegion: true, child: Text(notice)),
-          if (token.isEmpty && challenge == null) ...[
+          if (status == 'COMPLETED')
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Back to sign in'),
+            )
+          else if (token.isEmpty && challenge == null) ...[
             const Text(
               'Verify a contact you control and submit your identity for review. Approval does not sign you in.',
             ),
             input('Previous email or phone', previous),
             input('Contact you can access now', contact),
             button('Request recovery code', () async {
+              status = '';
               challenge = await sdk.p025(
                 body: P025Body({
                   'account': field(previous),

@@ -62,6 +62,37 @@ void main() {
     expect(responses, ['status', 'cancel']);
     expect(find.text('Welcome back'), findsOneWidget);
   });
+  testWidgets(
+    'completed recovery discards its handle and offers a fresh sign in',
+    (tester) async {
+      final g = Gateway(
+        transport: MockClient((request) async {
+          expect(request.url.pathSegments.last, 'status');
+          expect(request.headers.containsKey('Authorization'), isFalse);
+          return http.Response(
+            jsonEncode({
+              'data': {'status': 'COMPLETED'},
+            }),
+            200,
+          );
+        }),
+      );
+      final slot = '${g.storageKey}.recovery';
+      await g.storage.write(key: slot, value: 'recovery-test');
+      await tester.pumpWidget(ManagerApp(gateway: g));
+      await tester.pumpAndSettle();
+      final link = find.text('Lost access to your contact details?');
+      await tester.ensureVisible(link);
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      expect(find.text('Completed'), findsOneWidget);
+      expect(find.text('Cancel recovery'), findsNothing);
+      expect(await g.storage.read(key: slot), isNull);
+      await tester.tap(find.text('Back to sign in'));
+      await tester.pumpAndSettle();
+      expect(find.text('Welcome back'), findsOneWidget);
+    },
+  );
   test('public registry excludes internal operations', () {
     expect(routes.length, 290);
     expect(routes['P285']!['path'], '/api/v1/property-manager/me/ownesto-id');

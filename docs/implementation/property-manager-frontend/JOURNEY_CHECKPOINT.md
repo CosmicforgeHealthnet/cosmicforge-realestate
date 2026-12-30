@@ -9,7 +9,7 @@ This index covers the 30 requested product scenarios. Numbers refer to the produ
 |3|Staff|pm-company2 and pm-staff-visit5, invitation, role restrictions, zero before grant and one authorised property afterwards|Repeat on native devices with more than one assignment and an expired grant|
 |4|Owner mandate|pm-agreement-money2, quote and signature through owner countersignature and activation. pm-controls-live covers property work|Exercise changes in consent and amendments on both native clients|
 |5|Business mandate|pm-bizorders, acceptance and property work|Rejection, stale authority and refreshed capabilities|
-|6|Repricing|Publication browser and agreement fixtures|Move an existing agreement between live price versions|
+|6|Repricing|pm-price-live3, publish a same-book revision, request a quote without extending the term, sign the exact digest, owner rejects stale digest, countersigns and both version totals verified|Business pricing, future effective date and native parity|
 |7|Inspection|pm-staff-visit5, two staff sessions with returned work, corrected answer, re-submission and completed review. pm-native10 and iOS run 52841018441 submitted a two-item inspection|Repeat with staff review, photo and notice delivery on both native platforms|
 |8|Disconnected inspection|pm-offline-confirm, offline note and single receipt through live services. pm-native10 Android and iOS run 52841018441 saved a response with gateway disconnected, synced one receipt and confirmed service state. Fixture covers dropped reply and reconciliation|Prove preservation of photos, repeated sync and a resolved conflict|
 |9|Maintenance|pm-artisan6, manager request through sourced quote, one rework and accepted completion with active warranty|Business, spending escalation and both native clients|
@@ -28,7 +28,7 @@ This index covers the 30 requested product scenarios. Numbers refer to the produ
 |22|Handover|pm-finance-real, signed Owner revocation and four live checklist items through completed handover|Verify denied writes and outstanding blockers on device and web|
 |23|Account linking|pm-sharing4, signed Marketplace requester and PM browser approved, confirmed and revoked sharing. Verified both histories|Replay on native devices and verify notice delivery, expiry and privilege boundaries|
 |24|Cross-device guide|pm-sharing4, two independent Chromium sessions, saved registration check and rejected stale write|Repeat across native clients with role and workspace changes|
-|25|Recovery|pm-access2, applicant through cancellation. Android relaunch|Approved recovery, prior-session expiry and restored access|
+|25|Recovery|pm-access2 applicant cancellation. pm-restore-live3 two uploads across reload, support refusal, authorised reviewer decision, contact protection window, old session denied and new address restored the original account|Both native clients and production contact delivery|
 |26|Staff removal|pm-sharing4, signed shift creation and staff view closed without interaction. Flutter widget covers open detail|Verify pending mutations and queue on both physical device platforms|
 |27|Scope isolation|pm-target and permission checks|Repeat across both sources and native workspaces|
 |28|Delayed commands|pm-listing3 drops the committed draft response and proves one source record via original command recovery|Prove recovery after process termination on native clients|

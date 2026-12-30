@@ -7,6 +7,8 @@ on:
       - 'services/property-manager-service/**'
       - 'docs/implementation/property-manager-frontend/**'
       - 'tests/e2e/pm_browser_test.go'
+      - 'tests/e2e/pm_*_browser_test.go'
+      - 'tests/e2e/account_recovery_test.go'
       - 'tests/e2e/pm_*_journey_test.go'
       - 'tests/e2e/pm_maintenance_refund_test.go'
       - 'tests/e2e/pm_device_test.go'
@@ -19,6 +21,18 @@ permissions:
 jobs:
   web:
     runs-on: ubuntu-latest
+    services:
+      sessions:
+        image: postgres:17
+        env:
+          POSTGRES_USER: pmtest
+          POSTGRES_PASSWORD: local-only
+          POSTGRES_DB: pm_test_sessions
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd 'pg_isready -U pmtest -d pm_test_sessions'
+          --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,8 +44,13 @@ jobs:
           python3 docs/implementation/property-manager-frontend/coverage.py
           git diff --exit-code
       - working-directory: apps/property-manager/web
+        env:
+          PM_TEST_SESSION_DATABASE_URL: postgres://pmtest:local-only@127.0.0.1:${{ job.services.sessions.ports[5432] }}/pm_test_sessions
         run: |
           npm ci
+          node --test sessions.test.mjs
+          export PM_SESSION_DATABASE_URL="$PM_TEST_SESSION_DATABASE_URL"
+          export PM_SESSION_KEY="$(openssl rand -hex 32)"
           npm run build
           npm run lint
           npx playwright install --with-deps chromium firefox webkit

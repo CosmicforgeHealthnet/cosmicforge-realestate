@@ -1325,6 +1325,13 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   expect(await (await proof).text()).not.toContain(
     "fixture-only-recovery-secret",
   );
+  const recoveryPath = new URL("/session/P026", page.url());
+  const stale = await page.request.post(recoveryPath.href, {
+    headers: { Origin: recoveryPath.origin, "X-Ownesto": "manager" },
+    data: { recoveryId: "stale-case", body: {} },
+  });
+  expect(stale.status()).toBe(409);
+  expect((await stale.json()).error.code).toBe("RECOVERY_CHANGED");
   for (const kind of ["Identity document", "Photo with document"]) {
     await page.getByLabel(kind, { exact: true }).setInputFiles({
       name: "id.jpg",

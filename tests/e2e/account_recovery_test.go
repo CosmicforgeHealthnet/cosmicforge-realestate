@@ -99,38 +99,7 @@ func TestAccountRecoveryAcrossServices(t *testing.T) {
 		t.Fatalf("stopped: %s", s)
 	}
 
-	staff, _, factor := p.staffMember("platform1")
-	support, _, supportFactor := p.staffMember("support")
-	service := func(d platform.Domain) string {
-		s, _ := platform.ServiceForDomain(d)
-		return string(s)
-	}
-	decide := func(r *recovery, decision string) {
-		t.Helper()
-		var verification string
-		eventually(t, 60*time.Second, "the case of "+string(r.domain)+" awaits a person", func() bool {
-			var page struct {
-				Items []fields `json:"items"`
-			}
-			mustStatus(t, p.as(staff, "GET", "/api/v1/admin/records/"+service(r.domain)+"/account-recoveries?state=IN_REVIEW", nil), 200).data(t, &page)
-			for _, row := range page.Items {
-				if r.account == "" || row["account_id"] == r.account {
-					verification, _ = row["verification_id"].(string)
-				}
-			}
-			if verification == "" {
-				return false
-			}
-			res := p.as(staff, "GET", "/api/v1/admin/records/"+string(platform.VerificationService)+"/verifications/"+verification, nil)
-			return res.status == 200 && bytes.Contains(res.body, []byte("MANUAL_REVIEW"))
-		})
-		path := "/verifications/" + verification + "/decision"
-		body := map[string]any{"decision": decision, "reason_code": "DOCUMENT_COMPARED", "notes": "Compared the document with the photo"}
-		if res := adminRequest(t, p.gateway, support, "POST", path, body, supportFactor.code(t), "e2e-"+ids.New().String()); res.status != 403 {
-			t.Fatalf("support staff decided a recovery: %d %s", res.status, res.body)
-		}
-		mustStatus(t, adminRequest(t, p.gateway, staff, "POST", path, body, factor.code(t), "e2e-"+ids.New().String()), 200)
-	}
+	decide := p.recoveryReviewer(t)
 	for _, r := range approved {
 		decide(r, "VERIFIED")
 	}
@@ -179,5 +148,41 @@ func TestAccountRecoveryAcrossServices(t *testing.T) {
 	}
 	if res := p.as(stopped.session, "GET", "/api/v1/marketplace/me", nil); res.status != 200 {
 		t.Errorf("a stopped recovery changed the account: %d %s", res.status, res.body)
+	}
+}
+
+func (p *crossEnv) recoveryReviewer(t *testing.T) func(*recovery, string) {
+	t.Helper()
+	staff, _, factor := p.staffMember("platform1")
+	support, _, supportFactor := p.staffMember("support")
+	service := func(d platform.Domain) string {
+		s, _ := platform.ServiceForDomain(d)
+		return string(s)
+	}
+	return func(r *recovery, decision string) {
+		t.Helper()
+		var verification string
+		eventually(t, 60*time.Second, "the case of "+string(r.domain)+" awaits a person", func() bool {
+			var page struct {
+				Items []fields `json:"items"`
+			}
+			mustStatus(t, p.as(staff, "GET", "/api/v1/admin/records/"+service(r.domain)+"/account-recoveries?state=IN_REVIEW", nil), 200).data(t, &page)
+			for _, row := range page.Items {
+				if r.account == "" || row["account_id"] == r.account {
+					verification, _ = row["verification_id"].(string)
+				}
+			}
+			if verification == "" {
+				return false
+			}
+			res := p.as(staff, "GET", "/api/v1/admin/records/"+string(platform.VerificationService)+"/verifications/"+verification, nil)
+			return res.status == 200 && bytes.Contains(res.body, []byte("MANUAL_REVIEW"))
+		})
+		path := "/verifications/" + verification + "/decision"
+		body := map[string]any{"decision": decision, "reason_code": "DOCUMENT_COMPARED", "notes": "Compared the document with the photo"}
+		if res := adminRequest(t, p.gateway, support, "POST", path, body, supportFactor.code(t), "e2e-"+ids.New().String()); res.status != 403 {
+			t.Fatalf("support staff decided a recovery: %d %s", res.status, res.body)
+		}
+		mustStatus(t, adminRequest(t, p.gateway, staff, "POST", path, body, factor.code(t), "e2e-"+ids.New().String()), 200)
 	}
 }

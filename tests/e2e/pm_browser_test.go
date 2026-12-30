@@ -372,7 +372,11 @@ func runWithCounterparties(t *testing.T, p *platformEnv, email, addr, script str
 	scope, cancel := context.WithCancel(context.Background())
 
 	t.Helper()
-	last := p.capturedCode(email)
+	// The replacement address has never received a sign-in code.
+	last := p.lastCode(email)
+	if script != "recovery-browser.mjs" && last == "" {
+		last = p.capturedCode(email)
+	}
 	otp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/review" && r.Method == "POST" && strings.HasPrefix(r.Host, "127.0.0.1:") && r.Header.Get("X-PM-Test") != "" {
 			w.Header().Set("Cache-Control", "no-store")

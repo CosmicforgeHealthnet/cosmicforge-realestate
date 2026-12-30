@@ -1,6 +1,6 @@
 # Clients and boundaries
 
-Web uses a Node gateway adapter, React, TypeScript and Vite. Its public operation registry is generated from a pinned, classified route list. The browser sends a session handle and the adapter supplies the bearer, serializes refresh per session and retries only safe reads. Restarting this process requires sign-in. Replicas need shared session storage and coordinated rotation before deployment.
+Web uses a Node gateway adapter, React, TypeScript and Vite. Its public operation registry is generated from a pinned, classified route list. The browser sends a session handle and the adapter supplies the bearer, serializes refresh per session and retries only safe reads. The HTTPS deployment uses a dedicated PostgreSQL session store across replicas. Transactions lock an individual session only during a credential update. Login and recovery records are encrypted separately. Local loopback development without a store loses sessions on restart.
 
 Native Flutter uses the same contract with separate generated Dart types and an HTTP transport. OS secure storage holds origin-scoped tokens and account-specific downloaded visits. The app reloads visible data on resume. Offline records are available inside a signed-in workspace. Cold startup currently needs a live identity read.
 
