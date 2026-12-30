@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -29,6 +30,7 @@ func TestPropertyManagerBrowserRealProcess(t *testing.T) {
 	origin := "http://" + addr
 	p := startCrossPlatformWithStorage(t, false, origin)
 	email := "pm-" + ids.New().String() + "@browser.cross"
+	buyer := p.linker(platform.DomainMarketplace, "customer-"+email)
 	otp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "GET" || r.URL.Path != "/otp" {
 			http.NotFound(w, r)
@@ -59,8 +61,16 @@ func TestPropertyManagerBrowserRealProcess(t *testing.T) {
 	})
 	browser := exec.CommandContext(ctx, "node", "signed-browser.mjs")
 	browser.Dir = web
-	browser.Env = append(os.Environ(), "PM_TEST_ORIGIN="+origin, "PM_TEST_EMAIL="+email, "PM_TEST_PHONE="+testPhone(email), "PM_TEST_OTP="+otp.URL)
+	browser.Env = append(os.Environ(), "PM_TEST_ORIGIN="+origin, "PM_TEST_EMAIL="+email, "PM_TEST_PHONE="+testPhone(email), "PM_TEST_CUSTOMER="+buyer.id, "PM_TEST_OTP="+otp.URL)
 	if output, err := browser.CombinedOutput(); err != nil {
 		t.Fatalf("PM browser: %v\n%s", err, output)
+	}
+
+	incoming := p.linkList(buyer, "/link-requests?direction=incoming")
+	if len(incoming) != 1 || incoming[0]["state"] != "CANCELLED" {
+		t.Fatal("customer request did not reflect cancellation")
+	}
+	if len(p.linkList(buyer, "/account-links")) != 0 {
+		t.Fatal("link before explicit consent")
 	}
 }

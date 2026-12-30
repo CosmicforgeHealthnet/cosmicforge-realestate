@@ -8,6 +8,8 @@ import 'media.dart';
 import 'field_queue.dart';
 import 'field_views.dart';
 
+part 'links.dart';
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(ManagerApp(gateway: Gateway()));
@@ -943,6 +945,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                           ],
                         ),
                       ),
+                      Connections(g),
                       const Text('Active sessions'),
                       Load(
                         () => sdk.p253(),

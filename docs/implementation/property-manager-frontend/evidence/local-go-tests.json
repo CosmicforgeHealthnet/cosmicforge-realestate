@@ -1531,5 +1531,19 @@
     "Test": "TestPropertyManagerBrowserRealProcess",
     "Action": "pass",
     "Elapsed": 108.84
+  },
+  {
+    "run": "pm-links",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestAccountLinksAcrossServices",
+    "Action": "fail",
+    "Elapsed": 91.32
+  },
+  {
+    "run": "pm-signedlinks",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 131.87
   }
 ]

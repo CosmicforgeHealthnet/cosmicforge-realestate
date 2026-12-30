@@ -14,15 +14,18 @@ class GatewayError implements Exception {
   final String code;
   const GatewayError(this.status, this.code);
   @override
-  String toString() => switch (status) {
-    401 => 'Sign in again to continue.',
-    403 => 'Access is unavailable in this workspace.',
-    404 => 'This record is no longer available.',
-    409 => 'This record changed. Refresh and review it again.',
-    429 => 'Please wait before trying again.',
-    400 || 422 => 'Check your details and try again.',
-    _ => 'Unable to confirm the result. Check your connection and refresh.',
-  };
+  String toString() => code == 'STEP_UP_REQUIRED'
+      ? 'Confirm your identity with a security code, then try again.'
+      : switch (status) {
+          401 => 'Sign in again to continue.',
+          403 => 'Access is unavailable in this workspace.',
+          404 => 'This record is no longer available.',
+          409 => 'This record changed. Refresh and review it again.',
+          429 => 'Please wait before trying again.',
+          400 || 422 => 'Check your details and try again.',
+          _ =>
+            'Unable to confirm the result. Check your connection and refresh.',
+        };
 }
 
 class Gateway {
@@ -204,6 +207,9 @@ class Gateway {
         payload['error']?['code'] ?? 'FAILED',
       );
     }
-    return payload['data'] as Json;
+    final data = payload['data'];
+    if (data is List) return {'items': data};
+    if (data is! Json) throw const GatewayError(502, 'INVALID_RESPONSE');
+    return data;
   }
 }

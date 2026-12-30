@@ -14714,9 +14714,9 @@ class P271Query {
   String? get before => data['before'] == null ? null : data['before'] as String;
   int? get limit => data['limit'] == null ? null : data['limit'] as int;
 }
-class P271ResultItem {
+class P271ResultItemsItem {
   final Json data;
-  const P271ResultItem(this.data);
+  const P271ResultItemsItem(this.data);
   String get approved_at => data['approved_at'] as String;
   bool get can_restore => data['can_restore'] as bool;
   String get id => data['id'] as String;
@@ -14730,15 +14730,20 @@ class P271ResultItem {
   String get state => data['state'] as String;
   int get version => data['version'] as int;
 }
+class P271Result {
+  final Json data;
+  const P271Result(this.data);
+  List<P271ResultItemsItem> get items => (data['items'] as List).map<P271ResultItemsItem>((item) => P271ResultItemsItem(item as Json)).toList();
+}
 class P272Query {
   final Json data;
   const P272Query(this.data);
   String? get before => data['before'] == null ? null : data['before'] as String;
   int? get limit => data['limit'] == null ? null : data['limit'] as int;
 }
-class P272ResultItem {
+class P272ResultItemsItem {
   final Json data;
-  const P272ResultItem(this.data);
+  const P272ResultItemsItem(this.data);
   String get action => data['action'] as String;
   String get by => data['by'] as String;
   String get id => data['id'] as String;
@@ -14750,15 +14755,20 @@ class P272ResultItem {
   String get request_id => data['request_id'] as String;
   List<String>? get scopes => data['scopes'] == null ? null : (data['scopes'] as List).map<String>((item) => item as String).toList();
 }
+class P272Result {
+  final Json data;
+  const P272Result(this.data);
+  List<P272ResultItemsItem> get items => (data['items'] as List).map<P272ResultItemsItem>((item) => P272ResultItemsItem(item as Json)).toList();
+}
 class P273Query {
   final Json data;
   const P273Query(this.data);
   String? get before => data['before'] == null ? null : data['before'] as String;
   int? get limit => data['limit'] == null ? null : data['limit'] as int;
 }
-class P273ResultItem {
+class P273ResultItemsItem {
   final Json data;
-  const P273ResultItem(this.data);
+  const P273ResultItemsItem(this.data);
   String get action => data['action'] as String;
   String get id => data['id'] as String;
   String? get link_id => data['link_id'] == null ? null : data['link_id'] as String;
@@ -14767,6 +14777,11 @@ class P273ResultItem {
   String get ownesto_id => data['ownesto_id'] as String;
   String get product => data['product'] as String;
   String get request_id => data['request_id'] as String;
+}
+class P273Result {
+  final Json data;
+  const P273Result(this.data);
+  List<P273ResultItemsItem> get items => (data['items'] as List).map<P273ResultItemsItem>((item) => P273ResultItemsItem(item as Json)).toList();
 }
 class P274Path {
   final Json data;
@@ -14931,9 +14946,9 @@ class P277Query {
   String? get before => data['before'] == null ? null : data['before'] as String;
   int? get limit => data['limit'] == null ? null : data['limit'] as int;
 }
-class P277ResultItem {
+class P277ResultItemsItem {
   final Json data;
-  const P277ResultItem(this.data);
+  const P277ResultItemsItem(this.data);
   String get consent_hash => data['consent_hash'] as String;
   String get created_at => data['created_at'] as String;
   String? get decided_at => data['decided_at'] == null ? null : data['decided_at'] as String;
@@ -14948,6 +14963,11 @@ class P277ResultItem {
   List<String>? get scopes => data['scopes'] == null ? null : (data['scopes'] as List).map<String>((item) => item as String).toList();
   String get state => data['state'] as String;
   int get version => data['version'] as int;
+}
+class P277Result {
+  final Json data;
+  const P277Result(this.data);
+  List<P277ResultItemsItem> get items => (data['items'] as List).map<P277ResultItemsItem>((item) => P277ResultItemsItem(item as Json)).toList();
 }
 class P278Body {
   final Json data;
@@ -15493,13 +15513,13 @@ class ManagerClient {
   Future<P268Result> p268({P268Query? query}) async => P268Result(await send('P268', query: query?.data));
   Future<P269Result> p269({P269Query? query}) async => P269Result(await send('P269', query: query?.data));
   Future<P270Result> p270({P270Query? query, P270Body? body, required String key}) async => P270Result(await send('P270', query: query?.data, body: body?.data, key: key));
-  Future<Json> p271({P271Query? query}) => send('P271', query: query?.data);
-  Future<Json> p272({P272Query? query}) => send('P272', query: query?.data);
-  Future<Json> p273({P273Query? query}) => send('P273', query: query?.data);
+  Future<P271Result> p271({P271Query? query}) async => P271Result(await send('P271', query: query?.data));
+  Future<P272Result> p272({P272Query? query}) async => P272Result(await send('P272', query: query?.data));
+  Future<P273Result> p273({P273Query? query}) async => P273Result(await send('P273', query: query?.data));
   Future<P274Result> p274({P274Path? path, P274Body? body, required String key}) async => P274Result(await send('P274', path: path?.data, body: body?.data, key: key));
   Future<P275Result> p275({P275Path? path, P275Body? body, required String key}) async => P275Result(await send('P275', path: path?.data, body: body?.data, key: key));
   Future<P276Result> p276({P276Path? path, P276Body? body, required String key}) async => P276Result(await send('P276', path: path?.data, body: body?.data, key: key));
-  Future<Json> p277({P277Query? query}) => send('P277', query: query?.data);
+  Future<P277Result> p277({P277Query? query}) async => P277Result(await send('P277', query: query?.data));
   Future<P278Result> p278({P278Body? body, required String key}) async => P278Result(await send('P278', body: body?.data, key: key));
   Future<P279Result> p279({P279Body? body}) async => P279Result(await send('P279', body: body?.data));
   Future<P280Result> p280({P280Body? body}) async => P280Result(await send('P280', body: body?.data));

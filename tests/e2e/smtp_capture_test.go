@@ -124,14 +124,14 @@ func (c *smtpCapture) latestMatch(destination string, re *regexp.Regexp) []strin
 // notificationCapture configures the real notification-service to hand its
 // email to a capture: the dev capture file on Linux, a local SMTP recipient on
 // Windows (where the capture file is unsupported).
-func notificationCapture(p *platformEnv, browser bool) []string {
+func notificationCapture(p *platformEnv, captureSMS bool) []string {
 	if runtime.GOOS != "windows" {
 		return []string{"NOTIFY_DEV_CAPTURE_FILE", p.captureFile}
 	}
 	p.smtp = startSMTPCapture(p.t)
 	host, port, _ := net.SplitHostPort(p.smtp.addr)
 	options := []string{"NOTIFY_EMAIL_PROVIDER", "smtp", "SMTP_HOST", host, "SMTP_PORT", port, "SMTP_FROM", "test@cosmicforge.example", "SMTP_REQUIRE_TLS", "false"}
-	if !browser {
+	if !captureSMS {
 		return options
 	}
 	// Windows does not support the dev capture file. Exercise the service's

@@ -11,7 +11,8 @@ import 'package:property_manager/generated.dart';
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
   test('public registry excludes internal operations', () {
-    expect(routes.length, 270);
+    expect(routes.length, 285);
+    expect(routes['P285']!['path'], '/api/v1/property-manager/me/ownesto-id');
     expect(
       routes.values.every(
         (r) => (r['path'] as String).startsWith('/api/v1/property-manager/'),
