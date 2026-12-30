@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'gateway.dart';
+import 'owner_profile.dart';
 import 'account_security.dart';
 import 'security_proof.dart';
 import 'push_devices.dart';
@@ -83,6 +84,22 @@ class _MobileAccountSettingsState extends State<MobileAccountSettings> {
                 title: const Text('Display name'),
                 subtitle: Text(name),
               ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Owner profile'),
+              subtitle: const Text('Personal details and private contacts'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: widget.controller.busy
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => OwnerProfileScreen(
+                          session: widget.controller,
+                          api: widget.gateway,
+                        ),
+                      ),
+                    ),
+            ),
             for (final kind in ContactKind.values)
               ListTile(
                 contentPadding: EdgeInsets.zero,

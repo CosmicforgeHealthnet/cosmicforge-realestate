@@ -99,3 +99,5 @@ Site entry, delegated manager changes and private review decisions still need si
 No personal quote history route was found. Keep the saved reference to reopen a request. Supplier workspace and product type identifiers must be available to the buyer. A catalogue vendor digest is not a workspace ID. Device and positive signed company publication, award and paid delivery evidence remain open.
 
 Business policy tests still need signed secondary scope changes, native device verification and all supported commercial workflows. Direct record references are required for scopes outside the company. Page offsets count underlying records before server permission filtering.
+
+Owner profiles currently accept an existing owned photo reference. A direct image chooser, native profile journey evidence and a populated signed account with expiring identity and closure dates remain outstanding.

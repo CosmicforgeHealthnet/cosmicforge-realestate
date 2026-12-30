@@ -1596,6 +1596,36 @@ try {
   assert.equal((await denied).status(), 403, "Staff changes after activation require an independent approval");
   await button("Cancel").click();
   await button("Settings").click();
+  {
+    const status=(await throughGateway("Check account eligibility","owner-eligibility")).data;
+    assert.deepEqual(status.gates.map(g=>g.action).sort(),["LISTING_PUBLISH","OWNERSHIP_TRANSFER","PAYOUT","SALE"]);
+    await button("Close personal details").click();
+    const initial=(await throughGateway("Edit owner profile","owner-profile")).data;
+    assert.equal(status.account_id,initial.account_id);
+    await page.getByLabel("Preferred name",{exact:true}).fill("Ownesto test owner");
+    await page.getByLabel("Language codes").fill("en-NG, yo");
+    await page.getByRole("checkbox",{name:"Captions",exact:true}).check();
+    const updated=(await throughGateway("Save owner profile","owner-profile-save")).data;
+    assert.equal(updated.version,initial.version+1);
+    assert.deepEqual(updated.languages,["en-NG","yo"]);
+    assert.ok(updated.accessibility_needs.includes("CAPTIONS"));
+    assert.equal(updated.public_profile,false);
+    assert.equal((await throughGateway("Reload saved profile","owner-profile")).data.preferred_name,"Ownesto test owner");
+    await button("Close personal details").click();
+    assert.deepEqual((await throughGateway("Private contacts","owner-contacts")).data,[]);
+    await button("Add private contact").click();
+    await page.getByLabel("Contact name",{exact:true}).fill("Emergency test contact");
+    await page.getByLabel("Contact email",{exact:true}).fill("test-neighbour@example.test");
+    const added=(await throughGateway("Save private contact","owner-contact-add")).data;
+    assert.equal(added.contact_type,"EMERGENCY");
+    assert.equal(added.verified,false);
+    const list=(await throughGateway("Reload contacts","owner-contacts")).data;
+    assert.equal(list[0].id,added.id);
+    await button("Remove contact").click();
+    assert.equal((await throughGateway("Confirm contact removal","owner-contact-remove")).data.id,added.id);
+    assert.deepEqual((await throughGateway("Reload contacts","owner-contacts")).data,[]);
+    await button("Close personal details").click();
+  }
   const currentSessions=await throughGateway("Active sessions","security-sessions");
   assert.ok(currentSessions.data.some(s=>s.current));
   const knownDevices=await throughGateway("Sign-in devices","security-devices");

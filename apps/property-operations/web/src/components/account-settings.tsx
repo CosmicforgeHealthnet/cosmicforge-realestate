@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { call } from "@/lib/browser-api";
 import type { Challenge, Preferences } from "@/lib/contracts";
+import {PersonalProfile} from "./personal-profile";
 import { IdentityVerification } from "./identity-verification";
 import { LinkedAccounts } from "./linked-accounts";
 import { PreviousIdentity } from "./previous-identity";
@@ -46,6 +47,7 @@ export function AccountSettings({ accountId }: { accountId?: string }) {
         <AccountSecurity key={"security:"+accountId} accountId={accountId}/>
         <LinkedAccounts key={"links:"+accountId} accountId={accountId}/>
         <PreviousIdentity key={accountId} />
+        <PersonalProfile key={"personal:"+accountId}/>
         <section className="panel stack">
           <h2>Contact information</h2>
           {profile.isPending && <p role="status">Loading contacts…</p>}

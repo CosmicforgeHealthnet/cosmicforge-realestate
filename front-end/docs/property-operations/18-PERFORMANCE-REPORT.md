@@ -36,3 +36,5 @@ Local Chromium sample with the isolated fixture and browser development server, 
 Two-worker Playwright development fixture sample for the project milestone in milliseconds. Desktop Chromium launch 3201, sign-in 462, personal workspace 425, tools 140, switch 389. Pixel 7 emulation 823, 578, 288, 106 and 213 respectively. Single local observations, no production or device inference.
 
 Project payment checkpoint, single local Playwright fixture sample in ms (launch, sign in, personal, tools, switch). Desktop Chromium 2382, 464, 337, 110, 215. Pixel 7 emulation 950, 326, 264, 103, 183. These timings do not establish device or production performance.
+
+Development sample on 5690e516 using local isolated data and two Chromium workers, in milliseconds. Desktop launch 2478, sign-in 475, personal selection 275, open tools 145, workspace switch 208. Pixel 7 emulation launch 1459, sign-in 592, personal selection 298, open tools 121, switch 265. This sample does not establish production latency or native-device performance.

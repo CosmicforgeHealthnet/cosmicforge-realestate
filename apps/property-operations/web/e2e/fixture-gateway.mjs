@@ -172,6 +172,37 @@ export const fixture=createServer(async (req, res) => {
       assert.equal(auth, `Bearer scope-${selected}`);
       return output(200, { items: [{ id: selected === companyA ? propertyA : propertyB, state: "DRAFT", version: 1 }] });
     }
+    if(path==="/api/v1/owner/account/status"){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      return output(200,{account_id:uuid(811),status:"ACTIVE",identity_verification_status:"PENDING",
+        activation_rule:"EMAIL_OR_PHONE",policy_version:"owner-v1",identity_verification_expires_at:null,closure_effective_at:null,
+        gates:[{action:"LISTING_PUBLISH",allowed:false,missing:["IDENTITY_VERIFIED"]},{action:"PAYOUT",allowed:true,missing:[]}]});
+    }
+    if(path.startsWith("/api/v1/owner/profile")){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      const profile=state.profile??={account_id:uuid(811),display_name:"Ada Okafor",preferred_name:null,bio:null,avatar_media_id:null,
+       public_profile:false,languages:[],timezone:"Africa/Lagos",accessibility_needs:[],preferred_channel:"PUSH",marketing_opt_in:false,version:0,updated_at:new Date().toISOString()};
+      const contacts=state.privateContacts??=[];
+      if(req.method!=="GET")assert.ok(req.headers["idempotency-key"]);
+      if(path.endsWith("/profile")){
+       if(req.method==="PATCH"){
+         if(req.headers["if-match"]!=='"'+profile.version+'"')return output(409,"VERSION_CONFLICT");
+         if(input.preferred_name==="Concurrent edit"){profile.version++;profile.preferred_name="Other device";return output(409,"VERSION_CONFLICT");}
+         Object.assign(profile,input);profile.version++;
+       }
+       return output(200,profile);
+      }
+      if(req.method==="GET")return output(200,contacts);
+      if(req.method==="DELETE"){
+        const index=contacts.findIndex(c=>path.endsWith("/"+c.id));
+        if(index<0)return output(404,"NOT_FOUND");
+        const [item]=contacts.splice(index,1);
+        return output(200,{removed:true,id:item.id});
+      }
+      const contact={...input,id:uuid(4000+ ++sequence),verified:false,verified_at:null,created_at:new Date().toISOString(),email:input.email?.toLowerCase()??null};
+      contacts.push(contact);
+      return output(201,contact);
+    }
     if(path==="/api/v1/owner/me"){
       assert.equal(auth,"Bearer fixture-owner-token");
       return output(200,{display_name:"Ada Okafor",email:"ada@example.test",email_verified:true,phone_verified:false});

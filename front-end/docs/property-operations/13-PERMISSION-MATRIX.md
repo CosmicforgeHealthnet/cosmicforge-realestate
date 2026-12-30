@@ -83,3 +83,5 @@ Request publication checks current source ownership and co-owner consents for in
 Policy history and detail require policies:read. Creating and revising require policies:write on the selected scope. Activation requires company-wide policies:write. The origin enforces current authority, permissions, policy version and separation of duties. Unsupported or denied changes are refused.
 
 A company buyer needs applicable supply approval access and approvals:create in the active company to submit an independent commercial expense request. The server verifies the requester and linked decision when applying the approved reference.
+
+Personal profile, private contacts and account status use the current account’s owner origin proof. The service applies ActProfileRead to reads and ActProfileWrite to mutations. A published profile or trusted contact confers no company or ownership authority. The four account eligibility checks never authorise an operation on their own.

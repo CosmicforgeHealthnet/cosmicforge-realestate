@@ -137,3 +137,5 @@ Orders and suppliers → Requests for quotes. Web and Flutter support composing 
 My authority → Approval policies on web and Flutter. Open a version, inspect the scope, effective period, channel, requester role, threshold and required approvers. Create a policy, issue a new revision or change activation status. The list is server filtered and paginated.
 
 Orders and suppliers → Request independent company approval. Check the applicable policy, inspect approver counts and required permissions and send the request. Track it in My authority before making a separate supplier decision.
+
+Settings → Owner profile on web and Flutter lets an individual edit their personal record, review account eligibility and manage additional contacts. Personal contact information remains separate from sign-in methods, company settings and device appearance.
