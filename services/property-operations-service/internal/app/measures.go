@@ -7,7 +7,8 @@ var canonicalMeasures = []vitals.Measure{
 	`SELECT 'property','reviews_oldest_seconds','LEGAL_REVIEW',coalesce(extract(epoch FROM now()-min(created_at)),0)::float8 FROM property_operations.legal_reviews WHERE state='REQUESTED'
  UNION ALL SELECT 'property','reviews_oldest_seconds','PURCHASE',coalesce(extract(epoch FROM now()-min(updated_at)),0)::float8 FROM property_operations.acquisitions WHERE state='OPEN' AND title_state='UNDER_REVIEW'
  UNION ALL SELECT 'property','reviews_oldest_seconds','CLAIM',coalesce(extract(epoch FROM now()-min(updated_at)),0)::float8 FROM property_operations.property_claims WHERE state IN ('UNDER_REVIEW','CONTESTED')
- UNION ALL SELECT 'property','reviews_oldest_seconds','CASE',coalesce(extract(epoch FROM now()-min(created_at)),0)::float8 FROM property_operations.risk_cases WHERE state IN ('OPEN','APPEALED')`,
+ UNION ALL SELECT 'property','reviews_oldest_seconds','CASE',coalesce(extract(epoch FROM now()-min(created_at)),0)::float8 FROM property_operations.risk_cases WHERE state IN ('OPEN','APPEALED')
+ UNION ALL SELECT 'property','reviews_oldest_seconds','PLACE_REVIEW',coalesce(extract(epoch FROM now()-min(updated_at)),0)::float8 FROM property_operations.place_reviews WHERE state IN ('CHALLENGED','APPEALED')`,
 	`SELECT 'property','claim_conflicts',state,count(*)::float8 FROM property_operations.property_claims WHERE state='CONFLICT' OR state='APPROVED' AND updated_at<now()-interval '15 minutes' GROUP BY state`,
 	`SELECT 'property','notices_oldest_seconds','DUE',coalesce(extract(epoch FROM now()-min(created_at)),0)::float8 FROM property_operations.claim_notices WHERE state='DUE'`,
 	// The place is held, the project ended, and its buildings are not in the

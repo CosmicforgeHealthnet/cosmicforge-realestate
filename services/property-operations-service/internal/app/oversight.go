@@ -55,6 +55,15 @@ var canonicalViews = []oversight.View{
 		Columns: []string{"id", "source_domain", "tenancy_id", "property_id", "unit_id", "customer_id", "state", "until", "answered_at", "version", "created_at"},
 		Filters: map[string]string{"state": "state", "customer_id": "customer_id", "property_id": "property_id"},
 		State:   "state", Time: "created_at"},
+	// What was said stays between the two sides.
+	{Name: "customer-conversations", Title: "Conversations of customers with owners and companies", From: "property_operations.customer_threads", Key: "id",
+		Columns: []string{"id", "source_domain", "kind", "record_id", "property_id", "customer_id", "(SELECT count(*) FROM property_operations.customer_thread_messages m WHERE m.thread_id=customer_threads.id) AS messages", "(SELECT count(*) FROM property_operations.customer_thread_messages m WHERE m.thread_id=customer_threads.id AND 'PAYMENT_OUTSIDE'=ANY(m.warnings)) AS payment_warnings", "version", "created_at", "updated_at"},
+		Filters: map[string]string{"customer_id": "customer_id", "property_id": "property_id", "source_domain": "source_domain"},
+		Time:    "created_at"},
+	{Name: "place-reviews", Title: "Reviews of places by customers", From: "property_operations.place_reviews", Key: "id",
+		Columns: []string{"id", "source_domain", "kind", "record_id", "property_id", "customer_id", "overall", "state", "challenge", "challenged_at", "decided_by", "decided_at", "appeal_closed", "version", "created_at"},
+		Filters: map[string]string{"state": "state", "property_id": "property_id", "customer_id": "customer_id"},
+		State:   "state", Time: "created_at"},
 }
 
 var ownerViews = []oversight.View{

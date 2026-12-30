@@ -380,6 +380,7 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 			rt.ConsumeFrom(ctx, conn, "owner", platform.IndividualOwnerService, OwnerConsumer, OwnerEvents, OwnerHandler(rt))
 			rt.ConsumeBusiness(ctx, conn, market.CompanyConsumer, market.CompanyEvents, market.OnCompanyOffer)
 			rt.ConsumeFrom(ctx, conn, "owner", platform.IndividualOwnerService, market.OwnerRecordsConsumer, market.OwnerRecordEvents, market.OnOwnerRecord)
+			rt.ConsumeFrom(ctx, conn, "property_operations", platform.PropertyOperationsService, market.CustomerRecordsConsumer, market.CustomerRecordEvents, market.OnCustomerRecord)
 			rt.ConsumeBusiness(ctx, conn, market.CompanyRecordsConsumer, market.CompanyRecordEvents, places.OnCompanyRecord)
 			rt.ConsumeFrom(ctx, conn, "property_manager", platform.PropertyManagerService, ManagerConsumer, ManagerEvents, ManagerHandler(rt))
 			return nil

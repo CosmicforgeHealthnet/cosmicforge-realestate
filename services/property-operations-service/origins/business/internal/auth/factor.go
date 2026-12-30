@@ -3,6 +3,8 @@ package auth
 import (
 	"context"
 	"errors"
+	sharedauth "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/auth"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -253,4 +255,12 @@ func (s *Service) consumeMFAOTP(ctx context.Context, tx pgx.Tx, method mfaMethod
 	}
 	_, err = tx.Exec(ctx, `UPDATE business_mfa_one_time_codes SET consumed_at=$2 WHERE id=$1`, id, s.Now().UTC())
 	return err
+}
+
+// WithMember names the member for one question about their rights. The
+// parent proved the session; the answer reads it again from the database.
+func WithMember(ctx context.Context, account, session, organisation ids.ID) context.Context {
+	ctx = context.WithValue(ctx, principalKey{}, sharedauth.Principal{Domain: platform.DomainBusinessOperations, ActorID: account, OrganizationID: organisation, SessionID: session})
+	ctx = requestcontext.WithActor(ctx, requestcontext.Actor{Domain: string(platform.DomainBusinessOperations), ID: account})
+	return requestcontext.WithOrganization(ctx, organisation)
 }

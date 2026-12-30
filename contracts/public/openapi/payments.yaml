@@ -599,6 +599,169 @@
         ]
       }
     },
+    "/api/v1/payments/wallets/{id}/statement": {
+      "get": {
+        "summary": "GET /wallets/{id}/statement",
+        "operationId": "GET_api_v1_payments_wallets_id_statement",
+        "description": "Source-bound delegated wallet owner. Payments, refunds, chargebacks and disputes with their provider result; pending money is never in paid or refunded totals. Totals cover the whole wallet.",
+        "security": [
+          {
+            "UserJWT": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative result (test mode; capability status is explicit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Statement"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Platform error envelope; financial safety/error codes in x-error-codes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "next_before of the previous page"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/payments/payment-intents/{id}": {
       "get": {
         "summary": "GET /payment-intents/{id}",
@@ -4344,6 +4507,170 @@
           "amount_minor",
           "currency",
           "created_at"
+        ],
+        "additionalProperties": false
+      },
+      "StatementEntry": {
+        "type": "object",
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "enum": [
+              "PAYMENT",
+              "REFUND",
+              "CHARGEBACK",
+              "DISPUTE"
+            ]
+          },
+          "state": {
+            "enum": [
+              "PAID",
+              "PENDING",
+              "CHECKING",
+              "FAILED",
+              "CANCELLED",
+              "REFUNDED",
+              "REVERSED",
+              "OPEN",
+              "DECIDED",
+              "CLOSED"
+            ],
+            "description": "CHECKING: the provider's result is not known yet"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "Validated ISO 4217 currency; integer minor units."
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "intent_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "quote_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "entry_id",
+          "kind",
+          "state",
+          "amount_minor",
+          "currency",
+          "category",
+          "source_ref",
+          "intent_id",
+          "quote_id",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "Statement": {
+        "type": "object",
+        "properties": {
+          "wallet_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "description": "Validated ISO 4217 currency; integer minor units."
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "paid_minor": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "pending_minor": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "refunded_minor": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "refund_pending_minor": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "reversed_minor": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "disputed_minor": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "net_minor": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "required": [
+              "paid_minor",
+              "pending_minor",
+              "refunded_minor",
+              "refund_pending_minor",
+              "reversed_minor",
+              "disputed_minor",
+              "net_minor"
+            ],
+            "additionalProperties": false
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementEntry"
+            }
+          },
+          "next_before": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "wallet_id",
+          "currency",
+          "totals",
+          "items",
+          "next_before"
         ],
         "additionalProperties": false
       },

@@ -57,6 +57,7 @@ func NewRouter(c Config) http.Handler {
 		r.Get("/wallets/{id}", h.wallet)
 		r.Get("/wallets/{id}/balances", h.balances)
 		r.Get("/wallets/{id}/transactions", h.history)
+		r.Get("/wallets/{id}/statement", h.statement)
 		r.Post("/financial-identities/link", h.link)
 		r.Put("/financial-identities/{id}/verification", h.verification)
 		r.Put("/financial-identities/{id}/state", h.identityState)
@@ -85,6 +86,7 @@ func NewRouter(c Config) http.Handler {
 		r.Get("/wallets/{id}", h.wallet)
 		r.Get("/wallets/{id}/balances", h.balances)
 		r.Get("/wallets/{id}/transactions", h.history)
+		r.Get("/wallets/{id}/statement", h.statement)
 		r.Get("/payment-intents/{id}", h.getIntent)
 		r.Get("/virtual-accounts/{id}", h.getDVA)
 		h.registerCustomer(r)
@@ -169,26 +171,41 @@ func (h handler) history(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	after := ids.Nil
-	if str := r.URL.Query().Get("after"); str != "" {
-		var e error
-		after, e = ids.ParseV7(str)
-		if e != nil {
+	after, limit, ok := page(w, r, "after")
+	if !ok {
+		return
+	}
+	v, e := h.s.History(r.Context(), id, after, limit)
+	respond(w, r, v, e)
+}
+func (h handler) statement(w http.ResponseWriter, r *http.Request) {
+	id, ok := parseID(w, r)
+	if !ok {
+		return
+	}
+	before, limit, ok := page(w, r, "before")
+	if !ok {
+		return
+	}
+	v, e := h.l.Statement(r.Context(), id, before, limit)
+	respond(w, r, v, e)
+}
+func page(w http.ResponseWriter, r *http.Request, cursor string) (at ids.ID, limit int, ok bool) {
+	var e error
+	if v := r.URL.Query().Get(cursor); v != "" {
+		if at, e = ids.ParseV7(v); e != nil {
 			respond(w, r, nil, core.Fail(422, "INVALID_CURSOR"))
 			return
 		}
 	}
-	limit := 50
+	limit = 50
 	if v := r.URL.Query().Get("limit"); v != "" {
-		var e error
-		limit, e = strconv.Atoi(v)
-		if e != nil {
+		if limit, e = strconv.Atoi(v); e != nil {
 			respond(w, r, nil, core.Fail(422, "INVALID_PAGE_LIMIT"))
 			return
 		}
 	}
-	v, e := h.s.History(r.Context(), id, after, limit)
-	respond(w, r, v, e)
+	return at, limit, true
 }
 func (h handler) link(w http.ResponseWriter, r *http.Request) {
 	var in struct {

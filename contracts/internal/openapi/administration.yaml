@@ -570,6 +570,7 @@
                 "construction-contracts",
                 "construction-milestones",
                 "construction-tenders",
+                "customer-conversations",
                 "customer-project-contracts",
                 "customer-projects",
                 "deletion-requests",
@@ -633,6 +634,7 @@
                 "payment-intents",
                 "payouts",
                 "people",
+                "place-reviews",
                 "portfolio",
                 "professional-bids",
                 "professional-bookings",
@@ -799,6 +801,7 @@
                 "construction-contracts",
                 "construction-milestones",
                 "construction-tenders",
+                "customer-conversations",
                 "customer-project-contracts",
                 "customer-projects",
                 "deletion-requests",
@@ -862,6 +865,7 @@
                 "payment-intents",
                 "payouts",
                 "people",
+                "place-reviews",
                 "portfolio",
                 "professional-bids",
                 "professional-bookings",
@@ -1009,6 +1013,7 @@
                 "construction-contracts",
                 "construction-milestones",
                 "construction-tenders",
+                "customer-conversations",
                 "customer-project-contracts",
                 "customer-projects",
                 "deletion-requests",
@@ -1072,6 +1077,7 @@
                 "payment-intents",
                 "payouts",
                 "people",
+                "place-reviews",
                 "portfolio",
                 "professional-bids",
                 "professional-bookings",
@@ -2060,6 +2066,129 @@
                   "build_until": {
                     "type": "string",
                     "format": "date-time"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/property-operations/passports/reviews": {
+      "get": {
+        "summary": "Reviews that an owner or a company challenged, and appeals",
+        "description": "Served by property-operations-service. Only admin-service may call, and it must name the administrator it acts for.",
+        "operationId": "administrationGET_internal_v1_property_operations_passports_reviews",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope"
+          }
+        }
+      }
+    },
+    "/internal/v1/property-operations/passports/reviews/{id}/decision": {
+      "post": {
+        "summary": "Keep or remove a challenged review. Another person decides the appeal",
+        "description": "Served by property-operations-service. Only admin-service may call, and it must name the administrator it acts for.",
+        "operationId": "administrationPOST_internal_v1_property_operations_passports_reviews_id_decision",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "version",
+                  "decision",
+                  "reason"
+                ],
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "KEEP",
+                      "REMOVE"
+                    ]
                   },
                   "reason": {
                     "type": "string",

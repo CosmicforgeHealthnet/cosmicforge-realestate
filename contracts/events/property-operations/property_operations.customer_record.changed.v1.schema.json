@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.cosmicforge.realestate/events/property-operations/property_operations.customer_record.changed.v1.schema.json",
+  "title": "property_operations.customer_record.changed.v1",
+  "description": "Producer: property-operations-service. Subject: realestate.property_operations.customer_record.changed.v1. Aggregate: customer_record. Says whose records Marketplace must read again. It carries nothing of what was said or decided.",
+  "allOf": [
+    {
+      "$ref": "../../schemas/event-envelope.schema.json"
+    }
+  ],
+  "properties": {
+    "event_type": {
+      "const": "property_operations.customer_record.changed.v1"
+    },
+    "producer": {
+      "const": "property-operations-service"
+    },
+    "aggregate_type": {
+      "const": "customer_record"
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "customer_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "customer_id"
+      ]
+    }
+  }
+}

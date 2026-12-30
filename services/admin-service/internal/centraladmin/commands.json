@@ -2235,6 +2235,33 @@
   ],
   "type": "object"
  },
+ "properties.place_reviews.decide": {
+  "additionalProperties": false,
+  "properties": {
+   "decision": {
+    "enum": [
+     "KEEP",
+     "REMOVE"
+    ],
+    "type": "string"
+   },
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   },
+   "version": {
+    "minimum": 1,
+    "type": "integer"
+   }
+  },
+  "required": [
+   "version",
+   "decision",
+   "reason"
+  ],
+  "type": "object"
+ },
  "properties.purchases.decide": {
   "additionalProperties": false,
   "properties": {

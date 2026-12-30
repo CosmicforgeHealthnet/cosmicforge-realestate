@@ -21,6 +21,13 @@ type API struct {
 	professionals func(prefix string) http.Handler
 	accounts      *businessauth.Service
 	invitations   func(ctx context.Context, token, client string, who businessauth.Person) (map[string]any, error)
+	may           func(ctx context.Context, account, session, organisation ids.ID, capability string, property ids.ID) error
+}
+
+// May asks the company's own rules whether a member, whose session the
+// parent proved, may do something at one of its properties.
+func (a *API) May(ctx context.Context, account, session, organisation ids.ID, capability string, property ids.ID) error {
+	return a.may(ctx, account, session, organisation, capability, property)
 }
 
 // Professionals serves the company's work with Professional Services.

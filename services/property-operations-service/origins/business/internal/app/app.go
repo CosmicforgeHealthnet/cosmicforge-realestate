@@ -11,6 +11,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/config"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/health"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/outbox"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -28,6 +29,8 @@ type App struct {
 	Accounts *businessauth.Service
 	// Invitations accepts a staff invitation for a signed-in person.
 	Invitations func(ctx context.Context, token, client string, who businessauth.Person) (map[string]any, error)
+	// May answers whether a member may do something at a property.
+	May func(ctx context.Context, account, session, organisation ids.ID, capability string, property ids.ID) error
 }
 
 // Bind never creates or closes a second database. NewRouter is installed

@@ -220,3 +220,39 @@ func TestStagingBrokerPermissions(t *testing.T) {
 		}
 	}
 }
+
+// A consumer that the broker refuses only shows as updates that come late.
+// So every durable name in the services must be allowed on the broker.
+func TestEveryConsumerIsAllowedOnStaging(t *testing.T) {
+	root := filepath.Join("..", "..", "..", "..")
+	conf, err := os.ReadFile(filepath.Join(root, "infrastructure", "docker", "staging", "broker.conf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	named := regexp.MustCompile(`(?m)^(?:const )?\s*\w*(?:Consumer|Durable)\s*=\s*"([a-z0-9-]+)"`)
+	found := 0
+	err = filepath.WalkDir(filepath.Join(root, "services"), func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return err
+		}
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		for _, m := range named.FindAllStringSubmatch(string(src), -1) {
+			found++
+			for _, need := range []string{`\$JS\.API\.CONSUMER\.CREATE\.`, `\$JS\.API\.CONSUMER\.INFO\.`, `\$JS\.API\.CONSUMER\.MSG\.NEXT\.`, `\$JS\.ACK\.`} {
+				if !regexp.MustCompile(`"` + need + `[A-Z_]+\.` + regexp.QuoteMeta(m[1]) + `[".]`).Match(conf) {
+					t.Errorf("%s: the broker does not allow %s for %s", path, need, m[1])
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if found < 15 {
+		t.Fatalf("only %d consumers found", found)
+	}
+}

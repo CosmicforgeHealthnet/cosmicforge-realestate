@@ -22,7 +22,7 @@
       "payment-service": 15,
       "professional-services-service": 28,
       "property-manager-service": 32,
-      "property-operations-service": 14,
+      "property-operations-service": 15,
       "vendor-artisan-service": 215,
       "verification-service": 8
     }
@@ -2091,6 +2091,10 @@
       {
         "file": "00014_customer_projects.sql",
         "sha256_lf": "68eeb5fe51a4602109b49c9a61d72771412a284bc3f7d3bfb4f0c254c5b0fac2"
+      },
+      {
+        "file": "00015_customer_relations.sql",
+        "sha256_lf": "c6fb9e41983bb7d159ec03935a8df75eae805d43256226d53a8ec8f0cb3f4e6d"
       }
     ],
     "vendor-artisan-service": [

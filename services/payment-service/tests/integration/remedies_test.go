@@ -159,6 +159,14 @@ func TestRefundUnknownPartialCapsAndSingleSubmission(t *testing.T) {
 	if f.p.refundCalls.Load() != 1 {
 		t.Fatal("duplicate submission")
 	}
+	// A refund that nobody confirmed is not money the payer got back.
+	told, e := f.l.Statement(f.user, f.quote.PayerWalletID, ids.Nil, 50)
+	if e != nil || told.Totals.PaidMinor != 10000 || told.Totals.RefundPendingMinor != 4000 || told.Totals.RefundedMinor != 0 || told.Totals.NetMinor != 10000 || len(told.Items) != 3 {
+		t.Fatalf("statement before the refund: %+v %v", told, e)
+	}
+	if _, e = f.l.Statement(ctx(platform.MarketplaceService, platform.DomainMarketplace, ids.New()), f.quote.PayerWalletID, ids.Nil, 50); e == nil {
+		t.Fatal("a stranger read the statement")
+	}
 	if _, e = f.l.CancelRefund(admin(), r.ID, "cancel"); e == nil {
 		t.Fatal("unknown refund cancelled")
 	}
@@ -193,6 +201,10 @@ func TestRefundUnknownPartialCapsAndSingleSubmission(t *testing.T) {
 	wg.Wait()
 	// Refunds leave the original collection successful; the owning receipt must
 	// explicitly prevent domains from reusing that historical success as backing.
+	told, e = f.l.Statement(f.user, f.quote.PayerWalletID, ids.Nil, 1)
+	if e != nil || told.Totals.RefundPendingMinor != 0 || told.Totals.RefundedMinor != 4000 || told.Totals.NetMinor != 6000 || len(told.Items) != 1 || told.Next == nil {
+		t.Fatalf("statement after the refund: %+v %v", told, e)
+	}
 	receipt, receiptErr := f.l.Receipt(f.user, f.quote.ID)
 	if receiptErr != nil || receipt.CollectionState != "VERIFIED_SUCCESS" || receipt.ReversedMinor != 0 || receipt.RemedyVersion != 1 || !receipt.RemedyReviewRequired {
 		t.Fatalf("refund disappeared behind historical collection: %+v %v", receipt, receiptErr)

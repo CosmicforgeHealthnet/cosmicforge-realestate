@@ -75,7 +75,7 @@ func originsEnabled(cfg *domainkit.Config) (bool, error) {
 }
 
 func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...API) (domainkit.App, error) {
-	rt.AdditionalReadiness = []health.Check{{Name: "canonical_schema", Fn: checkSchema(rt.Pool, 14)}}
+	rt.AdditionalReadiness = []health.Check{{Name: "canonical_schema", Fn: checkSchema(rt.Pool, 15)}}
 	enabled, err := originsEnabled(rt.Cfg)
 	if err != nil {
 		return domainkit.App{}, err
@@ -94,7 +94,7 @@ func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...
 	}
 	rt.AdditionalReadiness = append(rt.AdditionalReadiness,
 		health.Check{Name: "owner_schema", Fn: checkSchema(pools.owner, 45)},
-		health.Check{Name: "business_schema", Fn: checkSchema(pools.business, 61)})
+		health.Check{Name: "business_schema", Fn: checkSchema(pools.business, 62)})
 	a.Databases = []vitals.Source{{Database: "owner", Pool: pools.owner, Measures: ownerMeasures}, {Database: "business", Pool: pools.business, Measures: businessMeasures}}
 	po := originLoader(rt.Cfg, "OWNER")
 	bo := originLoader(rt.Cfg, "BUSINESS")
@@ -189,16 +189,22 @@ func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...
 		a.Close()
 		return domainkit.App{}, err
 	}
+	files, err := loadOriginFiles(po, bo)
+	if err != nil {
+		a.Close()
+		return domainkit.App{}, err
+	}
 	mount := a.Raw
 	a.Raw = func(r chi.Router) {
 		mount(r)
 		projectsAPI.mount(r)
+		mountCustomerRelations(r, rt)
 		mountProfessionalWork(r, rt, personal, legacyview.Personal, authority.Owner)
 		mountProfessionalWork(r, rt, enterprise, legacyview.Business, authority.Business)
 		mountFeatureViews(r, rt, personal, enterprise)
 		for _, api := range signIn {
 			mountSignIn(r, rt, api, personal, enterprise)
-			mountPropertyClaims(r, rt, api, personal, enterprise)
+			mountPropertyClaims(r, rt, api, personal, enterprise, files)
 		}
 		mountWorkspaceImport(r, rt, ownerCase, businessCase)
 		mountProfessionals(r, personal, "/api/v1/owner"+professionalWork)

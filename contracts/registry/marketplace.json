@@ -4364,6 +4364,1336 @@
   },
   {
    "method": "GET",
+   "path": "/conversations",
+   "audience": "actor",
+   "tag": "Conversations",
+   "summary": "My conversations with owners and companies, the last changed first",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "customer_name": {
+         "type": "string"
+        },
+        "i_shared_contact": {
+         "type": "boolean"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "open": {
+         "type": "boolean"
+        },
+        "record_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "source": {
+         "enum": [
+          "OWNER",
+          "COMPANY"
+         ],
+         "type": "string"
+        },
+        "their_contact": {
+         "nullable": true,
+         "type": "string"
+        },
+        "they_shared_contact": {
+         "type": "boolean"
+        },
+        "title": {
+         "type": "string"
+        },
+        "unread": {
+         "type": "integer"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/conversations",
+   "audience": "actor",
+   "tag": "Conversations",
+   "summary": "Write to the owner or the company about one of my records. A second start continues the first",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "customer_name": {
+      "maxLength": 120,
+      "minLength": 1,
+      "type": "string"
+     },
+     "files": {
+      "items": {
+       "format": "uuid",
+       "maxLength": 5,
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "record_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "text": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "record_id",
+     "customer_name",
+     "text"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "calls": {
+      "items": {
+       "properties": {
+        "asked_by": {
+         "enum": [
+          "CUSTOMER",
+          "HOLDER"
+         ],
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mode": {
+         "enum": [
+          "VOICE",
+          "VIDEO"
+         ],
+         "type": "string"
+        },
+        "starts_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "state": {
+         "enum": [
+          "ASKED",
+          "AGREED",
+          "DECLINED",
+          "CANCELLED"
+         ],
+         "type": "string"
+        },
+        "topic": {
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "conversation": {
+      "properties": {
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "customer_name": {
+        "type": "string"
+       },
+       "i_shared_contact": {
+        "type": "boolean"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "open": {
+        "type": "boolean"
+       },
+       "record_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "source": {
+        "enum": [
+         "OWNER",
+         "COMPANY"
+        ],
+        "type": "string"
+       },
+       "their_contact": {
+        "nullable": true,
+        "type": "string"
+       },
+       "they_shared_contact": {
+        "type": "boolean"
+       },
+       "title": {
+        "type": "string"
+       },
+       "unread": {
+        "type": "integer"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "messages": {
+      "items": {
+       "properties": {
+        "body": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "files": {
+         "type": "integer"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mine": {
+         "type": "boolean"
+        },
+        "side": {
+         "enum": [
+          "CUSTOMER",
+          "HOLDER"
+         ],
+         "type": "string"
+        },
+        "warnings": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_before": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/conversations/{id}",
+   "audience": "actor",
+   "tag": "Conversations",
+   "summary": "One conversation, newest message first. Contacts stay hidden until both sides share theirs; PAYMENT_OUTSIDE warns of a request to pay outside the platform",
+   "query": [
+    {
+     "name": "before",
+     "description": "next_before of the previous page"
+    },
+    {
+     "name": "limit",
+     "description": "Page size (1-100)"
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "calls": {
+      "items": {
+       "properties": {
+        "asked_by": {
+         "enum": [
+          "CUSTOMER",
+          "HOLDER"
+         ],
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mode": {
+         "enum": [
+          "VOICE",
+          "VIDEO"
+         ],
+         "type": "string"
+        },
+        "starts_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "state": {
+         "enum": [
+          "ASKED",
+          "AGREED",
+          "DECLINED",
+          "CANCELLED"
+         ],
+         "type": "string"
+        },
+        "topic": {
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "conversation": {
+      "properties": {
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "customer_name": {
+        "type": "string"
+       },
+       "i_shared_contact": {
+        "type": "boolean"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "open": {
+        "type": "boolean"
+       },
+       "record_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "source": {
+        "enum": [
+         "OWNER",
+         "COMPANY"
+        ],
+        "type": "string"
+       },
+       "their_contact": {
+        "nullable": true,
+        "type": "string"
+       },
+       "they_shared_contact": {
+        "type": "boolean"
+       },
+       "title": {
+        "type": "string"
+       },
+       "unread": {
+        "type": "integer"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "messages": {
+      "items": {
+       "properties": {
+        "body": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "files": {
+         "type": "integer"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mine": {
+         "type": "boolean"
+        },
+        "side": {
+         "enum": [
+          "CUSTOMER",
+          "HOLDER"
+         ],
+         "type": "string"
+        },
+        "warnings": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_before": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/conversations/{id}/calls",
+   "audience": "actor",
+   "tag": "Conversations",
+   "summary": "Ask for a call at a time",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "mode": {
+      "enum": [
+       "VOICE",
+       "VIDEO"
+      ],
+      "type": "string"
+     },
+     "starts_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "topic": {
+      "maxLength": 300,
+      "minLength": 3,
+      "type": "string"
+     }
+    },
+    "required": [
+     "mode",
+     "starts_at",
+     "topic"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "calls": {
+      "items": {
+       "properties": {
+        "asked_by": {
+         "enum": [
+          "CUSTOMER",
+          "HOLDER"
+         ],
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mode": {
+         "enum": [
+          "VOICE",
+          "VIDEO"
+         ],
+         "type": "string"
+        },
+        "starts_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "state": {
+         "enum": [
+          "ASKED",
+          "AGREED",
+          "DECLINED",
+          "CANCELLED"
+         ],
+         "type": "string"
+        },
+        "topic": {
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "conversation": {
+      "properties": {
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "customer_name": {
+        "type": "string"
+       },
+       "i_shared_contact": {
+        "type": "boolean"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "open": {
+        "type": "boolean"
+       },
+       "record_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "source": {
+        "enum": [
+         "OWNER",
+         "COMPANY"
+        ],
+        "type": "string"
+       },
+       "their_contact": {
+        "nullable": true,
+        "type": "string"
+       },
+       "they_shared_contact": {
+        "type": "boolean"
+       },
+       "title": {
+        "type": "string"
+       },
+       "unread": {
+        "type": "integer"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "messages": {
+      "items": {
+       "properties": {
+        "body": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "files": {
+         "type": "integer"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mine": {
+         "type": "boolean"
+        },
+        "side": {
+         "enum": [
+          "CUSTOMER",
+          "HOLDER"
+         ],
+         "type": "string"
+        },
+        "warnings": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_before": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/conversations/{id}/calls/{call_id}/answer",
+   "audience": "actor",
+   "tag": "Conversations",
+   "summary": "Agree to a call, decline it or cancel it",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "decision": {
+      "enum": [
+       "AGREE",
+       "DECLINE",
+       "CANCEL"
+      ],
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "decision"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "calls": {
+      "items": {
+       "properties": {
+        "asked_by": {
+         "enum": [
+          "CUSTOMER",
+          "HOLDER"
+         ],
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mode": {
+         "enum": [
+          "VOICE",
+          "VIDEO"
+         ],
+         "type": "string"
+        },
+        "starts_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "state": {
+         "enum": [
+          "ASKED",
+          "AGREED",
+          "DECLINED",
+          "CANCELLED"
+         ],
+         "type": "string"
+        },
+        "topic": {
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "conversation": {
+      "properties": {
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "customer_name": {
+        "type": "string"
+       },
+       "i_shared_contact": {
+        "type": "boolean"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "open": {
+        "type": "boolean"
+       },
+       "record_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "source": {
+        "enum": [
+         "OWNER",
+         "COMPANY"
+        ],
+        "type": "string"
+       },
+       "their_contact": {
+        "nullable": true,
+        "type": "string"
+       },
+       "they_shared_contact": {
+        "type": "boolean"
+       },
+       "title": {
+        "type": "string"
+       },
+       "unread": {
+        "type": "integer"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "messages": {
+      "items": {
+       "properties": {
+        "body": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "files": {
+         "type": "integer"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mine": {
+         "type": "boolean"
+        },
+        "side": {
+         "enum": [
+          "CUSTOMER",
+          "HOLDER"
+         ],
+         "type": "string"
+        },
+        "warnings": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_before": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/conversations/{id}/contact",
+   "audience": "actor",
+   "tag": "Conversations",
+   "summary": "Share my direct contact, or take it back with an empty one. It is shown when both sides shared",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "contact": {
+      "maxLength": 200,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "calls": {
+      "items": {
+       "properties": {
+        "asked_by": {
+         "enum": [
+          "CUSTOMER",
+          "HOLDER"
+         ],
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mode": {
+         "enum": [
+          "VOICE",
+          "VIDEO"
+         ],
+         "type": "string"
+        },
+        "starts_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "state": {
+         "enum": [
+          "ASKED",
+          "AGREED",
+          "DECLINED",
+          "CANCELLED"
+         ],
+         "type": "string"
+        },
+        "topic": {
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "conversation": {
+      "properties": {
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "customer_name": {
+        "type": "string"
+       },
+       "i_shared_contact": {
+        "type": "boolean"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "open": {
+        "type": "boolean"
+       },
+       "record_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "source": {
+        "enum": [
+         "OWNER",
+         "COMPANY"
+        ],
+        "type": "string"
+       },
+       "their_contact": {
+        "nullable": true,
+        "type": "string"
+       },
+       "they_shared_contact": {
+        "type": "boolean"
+       },
+       "title": {
+        "type": "string"
+       },
+       "unread": {
+        "type": "integer"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "messages": {
+      "items": {
+       "properties": {
+        "body": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "files": {
+         "type": "integer"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mine": {
+         "type": "boolean"
+        },
+        "side": {
+         "enum": [
+          "CUSTOMER",
+          "HOLDER"
+         ],
+         "type": "string"
+        },
+        "warnings": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_before": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/conversations/{id}/messages",
+   "audience": "actor",
+   "tag": "Conversations",
+   "summary": "Write a message, with files of mine that the other side may then open",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "files": {
+      "items": {
+       "format": "uuid",
+       "maxLength": 5,
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "text": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "calls": {
+      "items": {
+       "properties": {
+        "asked_by": {
+         "enum": [
+          "CUSTOMER",
+          "HOLDER"
+         ],
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mode": {
+         "enum": [
+          "VOICE",
+          "VIDEO"
+         ],
+         "type": "string"
+        },
+        "starts_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "state": {
+         "enum": [
+          "ASKED",
+          "AGREED",
+          "DECLINED",
+          "CANCELLED"
+         ],
+         "type": "string"
+        },
+        "topic": {
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "conversation": {
+      "properties": {
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "customer_name": {
+        "type": "string"
+       },
+       "i_shared_contact": {
+        "type": "boolean"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "open": {
+        "type": "boolean"
+       },
+       "record_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "source": {
+        "enum": [
+         "OWNER",
+         "COMPANY"
+        ],
+        "type": "string"
+       },
+       "their_contact": {
+        "nullable": true,
+        "type": "string"
+       },
+       "they_shared_contact": {
+        "type": "boolean"
+       },
+       "title": {
+        "type": "string"
+       },
+       "unread": {
+        "type": "integer"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "messages": {
+      "items": {
+       "properties": {
+        "body": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "files": {
+         "type": "integer"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mine": {
+         "type": "boolean"
+        },
+        "side": {
+         "enum": [
+          "CUSTOMER",
+          "HOLDER"
+         ],
+         "type": "string"
+        },
+        "warnings": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_before": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/conversations/{id}/messages/{message_id}/files/{position}/link",
+   "audience": "actor",
+   "tag": "Conversations",
+   "summary": "A short-lived link to a file of a message; the first file has position 0",
+   "status": 200,
+   "response": {
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/conversations/{id}/read",
+   "audience": "actor",
+   "tag": "Conversations",
+   "summary": "Mark everything up to a message as read",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "message_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "message_id"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "calls": {
+      "items": {
+       "properties": {
+        "asked_by": {
+         "enum": [
+          "CUSTOMER",
+          "HOLDER"
+         ],
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mode": {
+         "enum": [
+          "VOICE",
+          "VIDEO"
+         ],
+         "type": "string"
+        },
+        "starts_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "state": {
+         "enum": [
+          "ASKED",
+          "AGREED",
+          "DECLINED",
+          "CANCELLED"
+         ],
+         "type": "string"
+        },
+        "topic": {
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "conversation": {
+      "properties": {
+       "created_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "customer_name": {
+        "type": "string"
+       },
+       "i_shared_contact": {
+        "type": "boolean"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "kind": {
+        "type": "string"
+       },
+       "open": {
+        "type": "boolean"
+       },
+       "record_id": {
+        "format": "uuid",
+        "nullable": true,
+        "type": "string"
+       },
+       "source": {
+        "enum": [
+         "OWNER",
+         "COMPANY"
+        ],
+        "type": "string"
+       },
+       "their_contact": {
+        "nullable": true,
+        "type": "string"
+       },
+       "they_shared_contact": {
+        "type": "boolean"
+       },
+       "title": {
+        "type": "string"
+       },
+       "unread": {
+        "type": "integer"
+       },
+       "updated_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "messages": {
+      "items": {
+       "properties": {
+        "body": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "files": {
+         "type": "integer"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "mine": {
+         "type": "boolean"
+        },
+        "side": {
+         "enum": [
+          "CUSTOMER",
+          "HOLDER"
+         ],
+         "type": "string"
+        },
+        "warnings": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_before": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/documents",
    "audience": "actor",
    "tag": "Dashboard",
@@ -7238,6 +8568,660 @@
       "type": "string"
      }
     },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/payments/statement",
+   "audience": "actor",
+   "tag": "Payments",
+   "summary": "What I paid through the platform, what is pending or being checked, what came back and what is disputed, each apart. Sums I only noted stand separately",
+   "query": [
+    {
+     "name": "wallet_id",
+     "description": "One of my wallets; needed with before"
+    },
+    {
+     "name": "before",
+     "description": "next_before of that wallet"
+    },
+    {
+     "name": "limit",
+     "description": "Entries per wallet, 1 to 100; default 50"
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "as_of": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "noted_elsewhere": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "type": "integer"
+        },
+        "count": {
+         "type": "integer"
+        },
+        "currency": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "wallets": {
+      "items": {
+       "properties": {
+        "currency": {
+         "type": "string"
+        },
+        "items": {
+         "items": {
+          "properties": {
+           "about": {
+            "nullable": true,
+            "properties": {
+             "id": {
+              "format": "uuid",
+              "type": "string"
+             },
+             "kind": {
+              "enum": [
+               "STAY",
+               "ORDER"
+              ],
+              "type": "string"
+             }
+            },
+            "type": "object"
+           },
+           "amount_minor": {
+            "type": "integer"
+           },
+           "category": {
+            "type": "string"
+           },
+           "created_at": {
+            "format": "date-time",
+            "type": "string"
+           },
+           "currency": {
+            "type": "string"
+           },
+           "entry_id": {
+            "format": "uuid",
+            "type": "string"
+           },
+           "intent_id": {
+            "format": "uuid",
+            "nullable": true,
+            "type": "string"
+           },
+           "kind": {
+            "enum": [
+             "PAYMENT",
+             "REFUND",
+             "CHARGEBACK",
+             "DISPUTE"
+            ],
+            "type": "string"
+           },
+           "source_ref": {
+            "type": "string"
+           },
+           "state": {
+            "enum": [
+             "PAID",
+             "PENDING",
+             "CHECKING",
+             "FAILED",
+             "CANCELLED",
+             "REFUNDED",
+             "REVERSED",
+             "OPEN",
+             "DECIDED",
+             "CLOSED"
+            ],
+            "type": "string"
+           },
+           "updated_at": {
+            "format": "date-time",
+            "type": "string"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "next_before": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "totals": {
+         "properties": {
+          "disputed_minor": {
+           "type": "integer"
+          },
+          "net_minor": {
+           "type": "integer"
+          },
+          "paid_minor": {
+           "type": "integer"
+          },
+          "pending_minor": {
+           "type": "integer"
+          },
+          "refund_pending_minor": {
+           "type": "integer"
+          },
+          "refunded_minor": {
+           "type": "integer"
+          },
+          "reversed_minor": {
+           "type": "integer"
+          }
+         },
+         "type": "object"
+        },
+        "wallet_id": {
+         "format": "uuid",
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/place-reviews",
+   "audience": "actor",
+   "tag": "Reviews of places",
+   "summary": "The reviews I wrote, also removed ones",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "accuracy": {
+         "maximum": 5,
+         "minimum": 1,
+         "nullable": true,
+         "type": "integer"
+        },
+        "appeal": {
+         "type": "string"
+        },
+        "benefit": {
+         "type": "string"
+        },
+        "body": {
+         "type": "string"
+        },
+        "can_appeal": {
+         "type": "boolean"
+        },
+        "challenge": {
+         "type": "string"
+        },
+        "cleanliness": {
+         "maximum": 5,
+         "minimum": 1,
+         "nullable": true,
+         "type": "integer"
+        },
+        "communication": {
+         "maximum": 5,
+         "minimum": 1,
+         "nullable": true,
+         "type": "integer"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "decision_reason": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "maintenance": {
+         "maximum": 5,
+         "minimum": 1,
+         "nullable": true,
+         "type": "integer"
+        },
+        "overall": {
+         "maximum": 5,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "record_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "responded_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "response": {
+         "type": "string"
+        },
+        "safety": {
+         "maximum": 5,
+         "minimum": 1,
+         "nullable": true,
+         "type": "integer"
+        },
+        "service": {
+         "maximum": 5,
+         "minimum": 1,
+         "nullable": true,
+         "type": "integer"
+        },
+        "source": {
+         "enum": [
+          "OWNER",
+          "COMPANY"
+         ],
+         "type": "string"
+        },
+        "state": {
+         "enum": [
+          "PUBLISHED",
+          "CHALLENGED",
+          "REMOVED",
+          "APPEALED"
+         ],
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "value": {
+         "maximum": 5,
+         "minimum": 1,
+         "nullable": true,
+         "type": "integer"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "overall"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/place-reviews",
+   "audience": "actor",
+   "tag": "Reviews of places",
+   "summary": "Review a viewing, tenancy, stay or purchase of mine after it took place. benefit tells readers what I received for it, if anything",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "accuracy": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "benefit": {
+      "maxLength": 300,
+      "type": "string"
+     },
+     "body": {
+      "maxLength": 4000,
+      "type": "string"
+     },
+     "cleanliness": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "communication": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "maintenance": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "overall": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "record_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "safety": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "service": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "value": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "record_id",
+     "overall"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "accuracy": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "appeal": {
+      "type": "string"
+     },
+     "benefit": {
+      "type": "string"
+     },
+     "body": {
+      "type": "string"
+     },
+     "can_appeal": {
+      "type": "boolean"
+     },
+     "challenge": {
+      "type": "string"
+     },
+     "cleanliness": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "communication": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "decision_reason": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "maintenance": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "overall": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "record_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "responded_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "response": {
+      "type": "string"
+     },
+     "safety": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "service": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "source": {
+      "enum": [
+       "OWNER",
+       "COMPANY"
+      ],
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "PUBLISHED",
+       "CHALLENGED",
+       "REMOVED",
+       "APPEALED"
+      ],
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "value": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "overall"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/place-reviews/{id}/appeal",
+   "audience": "actor",
+   "tag": "Reviews of places",
+   "summary": "Ask once for another person to look at the removal of my review",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "statement": {
+      "maxLength": 2000,
+      "minLength": 10,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "statement"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "accuracy": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "appeal": {
+      "type": "string"
+     },
+     "benefit": {
+      "type": "string"
+     },
+     "body": {
+      "type": "string"
+     },
+     "can_appeal": {
+      "type": "boolean"
+     },
+     "challenge": {
+      "type": "string"
+     },
+     "cleanliness": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "communication": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "decision_reason": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "maintenance": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "overall": {
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "record_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "responded_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "response": {
+      "type": "string"
+     },
+     "safety": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "service": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "source": {
+      "enum": [
+       "OWNER",
+       "COMPANY"
+      ],
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "PUBLISHED",
+       "CHALLENGED",
+       "REMOVED",
+       "APPEALED"
+      ],
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "value": {
+      "maximum": 5,
+      "minimum": 1,
+      "nullable": true,
+      "type": "integer"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "overall"
+    ],
     "type": "object"
    }
   },
@@ -26383,6 +28367,160 @@
   },
   {
    "method": "GET",
+   "path": "/properties/{id}/reviews",
+   "audience": "public",
+   "tag": "Reviews of places",
+   "summary": "What customers say after a deal that took place, with separate averages. Challenged reviews stay visible and are marked",
+   "query": [
+    {
+     "name": "before",
+     "description": "next_before of the previous page"
+    },
+    {
+     "name": "limit",
+     "description": "Page size (1-100)"
+    }
+   ],
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "accuracy": {
+         "maximum": 5,
+         "minimum": 1,
+         "nullable": true,
+         "type": "integer"
+        },
+        "benefit": {
+         "type": "string"
+        },
+        "body": {
+         "type": "string"
+        },
+        "challenged": {
+         "type": "boolean"
+        },
+        "cleanliness": {
+         "maximum": 5,
+         "minimum": 1,
+         "nullable": true,
+         "type": "integer"
+        },
+        "communication": {
+         "maximum": 5,
+         "minimum": 1,
+         "nullable": true,
+         "type": "integer"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "deal": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "maintenance": {
+         "maximum": 5,
+         "minimum": 1,
+         "nullable": true,
+         "type": "integer"
+        },
+        "overall": {
+         "maximum": 5,
+         "minimum": 1,
+         "type": "integer"
+        },
+        "responded_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "response": {
+         "type": "string"
+        },
+        "safety": {
+         "maximum": 5,
+         "minimum": 1,
+         "nullable": true,
+         "type": "integer"
+        },
+        "service": {
+         "maximum": 5,
+         "minimum": 1,
+         "nullable": true,
+         "type": "integer"
+        },
+        "value": {
+         "maximum": 5,
+         "minimum": 1,
+         "nullable": true,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "overall"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_before": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "score": {
+      "properties": {
+       "accuracy": {
+        "nullable": true,
+        "type": "number"
+       },
+       "cleanliness": {
+        "nullable": true,
+        "type": "number"
+       },
+       "communication": {
+        "nullable": true,
+        "type": "number"
+       },
+       "count": {
+        "type": "integer"
+       },
+       "maintenance": {
+        "nullable": true,
+        "type": "number"
+       },
+       "overall": {
+        "nullable": true,
+        "type": "number"
+       },
+       "safety": {
+        "nullable": true,
+        "type": "number"
+       },
+       "service": {
+        "nullable": true,
+        "type": "number"
+       },
+       "value": {
+        "nullable": true,
+        "type": "number"
+       }
+      },
+      "type": "object"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/properties/{id}/similar",
    "audience": "public",
    "tag": "Property search",
@@ -28922,7 +31060,7 @@
     },
     {
      "name": "family",
-     "description": "One of AGREEMENT, APPLICATION, COMMERCIAL_LEASE, CONDITION, DAMAGE_CLAIM, DEFECT, DEPOSIT, DISPUTE, INQUIRY, LAND, LETTER_OF_INTENT, MILESTONE, MOVE_IN, MOVE_OUT, NOTICE, OWNERSHIP, PROJECT, PURCHASE, PURCHASE_OFFER, RENEWAL, RENTAL_OFFER, REPAIR, RESERVATION, STAY, STAY_EXTENSION, TENANCY, VIEWING, WORKS_PERMISSION"
+     "description": "One of AGREEMENT, APPLICATION, COMMERCIAL_LEASE, CONDITION, CONVERSATION, DAMAGE_CLAIM, DEFECT, DEPOSIT, DISPUTE, INQUIRY, LAND, LETTER_OF_INTENT, MILESTONE, MOVE_IN, MOVE_OUT, NOTICE, OWNERSHIP, PROJECT, PURCHASE, PURCHASE_OFFER, RENEWAL, RENTAL_OFFER, REPAIR, RESERVATION, STAY, STAY_EXTENSION, TENANCY, VIEWING, WORKS_PERMISSION"
     },
     {
      "name": "state",

@@ -146,10 +146,11 @@ type propertyClaims struct {
 	personal *owner.Origin
 	company  *business.API
 	record   projects.Recorder
+	files    originFiles
 }
 
-func mountPropertyClaims(r chi.Router, rt *domainkit.Runtime, s API, personal *owner.Origin, company *business.API) {
-	h := propertyClaims{s, rt, personal, company, recordBuilt(personal, company)}
+func mountPropertyClaims(r chi.Router, rt *domainkit.Runtime, s API, personal *owner.Origin, company *business.API, files originFiles) {
+	h := propertyClaims{s, rt, personal, company, recordBuilt(personal, company), files}
 	r.Group(func(r chi.Router) {
 		r.Use(serviceauth.Authenticate(rt.Cfg.Identity.Verifier, serviceauth.HeaderServiceAuthorization), serviceauth.RequireCaller(platform.APIGateway), httpx.MaxBody(domainkit.MaxBody))
 		r.Get(Prefix+"/property-claims", h.list)
@@ -162,6 +163,7 @@ func mountPropertyClaims(r chi.Router, rt *domainkit.Runtime, s API, personal *o
 		r.Get(Prefix+"/workspaces/{id}/sold-claims", h.sold)
 		r.Post(Prefix+"/workspaces/{id}/sold-claims/{claim_id}/contest", h.object)
 		h.mountWorksPermissions(r)
+		h.mountHolderRelations(r)
 	})
 	r.Group(func(r chi.Router) {
 		r.Use(serviceauth.Authenticate(rt.Cfg.Identity.Verifier, serviceauth.HeaderAuthorization), serviceauth.RequireCaller(platform.AdminService), httpx.MaxBody(domainkit.MaxBody))

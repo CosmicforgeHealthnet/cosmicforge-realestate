@@ -14447,6 +14447,1837 @@
         }
       }
     },
+    "/api/v1/marketplace/conversations": {
+      "get": {
+        "summary": "My conversations with owners and companies, the last changed first",
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "marketplaceGET_conversations",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "customer_name": {
+                                "type": "string"
+                              },
+                              "i_shared_contact": {
+                                "type": "boolean"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "open": {
+                                "type": "boolean"
+                              },
+                              "record_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "source": {
+                                "enum": [
+                                  "OWNER",
+                                  "COMPANY"
+                                ],
+                                "type": "string"
+                              },
+                              "their_contact": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "they_shared_contact": {
+                                "type": "boolean"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "unread": {
+                                "type": "integer"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account."
+      },
+      "post": {
+        "summary": "Write to the owner or the company about one of my records. A second start continues the first",
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "marketplacePOST_conversations",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "calls": {
+                          "items": {
+                            "properties": {
+                              "asked_by": {
+                                "enum": [
+                                  "CUSTOMER",
+                                  "HOLDER"
+                                ],
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "mode": {
+                                "enum": [
+                                  "VOICE",
+                                  "VIDEO"
+                                ],
+                                "type": "string"
+                              },
+                              "starts_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "state": {
+                                "enum": [
+                                  "ASKED",
+                                  "AGREED",
+                                  "DECLINED",
+                                  "CANCELLED"
+                                ],
+                                "type": "string"
+                              },
+                              "topic": {
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "conversation": {
+                          "properties": {
+                            "created_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "customer_name": {
+                              "type": "string"
+                            },
+                            "i_shared_contact": {
+                              "type": "boolean"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string"
+                            },
+                            "open": {
+                              "type": "boolean"
+                            },
+                            "record_id": {
+                              "format": "uuid",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "source": {
+                              "enum": [
+                                "OWNER",
+                                "COMPANY"
+                              ],
+                              "type": "string"
+                            },
+                            "their_contact": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "they_shared_contact": {
+                              "type": "boolean"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "unread": {
+                              "type": "integer"
+                            },
+                            "updated_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "messages": {
+                          "items": {
+                            "properties": {
+                              "body": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "files": {
+                                "type": "integer"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "mine": {
+                                "type": "boolean"
+                              },
+                              "side": {
+                                "enum": [
+                                  "CUSTOMER",
+                                  "HOLDER"
+                                ],
+                                "type": "string"
+                              },
+                              "warnings": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_before": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "customer_name": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "files": {
+                    "items": {
+                      "format": "uuid",
+                      "maxLength": 5,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "record_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "text": {
+                    "maxLength": 4000,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "record_id",
+                  "customer_name",
+                  "text"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/conversations/{id}": {
+      "get": {
+        "summary": "One conversation, newest message first. Contacts stay hidden until both sides share theirs; PAYMENT_OUTSIDE warns of a request to pay outside the platform",
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "marketplaceGET_conversations_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "calls": {
+                          "items": {
+                            "properties": {
+                              "asked_by": {
+                                "enum": [
+                                  "CUSTOMER",
+                                  "HOLDER"
+                                ],
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "mode": {
+                                "enum": [
+                                  "VOICE",
+                                  "VIDEO"
+                                ],
+                                "type": "string"
+                              },
+                              "starts_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "state": {
+                                "enum": [
+                                  "ASKED",
+                                  "AGREED",
+                                  "DECLINED",
+                                  "CANCELLED"
+                                ],
+                                "type": "string"
+                              },
+                              "topic": {
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "conversation": {
+                          "properties": {
+                            "created_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "customer_name": {
+                              "type": "string"
+                            },
+                            "i_shared_contact": {
+                              "type": "boolean"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string"
+                            },
+                            "open": {
+                              "type": "boolean"
+                            },
+                            "record_id": {
+                              "format": "uuid",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "source": {
+                              "enum": [
+                                "OWNER",
+                                "COMPANY"
+                              ],
+                              "type": "string"
+                            },
+                            "their_contact": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "they_shared_contact": {
+                              "type": "boolean"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "unread": {
+                              "type": "integer"
+                            },
+                            "updated_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "messages": {
+                          "items": {
+                            "properties": {
+                              "body": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "files": {
+                                "type": "integer"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "mine": {
+                                "type": "boolean"
+                              },
+                              "side": {
+                                "enum": [
+                                  "CUSTOMER",
+                                  "HOLDER"
+                                ],
+                                "type": "string"
+                              },
+                              "warnings": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_before": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "description": "next_before of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size (1-100)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/conversations/{id}/calls": {
+      "post": {
+        "summary": "Ask for a call at a time",
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "marketplacePOST_conversations_id_calls",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "calls": {
+                          "items": {
+                            "properties": {
+                              "asked_by": {
+                                "enum": [
+                                  "CUSTOMER",
+                                  "HOLDER"
+                                ],
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "mode": {
+                                "enum": [
+                                  "VOICE",
+                                  "VIDEO"
+                                ],
+                                "type": "string"
+                              },
+                              "starts_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "state": {
+                                "enum": [
+                                  "ASKED",
+                                  "AGREED",
+                                  "DECLINED",
+                                  "CANCELLED"
+                                ],
+                                "type": "string"
+                              },
+                              "topic": {
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "conversation": {
+                          "properties": {
+                            "created_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "customer_name": {
+                              "type": "string"
+                            },
+                            "i_shared_contact": {
+                              "type": "boolean"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string"
+                            },
+                            "open": {
+                              "type": "boolean"
+                            },
+                            "record_id": {
+                              "format": "uuid",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "source": {
+                              "enum": [
+                                "OWNER",
+                                "COMPANY"
+                              ],
+                              "type": "string"
+                            },
+                            "their_contact": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "they_shared_contact": {
+                              "type": "boolean"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "unread": {
+                              "type": "integer"
+                            },
+                            "updated_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "messages": {
+                          "items": {
+                            "properties": {
+                              "body": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "files": {
+                                "type": "integer"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "mine": {
+                                "type": "boolean"
+                              },
+                              "side": {
+                                "enum": [
+                                  "CUSTOMER",
+                                  "HOLDER"
+                                ],
+                                "type": "string"
+                              },
+                              "warnings": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_before": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "mode": {
+                    "enum": [
+                      "VOICE",
+                      "VIDEO"
+                    ],
+                    "type": "string"
+                  },
+                  "starts_at": {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "topic": {
+                    "maxLength": 300,
+                    "minLength": 3,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "mode",
+                  "starts_at",
+                  "topic"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/conversations/{id}/calls/{call_id}/answer": {
+      "post": {
+        "summary": "Agree to a call, decline it or cancel it",
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "marketplacePOST_conversations_id_calls_call_id_answer",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "calls": {
+                          "items": {
+                            "properties": {
+                              "asked_by": {
+                                "enum": [
+                                  "CUSTOMER",
+                                  "HOLDER"
+                                ],
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "mode": {
+                                "enum": [
+                                  "VOICE",
+                                  "VIDEO"
+                                ],
+                                "type": "string"
+                              },
+                              "starts_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "state": {
+                                "enum": [
+                                  "ASKED",
+                                  "AGREED",
+                                  "DECLINED",
+                                  "CANCELLED"
+                                ],
+                                "type": "string"
+                              },
+                              "topic": {
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "conversation": {
+                          "properties": {
+                            "created_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "customer_name": {
+                              "type": "string"
+                            },
+                            "i_shared_contact": {
+                              "type": "boolean"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string"
+                            },
+                            "open": {
+                              "type": "boolean"
+                            },
+                            "record_id": {
+                              "format": "uuid",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "source": {
+                              "enum": [
+                                "OWNER",
+                                "COMPANY"
+                              ],
+                              "type": "string"
+                            },
+                            "their_contact": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "they_shared_contact": {
+                              "type": "boolean"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "unread": {
+                              "type": "integer"
+                            },
+                            "updated_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "messages": {
+                          "items": {
+                            "properties": {
+                              "body": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "files": {
+                                "type": "integer"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "mine": {
+                                "type": "boolean"
+                              },
+                              "side": {
+                                "enum": [
+                                  "CUSTOMER",
+                                  "HOLDER"
+                                ],
+                                "type": "string"
+                              },
+                              "warnings": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_before": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "call_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "decision": {
+                    "enum": [
+                      "AGREE",
+                      "DECLINE",
+                      "CANCEL"
+                    ],
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version",
+                  "decision"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/conversations/{id}/contact": {
+      "post": {
+        "summary": "Share my direct contact, or take it back with an empty one. It is shown when both sides shared",
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "marketplacePOST_conversations_id_contact",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "calls": {
+                          "items": {
+                            "properties": {
+                              "asked_by": {
+                                "enum": [
+                                  "CUSTOMER",
+                                  "HOLDER"
+                                ],
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "mode": {
+                                "enum": [
+                                  "VOICE",
+                                  "VIDEO"
+                                ],
+                                "type": "string"
+                              },
+                              "starts_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "state": {
+                                "enum": [
+                                  "ASKED",
+                                  "AGREED",
+                                  "DECLINED",
+                                  "CANCELLED"
+                                ],
+                                "type": "string"
+                              },
+                              "topic": {
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "conversation": {
+                          "properties": {
+                            "created_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "customer_name": {
+                              "type": "string"
+                            },
+                            "i_shared_contact": {
+                              "type": "boolean"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string"
+                            },
+                            "open": {
+                              "type": "boolean"
+                            },
+                            "record_id": {
+                              "format": "uuid",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "source": {
+                              "enum": [
+                                "OWNER",
+                                "COMPANY"
+                              ],
+                              "type": "string"
+                            },
+                            "their_contact": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "they_shared_contact": {
+                              "type": "boolean"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "unread": {
+                              "type": "integer"
+                            },
+                            "updated_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "messages": {
+                          "items": {
+                            "properties": {
+                              "body": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "files": {
+                                "type": "integer"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "mine": {
+                                "type": "boolean"
+                              },
+                              "side": {
+                                "enum": [
+                                  "CUSTOMER",
+                                  "HOLDER"
+                                ],
+                                "type": "string"
+                              },
+                              "warnings": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_before": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "contact": {
+                    "maxLength": 200,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/conversations/{id}/messages": {
+      "post": {
+        "summary": "Write a message, with files of mine that the other side may then open",
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "marketplacePOST_conversations_id_messages",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "calls": {
+                          "items": {
+                            "properties": {
+                              "asked_by": {
+                                "enum": [
+                                  "CUSTOMER",
+                                  "HOLDER"
+                                ],
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "mode": {
+                                "enum": [
+                                  "VOICE",
+                                  "VIDEO"
+                                ],
+                                "type": "string"
+                              },
+                              "starts_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "state": {
+                                "enum": [
+                                  "ASKED",
+                                  "AGREED",
+                                  "DECLINED",
+                                  "CANCELLED"
+                                ],
+                                "type": "string"
+                              },
+                              "topic": {
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "conversation": {
+                          "properties": {
+                            "created_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "customer_name": {
+                              "type": "string"
+                            },
+                            "i_shared_contact": {
+                              "type": "boolean"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string"
+                            },
+                            "open": {
+                              "type": "boolean"
+                            },
+                            "record_id": {
+                              "format": "uuid",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "source": {
+                              "enum": [
+                                "OWNER",
+                                "COMPANY"
+                              ],
+                              "type": "string"
+                            },
+                            "their_contact": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "they_shared_contact": {
+                              "type": "boolean"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "unread": {
+                              "type": "integer"
+                            },
+                            "updated_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "messages": {
+                          "items": {
+                            "properties": {
+                              "body": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "files": {
+                                "type": "integer"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "mine": {
+                                "type": "boolean"
+                              },
+                              "side": {
+                                "enum": [
+                                  "CUSTOMER",
+                                  "HOLDER"
+                                ],
+                                "type": "string"
+                              },
+                              "warnings": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_before": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "files": {
+                    "items": {
+                      "format": "uuid",
+                      "maxLength": 5,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "text": {
+                    "maxLength": 4000,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/conversations/{id}/messages/{message_id}/files/{position}/link": {
+      "get": {
+        "summary": "A short-lived link to a file of a message; the first file has position 0",
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "marketplaceGET_conversations_id_messages_message_id_files_position_link",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {},
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "position",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/conversations/{id}/read": {
+      "post": {
+        "summary": "Mark everything up to a message as read",
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "marketplacePOST_conversations_id_read",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "calls": {
+                          "items": {
+                            "properties": {
+                              "asked_by": {
+                                "enum": [
+                                  "CUSTOMER",
+                                  "HOLDER"
+                                ],
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "mode": {
+                                "enum": [
+                                  "VOICE",
+                                  "VIDEO"
+                                ],
+                                "type": "string"
+                              },
+                              "starts_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "state": {
+                                "enum": [
+                                  "ASKED",
+                                  "AGREED",
+                                  "DECLINED",
+                                  "CANCELLED"
+                                ],
+                                "type": "string"
+                              },
+                              "topic": {
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "conversation": {
+                          "properties": {
+                            "created_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "customer_name": {
+                              "type": "string"
+                            },
+                            "i_shared_contact": {
+                              "type": "boolean"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string"
+                            },
+                            "open": {
+                              "type": "boolean"
+                            },
+                            "record_id": {
+                              "format": "uuid",
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "source": {
+                              "enum": [
+                                "OWNER",
+                                "COMPANY"
+                              ],
+                              "type": "string"
+                            },
+                            "their_contact": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "they_shared_contact": {
+                              "type": "boolean"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "unread": {
+                              "type": "integer"
+                            },
+                            "updated_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "messages": {
+                          "items": {
+                            "properties": {
+                              "body": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "files": {
+                                "type": "integer"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "mine": {
+                                "type": "boolean"
+                              },
+                              "side": {
+                                "enum": [
+                                  "CUSTOMER",
+                                  "HOLDER"
+                                ],
+                                "type": "string"
+                              },
+                              "warnings": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_before": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "message_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "message_id"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/marketplace/custom-orders": {
       "get": {
         "summary": "Read buyer manufacturing orders.",
@@ -22938,6 +24769,227 @@
         ]
       }
     },
+    "/api/v1/marketplace/payments/statement": {
+      "get": {
+        "summary": "What I paid through the platform, what is pending or being checked, what came back and what is disputed, each apart. Sums I only noted stand separately",
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "marketplaceGET_payments_statement",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "as_of": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "noted_elsewhere": {
+                          "items": {
+                            "properties": {
+                              "amount_minor": {
+                                "type": "integer"
+                              },
+                              "count": {
+                                "type": "integer"
+                              },
+                              "currency": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "wallets": {
+                          "items": {
+                            "properties": {
+                              "currency": {
+                                "type": "string"
+                              },
+                              "items": {
+                                "items": {
+                                  "properties": {
+                                    "about": {
+                                      "nullable": true,
+                                      "properties": {
+                                        "id": {
+                                          "format": "uuid",
+                                          "type": "string"
+                                        },
+                                        "kind": {
+                                          "enum": [
+                                            "STAY",
+                                            "ORDER"
+                                          ],
+                                          "type": "string"
+                                        }
+                                      },
+                                      "type": "object"
+                                    },
+                                    "amount_minor": {
+                                      "type": "integer"
+                                    },
+                                    "category": {
+                                      "type": "string"
+                                    },
+                                    "created_at": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "currency": {
+                                      "type": "string"
+                                    },
+                                    "entry_id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "intent_id": {
+                                      "format": "uuid",
+                                      "nullable": true,
+                                      "type": "string"
+                                    },
+                                    "kind": {
+                                      "enum": [
+                                        "PAYMENT",
+                                        "REFUND",
+                                        "CHARGEBACK",
+                                        "DISPUTE"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "source_ref": {
+                                      "type": "string"
+                                    },
+                                    "state": {
+                                      "enum": [
+                                        "PAID",
+                                        "PENDING",
+                                        "CHECKING",
+                                        "FAILED",
+                                        "CANCELLED",
+                                        "REFUNDED",
+                                        "REVERSED",
+                                        "OPEN",
+                                        "DECIDED",
+                                        "CLOSED"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "updated_at": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "next_before": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "totals": {
+                                "properties": {
+                                  "disputed_minor": {
+                                    "type": "integer"
+                                  },
+                                  "net_minor": {
+                                    "type": "integer"
+                                  },
+                                  "paid_minor": {
+                                    "type": "integer"
+                                  },
+                                  "pending_minor": {
+                                    "type": "integer"
+                                  },
+                                  "refund_pending_minor": {
+                                    "type": "integer"
+                                  },
+                                  "refunded_minor": {
+                                    "type": "integer"
+                                  },
+                                  "reversed_minor": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "wallet_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "wallet_id",
+            "in": "query",
+            "required": false,
+            "description": "One of my wallets; needed with before",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "description": "next_before of that wallet",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Entries per wallet, 1 to 100; default 50",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/marketplace/personal/shortlets/bookings": {
       "post": {
         "summary": "Submit this guest\u2019s quote through Property Operations. Owner atomically checks the price and date claim. No collection or guest verification assertion.",
@@ -23318,6 +25370,629 @@
                     "signature_media_id"
                   ]
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/place-reviews": {
+      "get": {
+        "summary": "The reviews I wrote, also removed ones",
+        "tags": [
+          "Reviews of places"
+        ],
+        "operationId": "marketplaceGET_place_reviews",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "accuracy": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "appeal": {
+                                "type": "string"
+                              },
+                              "benefit": {
+                                "type": "string"
+                              },
+                              "body": {
+                                "type": "string"
+                              },
+                              "can_appeal": {
+                                "type": "boolean"
+                              },
+                              "challenge": {
+                                "type": "string"
+                              },
+                              "cleanliness": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "communication": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "decision_reason": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "maintenance": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "overall": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "record_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "responded_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "response": {
+                                "type": "string"
+                              },
+                              "safety": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "service": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "source": {
+                                "enum": [
+                                  "OWNER",
+                                  "COMPANY"
+                                ],
+                                "type": "string"
+                              },
+                              "state": {
+                                "enum": [
+                                  "PUBLISHED",
+                                  "CHALLENGED",
+                                  "REMOVED",
+                                  "APPEALED"
+                                ],
+                                "type": "string"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "value": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "overall"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account."
+      },
+      "post": {
+        "summary": "Review a viewing, tenancy, stay or purchase of mine after it took place. benefit tells readers what I received for it, if anything",
+        "tags": [
+          "Reviews of places"
+        ],
+        "operationId": "marketplacePOST_place_reviews",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "accuracy": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "appeal": {
+                          "type": "string"
+                        },
+                        "benefit": {
+                          "type": "string"
+                        },
+                        "body": {
+                          "type": "string"
+                        },
+                        "can_appeal": {
+                          "type": "boolean"
+                        },
+                        "challenge": {
+                          "type": "string"
+                        },
+                        "cleanliness": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "communication": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "decision_reason": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "maintenance": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "overall": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "record_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "responded_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "response": {
+                          "type": "string"
+                        },
+                        "safety": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "service": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "source": {
+                          "enum": [
+                            "OWNER",
+                            "COMPANY"
+                          ],
+                          "type": "string"
+                        },
+                        "state": {
+                          "enum": [
+                            "PUBLISHED",
+                            "CHALLENGED",
+                            "REMOVED",
+                            "APPEALED"
+                          ],
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "value": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "overall"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "accuracy": {
+                    "maximum": 5,
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  },
+                  "benefit": {
+                    "maxLength": 300,
+                    "type": "string"
+                  },
+                  "body": {
+                    "maxLength": 4000,
+                    "type": "string"
+                  },
+                  "cleanliness": {
+                    "maximum": 5,
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  },
+                  "communication": {
+                    "maximum": 5,
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  },
+                  "maintenance": {
+                    "maximum": 5,
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  },
+                  "overall": {
+                    "maximum": 5,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "record_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "safety": {
+                    "maximum": 5,
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  },
+                  "service": {
+                    "maximum": 5,
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  },
+                  "value": {
+                    "maximum": 5,
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "record_id",
+                  "overall"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/place-reviews/{id}/appeal": {
+      "post": {
+        "summary": "Ask once for another person to look at the removal of my review",
+        "tags": [
+          "Reviews of places"
+        ],
+        "operationId": "marketplacePOST_place_reviews_id_appeal",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "accuracy": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "appeal": {
+                          "type": "string"
+                        },
+                        "benefit": {
+                          "type": "string"
+                        },
+                        "body": {
+                          "type": "string"
+                        },
+                        "can_appeal": {
+                          "type": "boolean"
+                        },
+                        "challenge": {
+                          "type": "string"
+                        },
+                        "cleanliness": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "communication": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "decision_reason": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "maintenance": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "overall": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "record_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "responded_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "response": {
+                          "type": "string"
+                        },
+                        "safety": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "service": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "source": {
+                          "enum": [
+                            "OWNER",
+                            "COMPANY"
+                          ],
+                          "type": "string"
+                        },
+                        "state": {
+                          "enum": [
+                            "PUBLISHED",
+                            "CHALLENGED",
+                            "REMOVED",
+                            "APPEALED"
+                          ],
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "value": {
+                          "maximum": 5,
+                          "minimum": 1,
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "overall"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "statement": {
+                    "maxLength": 2000,
+                    "minLength": 10,
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version",
+                  "statement"
+                ],
+                "type": "object"
               }
             }
           }
@@ -53003,6 +55678,208 @@
         ]
       }
     },
+    "/api/v1/marketplace/properties/{id}/reviews": {
+      "get": {
+        "summary": "What customers say after a deal that took place, with separate averages. Challenged reviews stay visible and are marked",
+        "tags": [
+          "Reviews of places"
+        ],
+        "operationId": "marketplaceGET_properties_id_reviews",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "accuracy": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "benefit": {
+                                "type": "string"
+                              },
+                              "body": {
+                                "type": "string"
+                              },
+                              "challenged": {
+                                "type": "boolean"
+                              },
+                              "cleanliness": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "communication": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "deal": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "maintenance": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "overall": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "type": "integer"
+                              },
+                              "responded_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "response": {
+                                "type": "string"
+                              },
+                              "safety": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "service": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "value": {
+                                "maximum": 5,
+                                "minimum": 1,
+                                "nullable": true,
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "overall"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_before": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "score": {
+                          "properties": {
+                            "accuracy": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "cleanliness": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "communication": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "count": {
+                              "type": "integer"
+                            },
+                            "maintenance": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "overall": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "safety": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "service": {
+                              "nullable": true,
+                              "type": "number"
+                            },
+                            "value": {
+                              "nullable": true,
+                              "type": "number"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "description": "next_before of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size (1-100)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/marketplace/properties/{id}/similar": {
       "get": {
         "summary": "Places like this one",
@@ -63674,7 +66551,7 @@
             "name": "family",
             "in": "query",
             "required": false,
-            "description": "One of AGREEMENT, APPLICATION, COMMERCIAL_LEASE, CONDITION, DAMAGE_CLAIM, DEFECT, DEPOSIT, DISPUTE, INQUIRY, LAND, LETTER_OF_INTENT, MILESTONE, MOVE_IN, MOVE_OUT, NOTICE, OWNERSHIP, PROJECT, PURCHASE, PURCHASE_OFFER, RENEWAL, RENTAL_OFFER, REPAIR, RESERVATION, STAY, STAY_EXTENSION, TENANCY, VIEWING, WORKS_PERMISSION",
+            "description": "One of AGREEMENT, APPLICATION, COMMERCIAL_LEASE, CONDITION, CONVERSATION, DAMAGE_CLAIM, DEFECT, DEPOSIT, DISPUTE, INQUIRY, LAND, LETTER_OF_INTENT, MILESTONE, MOVE_IN, MOVE_OUT, NOTICE, OWNERSHIP, PROJECT, PURCHASE, PURCHASE_OFFER, RENEWAL, RENTAL_OFFER, REPAIR, RESERVATION, STAY, STAY_EXTENSION, TENANCY, VIEWING, WORKS_PERMISSION",
             "schema": {
               "type": "string"
             }

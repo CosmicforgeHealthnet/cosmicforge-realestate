@@ -16643,6 +16643,369 @@
           ]
         },
         {
+          "name": "Conversations",
+          "item": [
+            {
+              "name": "GET /conversations",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/conversations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "conversations"
+                  ]
+                },
+                "description": "My conversations with owners and companies, the last changed first"
+              }
+            },
+            {
+              "name": "POST /conversations",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/conversations",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "conversations"
+                  ]
+                },
+                "description": "Write to the owner or the company about one of my records. A second start continues the first",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"customer_name\": \"\",\n  \"record_id\": \"{{id}}\",\n  \"text\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /conversations/{id}",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/conversations/{{id}}",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "conversations",
+                    "{{id}}"
+                  ]
+                },
+                "description": "One conversation, newest message first. Contacts stay hidden until both sides share theirs; PAYMENT_OUTSIDE warns of a request to pay outside the platform"
+              }
+            },
+            {
+              "name": "POST /conversations/{id}/calls",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/conversations/{{id}}/calls",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "conversations",
+                    "{{id}}",
+                    "calls"
+                  ]
+                },
+                "description": "Ask for a call at a time",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"mode\": \"VOICE\",\n  \"starts_at\": \"2030-01-01T09:00:00Z\",\n  \"topic\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /conversations/{id}/calls/{call_id}/answer",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/conversations/{{id}}/calls/{{call_id}}/answer",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "conversations",
+                    "{{id}}",
+                    "calls",
+                    "{{call_id}}",
+                    "answer"
+                  ]
+                },
+                "description": "Agree to a call, decline it or cancel it",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"AGREE\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /conversations/{id}/contact",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/conversations/{{id}}/contact",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "conversations",
+                    "{{id}}",
+                    "contact"
+                  ]
+                },
+                "description": "Share my direct contact, or take it back with an empty one. It is shown when both sides shared",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"contact\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /conversations/{id}/messages",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/conversations/{{id}}/messages",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "conversations",
+                    "{{id}}",
+                    "messages"
+                  ]
+                },
+                "description": "Write a message, with files of mine that the other side may then open",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"text\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /conversations/{id}/messages/{message_id}/files/{position}/link",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/conversations/{{id}}/messages/{{message_id}}/files/{{position}}/link",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "conversations",
+                    "{{id}}",
+                    "messages",
+                    "{{message_id}}",
+                    "files",
+                    "{{position}}",
+                    "link"
+                  ]
+                },
+                "description": "A short-lived link to a file of a message; the first file has position 0"
+              }
+            },
+            {
+              "name": "POST /conversations/{id}/read",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/conversations/{{id}}/read",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "conversations",
+                    "{{id}}",
+                    "read"
+                  ]
+                },
+                "description": "Mark everything up to a message as read",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message_id\": \"{{id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
           "name": "Dashboard",
           "item": [
             {
@@ -17370,6 +17733,41 @@
                     }
                   }
                 }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payments",
+          "item": [
+            {
+              "name": "GET /payments/statement",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/payments/statement",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "payments",
+                    "statement"
+                  ]
+                },
+                "description": "What I paid through the platform, what is pending or being checked, what came back and what is disputed, each apart. Sums I only noted stand separately"
               }
             }
           ]
@@ -18282,6 +18680,153 @@
                   ]
                 },
                 "description": "Places like this one"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reviews of places",
+          "item": [
+            {
+              "name": "GET /place-reviews",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/place-reviews",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "place-reviews"
+                  ]
+                },
+                "description": "The reviews I wrote, also removed ones"
+              }
+            },
+            {
+              "name": "POST /place-reviews",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/place-reviews",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "place-reviews"
+                  ]
+                },
+                "description": "Review a viewing, tenancy, stay or purchase of mine after it took place. benefit tells readers what I received for it, if anything",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"overall\": 1,\n  \"record_id\": \"{{id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /place-reviews/{id}/appeal",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/place-reviews/{{id}}/appeal",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "place-reviews",
+                    "{{id}}",
+                    "appeal"
+                  ]
+                },
+                "description": "Ask once for another person to look at the removal of my review",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"statement\": \"\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /properties/{id}/reviews",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/properties/{{id}}/reviews",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "properties",
+                    "{{id}}",
+                    "reviews"
+                  ]
+                },
+                "description": "What customers say after a deal that took place, with separate averages. Challenged reviews stay visible and are marked"
               }
             }
           ]
@@ -823724,6 +824269,83 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"version\": 1,\n  \"decision\": \"\",\n  \"reason_code\": \"\",\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /place-reviews",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/place-reviews",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "place-reviews"
+              ]
+            },
+            "description": "Reviews that an owner or a company challenged, and appeals. Permission disputes.read; decided by property-operations-service."
+          }
+        },
+        {
+          "name": "POST /place-reviews/{id}/decision",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/place-reviews/{{id}}/decision",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "place-reviews",
+                "{{id}}",
+                "decision"
+              ]
+            },
+            "description": "Keep or remove a challenged review. Another person decides the appeal. Permission disputes.decide; decided by property-operations-service. Needs a fresh X-MFA-Code.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"decision\": \"\",\n  \"reason\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

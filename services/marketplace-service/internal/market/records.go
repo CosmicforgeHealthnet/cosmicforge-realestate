@@ -39,7 +39,7 @@ var families = map[string]string{
 	"deposit": "DEPOSIT", "deposit_obligation": "DEPOSIT", "renewal": "RENEWAL", "renewal_case": "RENEWAL", "notice": "NOTICE", "move_in_checklist": "MOVE_IN", "move_out_checklist": "MOVE_OUT", "move_out_case": "MOVE_OUT",
 	"loi": "LETTER_OF_INTENT", "commercial_loi": "LETTER_OF_INTENT", "commercial_deal": "COMMERCIAL_LEASE", "purchase_offer": "PURCHASE_OFFER", "sale_offer": "PURCHASE_OFFER", "sale": "PURCHASE", "sale_transaction": "PURCHASE", "land_transaction": "LAND",
 	"due_diligence_item": "CONDITION", "closing_milestone": "MILESTONE", "development_allocation": "RESERVATION", "snag_item": "DEFECT", "project": "PROJECT", "works_permission": "WORKS_PERMISSION", "dispute": "DISPUTE", "maintenance_request": "REPAIR",
-	"acquisition": "OWNERSHIP", "shortlet": "STAY", "shortlet_extension": "STAY_EXTENSION", "damage_claim": "DAMAGE_CLAIM",
+	"acquisition": "OWNERSHIP", "shortlet": "STAY", "shortlet_extension": "STAY_EXTENSION", "damage_claim": "DAMAGE_CLAIM", "conversation": "CONVERSATION",
 }
 
 func familyNames() string {
@@ -264,7 +264,8 @@ func (s *Service) storeRecord(ctx context.Context, tx pgx.Tx, account ids.ID, x 
 	}
 	// The first reading of an account fills the list; it is no news. A new
 	// record that needs an answer always is.
-	if first || known && before == x.State && len(x.NextActions) <= len(beforeActions) {
+	// Neither is that the customer read or wrote a message.
+	if first || known && before == x.State && len(x.NextActions) <= len(beforeActions) || x.Kind == "conversation" && x.State == "OPEN" {
 		return nil
 	}
 	kind, needs := "UPDATE", len(waiting(x.NextActions)) > 0

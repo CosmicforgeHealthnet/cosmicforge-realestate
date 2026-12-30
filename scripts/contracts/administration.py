@@ -42,6 +42,7 @@ REVIEWS = "/internal/v1/property-operations/passports/legal-reviews"
 CASES = "/internal/v1/property-operations/passports/cases"
 PURCHASES = "/internal/v1/property-operations/passports/purchases"
 CLAIMS = "/internal/v1/property-operations/passports/claims"
+PLACE_REVIEWS = "/internal/v1/property-operations/passports/reviews"
 CHECK = {"type": "object", "additionalProperties": False, "required": ["code", "outcome", "method"], "properties": {
     "code": one_of("HOLDER_IDENTITY", "AUTHORITY_TO_OFFER", "TITLE_DOCUMENT", "DUPLICATES_AND_CONFLICTS", "ENCUMBRANCES", "PLANNING_AND_USE", "BOUNDARY", "CONTENT_ACCURACY"),
     "outcome": one_of("SATISFIED", "CONCERN", "NOT_APPLICABLE", "NOT_CHECKED"),
@@ -67,6 +68,9 @@ TARGETS = {
     ("POST", CLAIMS + "/{id}/decision"): ("Give a bought property to its buyer, refuse, or ask for evidence. The link, the consent, the purchase and the company are checked again", "property-operations-service", body(
         ["version", "decision", "reason_code", "reason"], version={"type": "integer", "minimum": 1}, decision=one_of("APPROVE", "REJECT", "NEED_EVIDENCE"),
         reason_code={"type": "string", "pattern": "^[A-Z][A-Z0-9_]{1,63}$"}, reason=REASON)),
+    ("GET", PLACE_REVIEWS): ("Reviews that an owner or a company challenged, and appeals", "property-operations-service", None),
+    ("POST", PLACE_REVIEWS + "/{id}/decision"): ("Keep or remove a challenged review. Another person decides the appeal", "property-operations-service", body(
+        ["version", "decision", "reason"], version={"type": "integer", "minimum": 1}, decision=one_of("KEEP", "REMOVE"), reason=REASON)),
     ("POST", "/internal/v1/account-administration/{id}/decisions"): ("Suspend, reinstate or sign out an account", "marketplace-service, artisan-service, property-manager-service, professional-services-service", ACCOUNT),
     ("POST", ORGANISATION + "/decisions"): ("Restrict, suspend or release a company", "business-operations-service", HOLD),
     ("POST", ORGANISATION + "/listings/{listing_id}/decisions"): ("Pause, withdraw or release a company's listing", "business-operations-service", LISTING_HOLD),

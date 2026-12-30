@@ -587,13 +587,17 @@ func (h propertyClaims) mountWorksPermissions(r chi.Router) {
 		if err == nil {
 			place, err = find(r.Context())
 		}
+		source := string(platform.DomainIndividualOwner)
+		if !place.Org.IsZero() {
+			source = string(platform.DomainBusinessOperations)
+		}
 		var media ids.ID
 		if err == nil {
 			media, err = projects.PermissionFiles(r.Context(), h.rt.Pool, id, place, n)
 		}
 		var link any
 		if err == nil {
-			link, err = h.rt.MediaLink(r.Context(), media, "WORKS_PERMISSION")
+			link, err = h.files.link(r.Context(), source, media, "WORKS_PERMISSION")
 		}
 		respond(w, r, link, err)
 	})

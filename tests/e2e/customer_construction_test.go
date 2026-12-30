@@ -1,10 +1,13 @@
 package e2e
 
 import (
+	"context"
 	"net/url"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
@@ -44,12 +47,27 @@ func (s *shopper) items(path string) []any {
 // stepUp proves the customer again before a binding step.
 func (s *shopper) stepUp() {
 	s.p.t.Helper()
-	sent := s.call(202, "POST", "/auth/step-up/request", nil)
+	sent := s.call(202, "POST", "/auth/step-up/challenge", nil)
 	s.code = s.p.freshCode(s.email, s.code)
 	s.p.t.Helper()
 	r := s.p.as(s.token, "POST", "/api/v1/marketplace/auth/step-up", fields{"challenge_id": sent["challenge_id"], "code": s.code})
 	if r.status >= 300 {
 		s.p.t.Fatalf("step-up %d %s", r.status, r.body)
+	}
+}
+
+// signedInLongAgo moves the sign-in back: a fresh one proves the customer for
+// fifteen minutes, just as a step-up does.
+func (s *shopper) signedInLongAgo() {
+	t := s.p.t
+	t.Helper()
+	db, err := pgx.Connect(t.Context(), s.p.dbs[platform.MarketplaceService])
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close(context.Background())
+	if got, err := db.Exec(t.Context(), `UPDATE auth_sessions SET created_at=created_at-interval '1 hour',step_up_at=NULL WHERE account_id=$1`, s.account); err != nil || got.RowsAffected() == 0 {
+		t.Fatalf("no sign-in to move back: %v", err)
 	}
 }
 
@@ -218,24 +236,31 @@ func TestCustomerConstructionRealProcess(t *testing.T) {
 	works := v["works"].([]any)[0].(fields)
 	worksPath := "/works/" + idIn(works)
 	sealed := fields{"version": works["version"], "digest": works["digest"]}
+	ada.signedInLongAgo()
 	act(403, worksPath+"/approve", sealed)
 	ada.stepUp()
-	act(200, worksPath+"/approve", sealed)
+	v = act(200, worksPath+"/approve", sealed)
+	works = v["works"].([]any)[0].(fields)
 
 	pro := func(token, method, to string, body any, want int) response {
 		t.Helper()
 		return mustStatus(t, p.as(token, method, "/api/v1/professional-services"+to, body), want)
 	}
+	// Approval seals another version: what was only proposed binds nobody.
+	pro(builder, "POST", "/project-contracts", fields{"source_domain": platform.DomainMarketplace, "grant_id": works["id"], "digest": sealed["digest"]}, 403)
 	pro(builder, "POST", "/project-contracts", fields{"source_domain": platform.DomainMarketplace, "grant_id": works["id"], "digest": works["digest"]}, 201)
 	contract := "/project-contracts/" + works["contract_id"].(string)
 	lines := []domainkit.ProjectLine{
 		{ID: ids.New(), Kind: domainkit.ProjectMaterial, Type: ids.MustParse(kitType), Specification: "Solar starter kit", Unit: "PIECE", Quantity: "2", Ceiling: materials, InvoiceRequired: true},
 		{ID: ids.New(), Kind: domainkit.ProjectTrade, Type: ids.MustParse(installerType), Specification: "Fit the solar system", Unit: "HOUR", Quantity: "2", Ceiling: labour}}
 	pro(builder, "POST", contract+"/boq", fields{"version": 1, "lines": lines}, 200)
-	shown := ada.call(200, "GET", path+worksPath+"/quantities", nil)
-	review := fields{"version": 2, "decision": "APPROVED", "digest": shown["digest"], "reason": "The quantities fit the drawings"}
+	// The customer sees quantities only after the independent review.
+	ada.call(403, "GET", path+worksPath+"/quantities", nil)
+	proposed := list(p.checked(pro(inspector, "GET", "/project-contracts", nil, 200), 200))[0].(fields)["schedule"].(fields)
+	review := fields{"version": 2, "decision": "APPROVED", "digest": proposed["digest"], "reason": "The quantities fit the drawings"}
 	pro(builder, "POST", contract+"/review", review, 403)
 	pro(inspector, "POST", contract+"/review", review, 200)
+	shown := ada.call(200, "GET", path+worksPath+"/quantities", nil)
 	act(200, worksPath+"/quantities", fields{"version": shown["boq_version"], "digest": shown["digest"]})
 	schedule := dataOf[domainkit.ProjectSchedule](t, p.signedCall(platform.PropertyOperationsService, platform.ProfessionalServicesService, serviceauth.Delegation{}, "GET", "/internal/v1/professionals"+contract+"/schedule?digest="+shown["digest"].(string), nil, ""))
 

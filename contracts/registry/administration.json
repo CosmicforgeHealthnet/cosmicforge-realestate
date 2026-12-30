@@ -391,6 +391,32 @@
       "no_body": false
     },
     {
+      "id": "properties.place_reviews.list",
+      "module": "disputes",
+      "title": "Reviews that an owner or a company challenged, and appeals",
+      "kind": "READ",
+      "permission": "disputes.read",
+      "service": "property-operations-service",
+      "method": "GET",
+      "path": "/place-reviews",
+      "target": "/internal/v1/property-operations/passports/reviews",
+      "two_people": false,
+      "no_body": false
+    },
+    {
+      "id": "properties.place_reviews.decide",
+      "module": "disputes",
+      "title": "Keep or remove a challenged review. Another person decides the appeal",
+      "kind": "ACTION",
+      "permission": "disputes.decide",
+      "service": "property-operations-service",
+      "method": "POST",
+      "path": "/place-reviews/{id}/decision",
+      "target": "/internal/v1/property-operations/passports/reviews/{id}/decision",
+      "two_people": false,
+      "no_body": false
+    },
+    {
       "id": "links.decide",
       "module": "verification",
       "title": "Clear or end a link between accounts that was reported or held",
@@ -2663,6 +2689,12 @@
     },
     {
       "service": "property-operations-service",
+      "name": "customer-conversations",
+      "module": "projects",
+      "permission": "projects.read"
+    },
+    {
+      "service": "property-operations-service",
       "name": "customer-project-contracts",
       "module": "projects",
       "permission": "projects.read"
@@ -2804,6 +2836,12 @@
       "name": "people",
       "module": "owners",
       "permission": "owners.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "place-reviews",
+      "module": "disputes",
+      "permission": "disputes.read"
     },
     {
       "service": "property-operations-service",

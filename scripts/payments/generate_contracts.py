@@ -35,6 +35,8 @@ SCHEMAS = {
     "Wallet": obj(dict(wallet_id=UUID, identity_id=UUID, domain=TEXT, role=TEXT, legal_entity=TEXT, currency=CURRENCY, state={"type": "string", "enum": ["ACTIVE", "RESTRICTED", "CLOSED"]})),
     "Balance": obj(dict(kind={"type": "string", "enum": ["PAYMENT_PENDING", "PENDING_EARNINGS", "PROTECTED", "AVAILABLE", "FROZEN", "WITHDRAWAL_PENDING", "REFUND_PENDING"]}, pool_id=UUID, amount_minor={"type": "string", "pattern": "^-?[0-9]+$", "description": "Exact aggregate minor units without JSON precision loss."}, withdrawable=BOOL)),
     "History": obj(dict(entry_id=UUID, journal_id=UUID, operation_ref=TEXT, kind=TEXT, side={"type": "string", "enum": ["DEBIT", "CREDIT"]}, amount_minor=MONEY, currency=CURRENCY, created_at=DATE)),
+    "StatementEntry": obj(dict(entry_id=UUID, kind={"enum": ["PAYMENT", "REFUND", "CHARGEBACK", "DISPUTE"]}, state={"enum": ["PAID", "PENDING", "CHECKING", "FAILED", "CANCELLED", "REFUNDED", "REVERSED", "OPEN", "DECIDED", "CLOSED"], "description": "CHECKING: the provider's result is not known yet"}, amount_minor=MONEY, currency=CURRENCY, category=TEXT, source_ref=TEXT, intent_id={"type": ["string", "null"], "format": "uuid"}, quote_id={"type": ["string", "null"], "format": "uuid"}, created_at=DATE, updated_at=DATE)),
+    "Statement": obj(dict(wallet_id=UUID, currency=CURRENCY, totals=obj({k: {"type": "integer", "format": "int64"} for k in ("paid_minor", "pending_minor", "refunded_minor", "refund_pending_minor", "reversed_minor", "disputed_minor", "net_minor")}), items=array(ref("StatementEntry")), next_before={"type": ["string", "null"], "format": "uuid"})),
     "Link": obj(dict(identity_id=UUID, domain=TEXT, account_id=UUID, evidence_ref=TEXT)),
     "Verification": obj(dict(verification_ref=TEXT, state={"type": "string", "enum": ["VERIFIED", "REVOKED", "EXPIRED"]}, expires_at=DATE)),
     "IntentInput": obj(dict(wallet_id=UUID, amount_minor=MONEY, currency=CURRENCY, country=TEXT, category=TEXT, evidence_ref=TEXT, policy_version=TEXT, email={"type": "string", "format": "email"}, requires_custody=BOOL, provider_constraint=UUID), ["wallet_id", "amount_minor", "currency", "country", "category", "evidence_ref", "policy_version", "email"]),
@@ -54,6 +56,7 @@ INTERNAL = [
     ("GET", "/wallets/{id}", None, ref("Wallet"), "Source-bound delegated wallet owner."),
     ("GET", "/wallets/{id}/balances", None, array(ref("Balance")), "Source-bound delegated wallet owner; provider pools remain distinct; deposits included in PROTECTED once."),
     ("GET", "/wallets/{id}/transactions", None, array(ref("History")), "Source-bound delegated wallet owner; use last entry_id as after cursor, limit 1-100."),
+    ("GET", "/wallets/{id}/statement", None, ref("Statement"), "Source-bound delegated wallet owner. Payments, refunds, chargebacks and disputes with their provider result; pending money is never in paid or refunded totals. Totals cover the whole wallet."),
     ("POST", "/financial-identities/link", "Link", obj(dict(linked=BOOL)), "Verification service only; verified cross-domain legal-party evidence. Existing identities are never merged."),
     ("PUT", "/financial-identities/{id}/verification", "Verification", obj(dict(recorded=BOOL)), "Verification service only; authoritative status with expiry/revocation; idempotent update."),
     ("POST", "/payment-intents", "IntentInput", ref("Intent"), "Domain authority with delegated wallet owner, accepted evidence and policy. Durable Idempotency-Key; conflicting fingerprints rejected. Test mode only."),
@@ -113,6 +116,8 @@ def spec(title, prefix, routes, internal):
             op["parameters"].append({"name":parameter,"in":"path","required":True,"schema":UUID})
         if path.endswith(("/transactions", "/transfers")):
             op["parameters"].extend([{"name": "after", "in": "query", "schema": UUID}, {"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50}}])
+        if path.endswith("/statement"):
+            op["parameters"].extend([{"name": "before", "in": "query", "schema": UUID, "description": "next_before of the previous page"}, {"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50}}])
         if method == "POST" and path in ["/payment-intents", "/locked-quotes", "/project-external-records", "/allocation-lines/{id}/hold", "/allocation-releases", "/withdrawals", "/financial-cases", "/financial-case-facts", "/financial-case-decisions", "/refunds", "/customer-topups", "/wallet-spends","/recoverable-actions","/intent-cancellations", "/wallet-transfers"]:
             op["parameters"].append({"name": "Idempotency-Key", "in": "header", "required": True, "schema": {"type": "string", "minLength": 1, "maxLength": 128}})
         if body:

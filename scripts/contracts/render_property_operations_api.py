@@ -322,8 +322,52 @@ def claim_schemas():
         "SoldClaims": every({"items": {"type": "array", "items": ref("SoldClaim")}}),
         "WorksPermission": every({"id": UUID, "source_domain": text, "tenancy_id": UUID, "property_id": UUID, "unit_id": maybe, "title": text, "works": text, "state": {"type": "string", "enum": ["REQUESTED", "GRANTED", "REFUSED", "WITHDRAWN", "REVOKED"]}, "conditions": text, "until": {"type": ["string", "null"], "format": "date-time"}, "answered_at": {"type": ["string", "null"], "format": "date-time"}, "files": {**number, "description": "How many files the tenant added. Open one by its position, from 0."}, "version": number, "created_at": when}),
         "WorksPermissions": every({"items": {"type": "array", "items": ref("WorksPermission")}}),
+        **relation_schemas(text, when, number, maybe, every),
         "WorksPermissionFile": {"type": "object", "description": "A download link of a few minutes.", "additionalProperties": True},
     }
+
+
+def relation_schemas(text, when, number, maybe, every):
+    """Conversations with customers, and what customers say in public."""
+    side = {"type": "string", "enum": ["CUSTOMER", "HOLDER"]}
+    perhaps, score = {"type": ["string", "null"]}, {"type": ["integer", "null"], "minimum": 1, "maximum": 5}
+    later = {"type": ["string", "null"], "format": "date-time"}
+    talk = every({"id": UUID, "source_domain": text, "kind": text, "record_id": UUID, "property_id": UUID, "title": text, "customer_name": text, "unread": number, "i_shared_contact": {"type": "boolean"}, "they_shared_contact": {"type": "boolean"},
+                  "their_contact": {**perhaps, "description": "Shown only while both sides share theirs."}, "open": {"type": "boolean", "description": "Whether something new can be said."}, "version": number, "created_at": when, "updated_at": when})
+    message = every({"id": UUID, "side": side, "mine": {"type": "boolean"}, "body": text, "files": {**number, "description": "Open one by its position, from 0."}, "warnings": {"type": "array", "items": {"type": "string", "enum": ["PAYMENT_OUTSIDE", "CONTACT_DETAILS"]}}, "created_at": when})
+    call = every({"id": UUID, "asked_by": side, "mode": {"type": "string", "enum": ["VOICE", "VIDEO"]}, "starts_at": when, "topic": text, "state": {"type": "string", "enum": ["ASKED", "AGREED", "DECLINED", "CANCELLED"]}, "version": number})
+    ratings = {k: score for k in ("accuracy", "communication", "cleanliness", "maintenance", "safety", "value", "service")}
+    return {
+        "CustomerConversation": talk, "CustomerMessage": message, "CustomerCall": call,
+        "CustomerConversations": every({"items": {"type": "array", "items": ref("CustomerConversation")}}),
+        "CustomerConversationPage": every({"conversation": ref("CustomerConversation"), "messages": {"type": "array", "items": ref("CustomerMessage")}, "next_before": maybe, "calls": {"type": "array", "items": ref("CustomerCall")}}),
+        "CustomerReview": every({"id": UUID, "source_domain": text, "kind": text, "record_id": UUID, "listing_id": maybe, "property_id": UUID, "overall": {"type": "integer", "minimum": 1, "maximum": 5}, **ratings, "body": text, "benefit": text,
+                                 "state": {"type": "string", "enum": ["PUBLISHED", "CHALLENGED", "REMOVED", "APPEALED"]}, "response": text, "responded_at": later, "challenge": text, "challenge_note": text, "decision_reason": text, "appeal": text, "can_appeal": {"type": "boolean"}, "version": number, "created_at": when, "updated_at": when}),
+        "CustomerReviews": every({"items": {"type": "array", "items": ref("CustomerReview")}}),
+    }
+
+
+def relation_paths(key):
+    def named(name, kind=None):
+        return {"name": name, "in": "path", "required": True, "schema": kind or UUID}
+    at = {"name": "property_id", "in": "query", "required": True, "schema": UUID}
+    pages = [{"name": "before", "in": "query", "schema": UUID}, {"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 100}}]
+    talk, thread, version = "/workspaces/{id}/conversations/{thread_id}", named("thread_id"), {"type": "integer", "minimum": 1}
+    write = [path_id(), thread, key]
+    def words(n):
+        return {"type": "string", "minLength": 1, "maxLength": n}
+    return (
+        ("get", "/workspaces/{id}/conversations", "listCustomerConversations", 200, "CustomerConversations", None, [path_id(), at], "What customers write about one property. Staff of a company need `support:read` there."),
+        ("get", talk, "getCustomerConversation", 200, "CustomerConversationPage", None, [path_id(), thread, *pages], "One conversation, newest message first. Contacts stay hidden until both sides share theirs."),
+        ("post", talk + "/messages", "writeToCustomer", 200, "CustomerConversationPage", obj({"text": words(4000), "files": {"type": "array", "items": UUID, "maxItems": 5}}, ["text"]), write, "Answers the customer. Staff of a company need `support:write` at the property. A text cannot be changed later."),
+        ("post", talk + "/read", "markCustomerMessagesRead", 200, "CustomerConversationPage", obj({"message_id": UUID}, ["message_id"]), write, "Marks everything up to a message as read."),
+        ("post", talk + "/contact", "shareContactWithCustomer", 200, "CustomerConversationPage", obj({"contact": {"type": "string", "maxLength": 200}}, ["contact"]), write, "Shares a direct contact, or takes it back with an empty one."),
+        ("post", talk + "/calls", "askCustomerForCall", 200, "CustomerConversationPage", obj({"mode": {"type": "string", "enum": ["VOICE", "VIDEO"]}, "starts_at": {"type": "string", "format": "date-time"}, "topic": {"type": "string", "minLength": 3, "maxLength": 300}}, ["mode", "starts_at", "topic"]), write, "Asks for a call at a time."),
+        ("post", talk + "/calls/{call_id}/answer", "answerCustomerCall", 200, "CustomerConversationPage", obj({"version": version, "decision": {"type": "string", "enum": ["AGREE", "DECLINE", "CANCEL"]}}, ["version", "decision"]), [path_id(), thread, named("call_id"), key], "Agrees to a call, declines it or cancels it."),
+        ("get", talk + "/messages/{message_id}/files/{position}", "getCustomerConversationFile", 200, "WorksPermissionFile", None, [path_id(), thread, named("message_id"), named("position", {"type": "integer", "minimum": 0, "maximum": 4})], "A download link of a few minutes to one file of a message."),
+        ("get", "/workspaces/{id}/customer-reviews", "listCustomerReviews", 200, "CustomerReviews", None, [path_id(), at], "What customers say about one property after a deal that took place. The customer is not named. Staff need `reviews:read` there."),
+        ("post", "/workspaces/{id}/customer-reviews/{review_id}/answer", "answerCustomerReview", 200, "CustomerReview", obj({"version": version, "action": {"type": "string", "enum": ["RESPOND", "CHALLENGE"]}, "reason": {"type": "string", "enum": ["FACTUALLY_WRONG", "NOT_THIS_PLACE", "ABUSIVE", "PRIVATE_DATA", "FRAUDULENT"]}, "text": {"type": "string", "minLength": 3, "maxLength": 2000}}, ["version", "action", "text"]), [path_id(), named("review_id"), key], "Responds in public once, or asks the platform to look at a review. A challenged review stays visible until the platform decides."),
+    )
 
 
 def claim_paths():
@@ -347,7 +391,8 @@ def claim_paths():
             ("post", "/workspaces/{id}/sold-claims/{claim_id}/contest", "contestSoldPropertyClaim", 200, "SoldClaims", step, [path_id(), claim_id, key], "The seller objects. Before the decision a second reviewer decides; afterwards a case is opened and nothing moves back by itself."),
             ("get", "/workspaces/{id}/works-permissions", "listWorksPermissions", 200, "WorksPermissions", None, [path_id()], "What tenants of this workspace asked to be allowed to do in their place."),
             ("get", "/workspaces/{id}/works-permissions/{permission_id}/files/{position}", "getWorksPermissionFile", 200, "WorksPermissionFile", None, [path_id(), {"name": "permission_id", "in": "path", "required": True, "schema": UUID}, {"name": "position", "in": "path", "required": True, "schema": {"type": "integer", "minimum": 0}}], "One file that the tenant added."),
-            ("post", "/workspaces/{id}/works-permissions/{permission_id}/answer", "answerWorksPermission", 200, "WorksPermission", obj({"version": {"type": "integer", "minimum": 1}, "decision": {"type": "string", "enum": ["GRANT", "REFUSE", "REVOKE"]}, "conditions": {"type": "string", "maxLength": 2000}, "until": {"type": "string", "format": "date"}}, ["version", "decision"]), [path_id(), {"name": "permission_id", "in": "path", "required": True, "schema": UUID}, key], "Grants until a day, refuses or takes a permission back. Taking it back stops contracts and payments that rely on it.")):
+            ("post", "/workspaces/{id}/works-permissions/{permission_id}/answer", "answerWorksPermission", 200, "WorksPermission", obj({"version": {"type": "integer", "minimum": 1}, "decision": {"type": "string", "enum": ["GRANT", "REFUSE", "REVOKE"]}, "conditions": {"type": "string", "maxLength": 2000}, "until": {"type": "string", "format": "date"}}, ["version", "decision"]), [path_id(), {"name": "permission_id", "in": "path", "required": True, "schema": UUID}, key], "Grants until a day, refuses or takes a permission back. Taking it back stops contracts and payments that rely on it."),
+            *relation_paths(key)):
         spec = operation(name, ref(result), body, parameters=parameters)
         spec["description"] = note
         spec["responses"][str(status)] = spec["responses"].pop("200")

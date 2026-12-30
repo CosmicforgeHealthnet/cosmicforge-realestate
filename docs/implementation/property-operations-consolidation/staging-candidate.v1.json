@@ -37,7 +37,7 @@
       "property-operations-service": "NATS_PROPERTY_OPERATIONS_PASSWORD",
       "verification-service": "NATS_VERIFICATION_PASSWORD"
     },
-    "retain_existing_acl_sha256": "0fd388f7e279ab8c8fa10b9ec1608156f8cf24be0e3ae0cd23a5c156b7de6dcc"
+    "retain_existing_acl_sha256": "012259682e9fdd2a74bfb5fabc9ece259b4d8868493a288ae35a96239659872e"
   },
   "activated": false,
   "current_compose_sha256": "bfeced371beed7259d3c39e1f2e30e775363a88a50a4dae7d17f2902bc139f32",
