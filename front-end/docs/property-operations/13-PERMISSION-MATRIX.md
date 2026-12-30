@@ -81,3 +81,5 @@ Supplier site actions require personal ownership authority or current company fi
 Request publication checks current source ownership and co-owner consents for individuals. Company requests require maintenance access to the property and company finance permissions for the action. Company publication requires finance:approve and the server’s independent commercial approval. An amount-limited grant alone cannot satisfy the company check without a specified amount at that authorisation step.
 
 Policy history and detail require policies:read. Creating and revising require policies:write on the selected scope. Activation requires company-wide policies:write. The origin enforces current authority, permissions, policy version and separation of duties. Unsupported or denied changes are refused.
+
+A company buyer needs applicable supply approval access and approvals:create in the active company to submit an independent commercial expense request. The server verifies the requester and linked decision when applying the approved reference.

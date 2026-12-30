@@ -135,3 +135,5 @@ Orders and suppliers → order detail → manager handover or Manage visit → a
 Orders and suppliers → Requests for quotes. Web and Flutter support composing up to ten lines for ten supplier workspaces, asset replacement, region and closing dates, optional brand and grade constraints, company budget lines, reference lookup and company pagination. An authorised user can confirm publication, check offers and select one for a pending purchase.
 
 My authority → Approval policies on web and Flutter. Open a version, inspect the scope, effective period, channel, requester role, threshold and required approvers. Create a policy, issue a new revision or change activation status. The list is server filtered and paginated.
+
+Orders and suppliers → Request independent company approval. Check the applicable policy, inspect approver counts and required permissions and send the request. Track it in My authority before making a separate supplier decision.

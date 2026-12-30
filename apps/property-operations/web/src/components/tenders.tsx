@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {useQuery} from "@tanstack/react-query";
 import {v7} from "uuid";
+import {ExpenseReview} from "./supplier-expense";
 import {FileText} from "lucide-react";
 import {ApiProblem,call} from "@/lib/browser-api";
 import type {SupplyPage,SupplySite,SupplyOrder} from "@/lib/supply-data";
@@ -137,6 +138,8 @@ export function Tenders({workspaceId,p,company,location,back,open}:{workspaceId:
      </article>;
     })}</div>
    </div>)}
+   {company&&p.request&&p.approve&&!approve&&item.state==="PROPOSED"&&Date.parse(g.deadline)>now&&
+     <ExpenseReview key={g.digest} {...scope} exposure={{reference:g.id,digest:g.digest,version:item.version,decision:"PUBLISH"}} amount={g.budget_minor}/>}
    {Date.parse(g.deadline)<=now?<p>Bidding has closed.</p>:approve||selected?<form key={item.version} className="stack" onSubmit={e=>{
     e.preventDefault();
     if(selected)run("select",{...revision,rfq:selected.rfq});

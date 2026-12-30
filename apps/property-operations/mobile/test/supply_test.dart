@@ -751,4 +751,174 @@ void main() {
       ]);
     },
   );
+  test(
+    'Expense approvals bind the company, requester, current policy and exact offer',
+    () async {
+      const company = Workspace(
+        id: id,
+        title: 'Iroko Estates',
+        kind: WorkspaceKind.business,
+        status: 'ACTIVE',
+        role: 'STAFF',
+        verification: 'VERIFIED',
+        membershipVersion: 1,
+      );
+      final member = MemberAuthority(id, other, {
+        'account_id': record,
+        'status': 'ACTIVE',
+        'role_name': 'Buyer',
+        'grants': [
+          for (final code in [
+            'maintenance:read',
+            'maintenance:write',
+            'finance:read',
+            'finance:approve',
+            'approvals:create',
+          ])
+            {
+              'scope_kind': 'COMPANY',
+              'scope_id': other,
+              'capability': code,
+              'inherit': true,
+              'deny': false,
+              'require_mfa': true,
+              'effective_at': '2020-03-01T10:00:00Z',
+            },
+        ],
+      });
+      final access = SupplySite(InboxAccess(company, member), site.place);
+      expect(access.canRequestExpense, isTrue);
+      final clientSession = Session(
+        accountId: record,
+        id: prop,
+        accessToken: 'company-grant',
+        refreshToken: 'test-refresh',
+        expiresAt: DateTime.utc(2035),
+        workspaceId: id,
+      );
+      final exposure = SupplyExpense.order(pending);
+      final quote = SupplyExpense.order({
+        ...pending,
+        'state': 'QUOTED',
+        'provider': {
+          'quote': {
+            'digest': 'b' * 64,
+            'total_minor': 1200000,
+            'valid_until': date(4),
+          },
+        },
+      });
+      expect(quote.amount, 1200000);
+      expect(quote.decision, 'ACCEPT_QUOTE');
+      expect(
+        SupplyExpense.request({
+          'state': 'PROPOSED',
+          'version': 1,
+          'grant': grant,
+        }).decision,
+        'PUBLISH',
+      );
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final client = Gateway('http://127.0.0.1:${server.port}');
+      addTearDown(client.close);
+      addTearDown(() => server.close(force: true));
+      final steps = <String>[];
+      var revision = 3;
+      server.listen((r) async {
+        final path = r.uri.pathSegments.last;
+        expect(r.headers.value('Authorization'), 'Bearer company-grant');
+        steps.add(path);
+        final body = jsonDecode(await utf8.decoder.bind(r).join());
+        expect(body['amount_minor'], 1700000);
+        expect(body['currency'], 'NGN');
+        expect(body['operation'], {
+          'supply_order_id': record,
+          'version': 1,
+          'digest': 'a' * 64,
+          'decision': 'AUTHORIZE',
+        });
+        final detail = {
+          'scope': {'organisation_id': other, 'kind': 'COMPANY', 'id': other},
+          'policy': {
+            'organisation_id': other,
+            'id': record,
+            'version': revision,
+            'separation_of_duties': true,
+            'distinct_across_levels': true,
+            'action': 'COMMERCIAL_EXPENSE_APPROVAL',
+            'risk': 'HIGH',
+            'levels': [
+              {
+                'count': 2,
+                'capability': 'finance:approve',
+                'require_mfa': true,
+              },
+            ],
+          },
+        };
+        r.response.headers.contentType = ContentType.json;
+        r.response.write(
+          jsonEncode({
+            'data': {
+              'operation_digest': 'c' * 64,
+              if (path == 'evaluate') ...{
+                'required': true,
+                ...detail,
+              } else
+                'approval': {
+                  ...detail,
+                  'requester_id': record,
+                  'state': 'PENDING',
+                  'id': id,
+                },
+            },
+          }),
+        );
+        await r.response.close();
+      });
+      final first = await client.expense(
+        clientSession,
+        access,
+        exposure,
+        'Lobby purchase',
+        client.newIntent(),
+      );
+      revision++;
+      await expectLater(
+        client.expense(
+          clientSession,
+          access,
+          exposure,
+          'Lobby purchase',
+          client.newIntent(),
+          preview: first,
+        ),
+        throwsA(Problem.conflict),
+      );
+      final current = await client.expense(
+        clientSession,
+        access,
+        exposure,
+        'Lobby purchase',
+        client.newIntent(),
+      );
+      final receipt = await client.expense(
+        clientSession,
+        access,
+        exposure,
+        'Lobby purchase',
+        client.newIntent(),
+        preview: current,
+      );
+      expect(receipt.request, id);
+      expect(receipt.state, 'PENDING');
+      expect(steps, [
+        'evaluate',
+        'evaluate',
+        'evaluate',
+        'evaluate',
+        'approvals',
+      ]);
+    },
+  );
 }

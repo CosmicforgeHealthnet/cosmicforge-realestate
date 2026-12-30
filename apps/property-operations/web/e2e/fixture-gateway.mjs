@@ -939,6 +939,23 @@ export const fixture=createServer(async (req, res) => {
       return output(200,proposal);
     }
     const policyRoot=root+"/business/approval-policies";
+    if(path===policyRoot+"/evaluate"||path===root+"/business/approvals"&&input.operation?.supply_rfq_id||path===root+"/business/approvals"&&input.operation?.supply_order_id){
+      assert.equal(auth,"Bearer scope-"+companyA);
+      assert.ok(state.approver);
+      assert.equal(input.action,"COMMERCIAL_EXPENSE_APPROVAL");
+      assert.equal(input.scope_id,uuid(101));
+      assert.equal(input.currency,"NGN");
+      const publish=input.operation.decision==="PUBLISH";
+      assert.equal(input.amount_minor,publish?2050075:1675250);
+      assert.deepEqual(input.operation,publish?{supply_rfq_id:uuid(941),version:1,digest:"f".repeat(64),decision:"PUBLISH"}:
+        {supply_order_id:uuid(980),version:1,digest:"c".repeat(64),decision:"AUTHORIZE"});
+      const policy={action:input.action,organisation_id:uuid(101),id:uuid(938),version:3,risk:"HIGH",separation_of_duties:true,distinct_across_levels:true,
+        levels:[{capability:"finance:approve",count:2,require_mfa:true}]};
+      const scope={organisation_id:uuid(101),kind:"COMPANY",id:uuid(101)},operation_digest="a".repeat(64);
+      if(path===policyRoot+"/evaluate")return output(200,{required:true,policy,scope,operation_digest});
+      assert.ok(req.headers["idempotency-key"]);
+      return output(201,{approval:{id:uuid(publish?918:919),requester_id:uuid(380),policy,scope,deadline:"2035-09-10T00:00:00Z",state:"PENDING"},version:1,operation_digest});
+    }
     if(path.startsWith(policyRoot)){
       assert.equal(auth,"Bearer scope-"+companyA);
       const records=chatState.policies??=[];

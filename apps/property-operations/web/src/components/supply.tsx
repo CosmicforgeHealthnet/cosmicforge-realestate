@@ -9,6 +9,7 @@ import type {SupplySites,SupplySite,SupplyOrder,SupplyEntry,SupplyPage,SupplyPay
 import {Button,Field,Problem} from "./ui";
 import {ContactStepUp} from "./account-security";
 import {useSupplyTime} from "./use-supply-time";
+import {ExpenseReview} from "./supplier-expense";
 import {Tenders} from "./tenders";
 import {SupplierVisit} from "./supplier-visit";
 import {words} from "./dashboard";
@@ -184,6 +185,9 @@ function Desk({p,w,back}:{p:SupplySite;w:Workspace;back:()=>void}){
  {t.variant_id&&<p>{t.quantity} {t.unit} · Variant {t.variant_id} · Tax {money(t.goods_tax_minor??0)}</p>}
  {t.wholesale_price_book_id&&<p>Wholesale book · {t.wholesale_price_book_id}</p>}
  {t.starts_at&&<p>From {when(t.starts_at)} · {t.duration_units} hire units · Deposit {money(t.rental_deposit_minor??0)} · Tax {money(t.rental_tax_minor??0)}</p>}
+ {business&&p.approve&&p.request&&!choice&&!draft&&decisions(o,now).map(d=>d.key==="AUTHORIZE"||d.key==="ACCEPT_QUOTE"?
+ <ExpenseReview key={o.id+o.version+d.digest} {...scope} exposure={{reference:o.id,digest:d.digest,version:o.version,decision:d.key}}
+ amount={d.key==="ACCEPT_QUOTE"?q!.total_minor:t.amount_minor}/>:null)}
  {t.rfq&&<p>Quote request {t.rfq.request_id} · Bid {t.rfq.bid_id} · Revision {t.rfq.bid_version}</p>}
  {t.claim_kind&&<p>{words(t.claim_kind)} · Original order {t.original_command_id}</p>}
  <p>Deadline · {when(t.deadline)}</p><p>{o.observed_at?"Last checked with supplier · "+when(o.observed_at):s?"Supplier receipt available. Check time unavailable.":"No supplier receipt yet."}</p>

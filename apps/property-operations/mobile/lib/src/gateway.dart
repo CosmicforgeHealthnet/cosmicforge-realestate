@@ -25,6 +25,7 @@ part 'staff_gateway.dart';
 part 'customer_gateway.dart';
 part 'supply_gateway.dart';
 part 'tender_gateway.dart';
+part 'supplier_expense_gateway.dart';
 part 'supplier_visit_gateway.dart';
 part 'project_gateway.dart';
 part 'project_billing.dart';

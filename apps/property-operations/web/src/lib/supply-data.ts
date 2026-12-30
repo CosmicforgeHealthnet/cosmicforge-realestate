@@ -1,3 +1,4 @@
+import {expenseRequest} from "./supplier-expense";
 import {award,price,ready,tender,tenderInput,validWindow} from "./tender";
 import {siteVisit,visitActions} from "./supplier-visit";
 import {z} from "zod";
@@ -6,7 +7,7 @@ import {checked,gateway,GatewayError,prefix} from "./gateway";
 import {governance,type Authority} from "./governance";
 import {permits} from "./customer-data";
 
-export const supplyActions=new Set([...visitActions,"supply-tender-list","supply-tender-new","supply-tender-read","supply-tender-approve","supply-tender-sync","supply-tender-select","supply-handover","supply-sites","supply-catalogue","supply-ledger","supply-order","supply-create","supply-review","supply-reconcile","supply-payment"]);
+export const supplyActions=new Set([...visitActions,"supply-expense-evaluate","supply-expense-create","supply-tender-list","supply-tender-new","supply-tender-read","supply-tender-approve","supply-tender-sync","supply-tender-select","supply-handover","supply-sites","supply-catalogue","supply-ledger","supply-order","supply-create","supply-review","supply-reconcile","supply-payment"]);
 const pos=z.int().positive(), minor=z.int().nonnegative().max(9000000000000000), digest=z.string().regex(/^[a-f0-9]{64}$/);
 const instant=z.iso.datetime({offset:true}),currency=z.literal("NGN"),text=z.string();
 const base=z.strictObject({workspaceId:id}),site=base.extend({sourceId:id}),read=site.extend({reference:id});
@@ -45,7 +46,7 @@ const order=z.object({handover:target.optional(),id,version:pos,property_id:id,a
 });
 export type SupplyOrder=z.infer<typeof order>;
 export type SupplyEntry=z.infer<typeof entry>;
-export type SupplySite={source_property_id:string;name?:string;read:boolean;write:boolean;approve:boolean;work:boolean;create:boolean};
+export type SupplySite={source_property_id:string;name?:string;read:boolean;write:boolean;approve:boolean;work:boolean;create:boolean;request:boolean};
 export type SupplySites={items:SupplySite[];next_cursor?:string};
 export type SupplyPage<T>={items:T[];next?:string};
 export type SupplyPayment=z.infer<typeof payment>;
@@ -63,7 +64,9 @@ export async function supplyData(operation:string,value:unknown,scope:{workspace
  };
  const rights=(source:string)=>{
   const write=finance("write")&&permits(member,"maintenance:write",source);
-  return {read:finance("read"),write,work:write&&permits(member,"maintenance:approve",source),create:write&&permits(member,"property:read",source),approve:finance("approve")&&permits(member,"maintenance:write",source)};
+  const creators=member?.grants.filter(g=>g.capability==="approvals:create"&&g.scope_kind==="COMPANY"&&g.scope_id===member.org)??[];
+  const request=creators.some(g=>!g.deny&&g.amount_limit_minor==null)&&!creators.some(g=>g.deny);
+  return {request,read:finance("read"),write,work:write&&permits(member,"maintenance:approve",source),create:write&&permits(member,"property:read",source),approve:finance("approve")&&permits(member,"maintenance:write",source)};
  };
  if(operation==="supply-sites"){
    const {after}=base.extend({after:id.optional()}).parse(value);
@@ -112,7 +115,9 @@ export async function supplyData(operation:string,value:unknown,scope:{workspace
  }
  const sourceVersion=async()=>member?checked(z.object({id:z.literal(sourceId),organisation_id:z.literal(member.org),kind:z.literal("PROPERTY"),state:z.literal("ACTIVE"),currency,version:pos}),await get("/properties/"+sourceId)).version:
     checked(z.object({property_id:z.literal(sourceId),primary:z.object({is_primary:z.literal(true),status:z.literal("VERIFIED"),version:pos})}),await get("/properties/"+sourceId+"/ownership")).primary.version;
- if(operation.startsWith("supply-tender-")){
+ const expense=operation.startsWith("supply-expense-");
+ if(expense&&(!auth.request||!auth.approve||!member))throw deny();
+ if(operation.startsWith("supply-tender-")||expense&&z.object({decision:text}).parse(value).decision==="PUBLISH"){
   const record=tender.refine(({grant:g})=>g.property_id===sourceId&&(member?g.organisation_id===member.org&&!g.owner_account_id&&!!g.budget_id&&g.budget_line_no>0:!!g.owner_account_id&&g.organisation_id===null&&g.budget_id===null&&g.budget_line_no===0));
   if(operation==="supply-tender-list"){
    if(!member)throw deny();
@@ -134,6 +139,7 @@ export async function supplyData(operation:string,value:unknown,scope:{workspace
   const {reference}=read.strip().parse(value),path="rfqs/"+reference;
   const bound=record.refine(q=>q.grant.id===reference);
   const current=checked(bound,await get("/supply/"+path));
+  if(expense&&member)return expenseRequest(operation,value,member,scope.access_token,current);
   if(operation==="supply-tender-read"){read.parse(value);return current;}
   const revision=read.extend({version:pos,digest,intent:id});
   const {version,digest:hash,intent}=revision.strip().parse(value),g=current.grant;
@@ -174,6 +180,7 @@ export async function supplyData(operation:string,value:unknown,scope:{workspace
  const {reference}=read.strip().parse(value),path="orders/"+reference;
  const bound=match.refine(o=>o.id===reference);
  const fresh=checked(bound,await get("/supply/"+path));
+ if(expense&&member)return expenseRequest(operation,value,member,scope.access_token,fresh);
  if(visitActions.has(operation)){
   if(!auth.write)throw deny();
   return siteVisit(operation,value,fresh,auth.work,suffix=>get("/supply/"+path+"/visit"+suffix),

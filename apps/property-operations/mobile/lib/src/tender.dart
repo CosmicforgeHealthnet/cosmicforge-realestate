@@ -258,6 +258,11 @@ extension _QuoteScreen on _SupplyState {
           if (b['rfq']['line_id'] == l['id'] && (d.bid == null || d.bid == b))
             ...bidView(d, b),
       ],
+      if (!deciding &&
+          site.canRequestExpense &&
+          q['state'] == 'PROPOSED' &&
+          now.isBefore(DateTime.parse(g['deadline'])))
+        expensePanel(SupplyExpense.request(q)),
       if (!now.isBefore(DateTime.parse(g['deadline'])))
         const Text('Bidding has closed.')
       else if (deciding) ...[

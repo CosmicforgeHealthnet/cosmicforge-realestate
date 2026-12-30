@@ -1808,6 +1808,16 @@ for(const variant of ["personal","company","limited company","over budget","frac
    await expect(button("Approve publication")).toHaveCount(0);
    expect(calls).toEqual([]);return;
   }
+  async function reviewExpense(n:number){
+    await page.getByText("Request independent company approval",{exact:true}).click();
+    await page.getByLabel("Reason for company approval").fill("Purchase materials for the lobby");
+    await button("Check approval policy").click();
+    await expect(page.getByText("Expense policy · Revision 3")).toBeVisible();
+    await page.getByLabel(/I reviewed the amount and approval requirements/).check();
+    await button("Send for independent review").click();
+    await expect(page.getByText("Pending · "+ref(n),{exact:true})).toBeVisible();
+  }
+  if(company)await reviewExpense(918);
   await button("Approve publication").click();
   if(company)await page.getByLabel(/Commercial expense approval/).fill(ref(918));
   await page.getByLabel(/I authorise publication/).check();
@@ -1825,6 +1835,7 @@ for(const variant of ["personal","company","limited company","over budget","frac
   await button("Propose purchase").click();
   await expect(page.getByText(/Quote request .* · Bid/)).toBeVisible();
   await expect(button("Authorise order")).toBeVisible();
+  if(company)await reviewExpense(919);
   expect(calls).toEqual(["select"]);
  });
 }

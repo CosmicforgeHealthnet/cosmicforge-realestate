@@ -12,6 +12,7 @@ import 'security_proof.dart';
 
 part 'supplier_visit.dart';
 part 'tender.dart';
+part 'supplier_expense.dart';
 
 class Supply extends StatefulWidget {
   const Supply({
@@ -119,6 +120,8 @@ Map<String, String> supplyChoices(InboxRow o) {
 }
 
 class _SupplyState extends State<Supply> with WidgetsBindingObserver {
+  ExpenseTerms? expense;
+  bool expenseConsent = false;
   _QuoteDesk? quotes;
   bool visiting = false;
   InboxRow? visit, feedback;
@@ -188,6 +191,8 @@ class _SupplyState extends State<Supply> with WidgetsBindingObserver {
 
   void clear() {
     hidePrivate();
+    expense = null;
+    expenseConsent = false;
     task = null;
     secret = parent = null;
     for (final c in fields.values) {
@@ -721,6 +726,13 @@ class _SupplyState extends State<Supply> with WidgetsBindingObserver {
         Text(
           'From ${_when(t["starts_at"])} · ${t["duration_units"]} units · Deposit ${_money(t["rental_deposit_minor"] ?? 0)} · Tax ${_money(t["rental_tax_minor"] ?? 0)}',
         ),
+      if (choice == null &&
+          site.canRequestExpense &&
+          supplyChoices(
+            o,
+          ).keys.any((k) => k == 'AUTHORIZE' || k == 'ACCEPT_QUOTE') &&
+          t['amount_minor'] > 0)
+        expensePanel(SupplyExpense.order(o)),
       if (t['rfq'] != null)
         Text(
           'Quote request ${t["rfq"]["request_id"]} · Bid ${t["rfq"]["bid_id"]} · Revision ${t["rfq"]["bid_version"]}',
