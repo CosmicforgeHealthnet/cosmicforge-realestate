@@ -1,5 +1,5 @@
 {
-  "latest_migration": "00060_platform_holds.sql",
+  "latest_migration": "00061_market_offers.sql",
   "specification": "CosmicForge_Business_Property_Operations_Full_Backend_Implementation_Spec_v1.0",
   "aliases": {
     "credentials": "business_credentials",
@@ -3004,6 +3004,7 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "maintenance_requests_customer",
           "maintenance_requests_scope"
         ],
         "immutable": false,
@@ -5214,6 +5215,8 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "agreements_customer",
+          "agreements_customer_subject",
           "agreements_one_live",
           "agreements_scope",
           "agreements_subject"
@@ -5245,6 +5248,8 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "commercial_lois_customer",
+          "commercial_lois_customer_parent",
           "commercial_lois_one_live_parent",
           "commercial_lois_parent",
           "commercial_lois_scope"
@@ -5276,6 +5281,8 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "commercial_terms_customer",
+          "commercial_terms_customer_parent",
           "commercial_terms_one_live_parent",
           "commercial_terms_parent",
           "commercial_terms_scope"
@@ -5307,6 +5314,8 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "deposit_obligations_customer",
+          "deposit_obligations_customer_subject",
           "deposit_obligations_scope",
           "deposit_obligations_subject"
         ],
@@ -5367,6 +5376,8 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "land_terms_customer",
+          "land_terms_customer_parent",
           "land_terms_one_live_parent",
           "land_terms_parent",
           "land_terms_scope"
@@ -5398,6 +5409,8 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "move_out_cases_customer",
+          "move_out_cases_customer_subject",
           "move_out_cases_one_live",
           "move_out_cases_scope",
           "move_out_cases_subject"
@@ -5429,6 +5442,8 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "notices_customer",
+          "notices_customer_subject",
           "notices_scope",
           "notices_subject"
         ],
@@ -5459,6 +5474,8 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "renewal_cases_customer",
+          "renewal_cases_customer_subject",
           "renewal_cases_one_live",
           "renewal_cases_scope",
           "renewal_cases_subject"
@@ -5490,6 +5507,8 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "rent_obligations_customer",
+          "rent_obligations_customer_subject",
           "rent_obligations_scope",
           "rent_obligations_subject"
         ],
@@ -5520,6 +5539,7 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "rental_applications_customer",
           "rental_applications_scope"
         ],
         "immutable": false,
@@ -5549,6 +5569,8 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "rental_offers_customer",
+          "rental_offers_customer_parent",
           "rental_offers_one_live_parent",
           "rental_offers_parent",
           "rental_offers_scope"
@@ -5609,6 +5631,7 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "tenancies_customer",
           "tenancies_one_live",
           "tenancies_scope"
         ],
@@ -5929,6 +5952,7 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "disputes_customer",
           "disputes_scope"
         ],
         "immutable": false,
@@ -5958,6 +5982,7 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "disputes_customer",
           "disputes_scope"
         ],
         "immutable": false,
@@ -6190,6 +6215,8 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "closing_milestones_customer",
+          "closing_milestones_customer_subject",
           "closing_milestones_scope",
           "closing_milestones_subject"
         ],
@@ -6307,6 +6334,7 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "development_allocations_customer",
           "development_allocations_one_live",
           "development_allocations_scope"
         ],
@@ -6337,6 +6365,8 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "due_diligence_items_customer",
+          "due_diligence_items_customer_subject",
           "due_diligence_items_scope",
           "due_diligence_items_subject"
         ],
@@ -6456,6 +6486,7 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "sale_offers_customer",
           "sale_offers_one_live_parent",
           "sale_offers_scope"
         ],
@@ -6515,6 +6546,7 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "snag_items_customer",
           "snag_items_scope"
         ],
         "immutable": false,
@@ -7783,6 +7815,7 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "commercial_deals_customer",
           "commercial_deals_scope"
         ],
         "immutable": false,
@@ -8016,6 +8049,7 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "development_allocations_customer",
           "development_allocations_one_live",
           "development_allocations_scope"
         ],
@@ -9893,6 +9927,7 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "land_transactions_customer",
           "land_transactions_scope"
         ],
         "immutable": false,
@@ -10216,6 +10251,93 @@
         "altered_in": []
       },
       "repository": "internal/repositories/db (SQLC); internal/delegation owning command/query interfaces",
+      "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
+      "isolation": "Service-local; parent tenant keys and command authorization."
+    },
+    {
+      "specified_table": "(supporting table)",
+      "canonical_table": "market_customer_actions",
+      "specification": "Supporting implementation",
+      "category": "Supporting persistence",
+      "owner_package": "internal/content",
+      "owning_section": "10",
+      "decision": "SCHEMA_PRESENT",
+      "schema": {
+        "migration": "00061_market_offers.sql",
+        "primary_key": [
+          ""
+        ],
+        "foreign_key_count": 1,
+        "organisation_column": true,
+        "versioned": false,
+        "lifecycle": false,
+        "indexes": [
+          "market_customer_actions_record"
+        ],
+        "immutable": false,
+        "unique_constraint_count": 1,
+        "check_constraint_count": 4,
+        "altered_in": []
+      },
+      "repository": "internal/repositories/db (SQLC); internal/content owning command/query interfaces",
+      "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
+      "isolation": "Service-local; parent tenant keys and command authorization."
+    },
+    {
+      "specified_table": "(supporting table)",
+      "canonical_table": "market_offer_checks",
+      "specification": "Supporting implementation",
+      "category": "Supporting persistence",
+      "owner_package": "internal/content",
+      "owning_section": "10",
+      "decision": "SCHEMA_PRESENT",
+      "schema": {
+        "migration": "00061_market_offers.sql",
+        "primary_key": [
+          ""
+        ],
+        "foreign_key_count": 1,
+        "organisation_column": false,
+        "versioned": false,
+        "lifecycle": false,
+        "indexes": [],
+        "immutable": false,
+        "unique_constraint_count": 0,
+        "check_constraint_count": 1,
+        "altered_in": []
+      },
+      "repository": "internal/repositories/db (SQLC); internal/content owning command/query interfaces",
+      "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
+      "isolation": "Service-local; parent tenant keys and command authorization."
+    },
+    {
+      "specified_table": "(supporting table)",
+      "canonical_table": "market_offers",
+      "specification": "Supporting implementation",
+      "category": "Supporting persistence",
+      "owner_package": "internal/content",
+      "owning_section": "10",
+      "decision": "SCHEMA_PRESENT",
+      "schema": {
+        "migration": "00061_market_offers.sql",
+        "primary_key": [
+          ""
+        ],
+        "foreign_key_count": 7,
+        "organisation_column": true,
+        "versioned": true,
+        "lifecycle": true,
+        "indexes": [
+          "market_offers_live",
+          "market_offers_one_live",
+          "market_offers_scope"
+        ],
+        "immutable": false,
+        "unique_constraint_count": 1,
+        "check_constraint_count": 15,
+        "altered_in": []
+      },
+      "repository": "internal/repositories/db (SQLC); internal/content owning command/query interfaces",
       "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",
       "isolation": "Service-local; parent tenant keys and command authorization."
     },
@@ -12764,12 +12886,15 @@
         "versioned": true,
         "lifecycle": true,
         "indexes": [
+          "viewings_customer",
           "viewings_scope"
         ],
         "immutable": false,
         "unique_constraint_count": 1,
         "check_constraint_count": 17,
-        "altered_in": []
+        "altered_in": [
+          "00061_market_offers.sql"
+        ]
       },
       "repository": "internal/repositories/db (SQLC); internal/residential owning command/query interfaces",
       "dependency": "Supporting secure/transactional operation, immutable history, normalized relationships or recovery.",

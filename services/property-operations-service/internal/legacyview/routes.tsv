@@ -121,6 +121,8 @@ GET	/api/v1/property-operations/business/departments	GET_api_v1_business_departm
 GET	/api/v1/property-operations/business/departments/{id}	GET_api_v1_business_departments_id	api-gateway
 GET	/api/v1/property-operations/business/deposits	GET_api_v1_business_deposits	api-gateway
 GET	/api/v1/property-operations/business/deposits/{id}	GET_api_v1_business_deposits_id	api-gateway
+GET	/api/v1/property-operations/business/development-offers	listDevelopmentOffer	api-gateway
+GET	/api/v1/property-operations/business/development-offers/{id}	getDevelopmentOffer	api-gateway
 GET	/api/v1/property-operations/business/development-phases	GET_api_v1_business_development_phases	api-gateway
 GET	/api/v1/property-operations/business/development-phases/{id}	GET_api_v1_business_development_phases_id	api-gateway
 GET	/api/v1/property-operations/business/developments	GET_api_v1_business_developments	api-gateway
@@ -279,6 +281,8 @@ GET	/api/v1/property-operations/business/managers/search	GET_api_v1_business_man
 GET	/api/v1/property-operations/business/managers/{id}	GET_api_v1_business_managers_id	api-gateway
 GET	/api/v1/property-operations/business/market-benchmarks	GET_api_v1_business_market_benchmarks	api-gateway
 GET	/api/v1/property-operations/business/market-benchmarks/{id}	GET_api_v1_business_market_benchmarks_id	api-gateway
+GET	/api/v1/property-operations/business/market-offers	listMarketOffer	api-gateway
+GET	/api/v1/property-operations/business/market-offers/{id}	getMarketOffer	api-gateway
 GET	/api/v1/property-operations/business/master-folios	GET_api_v1_business_master_folios	api-gateway
 GET	/api/v1/property-operations/business/master-folios/{id}	GET_api_v1_business_master_folios_id	api-gateway
 GET	/api/v1/property-operations/business/memberships	GET_api_v1_business_memberships	-
@@ -350,8 +354,10 @@ GET	/api/v1/property-operations/business/properties/{id}/room-types	GET_api_v1_b
 GET	/api/v1/property-operations/business/properties/{id}/rooms	GET_api_v1_business_properties_id_rooms	api-gateway
 GET	/api/v1/property-operations/business/properties/{id}/units	GET_api_v1_business_properties_id_units	api-gateway
 GET	/api/v1/property-operations/business/properties/{property_id}/passport	readPropertyPassport	api-gateway
+GET	/api/v1/property-operations/business/properties/{property_id}/passport/cases	listPropertyCases	api-gateway
 GET	/api/v1/property-operations/business/properties/{property_id}/passport/components/{component_id}/report	readPassportReport	api-gateway
 GET	/api/v1/property-operations/business/properties/{property_id}/passport/grants	listPassportGrants	api-gateway
+GET	/api/v1/property-operations/business/properties/{property_id}/passport/legal-reviews	listLegalReviews	api-gateway
 GET	/api/v1/property-operations/business/properties/{property_id}/passport/offers	listPassportOffers	api-gateway
 GET	/api/v1/property-operations/business/protection-cases	GET_api_v1_business_protection_cases	api-gateway
 GET	/api/v1/property-operations/business/protection-cases/{id}	GET_api_v1_business_protection_cases_id	api-gateway
@@ -625,8 +631,10 @@ GET	/api/v1/property-operations/personal/properties/{property_id}/ownership	getO
 GET	/api/v1/property-operations/personal/properties/{property_id}/ownership-transfer	getOwnershipTransfer	api-gateway
 GET	/api/v1/property-operations/personal/properties/{property_id}/parcels	listParcels	api-gateway
 GET	/api/v1/property-operations/personal/properties/{property_id}/passport	readPropertyPassport	api-gateway
+GET	/api/v1/property-operations/personal/properties/{property_id}/passport/cases	listPropertyCases	api-gateway
 GET	/api/v1/property-operations/personal/properties/{property_id}/passport/components/{component_id}/report	readPassportReport	api-gateway
 GET	/api/v1/property-operations/personal/properties/{property_id}/passport/grants	listPassportGrants	api-gateway
+GET	/api/v1/property-operations/personal/properties/{property_id}/passport/legal-reviews	listLegalReviews	api-gateway
 GET	/api/v1/property-operations/personal/properties/{property_id}/passport/offers	listPassportOffers	api-gateway
 GET	/api/v1/property-operations/personal/properties/{property_id}/preventive-schedules	listPreventiveSchedules	api-gateway
 GET	/api/v1/property-operations/personal/properties/{property_id}/screening-policies	listScreeningPolicies	api-gateway
@@ -679,6 +687,7 @@ GET	/api/v1/property-operations/personal/verification	listIdentityVerifications	
 GET	/api/v1/property-operations/personal/viewing-slots	listViewingSlots	api-gateway
 GET	/api/v1/property-operations/personal/viewings	listViewings	api-gateway
 GET	/api/v1/property-operations/personal/viewings/{viewing_id}	getViewing	api-gateway
+GET	/internal/v1/property-operations/business/customer-records/{domain}/{id}	readCustomerRecord	marketplace-service
 GET	/internal/v1/property-operations/business/data-room-grants/{id}/authorization	GET_internal_v1_business_supply_data_room_grants_id_authorization	media-document-service,professional-services-service
 GET	/internal/v1/property-operations/business/delegated-commands/{id}	GET_internal_v1_business_supply_delegated_commands_id	property-manager-service
 GET	/internal/v1/property-operations/business/managed-supply/{id}	GET_internal_v1_business_supply_managed_supply_id	artisan-service
@@ -687,6 +696,7 @@ GET	/internal/v1/property-operations/business/manager-approval-requests/{id}	GET
 GET	/internal/v1/property-operations/business/manager-authorizations/{id}	GET_internal_v1_business_supply_manager_authorizations_id	property-manager-service
 GET	/internal/v1/property-operations/business/manager-kpis/{id}	GET_internal_v1_business_supply_manager_kpis_id	property-manager-service
 GET	/internal/v1/property-operations/business/manager-records/{id}	GET_internal_v1_business_supply_manager_records_id	property-manager-service
+GET	/internal/v1/property-operations/business/market-offers/{id}	readOfferForCustomer	marketplace-service
 GET	/internal/v1/property-operations/business/partner-records/{domain}/{id}	GET_internal_v1_business_supply_partner_records_domain_id	artisan-service,professional-services-service,admin-service,property-manager-service
 GET	/internal/v1/property-operations/business/procurement/requests/{id}	GET_internal_v1_business_supply_procurement_requests_id	artisan-service
 GET	/internal/v1/property-operations/business/project-authorizations/{id}	GET_internal_v1_business_supply_project_authorizations_id	professional-services-service
@@ -919,6 +929,8 @@ POST	/api/v1/property-operations/business/delegations	POST_api_v1_business_deleg
 POST	/api/v1/property-operations/business/departments	POST_api_v1_business_departments	api-gateway
 POST	/api/v1/property-operations/business/deposits	POST_api_v1_business_deposits	api-gateway
 POST	/api/v1/property-operations/business/deposits/{id}/transitions	POST_api_v1_business_deposits_id_transitions	api-gateway
+POST	/api/v1/property-operations/business/development-offers	createDevelopmentOffer	api-gateway
+POST	/api/v1/property-operations/business/development-offers/{id}/transitions	moveDevelopmentOffer	api-gateway
 POST	/api/v1/property-operations/business/development-phases	POST_api_v1_business_development_phases	api-gateway
 POST	/api/v1/property-operations/business/developments	POST_api_v1_business_developments	api-gateway
 POST	/api/v1/property-operations/business/developments/{id}/phases	POST_api_v1_business_developments_id_phases	api-gateway
@@ -1099,6 +1111,8 @@ POST	/api/v1/property-operations/business/manager-quotes	POST_api_v1_business_ma
 POST	/api/v1/property-operations/business/manager-reports/{id}/comments	POST_api_v1_business_manager_reports_id_comments	api-gateway
 POST	/api/v1/property-operations/business/market-benchmarks	POST_api_v1_business_market_benchmarks	api-gateway
 POST	/api/v1/property-operations/business/market-benchmarks/{id}/transitions	POST_api_v1_business_market_benchmarks_id_transitions	api-gateway
+POST	/api/v1/property-operations/business/market-offers	createMarketOffer	api-gateway
+POST	/api/v1/property-operations/business/market-offers/{id}/transitions	moveMarketOffer	api-gateway
 POST	/api/v1/property-operations/business/master-folios	POST_api_v1_business_master_folios	api-gateway
 POST	/api/v1/property-operations/business/messaging-connections	POST_api_v1_business_messaging_connections	api-gateway
 POST	/api/v1/property-operations/business/messaging-connections/{id}/state	POST_api_v1_business_messaging_connections_id_state	api-gateway
@@ -1179,9 +1193,11 @@ POST	/api/v1/property-operations/business/properties/{id}/facilities	POST_api_v1
 POST	/api/v1/property-operations/business/properties/{id}/room-types	POST_api_v1_business_properties_id_room_types	api-gateway
 POST	/api/v1/property-operations/business/properties/{id}/rooms	POST_api_v1_business_properties_id_rooms	api-gateway
 POST	/api/v1/property-operations/business/properties/{id}/units	POST_api_v1_business_properties_id_units	api-gateway
+POST	/api/v1/property-operations/business/properties/{property_id}/passport/cases/{case_id}/answer	answerPropertyCase	api-gateway
 POST	/api/v1/property-operations/business/properties/{property_id}/passport/components/{component_id}/decide	decidePassportComponent	api-gateway
 POST	/api/v1/property-operations/business/properties/{property_id}/passport/grants	sharePassport	api-gateway
 POST	/api/v1/property-operations/business/properties/{property_id}/passport/grants/{grant_id}/revoke	unsharePassport	api-gateway
+POST	/api/v1/property-operations/business/properties/{property_id}/passport/legal-reviews	requestLegalReview	api-gateway
 POST	/api/v1/property-operations/business/protection-cases	POST_api_v1_business_protection_cases	api-gateway
 POST	/api/v1/property-operations/business/protection-cases/{id}/transitions	POST_api_v1_business_protection_cases_id_transitions	api-gateway
 POST	/api/v1/property-operations/business/provider-assignments/{id}/checkout	POST_api_v1_business_provider_assignments_id_checkout	api-gateway
@@ -1515,9 +1531,11 @@ POST	/api/v1/property-operations/personal/properties/{property_id}/ownership-tra
 POST	/api/v1/property-operations/personal/properties/{property_id}/ownership-transfer/cancel	cancelOwnershipTransfer	api-gateway
 POST	/api/v1/property-operations/personal/properties/{property_id}/ownership-transfer/submit	submitOwnershipTransfer	api-gateway
 POST	/api/v1/property-operations/personal/properties/{property_id}/parcels	createParcel	api-gateway
+POST	/api/v1/property-operations/personal/properties/{property_id}/passport/cases/{case_id}/answer	answerPropertyCase	api-gateway
 POST	/api/v1/property-operations/personal/properties/{property_id}/passport/components/{component_id}/decide	decidePassportComponent	api-gateway
 POST	/api/v1/property-operations/personal/properties/{property_id}/passport/grants	sharePassport	api-gateway
 POST	/api/v1/property-operations/personal/properties/{property_id}/passport/grants/{grant_id}/revoke	unsharePassport	api-gateway
+POST	/api/v1/property-operations/personal/properties/{property_id}/passport/legal-reviews	requestLegalReview	api-gateway
 POST	/api/v1/property-operations/personal/properties/{property_id}/preventive-schedules	createPreventiveSchedule	api-gateway
 POST	/api/v1/property-operations/personal/properties/{property_id}/screening-policies	createScreeningPolicy	api-gateway
 POST	/api/v1/property-operations/personal/properties/{property_id}/service-charge-budgets	createServiceChargeBudget	api-gateway
@@ -1592,6 +1610,8 @@ POST	/internal/v1/property-operations/business/cashier-attestations	POST_interna
 POST	/internal/v1/property-operations/business/channel-financial-inputs	POST_internal_v1_business_supply_channel_financial_inputs	payment-service,admin-service
 POST	/internal/v1/property-operations/business/channel-quotes	POST_internal_v1_business_supply_channel_quotes	marketplace-service
 POST	/internal/v1/property-operations/business/channel-receipts	POST_internal_v1_business_supply_channel_receipts	marketplace-service
+POST	/internal/v1/property-operations/business/customer-records	createCustomerRecord	marketplace-service
+POST	/internal/v1/property-operations/business/customer-records/{domain}/{id}/actions	actOnCustomerRecord	marketplace-service
 POST	/internal/v1/property-operations/business/delegated-commands	POST_internal_v1_business_supply_delegated_commands	property-manager-service
 POST	/internal/v1/property-operations/business/funnel-observations	POST_internal_v1_business_supply_funnel_observations	marketplace-service
 POST	/internal/v1/property-operations/business/guest-assertions	POST_internal_v1_business_supply_guest_assertions	marketplace-service

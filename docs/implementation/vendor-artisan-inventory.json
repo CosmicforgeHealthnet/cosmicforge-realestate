@@ -22,7 +22,7 @@
       "payment-service": 15,
       "professional-services-service": 27,
       "property-manager-service": 30,
-      "property-operations-service": 11,
+      "property-operations-service": 12,
       "vendor-artisan-service": 214,
       "verification-service": 8
     }
@@ -996,6 +996,10 @@
         {
           "file": "00044_account_changes.sql",
           "sha256_lf": "5ed5c841c5e2a9e1076234619960d90c4bf77484f5e73c7ccd36c3c2c41cb961"
+        },
+        {
+          "file": "00045_market_desk.sql",
+          "sha256_lf": "7c5285954e40468181f3b62b162fce0edb75c9f1217cd4629b06a3b29064f230"
         }
       ]
     },
@@ -1011,6 +1015,10 @@
         {
           "file": "00060_platform_holds.sql",
           "sha256_lf": "21889b1fc091274db4c5f8f6693064fddcbaf78a9d7c61dcb57da861895e0ea1"
+        },
+        {
+          "file": "00061_market_offers.sql",
+          "sha256_lf": "4afbfe3c2a36bb28b86d6c32e9612f3f511bede71bdb59eb8512ad52b3c6b652"
         }
       ]
     }
@@ -2031,6 +2039,10 @@
       {
         "file": "00011_account_links.sql",
         "sha256_lf": "4d03dbfe3256998751099f0015387e23cf22821369642f3b9da48e99d0eb76ec"
+      },
+      {
+        "file": "00012_market_desk.sql",
+        "sha256_lf": "49cc30dcffe9c42401f9998bbb8c2a91ec22d4cfe06aeebe901471c69ef5f787"
       }
     ],
     "vendor-artisan-service": [

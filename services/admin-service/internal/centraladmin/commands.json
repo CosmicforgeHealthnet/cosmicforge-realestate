@@ -2115,6 +2115,38 @@
   ],
   "type": "object"
  },
+ "properties.cases.decide": {
+  "additionalProperties": false,
+  "properties": {
+   "decision": {
+    "enum": [
+     "HOLD",
+     "CLEAR",
+     "CONFIRM",
+     "RELEASE"
+    ],
+    "type": "string"
+   },
+   "notice": {
+    "type": "string"
+   },
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   },
+   "version": {
+    "minimum": 1,
+    "type": "integer"
+   }
+  },
+  "required": [
+   "version",
+   "decision",
+   "reason"
+  ],
+  "type": "object"
+ },
  "properties.release": {
   "additionalProperties": false,
   "properties": {
@@ -2138,6 +2170,95 @@
   },
   "required": [
    "reason_code"
+  ],
+  "type": "object"
+ },
+ "properties.reviews.decide": {
+  "additionalProperties": false,
+  "properties": {
+   "checks": {
+    "items": {
+     "additionalProperties": false,
+     "properties": {
+      "code": {
+       "enum": [
+        "HOLDER_IDENTITY",
+        "AUTHORITY_TO_OFFER",
+        "TITLE_DOCUMENT",
+        "DUPLICATES_AND_CONFLICTS",
+        "ENCUMBRANCES",
+        "PLANNING_AND_USE",
+        "BOUNDARY",
+        "CONTENT_ACCURACY"
+       ],
+       "type": "string"
+      },
+      "method": {
+       "enum": [
+        "DOCUMENT_REVIEW",
+        "IDENTITY_RECORD",
+        "PROFESSIONAL_REPORT",
+        "REGISTRY_EXTRACT_SUPPLIED",
+        "PLATFORM_RECORDS",
+        "NONE"
+       ],
+       "type": "string"
+      },
+      "note": {
+       "type": "string"
+      },
+      "outcome": {
+       "enum": [
+        "SATISFIED",
+        "CONCERN",
+        "NOT_APPLICABLE",
+        "NOT_CHECKED"
+       ],
+       "type": "string"
+      },
+      "reference": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "code",
+      "outcome",
+      "method"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   },
+   "decision": {
+    "enum": [
+     "CLEAR",
+     "REFUSE",
+     "NEED_INFORMATION",
+     "REVOKE"
+    ],
+    "type": "string"
+   },
+   "limitations": {
+    "type": "string"
+   },
+   "reason": {
+    "maxLength": 1000,
+    "minLength": 5,
+    "type": "string"
+   },
+   "valid_until": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "version": {
+    "minimum": 1,
+    "type": "integer"
+   }
+  },
+  "required": [
+   "version",
+   "decision",
+   "reason"
   ],
   "type": "object"
  },

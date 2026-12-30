@@ -816652,6 +816652,220 @@
           }
         },
         {
+          "name": "GET /property-reviews",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/property-reviews",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "property-reviews"
+              ]
+            },
+            "description": "Properties that wait for a legal review. Permission verification.read; decided by property-operations-service."
+          }
+        },
+        {
+          "name": "GET /property-reviews/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/property-reviews/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "property-reviews",
+                "{{id}}"
+              ]
+            },
+            "description": "One legal review with its documents and matches. Permission verification.read; decided by property-operations-service."
+          }
+        },
+        {
+          "name": "POST /property-reviews/{id}/decision",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/property-reviews/{{id}}/decision",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "property-reviews",
+                "{{id}}",
+                "decision"
+              ]
+            },
+            "description": "Decide the legal review of a property. Permission verification.decide; decided by property-operations-service. Needs a fresh X-MFA-Code.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"decision\": \"\",\n  \"checks\": [],\n  \"limitations\": \"\",\n  \"valid_until\": \"\",\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /property-cases",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/property-cases",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "property-cases"
+              ]
+            },
+            "description": "Doubts about properties: reports and findings. Permission fraud.read; decided by property-operations-service."
+          }
+        },
+        {
+          "name": "GET /property-cases/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/property-cases/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "property-cases",
+                "{{id}}"
+              ]
+            },
+            "description": "One case about a property. Permission fraud.read; decided by property-operations-service."
+          }
+        },
+        {
+          "name": "POST /property-cases/{id}/decision",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "X-MFA-Code",
+                "value": "{{admin_totp_code}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/property-cases/{{id}}/decision",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "property-cases",
+                "{{id}}",
+                "decision"
+              ]
+            },
+            "description": "Hold a property, clear or confirm a doubt, or release the hold. Permission verification.decide; decided by property-operations-service. Needs a fresh X-MFA-Code.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"decision\": \"\",\n  \"notice\": \"\",\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "POST /account-links/{id}/decision",
           "request": {
             "method": "POST",

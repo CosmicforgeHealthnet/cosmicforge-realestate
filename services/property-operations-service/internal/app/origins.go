@@ -74,7 +74,7 @@ func originsEnabled(cfg *domainkit.Config) (bool, error) {
 }
 
 func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...API) (domainkit.App, error) {
-	rt.AdditionalReadiness = []health.Check{{Name: "canonical_schema", Fn: checkSchema(rt.Pool, 11)}}
+	rt.AdditionalReadiness = []health.Check{{Name: "canonical_schema", Fn: checkSchema(rt.Pool, 12)}}
 	enabled, err := originsEnabled(rt.Cfg)
 	if err != nil {
 		return domainkit.App{}, err
@@ -92,12 +92,16 @@ func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...
 		return domainkit.App{}, err
 	}
 	rt.AdditionalReadiness = append(rt.AdditionalReadiness,
-		health.Check{Name: "owner_schema", Fn: checkSchema(pools.owner, 44)},
-		health.Check{Name: "business_schema", Fn: checkSchema(pools.business, 60)})
+		health.Check{Name: "owner_schema", Fn: checkSchema(pools.owner, 45)},
+		health.Check{Name: "business_schema", Fn: checkSchema(pools.business, 61)})
 	a.Databases = []vitals.Source{{Database: "owner", Pool: pools.owner, Measures: ownerMeasures}, {Database: "business", Pool: pools.business, Measures: businessMeasures}}
 	po := originLoader(rt.Cfg, "OWNER")
 	bo := originLoader(rt.Cfg, "BUSINESS")
 	if worker {
+		if err := publicationRule(ctx, rt); err != nil {
+			pools.close()
+			return domainkit.App{}, err
+		}
 		ownerWorker, err := owner.NewWorker(ctx, pools.owner, po, rt.Log)
 		if err != nil {
 			pools.close()

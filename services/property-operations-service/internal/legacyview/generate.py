@@ -60,6 +60,22 @@ PASSPORT = (
     ('GET', '/grants', 'listPassportGrants'),
     ('POST', '/grants', 'sharePassport'),
     ('POST', '/grants/{grant_id}/revoke', 'unsharePassport'),
+    ('GET', '/legal-reviews', 'listLegalReviews'),
+    ('POST', '/legal-reviews', 'requestLegalReview'),
+    ('GET', '/cases', 'listPropertyCases'),
+    ('POST', '/cases/{case_id}/answer', 'answerPropertyCase'),
+)
+
+# What companies offer on Marketplace, and the desk its customers use.
+MARKET = tuple(
+    (method, 'api', '/' + kind + '-offers' + path, name + kind.capitalize() + 'Offer', 'api-gateway')
+    for kind in ('market', 'development')
+    for method, path, name in (('GET', '', 'list'), ('POST', '', 'create'), ('GET', '/{id}', 'get'), ('POST', '/{id}/transitions', 'move'))
+) + (
+    ('GET', 'internal', '/market-offers/{id}', 'readOfferForCustomer', 'marketplace-service'),
+    ('POST', 'internal', '/customer-records', 'createCustomerRecord', 'marketplace-service'),
+    ('GET', 'internal', '/customer-records/{domain}/{id}', 'readCustomerRecord', 'marketplace-service'),
+    ('POST', 'internal', '/customer-records/{domain}/{id}/actions', 'actOnCustomerRecord', 'marketplace-service'),
 )
 
 
@@ -114,6 +130,9 @@ def generate():
         ]
         additions.append(('GET', '/internal/v1/' + resource + '/charges/{charge}',
                           'readAuthorizedProjectCharge', 'artisan-service,payment-service'))
+        if origin == 'business':
+            additions += [(method, f'/{boundary}/v1/property-operations/business' + path, name, caller)
+                          for method, boundary, path, name, caller in MARKET]
         for method, path, name, caller in additions:
             key = (method, re.sub(r'\{[^}]+\}', '{}', path))
             if key in seen:

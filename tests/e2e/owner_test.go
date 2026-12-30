@@ -183,6 +183,7 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 				host["USER_TOKEN_KEY_ID"], host["USER_TOKEN_PRIVATE_KEY"] = candidateKey.kid, security.EncodeEd25519Seed(candidateKey.priv)
 				host["PROPERTY_OPERATIONS_ORIGIN_TRUSTED_ISSUERS"] = string(sourceTrust)
 				host["PROPERTY_OPERATIONS_RUN_ORIGINS"] = "true"
+				host["LEGAL_REVIEW_REQUIRED"] = legalReview
 				scopePropertyOrigin(host, "OWNER", m)
 				business := base(platform.BusinessOperationsService)
 				business["BUSINESS_ACCESS_KEY_ID"], business["BUSINESS_ACCESS_PRIVATE_KEY"] = businessKey.kid, security.EncodeEd25519Seed(businessKey.priv)

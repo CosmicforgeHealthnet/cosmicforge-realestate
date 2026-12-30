@@ -1,0 +1,665 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Company offers on Marketplace and what customers do with them",
+  "$comment": "Internal operations need Marketplace's signature with the company and the person (organization_id, actor_domain marketplace, actor_id) and an Idempotency-Key on writes. The company's rules decide; a customer's action never approves anything for the company.",
+  "x-business-operations": [
+    "GET /api/v1/business/market-offers",
+    "POST /api/v1/business/market-offers",
+    "GET /api/v1/business/market-offers/{id}",
+    "POST /api/v1/business/market-offers/{id}/transitions",
+    "GET /api/v1/business/development-offers",
+    "POST /api/v1/business/development-offers",
+    "GET /api/v1/business/development-offers/{id}",
+    "POST /api/v1/business/development-offers/{id}/transitions",
+    "GET /internal/v1/business-supply/market-offers/{id}",
+    "POST /internal/v1/business-supply/customer-records",
+    "GET /internal/v1/business-supply/customer-records/{domain}/{id}",
+    "POST /internal/v1/business-supply/customer-records/{domain}/{id}/actions"
+  ],
+  "$defs": {
+    "OfferTerms": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "frequency": {
+          "enum": [
+            "MONTHLY",
+            "QUARTERLY",
+            "BIANNUAL",
+            "ANNUAL",
+            "ONE_TIME"
+          ]
+        },
+        "term_months": {
+          "type": "integer"
+        },
+        "minimum_term_months": {
+          "type": "integer"
+        },
+        "deposit_minor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "service_charge_minor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "agency_fee_minor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "legal_fee_minor": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "escalation_bps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "escalation_after_months": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rent_free_months": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "other_fees": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "amount_minor": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "refundable": {
+                "type": "boolean"
+              },
+              "recurring": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "code",
+              "label",
+              "amount_minor",
+              "refundable",
+              "recurring"
+            ]
+          }
+        },
+        "undisclosed_charges": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Charges the company knows of but cannot price yet. They are shown as unknown."
+        },
+        "permitted_use": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "frequency"
+      ]
+    },
+    "MarketOffer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The property, or the parcel for land"
+        },
+        "subject_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The unit"
+        },
+        "kind": {
+          "enum": [
+            "RENT",
+            "SALE",
+            "COMMERCIAL_LEASE",
+            "LAND_SALE",
+            "LAND_LEASE"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "amount_minor": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Minor units"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "starts_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ends_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "attributes": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "What the public reads. SUBMIT needs a description of 40 characters, the type, city, state, country and at least one medium.",
+          "properties": {
+            "description": {
+              "type": "string",
+              "maxLength": 6000
+            },
+            "category": {
+              "type": "string"
+            },
+            "property_type": {
+              "type": "string"
+            },
+            "bedrooms": {
+              "type": "integer"
+            },
+            "bathrooms": {
+              "type": "integer"
+            },
+            "floor_area_sqm": {
+              "type": "number"
+            },
+            "land_area_sqm": {
+              "type": "number"
+            },
+            "city": {
+              "type": "string"
+            },
+            "state_region": {
+              "type": "string"
+            },
+            "country_code": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "area_label": {
+              "type": "string"
+            },
+            "latitude": {
+              "type": "number"
+            },
+            "longitude": {
+              "type": "number"
+            },
+            "features": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "media": {
+              "type": "array",
+              "maxItems": 40,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "terms": {
+              "$ref": "#/$defs/OfferTerms"
+            },
+            "available_from": {
+              "type": "string"
+            },
+            "availability": {
+              "type": "string"
+            },
+            "unit_label": {
+              "type": "string"
+            },
+            "phase": {
+              "type": "string"
+            },
+            "stage": {
+              "type": "string"
+            },
+            "completion_on": {
+              "type": "string"
+            },
+            "payment_plan": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "accepts_joint_venture": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 3
+        }
+      },
+      "required": [
+        "scope_id",
+        "kind",
+        "title",
+        "amount_minor",
+        "currency",
+        "reason"
+      ]
+    },
+    "DevelopmentOffer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The development"
+        },
+        "subject_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The unit"
+        },
+        "kind": {
+          "enum": [
+            "OFF_PLAN"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "amount_minor": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Minor units"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "starts_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ends_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "attributes": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "What the public reads. SUBMIT needs a description of 40 characters, the type, city, state, country and at least one medium.",
+          "properties": {
+            "description": {
+              "type": "string",
+              "maxLength": 6000
+            },
+            "category": {
+              "type": "string"
+            },
+            "property_type": {
+              "type": "string"
+            },
+            "bedrooms": {
+              "type": "integer"
+            },
+            "bathrooms": {
+              "type": "integer"
+            },
+            "floor_area_sqm": {
+              "type": "number"
+            },
+            "land_area_sqm": {
+              "type": "number"
+            },
+            "city": {
+              "type": "string"
+            },
+            "state_region": {
+              "type": "string"
+            },
+            "country_code": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "area_label": {
+              "type": "string"
+            },
+            "latitude": {
+              "type": "number"
+            },
+            "longitude": {
+              "type": "number"
+            },
+            "features": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "media": {
+              "type": "array",
+              "maxItems": 40,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "terms": {
+              "$ref": "#/$defs/OfferTerms"
+            },
+            "available_from": {
+              "type": "string"
+            },
+            "availability": {
+              "type": "string"
+            },
+            "unit_label": {
+              "type": "string"
+            },
+            "phase": {
+              "type": "string"
+            },
+            "stage": {
+              "type": "string"
+            },
+            "completion_on": {
+              "type": "string"
+            },
+            "payment_plan": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "accepts_joint_venture": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 3
+        }
+      },
+      "required": [
+        "scope_id",
+        "kind",
+        "title",
+        "amount_minor",
+        "currency",
+        "reason",
+        "subject_id"
+      ]
+    },
+    "OfferTransition": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "action": {
+          "enum": [
+            "SUBMIT",
+            "PUBLISH",
+            "RETURN",
+            "PAUSE",
+            "RESUME",
+            "WITHDRAW",
+            "COMPLETE"
+          ],
+          "description": "PUBLISH needs publication:approve, a fresh second factor and a person who did not submit; the authority over the place, the legal review and the publication policy are checked again."
+        },
+        "amount_minor": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Minor units"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "external_reference": {
+          "type": "string",
+          "description": "COMPLETE names the contract"
+        },
+        "attributes": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "What the public reads. SUBMIT needs a description of 40 characters, the type, city, state, country and at least one medium.",
+          "properties": {
+            "description": {
+              "type": "string",
+              "maxLength": 6000
+            },
+            "category": {
+              "type": "string"
+            },
+            "property_type": {
+              "type": "string"
+            },
+            "bedrooms": {
+              "type": "integer"
+            },
+            "bathrooms": {
+              "type": "integer"
+            },
+            "floor_area_sqm": {
+              "type": "number"
+            },
+            "land_area_sqm": {
+              "type": "number"
+            },
+            "city": {
+              "type": "string"
+            },
+            "state_region": {
+              "type": "string"
+            },
+            "country_code": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "area_label": {
+              "type": "string"
+            },
+            "latitude": {
+              "type": "number"
+            },
+            "longitude": {
+              "type": "number"
+            },
+            "features": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "media": {
+              "type": "array",
+              "maxItems": 40,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "terms": {
+              "$ref": "#/$defs/OfferTerms"
+            },
+            "available_from": {
+              "type": "string"
+            },
+            "availability": {
+              "type": "string"
+            },
+            "unit_label": {
+              "type": "string"
+            },
+            "phase": {
+              "type": "string"
+            },
+            "stage": {
+              "type": "string"
+            },
+            "completion_on": {
+              "type": "string"
+            },
+            "payment_plan": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "accepts_joint_venture": {
+              "type": "boolean"
+            }
+          }
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 3
+        }
+      },
+      "required": [
+        "version",
+        "action",
+        "reason"
+      ]
+    },
+    "CustomerAnswer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "offer_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "offer_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "kind": {
+          "enum": [
+            "VIEWING",
+            "APPLICATION",
+            "OFFER",
+            "RESERVATION"
+          ]
+        },
+        "option": {
+          "type": "string",
+          "description": "The kind of viewing, application or offer."
+        },
+        "starts_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "amount_minor": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Minor units"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "statement": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "terms": {
+          "type": "object"
+        },
+        "person": {
+          "type": "object",
+          "required": [
+            "display_name"
+          ],
+          "properties": {
+            "display_name": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "required": [
+        "offer_id",
+        "kind",
+        "person"
+      ]
+    },
+    "CustomerAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "action": {
+          "type": "string"
+        },
+        "option": {
+          "type": "string"
+        },
+        "starts_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "amount_minor": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Minor units"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "statement": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "required": [
+        "version",
+        "action"
+      ]
+    }
+  }
+}
