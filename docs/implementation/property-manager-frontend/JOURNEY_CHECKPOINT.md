@@ -15,7 +15,7 @@ This index covers the 30 requested product scenarios. Numbers refer to the produ
 |9|Maintenance|pm-controls-live, committed work request and source row|Assign approved provider and confirm completion|
 |10|Listing|pm-listing3 creates, edits and publishes a draft after the owner supplies price and media, then confirms availability|Repeat through native clients and complete Business publishing|
 |11|Viewing and application|pm-viewing3 confirms a visit, checks in and completes, reviews the signed customer application, requests approval and submits after step-up. Business test rejects same-person approval|Repeat across native clients and exercise Business review in browsers|
-|12|Tenancy|Renewal fixture|Start tenancy, issue notice, settle and move out|
+|12|Tenancy|pm-tenancy3 signs in against an active lease, records move-in, drafts and issues a separately approved notice, records inspection and keys, obtains approval and confirms ended occupancy|Verify platform deposit settlement in the browser, full Business and device journeys|
 |13|Sale|pm-sales, recommendation safeguards at source|Authorised offer through closing and handover|
 |14|Artisan|Procurement and request controls|Provider quote, approval, fulfilment and verified outcome|
 |15|Professional|Browser fixture for appointments, disclosure and documents|Signed multi-party appointment to final report and payment readback|

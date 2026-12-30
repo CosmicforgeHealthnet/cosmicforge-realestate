@@ -553,39 +553,31 @@ class _PropertyWorkState extends State<PropertyWork> {
                           ],
                         },
                       ),
-                    if (actions.containsKey('TENANCY_NOTICE') &&
-                        (owner || version is int))
-                      _Proposal(
+                    if (!owner &&
+                        version is int &&
+                        ((state == 'ACTIVE' &&
+                                actions.containsKey('TENANCY_NOTICE')) ||
+                            (state == 'NOTICE_GIVEN' &&
+                                actions.containsKey('TENANCY_MOVE_OUT'))))
+                      _BusinessDeparture(
                         log,
-                        'TENANCY_NOTICE',
-                        'Prepare notice',
-                        (v) => {
-                          'tenancy_id': id,
-                          'notice_type': v['notice_type'],
-                          'summary': v['message'],
-                          if (owner)
-                            'delivery_channel': 'PLATFORM'
-                          else
-                            'version': version,
-                        },
+                        r,
                         updated,
-                        fields: const ['message'],
-                        picks: {
-                          'notice_type': owner
-                              ? [
-                                  'GENERAL',
-                                  'RENT_REMINDER',
-                                  'RENEWAL',
-                                  'ENTRY',
-                                  'BREACH',
-                                  'ARREARS',
-                                  'RENT_REVIEW',
-                                  'TERMINATION',
-                                ]
-                              : ['TERMINATION'],
-                        },
+                        (c) => setState(() => last = c),
+                        key: ValueKey('end.$id.$version'),
                       ),
-                    if (actions.containsKey('AGREEMENT_SIGN') &&
+                    if (owner &&
+                        actions.containsKey('TENANCY_NOTICE') &&
+                        version is int)
+                      _TenantNotices(
+                        log,
+                        r,
+                        updated,
+                        key: ValueKey('$id.$version'),
+                      ),
+                    if (!owner &&
+                        state == 'DRAFT' &&
+                        actions.containsKey('AGREEMENT_SIGN') &&
                         r['agreement_id'] is String &&
                         (owner || version is int))
                       _Proposal(
@@ -604,7 +596,9 @@ class _PropertyWorkState extends State<PropertyWork> {
                         updated,
                       ),
                     for (final code in ['TENANCY_RENEW', 'COMMERCIAL_RENEWAL'])
-                      if (actions.containsKey(code) && r['currency'] is String)
+                      if (state == 'ACTIVE' &&
+                          actions.containsKey(code) &&
+                          r['currency'] is String)
                         _Proposal(
                           log,
                           code,
@@ -860,44 +854,102 @@ class _PropertyWorkState extends State<PropertyWork> {
                       'step': 'CLOSE',
                       'snapshot_digest': r['snapshot_digest'],
                     }),
-                  if (section == 'Tenancies' && owner) ...[
-                    action(
-                      'TENANCY_MOVE_OUT',
-                      'Start move-out',
-                      {'tenancy_id': id, 'action': 'START'},
-                      schedule: true,
-                      encode: (v) => {
-                        'move_out_date': DateFormat(
-                          'yyyy-MM-dd',
-                        ).format(DateTime.parse(v['scheduled_for']).toLocal()),
-                      },
-                    ),
-                    action(
-                      'TENANCY_MOVE_OUT',
-                      'Schedule move-out inspection',
-                      {'tenancy_id': id, 'action': 'SCHEDULE_INSPECTION'},
-                      schedule: true,
-                      encode: (v) => {'inspection_at': v['scheduled_for']},
-                    ),
-                    for (final step in [
-                      'COMPLETE_INSPECTION',
-                      'KEYS_RETURNED',
-                      'COMPLETE',
-                    ])
-                      action('TENANCY_MOVE_OUT', title(step), {
+                  if (section == 'Tenancies' && owner && version is int) ...[
+                    for (final check in tenancyItems(r['checklists']))
+                      _fact(
+                        "${title(check['phase'])} checklist",
+                        title(check['status']),
+                      ),
+                    if (state == 'PENDING_MOVE_IN')
+                      action('TENANCY_MOVE_IN', 'Record move-in', {
                         'tenancy_id': id,
-                        'action': step,
+                        'version': version,
                       }),
+                    if (r['termination_effective_date'] is String)
+                      _fact(
+                        'Termination effective',
+                        r['termination_effective_date'],
+                      ),
+                    if (state == 'TERMINATION_PENDING' ||
+                        (state == 'ACTIVE' && r['end_date'] != null))
+                      action(
+                        'TENANCY_MOVE_OUT',
+                        'Start move-out',
+                        {
+                          'tenancy_id': id,
+                          'version': version,
+                          'action': 'START',
+                        },
+                        schedule: true,
+                        encode: (v) {
+                          final day = DateFormat('yyyy-MM-dd').format(
+                            DateTime.parse(v['scheduled_for']).toLocal(),
+                          );
+                          final floor =
+                              r['termination_effective_date'] ?? r['end_date'];
+                          if (floor is String && day.compareTo(floor) < 0) {
+                            throw const GatewayError(
+                              422,
+                              'DATE_BEFORE_TERM_END',
+                            );
+                          }
+                          return {'move_out_date': day};
+                        },
+                      ),
+                    if (r['move_out'] case final Json departure) ...[
+                      _fact('Move-out', title(departure['status'])),
+                      _fact('Agreed date', departure['move_out_date']),
+                      _fact(
+                        'Key return',
+                        departure['keys_returned'] == true
+                            ? 'Confirmed'
+                            : 'Waiting for confirmation',
+                      ),
+                      if (departure['return_to_market']
+                          case final bool available)
+                        _fact(
+                          'Owner decision',
+                          available ? 'Return to market' : 'Keep off market',
+                        ),
+                      for (final step in departureSteps(r))
+                        if (step == 'COMPLETE' &&
+                            actions.containsKey('TENANCY_MOVE_OUT'))
+                          _Proposal(
+                            log,
+                            'TENANCY_MOVE_OUT',
+                            'Complete move-out',
+                            (v) => {
+                              ...departureTarget(r, step),
+                              'return_to_market':
+                                  v['availability'] == 'RETURN_TO_MARKET',
+                            },
+                            updated,
+                            picks: const {
+                              'availability': [
+                                'KEEP_OFF_MARKET',
+                                'RETURN_TO_MARKET',
+                              ],
+                            },
+                            key: ValueKey('finish.$id.$version'),
+                          )
+                        else
+                          action(
+                            'TENANCY_MOVE_OUT',
+                            title(step),
+                            departureTarget(r, step),
+                            schedule: step == 'SCHEDULE_INSPECTION',
+                            encode: (v) => {
+                              if (step == 'SCHEDULE_INSPECTION')
+                                'inspection_at': v['scheduled_for'],
+                            },
+                          ),
+                      if (departureSteps(r).contains('SCHEDULE_INSPECTION') &&
+                          !departureSteps(r).contains('COMPLETE_INSPECTION'))
+                        const Text(
+                          'The owner must submit the move-out checklist before inspection can be completed.',
+                        ),
+                    ],
                   ],
-                  if (section == 'Tenancies' && !owner && version is int)
-                    action('TENANCY_MOVE_OUT', 'End tenancy', {
-                      'tenancy_id': id,
-                      'version': version,
-                    }),
-                  if (section == 'Tenancies' && owner)
-                    action('TENANCY_MOVE_IN', 'Record move-in', {
-                      'tenancy_id': id,
-                    }),
                   if (section == 'Visits' &&
                       version is int &&
                       r['room_open'] == true &&

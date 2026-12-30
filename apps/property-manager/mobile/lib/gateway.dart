@@ -9,12 +9,31 @@ import 'generated.dart';
 String intent() =>
     base64Url.encode(List.generate(24, (_) => Random.secure().nextInt(256)));
 
+int retrySeconds(String? raw, DateTime now) {
+  if (raw == null || raw.isEmpty) {
+    return 0;
+  }
+  try {
+    final seconds =
+        int.tryParse(raw) ??
+        (HttpDate.parse(raw).difference(now).inMilliseconds / 1000).ceil();
+    return seconds > 0 && seconds <= 86400 ? seconds : 0;
+  } on HttpException {
+    return 0;
+  } on FormatException {
+    return 0;
+  }
+}
+
 class GatewayError implements Exception {
   final int status;
   final String code;
-  const GatewayError(this.status, this.code);
+  final int retryAfter;
+  const GatewayError(this.status, this.code, [this.retryAfter = 0]);
   @override
-  String toString() => code == 'INVALID_LISTING_TERMS'
+  String toString() => status == 429 && retryAfter > 0
+      ? 'Too many attempts. Try again in $retryAfter seconds.'
+      : code == 'INVALID_LISTING_TERMS'
       ? 'Check the details for this offer, including overnight times or the title document.'
       : code == 'DOCUMENT_NOT_READY'
       ? 'The PDF is being prepared or checked. Try the download again shortly.'
@@ -231,7 +250,13 @@ class Gateway {
     if (failed) {
       final error = payload is Json ? payload['error'] : null;
       final code = error is Json ? error['code'] : null;
-      throw GatewayError(response.statusCode, code is String ? code : 'FAILED');
+      throw GatewayError(
+        response.statusCode,
+        code is String ? code : 'FAILED',
+        response.statusCode == 429
+            ? retrySeconds(response.headers['retry-after'], DateTime.now())
+            : 0,
+      );
     }
     if (payload is! Json) throw const GatewayError(502, 'INVALID_RESPONSE');
     final data = payload['data'];

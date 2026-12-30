@@ -12,6 +12,7 @@ part 'links.dart';
 part 'guide.dart';
 part 'commands.dart';
 part 'applicants.dart';
+part 'tenants.dart';
 part 'controls.dart';
 part 'procurement.dart';
 part 'mandates.dart';

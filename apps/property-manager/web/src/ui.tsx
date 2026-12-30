@@ -1,8 +1,15 @@
-import { useState, useRef, type ReactNode, type FormEvent } from "react";
+import {
+  useEffect,
+  useState,
+  useRef,
+  type ReactNode,
+  type FormEvent,
+} from "react";
 import { ChevronRight } from "lucide-react";
 import type { Go, Area, Me } from "./main";
 import {
   call,
+  Problem,
   useRead,
   label,
   date,
@@ -131,9 +138,21 @@ export function Action({
     [error, fail] = useState("");
   const intent = useRef({ data: "", key: "" });
   const dialog = useRef<HTMLDialogElement>(null);
+  const [resumeAt, cool] = useState(0);
+  useEffect(() => {
+    if (!resumeAt) return;
+    const timer = setTimeout(
+      () => {
+        cool(0);
+        fail("");
+      },
+      Math.max(0, resumeAt - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [resumeAt]);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy || !navigator.onLine) return;
+    if (busy || resumeAt > Date.now() || !navigator.onLine) return;
     if (
       confirm &&
       (e.nativeEvent as SubmitEvent).submitter?.getAttribute("data-confirm") !==
@@ -156,7 +175,15 @@ export function Action({
       await run(values, intent.current.key);
       done();
     } catch (e) {
-      fail(message(e));
+      if (e instanceof Problem && e.retryAfter) {
+        const until = Date.now() + 1000 * e.retryAfter;
+        cool(until);
+        fail(
+          "Too many attempts. Try again at " +
+            new Date(until).toLocaleTimeString() +
+            ".",
+        );
+      } else fail(message(e));
     } finally {
       wait(false);
     }
@@ -182,7 +209,7 @@ export function Action({
       {children}
       {error && <span role="alert">{error}</span>}
       <button
-        disabled={busy || !navigator.onLine}
+        disabled={busy || !!resumeAt || !navigator.onLine}
         className={children ? "primary" : "secondary"}
       >
         {busy ? "Checking…" : name}

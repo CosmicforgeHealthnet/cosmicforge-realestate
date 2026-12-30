@@ -52,6 +52,24 @@ func TestClientDefinitions(t *testing.T) {
 			continue
 		}
 		data := response["content"].(schema)["application/json"].(schema)["schema"].(schema)["properties"].(schema)["data"].(schema)
+		if key := map[string]string{"/applications": "screening_policy", "/viewings": "access_code_issued", "/tenancies": "move_out"}[rt.Path]; key != "" {
+			fields := data["properties"].(schema)["items"].(schema)["items"].(schema)["properties"].(schema)
+			for _, k := range []string{"id", "property_id", "state", "status", "version", key} {
+				if fields[k] == nil {
+					t.Errorf("%s missing %s", rt.Path, k)
+				}
+			}
+			if fields["access_code"] != nil {
+				t.Fatal("admission code exposed")
+			}
+			if key == "move_out" {
+				for _, k := range []string{"recent_notices", "template_required", "notice_options", "checklists"} {
+					if fields[k] == nil {
+						t.Errorf("tenancy missing %s", k)
+					}
+				}
+			}
+		}
 		if data["properties"] == nil && data["items"] == nil {
 			t.Errorf("%s %s lacks data definition", rt.Method, rt.Path)
 		}

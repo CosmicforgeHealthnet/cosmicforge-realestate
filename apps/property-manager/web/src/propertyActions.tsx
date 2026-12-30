@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { scannedMedia, type MediaTicket } from "./evidence";
+import { useState, useRef, type ReactNode } from "react";
 import { Problem, label, money } from "./api";
 import type { Result } from "./models";
 type Data = Record<string, unknown>;
@@ -6,10 +7,12 @@ type Values = Record<string, string>;
 type Edit = (
   action: string,
   name: string,
-  payload: (v: Values) => Data,
+  payload: (v: Values) => Data | Promise<Data>,
   fields?: ReactNode,
+  requestApproval?: boolean,
 ) => ReactNode;
 type Form = {
+  actor: string;
   edit: Edit;
   owner: boolean;
   x: Result<"P167">["items"][number];
@@ -317,7 +320,7 @@ export function practitioner(edit: Edit, r: Data) {
   );
 }
 export function recordTools(
-  { edit, owner, minor, x }: Form,
+  { edit, owner, minor, x, actor }: Form,
   target: string,
   r: Data,
   id: string,
@@ -445,7 +448,8 @@ export function recordTools(
               {str(r.end_date) || "Open term"}
             </p>
           )}
-          {agreement &&
+          {!owner &&
+            agreement &&
             edit(
               "AGREEMENT_SIGN",
               "Send agreement for signature",
@@ -519,89 +523,23 @@ export function recordTools(
                   </>,
                 ),
               )}
-              {edit(
-                "TENANCY_NOTICE",
-                "Prepare notice",
-                (v) =>
-                  owner
-                    ? {
-                        tenancy_id: id,
-                        notice_type: v.kind,
-                        summary: v.message,
-                        delivery_channel: "PLATFORM",
-                      }
-                    : {
-                        tenancy_id: id,
-                        notice_type: v.kind,
-                        summary: v.message,
-                        version,
-                      },
-                <>
-                  {options(
-                    "kind",
-                    "Notice type",
-                    owner
-                      ? [
-                          "GENERAL",
-                          "RENT_REMINDER",
-                          "RENEWAL",
-                          "ENTRY",
-                          "BREACH",
-                          "ARREARS",
-                          "RENT_REVIEW",
-                          "TERMINATION",
-                        ]
-                      : ["TERMINATION"],
-                  )}
-                  {notes("message", "Notice for tenant")}
-                  <p>Published through the platform after approval.</p>
-                </>,
-              )}
             </>
           )}
-          {owner
-            ? edit(
-                "TENANCY_MOVE_OUT",
-                "Manage move-out",
-                (v) => {
-                  if (
-                    (v.action === "START" && !v.day) ||
-                    (v.action === "SCHEDULE_INSPECTION" && !v.visit)
-                  )
-                    throw new Problem(400, "DATE_REQUIRED");
-                  return {
-                    tenancy_id: id,
-                    action: v.action,
-                    move_out_date: v.action === "START" ? v.day : undefined,
-                    inspection_at:
-                      v.action === "SCHEDULE_INSPECTION"
-                        ? new Date(v.visit).toISOString()
-                        : undefined,
-                  };
-                },
-                <>
-                  {options("action", "Next step", [
-                    "START",
-                    "SCHEDULE_INSPECTION",
-                    "COMPLETE_INSPECTION",
-                    "KEYS_RETURNED",
-                    "COMPLETE",
-                  ])}
-                  <label>
-                    Move-out date for start
-                    <input name="day" type="date" />
-                  </label>
-                  <label>
-                    Visit time for scheduling
-                    <input name="visit" type="datetime-local" />
-                  </label>
-                </>,
-              )
-            : version !== undefined &&
-              edit("TENANCY_MOVE_OUT", "End tenancy", () => ({
-                tenancy_id: id,
-                version,
-              }))}
+          {owner ? (
+            <OwnerTenancy record={r} id={id} state={state} edit={edit} />
+          ) : (
+            Number.isSafeInteger(version) &&
+            ["ACTIVE", "NOTICE_GIVEN"].includes(state) && (
+              <BusinessExit
+                key={id + state}
+                id={id}
+                version={Number(version)}
+                actor={actor}
+                notice={state === "ACTIVE"}
+                edit={edit}
+              />
+            )
+          )}
         </>
       );
     case "P127":
@@ -1345,6 +1283,7 @@ export function applicationTools(
   );
 }
 const approved = [
+  "TENANCY_MOVE_OUT",
   "SALE_OFFER",
   "ACCESS_KEY_TRANSFER",
   "COMMERCIAL_SERVICE_CHARGE",
@@ -1392,11 +1331,16 @@ export function review(a: Result<"P020">, p: Data, submit: ReactNode) {
       ([k, v]) =>
         (!["string", "number", "boolean"].includes(typeof v) &&
           !(
-            a.action === "APPLICATION_DECIDE" &&
-            ["reason_codes", "conditions"].includes(k) &&
-            Array.isArray(v) &&
-            v.length > 0 &&
-            v.every((x) => typeof x === "string" && x.trim())
+            (a.action === "TENANCY_NOTICE" &&
+              k === "evidence_refs" &&
+              Array.isArray(v) &&
+              v.length === 1 &&
+              typeof v[0] === "string") ||
+            (a.action === "APPLICATION_DECIDE" &&
+              ["reason_codes", "conditions"].includes(k) &&
+              Array.isArray(v) &&
+              v.length > 0 &&
+              v.every((x) => typeof x === "string" && x.trim()))
           )) ||
         (typeof v === "number" && !Number.isSafeInteger(v)) ||
         (k.endsWith("_minor") && !code),
@@ -1439,5 +1383,345 @@ export function review(a: Result<"P020">, p: Data, submit: ReactNode) {
       </dl>
       {submit}
     </>
+  );
+}
+
+function OwnerTenancy({
+  record: r,
+  id,
+  state,
+  edit,
+}: {
+  record: Data;
+  id: string;
+  state: string;
+  edit: Edit;
+}) {
+  const [kind, pick] = useState("");
+  const notices = applicationList(r.recent_notices);
+  const templates = applicationList(r.notice_options);
+  const required = Array.isArray(r.template_required)
+    ? r.template_required
+    : [];
+  const base = { tenancy_id: id, version: r.version };
+  const departure = r.move_out as Data | undefined;
+  const checks = applicationList(r.checklists);
+  const inspected = checks.some(
+    (c) =>
+      c.phase === "MOVE_OUT" &&
+      ["SUBMITTED", "ACKNOWLEDGED"].includes(str(c.status)),
+  );
+  const running = ["ACTIVE", "RENEWAL_PENDING", "TERMINATION_PENDING"].includes(
+    state,
+  );
+  const canGiveNotice =
+    running && !!r.customer_ref_id && Array.isArray(r.template_required);
+  const complete =
+    departure?.status === "INSPECTED" ||
+    departure?.status === "SETTLEMENT_PENDING";
+  if (!Number.isSafeInteger(r.version)) return null;
+  return (
+    <>
+      {state === "PENDING_MOVE_IN" &&
+        edit(
+          "TENANCY_MOVE_IN",
+          "Record move-in",
+          () => base,
+          <p>Confirm the tenant has moved in. Occupancy starts now.</p>,
+        )}
+      {checks.map((c) => (
+        <p key={str(c.phase)}>
+          {label(str(c.phase))} checklist · {label(str(c.status))}
+        </p>
+      ))}
+      {canGiveNotice &&
+        edit(
+          "TENANCY_NOTICE",
+          "Prepare notice",
+          (v) => ({
+            ...base,
+            stage: "DRAFT",
+            notice_type: v.kind,
+            summary: v.message.trim(),
+            delivery_channel: "PLATFORM",
+            ...(v.template ? { template_id: v.template } : {}),
+          }),
+          <>
+            <p>
+              Request approval for a draft. Sending it requires a separate
+              decision.
+            </p>
+            <label>
+              Notice type
+              <select
+                name="kind"
+                required
+                value={kind}
+                onChange={(e) => pick(e.target.value)}
+              >
+                <option value="" disabled>
+                  Choose a notice
+                </option>
+                {[
+                  "GENERAL",
+                  "RENT_REMINDER",
+                  "RENEWAL",
+                  "ENTRY",
+                  "BREACH",
+                  "ARREARS",
+                  "RENT_REVIEW",
+                  "TERMINATION",
+                ].map((v) => (
+                  <option
+                    key={v}
+                    value={v}
+                    disabled={
+                      required.includes(v) &&
+                      !templates.some((t) => t.notice_type === v)
+                    }
+                  >
+                    {label(v)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {required.includes(kind) && (
+              <label>
+                Approved template
+                <select name="template" key={kind} defaultValue="" required>
+                  <option value="" disabled>
+                    Choose a template
+                  </option>
+                  {templates
+                    .filter((t) => t.notice_type === kind)
+                    .map((t) => (
+                      <option key={str(t.id)} value={str(t.id)}>
+                        {str(t.title)} · v{Number(t.version)} · minimum{" "}
+                        {Number(t.min_notice_days)} days
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
+            {notes("message", "Notice for tenant")}
+          </>,
+        )}
+      {notices.length > 0 && <h4>Recent notices</h4>}
+      {notices.map((n) => (
+        <div key={str(n.id)} className="listing-summary">
+          <strong>
+            {label(str(n.notice_type))} · {label(str(n.status))}
+          </strong>
+          <p>{str(n.summary)}</p>
+          {str(n.effective_date) && <p>Effective {str(n.effective_date)}</p>}
+          {canGiveNotice &&
+            n.can_issue === true &&
+            edit(
+              "TENANCY_NOTICE",
+              "Issue notice",
+              () => ({
+                ...base,
+                notice_type: n.notice_type,
+                summary: n.summary,
+                stage: "ISSUE",
+                notice_id: n.id,
+                notice_version: n.version,
+                ...(n.template_id ? { template_id: n.template_id } : {}),
+              }),
+              <p>
+                Ask the owner to authorise issuing this exact draft to the
+                tenant through the platform.
+              </p>,
+            )}
+        </div>
+      ))}
+      {state === "TERMINATION_PENDING" && (
+        <p>Termination effective {str(r.termination_effective_date)}</p>
+      )}
+      {(state === "TERMINATION_PENDING" ||
+        (state === "ACTIVE" && !!r.end_date)) &&
+        edit(
+          "TENANCY_MOVE_OUT",
+          "Start move-out",
+          (v) => ({ ...base, action: "START", move_out_date: v.day }),
+          <label>
+            Agreed move-out date
+            <input
+              type="date"
+              name="day"
+              required
+              min={str(
+                state === "TERMINATION_PENDING"
+                  ? r.termination_effective_date
+                  : r.end_date,
+              )}
+            />
+          </label>,
+        )}
+      {departure && (
+        <div className="listing-summary">
+          <h4>Move-out · {label(str(departure.status))}</h4>
+          <p>
+            {str(departure.move_out_date)} ·{" "}
+            {departure.keys_returned
+              ? "Keys returned"
+              : "Key return unconfirmed"}
+          </p>
+          {typeof departure.return_to_market === "boolean" && (
+            <p>
+              {departure.return_to_market
+                ? "Return to market approved"
+                : "Keep off market"}
+            </p>
+          )}
+          {state === "MOVE_OUT_PENDING" && (
+            <>
+              {["OPEN", "INSPECTION_SCHEDULED"].includes(
+                str(departure.status),
+              ) && (
+                <>
+                  {edit(
+                    "TENANCY_MOVE_OUT",
+                    "Schedule move-out inspection",
+                    (v) => ({
+                      ...base,
+                      action: "SCHEDULE_INSPECTION",
+                      move_out_version: departure.version,
+                      inspection_at: new Date(v.start).toISOString(),
+                    }),
+                    field("start", "Visit time", "datetime-local"),
+                  )}
+                  {inspected ? (
+                    edit(
+                      "TENANCY_MOVE_OUT",
+                      "Complete move-out inspection",
+                      () => ({
+                        ...base,
+                        action: "COMPLETE_INSPECTION",
+                        move_out_version: departure.version,
+                      }),
+                    )
+                  ) : (
+                    <p>
+                      The owner must submit the move-out condition checklist
+                      before inspection can be completed.
+                    </p>
+                  )}
+                </>
+              )}
+              {complete &&
+                !departure.keys_returned &&
+                edit("TENANCY_MOVE_OUT", "Confirm key return", () => ({
+                  ...base,
+                  action: "KEYS_RETURNED",
+                  move_out_version: departure.version,
+                }))}
+              {complete &&
+                departure.keys_returned === true &&
+                edit(
+                  "TENANCY_MOVE_OUT",
+                  "Complete move-out",
+                  (v) => ({
+                    ...base,
+                    action: "COMPLETE",
+                    move_out_version: departure.version,
+                    return_to_market: v.market === "RETURN",
+                  }),
+                  <>
+                    <p>
+                      The owner must approve this choice. Deposit settlement is
+                      checked separately.
+                    </p>
+                    <label>
+                      After move-out
+                      <select name="market" required defaultValue="">
+                        <option value="" disabled>
+                          Choose availability
+                        </option>
+                        <option value="OFF">Keep off market</option>
+                        <option value="RETURN">Return to market</option>
+                      </select>
+                    </label>
+                  </>,
+                  true,
+                )}
+            </>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function BusinessExit({
+  actor,
+  id,
+  version,
+  notice,
+  edit,
+}: {
+  actor: string;
+  id: string;
+  version: number;
+  notice: boolean;
+  edit: Edit;
+}) {
+  const input = useRef<HTMLInputElement>(null),
+    ticket = useRef<MediaTicket | null>(null),
+    key = useRef("");
+  const [status, tell] = useState("");
+  return edit(
+    notice ? "TENANCY_NOTICE" : "TENANCY_MOVE_OUT",
+    notice ? "Propose termination notice" : "End tenancy",
+    async (v) => {
+      const file = input.current?.files?.[0];
+      if (
+        !file?.size ||
+        file.size > 15 * 1024 * 1024 ||
+        !["image/png", "image/jpeg", "application/pdf"].includes(file.type)
+      )
+        throw new Problem(422, "INVALID_DOCUMENT");
+      const media = await scannedMedia(
+        file,
+        "WORK_EVIDENCE",
+        key.current,
+        ticket,
+        tell,
+        undefined,
+        actor,
+      );
+      tell("Security scan passed");
+      return {
+        tenancy_id: id,
+        version,
+        evidence_refs: [media],
+        reason: v.message,
+        ...(notice ? { notice_type: "TERMINATION", summary: v.message } : {}),
+      };
+    },
+    <>
+      {notes(
+        "message",
+        notice ? "Reason for notice" : "Reason for ending tenancy",
+        "",
+        10,
+        500,
+      )}
+      <label>
+        {notice ? "Signed notice" : "Handover evidence"}
+        <input
+          type="file"
+          accept="image/png,image/jpeg,application/pdf"
+          ref={input}
+          required
+          onChange={() => {
+            key.current = crypto.randomUUID();
+            ticket.current = null;
+            tell("");
+          }}
+        />
+      </label>
+      <p role="status">{status}</p>
+    </>,
   );
 }

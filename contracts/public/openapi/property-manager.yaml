@@ -11705,6 +11705,753 @@
                       "properties": {
                         "items": {
                           "items": {
+                            "properties": {
+                              "allowed_next_statuses": {
+                                "anyOf": [
+                                  {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "amount_minor": {
+                                "anyOf": [
+                                  {
+                                    "format": "int64",
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "approval_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "assigned_to": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "attributes": {
+                                "type": "object"
+                              },
+                              "closed_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "counterparty_reference": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "currency": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "customer_ref_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "decisions": {
+                                "items": {
+                                  "properties": {
+                                    "conditions": {
+                                      "anyOf": [
+                                        {
+                                          "items": {
+                                            "type": "string"
+                                          },
+                                          "type": "array"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "decided_at": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "decision": {
+                                      "enum": [
+                                        "APPROVED",
+                                        "DECLINED",
+                                        "WAITLISTED",
+                                        "CONDITIONAL"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "human_review": {
+                                      "type": "boolean"
+                                    },
+                                    "note": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "policy_version": {
+                                      "type": "string"
+                                    },
+                                    "reason_codes": {
+                                      "anyOf": [
+                                        {
+                                          "items": {
+                                            "type": "string"
+                                          },
+                                          "type": "array"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "screening_policy_id": {
+                                      "anyOf": [
+                                        {
+                                          "format": "uuid",
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "conditions",
+                                    "decided_at",
+                                    "decision",
+                                    "human_review",
+                                    "note",
+                                    "policy_version",
+                                    "reason_codes",
+                                    "screening_policy_id"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "desired_move_in": {
+                                "anyOf": [
+                                  {
+                                    "format": "date",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "ends_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "evidence": {
+                                "items": {
+                                  "properties": {
+                                    "access_count": {
+                                      "type": "integer"
+                                    },
+                                    "due_at": {
+                                      "anyOf": [
+                                        {
+                                          "format": "date-time",
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "evidence_type": {
+                                      "type": "string"
+                                    },
+                                    "expires_at": {
+                                      "anyOf": [
+                                        {
+                                          "format": "date-time",
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "granted_at": {
+                                      "anyOf": [
+                                        {
+                                          "format": "date-time",
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "participant_id": {
+                                      "anyOf": [
+                                        {
+                                          "format": "uuid",
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "purpose": {
+                                      "type": "string"
+                                    },
+                                    "request_note": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "status": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "access_count",
+                                    "due_at",
+                                    "evidence_type",
+                                    "expires_at",
+                                    "granted_at",
+                                    "id",
+                                    "participant_id",
+                                    "purpose",
+                                    "request_note",
+                                    "status"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "evidence_refs": {
+                                "anyOf": [
+                                  {
+                                    "items": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "expires_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "external_reference": {
+                                "type": "string"
+                              },
+                              "has_pets": {
+                                "anyOf": [
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "inquiry_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "last_action": {
+                                "type": "string"
+                              },
+                              "listing_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "occupants": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "offers": {
+                                "items": {
+                                  "properties": {
+                                    "application_id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "conditions": {
+                                      "anyOf": [
+                                        {
+                                          "items": {
+                                            "type": "string"
+                                          },
+                                          "type": "array"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "cost": {
+                                      "type": "object"
+                                    },
+                                    "created_at": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "customer_ref_id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "expires_at": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "listing_id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "pricing_version_id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "responded_at": {
+                                      "anyOf": [
+                                        {
+                                          "format": "date-time",
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "sent_at": {
+                                      "anyOf": [
+                                        {
+                                          "format": "date-time",
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "start_date": {
+                                      "format": "date",
+                                      "type": "string"
+                                    },
+                                    "status": {
+                                      "type": "string"
+                                    },
+                                    "term_months": {
+                                      "type": "integer"
+                                    },
+                                    "version": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "application_id",
+                                    "conditions",
+                                    "cost",
+                                    "created_at",
+                                    "customer_ref_id",
+                                    "expires_at",
+                                    "id",
+                                    "listing_id",
+                                    "pricing_version_id",
+                                    "responded_at",
+                                    "sent_at",
+                                    "start_date",
+                                    "status",
+                                    "term_months",
+                                    "version"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "organisation_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "parent_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "participants": {
+                                "items": {
+                                  "properties": {
+                                    "customer_ref_id": {
+                                      "anyOf": [
+                                        {
+                                          "format": "uuid",
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "declared_monthly_income_minor": {
+                                      "anyOf": [
+                                        {
+                                          "format": "int64",
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "display_name": {
+                                      "type": "string"
+                                    },
+                                    "employment_status": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "identity_verification_linked": {
+                                      "type": "boolean"
+                                    },
+                                    "income_currency": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "relationship": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "role": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "customer_ref_id",
+                                    "declared_monthly_income_minor",
+                                    "display_name",
+                                    "employment_status",
+                                    "id",
+                                    "identity_verification_linked",
+                                    "income_currency",
+                                    "relationship",
+                                    "role"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "property_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "scope_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "scope_kind": {
+                                "type": "string"
+                              },
+                              "screening_policy": {
+                                "anyOf": [
+                                  {
+                                    "properties": {
+                                      "created_at": {
+                                        "format": "date-time",
+                                        "type": "string"
+                                      },
+                                      "criteria": {
+                                        "items": {
+                                          "properties": {
+                                            "bool_value": {
+                                              "type": "boolean"
+                                            },
+                                            "int_value": {
+                                              "type": "integer"
+                                            },
+                                            "type": {
+                                              "enum": [
+                                                "MIN_INCOME_MULTIPLE",
+                                                "MAX_OCCUPANTS",
+                                                "PETS_ALLOWED",
+                                                "REFERENCES_REQUIRED",
+                                                "GUARANTOR_REQUIRED",
+                                                "INCOME_EVIDENCE_REQUIRED",
+                                                "IDENTITY_VERIFICATION_REQUIRED"
+                                              ],
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "type"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "id": {
+                                        "format": "uuid",
+                                        "type": "string"
+                                      },
+                                      "policy_version": {
+                                        "type": "string"
+                                      },
+                                      "property_id": {
+                                        "format": "uuid",
+                                        "type": "string"
+                                      },
+                                      "version_no": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "created_at",
+                                      "criteria",
+                                      "id",
+                                      "policy_version",
+                                      "property_id",
+                                      "version_no"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "screening_results": {
+                                "items": {
+                                  "properties": {
+                                    "criterion": {
+                                      "type": "string"
+                                    },
+                                    "note": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "outcome": {
+                                      "type": "string"
+                                    },
+                                    "recorded_at": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "source": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "criterion",
+                                    "note",
+                                    "outcome",
+                                    "recorded_at",
+                                    "source"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "starts_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "subject_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "submitted_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "term_months": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "unit_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "created_at",
+                              "id",
+                              "property_id",
+                              "version"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -18864,6 +19611,29 @@
                                 "type": "boolean"
                               },
                               "mfa_when": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": {
+                                      "anyOf": [
+                                        {
+                                          "items": {
+                                            "type": "string"
+                                          },
+                                          "type": "array"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "owner_approval_when": {
                                 "anyOf": [
                                   {
                                     "additionalProperties": {
@@ -69536,6 +70306,544 @@
                       "properties": {
                         "items": {
                           "items": {
+                            "properties": {
+                              "agreement_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "amount_minor": {
+                                "anyOf": [
+                                  {
+                                    "format": "int64",
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "approval_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "assigned_to": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "attributes": {
+                                "type": "object"
+                              },
+                              "checklists": {
+                                "items": {
+                                  "properties": {
+                                    "locked_at": {
+                                      "anyOf": [
+                                        {
+                                          "format": "date-time",
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "phase": {
+                                      "enum": [
+                                        "MOVE_IN",
+                                        "MOVE_OUT"
+                                      ],
+                                      "type": "string"
+                                    },
+                                    "status": {
+                                      "enum": [
+                                        "OPEN",
+                                        "SUBMITTED",
+                                        "ACKNOWLEDGED",
+                                        "DISPUTED"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "locked_at",
+                                    "phase",
+                                    "status"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "closed_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "counterparty_reference": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "currency": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "customer_ref_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "deposit_handling": {
+                                "type": "string"
+                              },
+                              "dispute_flag": {
+                                "type": "boolean"
+                              },
+                              "due_day": {
+                                "type": "integer"
+                              },
+                              "end_date": {
+                                "anyOf": [
+                                  {
+                                    "format": "date",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "end_reason": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "ended_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "ends_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "evidence_refs": {
+                                "anyOf": [
+                                  {
+                                    "items": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "external_reference": {
+                                "type": "string"
+                              },
+                              "frequency": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "last_action": {
+                                "type": "string"
+                              },
+                              "listing_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "move_in_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "move_out": {
+                                "anyOf": [
+                                  {
+                                    "properties": {
+                                      "id": {
+                                        "format": "uuid",
+                                        "type": "string"
+                                      },
+                                      "inspection_at": {
+                                        "anyOf": [
+                                          {
+                                            "format": "date-time",
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "keys_returned": {
+                                        "type": "boolean"
+                                      },
+                                      "move_out_date": {
+                                        "format": "date",
+                                        "type": "string"
+                                      },
+                                      "return_to_market": {
+                                        "anyOf": [
+                                          {
+                                            "type": "boolean"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "status": {
+                                        "enum": [
+                                          "OPEN",
+                                          "INSPECTION_SCHEDULED",
+                                          "INSPECTED",
+                                          "SETTLEMENT_PENDING",
+                                          "COMPLETED"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "version": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "inspection_at",
+                                      "keys_returned",
+                                      "move_out_date",
+                                      "return_to_market",
+                                      "status",
+                                      "version"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "notice_options": {
+                                "anyOf": [
+                                  {
+                                    "items": {
+                                      "properties": {
+                                        "id": {
+                                          "format": "uuid",
+                                          "type": "string"
+                                        },
+                                        "min_notice_days": {
+                                          "type": "integer"
+                                        },
+                                        "notice_type": {
+                                          "type": "string"
+                                        },
+                                        "title": {
+                                          "type": "string"
+                                        },
+                                        "version": {
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "min_notice_days",
+                                        "notice_type",
+                                        "title",
+                                        "version"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "organisation_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "parent_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "property_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "recent_notices": {
+                                "anyOf": [
+                                  {
+                                    "items": {
+                                      "properties": {
+                                        "can_issue": {
+                                          "type": "boolean"
+                                        },
+                                        "delivery_channel": {
+                                          "type": "string"
+                                        },
+                                        "effective_date": {
+                                          "anyOf": [
+                                            {
+                                              "format": "date",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "id": {
+                                          "format": "uuid",
+                                          "type": "string"
+                                        },
+                                        "issued_by": {
+                                          "enum": [
+                                            "OWNER",
+                                            "TENANT"
+                                          ],
+                                          "type": "string"
+                                        },
+                                        "notice_type": {
+                                          "type": "string"
+                                        },
+                                        "status": {
+                                          "enum": [
+                                            "DRAFT",
+                                            "ISSUED",
+                                            "DELIVERED",
+                                            "ACKNOWLEDGED",
+                                            "DELIVERY_FAILED",
+                                            "DISPUTED"
+                                          ],
+                                          "type": "string"
+                                        },
+                                        "summary": {
+                                          "type": "string"
+                                        },
+                                        "template_id": {
+                                          "anyOf": [
+                                            {
+                                              "format": "uuid",
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "version": {
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "can_issue",
+                                        "delivery_channel",
+                                        "effective_date",
+                                        "id",
+                                        "issued_by",
+                                        "notice_type",
+                                        "status",
+                                        "summary",
+                                        "template_id",
+                                        "version"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "recurring_fees_minor": {
+                                "format": "int64",
+                                "type": "integer"
+                              },
+                              "rent_collection": {
+                                "type": "string"
+                              },
+                              "rent_minor": {
+                                "format": "int64",
+                                "type": "integer"
+                              },
+                              "scope_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "scope_kind": {
+                                "type": "string"
+                              },
+                              "start_date": {
+                                "format": "date",
+                                "type": "string"
+                              },
+                              "starts_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "subject_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "template_required": {
+                                "anyOf": [
+                                  {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "tenant_display_name": {
+                                "type": "string"
+                              },
+                              "termination_effective_date": {
+                                "anyOf": [
+                                  {
+                                    "format": "date",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "unit_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "created_at",
+                              "id",
+                              "property_id",
+                              "version"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -70507,6 +71815,346 @@
                       "properties": {
                         "items": {
                           "items": {
+                            "properties": {
+                              "access_code_issued": {
+                                "type": "boolean"
+                              },
+                              "allowed_next_statuses": {
+                                "anyOf": [
+                                  {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "amount_minor": {
+                                "anyOf": [
+                                  {
+                                    "format": "int64",
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "approval_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "assigned_to": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "attendance": {
+                                "items": {
+                                  "properties": {
+                                    "feedback": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "occurred_at": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "outcome": {
+                                      "type": "string"
+                                    },
+                                    "party": {
+                                      "type": "string"
+                                    },
+                                    "rating": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "safety_flag": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "feedback",
+                                    "occurred_at",
+                                    "outcome",
+                                    "party",
+                                    "rating",
+                                    "safety_flag"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "attributes": {
+                                "type": "object"
+                              },
+                              "cancel_reason": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "closed_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "counterparty_reference": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "currency": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "customer_display_name": {
+                                "type": "string"
+                              },
+                              "customer_ref_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "ends_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "evidence_refs": {
+                                "anyOf": [
+                                  {
+                                    "items": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "external_reference": {
+                                "type": "string"
+                              },
+                              "host_ref_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "host_type": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "inquiry_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "last_action": {
+                                "type": "string"
+                              },
+                              "listing_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "mode": {
+                                "type": "string"
+                              },
+                              "occupant_consent_recorded": {
+                                "type": "boolean"
+                              },
+                              "occupied": {
+                                "type": "boolean"
+                              },
+                              "organisation_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "owner_notes": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "parent_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "property_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "proposed_ends_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "proposed_starts_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "scope_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "scope_kind": {
+                                "type": "string"
+                              },
+                              "slot_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "starts_at": {
+                                "anyOf": [
+                                  {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "subject_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "video_session": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "created_at",
+                              "id",
+                              "property_id",
+                              "version"
+                            ],
                             "type": "object"
                           },
                           "type": "array"

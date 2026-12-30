@@ -109,24 +109,116 @@ func (s *Service) ManagerListMaintenance(ctx context.Context, subj authz.Subject
 	return pagination.Build(out, limit, func(v MaintenanceView) any { return timeCursor{At: v.CreatedAt, ID: v.ID} })
 }
 
+type ManagerNoticeOption struct {
+	ID      ids.ID `json:"id"`
+	Kind    string `json:"notice_type"`
+	Title   string `json:"title"`
+	Version int32  `json:"version"`
+	Days    int32  `json:"min_notice_days"`
+}
+type ManagedNotice struct {
+	TemplateID    *ids.ID `json:"template_id"`
+	CanIssue      bool    `json:"can_issue"`
+	ID            ids.ID  `json:"id"`
+	Kind          string  `json:"notice_type"`
+	Summary       string  `json:"summary"`
+	State         string  `json:"status"`
+	Version       int64   `json:"version"`
+	IssuedBy      string  `json:"issued_by"`
+	Channel       string  `json:"delivery_channel"`
+	EffectiveDate *string `json:"effective_date"`
+}
+type ManagedDeparture struct {
+	ID             ids.ID     `json:"id"`
+	Status         string     `json:"status"`
+	Version        int64      `json:"version"`
+	Date           string     `json:"move_out_date"`
+	KeysReturned   bool       `json:"keys_returned"`
+	InspectionAt   *time.Time `json:"inspection_at"`
+	ReturnToMarket *bool      `json:"return_to_market"`
+}
+type ManagedTenancyView struct {
+	TenancyView
+	Notices          []ManagedNotice       `json:"recent_notices"`
+	TemplateRequired []string              `json:"template_required"`
+	NoticeOptions    []ManagerNoticeOption `json:"notice_options"`
+	MoveOut          *ManagedDeparture     `json:"move_out"`
+}
+
 // ManagerListTenancies lists a property's tenancies (tenancy.manage).
-func (s *Service) ManagerListTenancies(ctx context.Context, subj authz.Subject, propertyID ids.ID, status, cursor string, limit int) (pagination.Response[TenancyView], error) {
+func (s *Service) ManagerListTenancies(ctx context.Context, subj authz.Subject, propertyID ids.ID, status, cursor string, limit int) (pagination.Response[ManagedTenancyView], error) {
 	if _, err := s.authorize(ctx, subj, authz.Do(authz.CapTenancyManage), propertyID); err != nil {
-		return pagination.Response[TenancyView]{}, err
+		return pagination.Response[ManagedTenancyView]{}, err
 	}
 	at, cid, err := decodeTimeCursor(cursor)
 	if err != nil {
-		return pagination.Response[TenancyView]{}, err
+		return pagination.Response[ManagedTenancyView]{}, err
 	}
 	rows, err := s.q.ListTenanciesByProperty(ctx, s.dbq(ctx), db.ListTenanciesByPropertyParams{PropertyID: propertyID, Status: strp(status), CursorAt: at, CursorID: cid, MaxRows: int32(limit + 1)})
 	if err != nil {
-		return pagination.Response[TenancyView]{}, err
+		return pagination.Response[ManagedTenancyView]{}, err
 	}
-	out := make([]TenancyView, 0, len(rows))
-	for _, r := range rows {
-		out = append(out, tenancyBase(r))
+	out := make([]ManagedTenancyView, 0, len(rows))
+	if len(rows) > 0 {
+		q := s.dbq(ctx)
+		_, noticeErr := s.authorize(ctx, subj, authz.Do(authz.CapNoticesIssue), propertyID)
+		var templates []ManagerNoticeOption
+		if noticeErr == nil {
+			addr, e := s.q.GetPropertyAddress(ctx, q, propertyID)
+			if e != nil {
+				return pagination.Response[ManagedTenancyView]{}, e
+			}
+			list, e := s.q.ListNoticeTemplates(ctx, q, db.ListNoticeTemplatesParams{Country: &addr.CountryCode})
+			if e != nil {
+				return pagination.Response[ManagedTenancyView]{}, e
+			}
+			for _, t := range list {
+				if t.Status == "ACTIVE" {
+					templates = append(templates, ManagerNoticeOption{ID: t.ID, Kind: t.NoticeType, Title: t.Title, Version: t.VersionNo, Days: t.MinNoticeDays})
+				}
+			}
+		}
+		indexes := map[ids.ID]int{}
+		keys := make([]ids.ID, 0, len(rows))
+		for _, r := range rows {
+			v := ManagedTenancyView{TenancyView: tenancyBase(r)}
+			if noticeErr == nil {
+				v.NoticeOptions = templates
+				v.TemplateRequired = s.Policy.Domain.NoticeTemplateRequired
+			}
+			indexes[r.ID] = len(out)
+			keys = append(keys, r.ID)
+			out = append(out, v)
+		}
+		// Fetch only the current page. Notice details require an additional grant.
+		extra, e := q.Query(ctx, `SELECT t.id,
+ (SELECT jsonb_build_object('id',id,'status',status,'version',version,'move_out_date',move_out_date,'keys_returned',keys_returned_at IS NOT NULL,'inspection_at',inspection_at,'return_to_market',return_to_market) FROM move_out_cases WHERE property_id=$1 AND tenancy_id=t.id),
+ (SELECT coalesce(jsonb_agg(jsonb_build_object('phase',phase,'status',status,'locked_at',locked_at) ORDER BY phase),'[]') FROM move_in_checklists WHERE property_id=$1 AND tenancy_id=t.id),
+ CASE WHEN $3::boolean THEN (SELECT jsonb_agg(v) FROM (SELECT id,notice_type,status,version,summary,effective_date,delivery_channel,issued_by,template_id,
+ (status='DRAFT' AND issued_by='OWNER' AND delivery_channel='PLATFORM' AND document_media_id IS NULL AND requested_effective_date IS NULL) AS can_issue FROM notices WHERE property_id=$1 AND tenancy_id=t.id ORDER BY created_at DESC,id LIMIT 20) v) END
+ FROM tenancies t WHERE t.property_id=$1 AND t.id=ANY($2::uuid[])`, propertyID, keys, noticeErr == nil)
+		if e != nil {
+			return pagination.Response[ManagedTenancyView]{}, e
+		}
+		defer extra.Close()
+		for extra.Next() {
+			var id ids.ID
+			var move *ManagedDeparture
+			var checks []ChecklistSummary
+			var notices []ManagedNotice
+			if e = extra.Scan(&id, &move, &checks, &notices); e != nil {
+				return pagination.Response[ManagedTenancyView]{}, e
+			}
+			v := &out[indexes[id]]
+			v.MoveOut = move
+			v.Checklists = checks
+			v.Notices = notices
+		}
+		if e = extra.Err(); e != nil {
+			return pagination.Response[ManagedTenancyView]{}, e
+		}
 	}
-	return pagination.Build(out, limit, func(v TenancyView) any { return timeCursor{At: v.CreatedAt, ID: v.ID} })
+	return pagination.Build(out, limit, func(v ManagedTenancyView) any { return timeCursor{At: v.CreatedAt, ID: v.ID} })
 }
 
 // ObligationView is a rent or deposit obligation as a delegated manager sees

@@ -420,7 +420,7 @@ func (h *Handler) managerTransition(ctx context.Context, tx pgx.Tx, org ids.ID, 
 	if rec.PropertyID == nil || *rec.PropertyID != a.ScopeID {
 		return nil, apperrors.NotFound("RESOURCE_NOT_FOUND", "Resource not found.")
 	}
-	if domain == "viewing" || domain == "rental_application" {
+	if domain == "viewing" || domain == "rental_application" || domain == "tenancy" {
 		if err := checkDelegatedVersion(in, rec); err != nil {
 			return nil, err
 		}

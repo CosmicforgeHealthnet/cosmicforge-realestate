@@ -1666,6 +1666,29 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
     page.locator("summary").filter({ hasText: "Recommend final handover" }),
   ).toHaveCount(0);
   expect(commands).toBe(0);
+  await page.route(
+    "**/session/P040",
+    (route) =>
+      route.fulfill({
+        status: 429,
+        headers: { "retry-after": "3" },
+        json: { error: { code: "RATE_LIMITED" } },
+      }),
+    { times: 1 },
+  );
+  const identity = page
+    .locator("summary")
+    .filter({ hasText: "Confirm your identity for sensitive changes" })
+    .first();
+  await identity.click();
+  const requestCode = page
+    .getByRole("button", { name: "Request a security code", exact: true })
+    .first();
+  await requestCode.click();
+  await expect(page.getByText(/Too many attempts. Try again at/)).toBeVisible();
+  await expect(requestCode).toBeDisabled();
+  await expect(requestCode).toBeEnabled({ timeout: 8000 });
+  await identity.click();
   await page.getByRole("button", { name: "Viewings", exact: true }).click();
   await page.locator("summary").filter({ hasText: "Cancel viewing" }).click();
   await page

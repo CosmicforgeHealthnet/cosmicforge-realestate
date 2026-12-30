@@ -254,7 +254,15 @@ func (s *Service) ReceiveDelegatedCommand(ctx context.Context, subj authz.Subjec
 		if reviewing && !slices.Contains(perm.Capabilities, string(authz.CapMaintenanceApprove)) {
 			return apperrors.PermissionDenied("Completion review requires maintenance approval authority.")
 		}
-		if def.Approval {
+		complete := false
+		if in.Action == "TENANCY_MOVE_OUT" {
+			var v MoveOutInput
+			if decodePayload(in.Payload, &v) != nil || v.Action != in.Payload["action"] {
+				return apperrors.InvalidRequest("Choose a move-out step.")
+			}
+			complete = v.Action == "COMPLETE"
+		}
+		if def.Approval || complete {
 			if err = s.useApproval(ctx, in, a); err != nil {
 				return err
 			}
@@ -430,7 +438,7 @@ func checkCommandTarget(ctx context.Context, in DelegatedCommandInput, property 
 	if !belongs {
 		return notFound("command_target")
 	}
-	if table == "viewing_requests" || table == "rental_applications" || table == "access_grants" || table == "insurance_policies" || table == "listings" && strings.HasPrefix(in.Action, "LISTING_") {
+	if table == "tenancies" || table == "viewing_requests" || table == "rental_applications" || table == "access_grants" || table == "insurance_policies" || table == "listings" && strings.HasPrefix(in.Action, "LISTING_") {
 		if _, ok := in.Payload["version"]; ok {
 			var expected struct {
 				Version int64 `json:"version"`
@@ -463,6 +471,34 @@ func checkCommandTarget(ctx context.Context, in DelegatedCommandInput, property 
 			}
 			if count != *expected.Count {
 				return conflict("VERSION_CONFLICT", "The screening history changed. Review the application again.")
+			}
+		}
+	}
+	if in.Action == "TENANCY_MOVE_OUT" && in.Payload["action"] != "START" {
+		_, provided := in.Payload["move_out_version"]
+		if provided || in.Payload["action"] == "COMPLETE" {
+			var current int64
+			var returned bool
+			err := mustTx(ctx).QueryRow(ctx, "SELECT version,keys_returned_at IS NOT NULL FROM move_out_cases WHERE property_id=$1 AND tenancy_id=$2 FOR UPDATE", property, id).Scan(&current, &returned)
+			if isNoRows(err) {
+				return conflict("MOVE_OUT_NOT_STARTED", "Start the move-out first.")
+			}
+			if err != nil {
+				return err
+			}
+			var v struct {
+				Version int64 `json:"move_out_version"`
+			}
+			if decodePayload(in.Payload, &v) != nil || v.Version != current {
+				return conflict("VERSION_CONFLICT", "The move-out changed. Review it again.")
+			}
+			if in.Payload["action"] == "COMPLETE" {
+				if !returned {
+					return conflict("KEYS_OUTSTANDING", "Confirm key return before completing move-out.")
+				}
+				if _, ok := in.Payload["return_to_market"].(bool); !ok || in.Payload["version"] == nil {
+					return apperrors.InvalidRequest("Review the current tenancy and owner decision.")
+				}
 			}
 		}
 	}
@@ -573,6 +609,32 @@ func (s *Service) dispatchCommand(ctx context.Context, subj authz.Subject, in De
 		tenancy, err := payloadID(p, "tenancy_id")
 		if err != nil {
 			return nil, err
+		}
+		if p["stage"] == "ISSUE" {
+			id, e := payloadID(p, "notice_id")
+			if e != nil {
+				return nil, e
+			}
+			var v struct {
+				Version int64 `json:"notice_version"`
+			}
+			if decodePayload(p, &v) != nil || v.Version < 1 || p["version"] == nil {
+				return nil, apperrors.InvalidRequest("Review the current tenancy and draft.")
+			}
+			n, e := s.q.GetNoticeForUpdate(ctx, mustTx(ctx), id)
+			if isNoRows(e) || e == nil && (n.TenancyID != tenancy || n.PropertyID != a.PropertyID) {
+				return nil, notFound(AggNotice)
+			}
+			if e != nil {
+				return nil, e
+			}
+			if n.IssuedBy != "OWNER" || n.Status != "DRAFT" || n.DeliveryChannel != "PLATFORM" || n.DocumentMediaID != nil || n.RequestedEffectiveDate != nil || n.Version != v.Version || n.NoticeType != p["notice_type"] || n.Summary != p["summary"] || n.TemplateID != nil && n.TemplateID.String() != p["template_id"] || n.TemplateID == nil && p["template_id"] != nil {
+				return nil, conflict("VERSION_CONFLICT", "Review the original platform notice with the owner.")
+			}
+			return s.IssueNotice(ctx, subj, id)
+		}
+		if p["stage"] != nil && p["stage"] != "DRAFT" {
+			return nil, apperrors.InvalidRequest("Choose a valid notice stage.")
 		}
 		var v NoticeInput
 		if err = decodePayload(p, &v); err != nil {
@@ -1056,6 +1118,14 @@ func (s *Service) CreateManagerApprovalRequest(ctx context.Context, subj authz.S
 		a, perm, err := s.liveManagerAssignment(ctx, mustTx(ctx), manager, in.AssignmentID, in.PropertyID)
 		if err != nil {
 			return err
+		}
+		if in.Action == "TENANCY_MOVE_OUT" {
+			if !slices.Contains(perm.Capabilities, string(authz.CapTenancyManage)) || in.Payload["action"] != "COMPLETE" {
+				return apperrors.PermissionDenied("Only the final move-out decision requires owner approval.")
+			}
+			if err = checkCommandTarget(ctx, DelegatedCommandInput{Action: in.Action, Payload: in.Payload}, a.PropertyID); err != nil {
+				return err
+			}
 		}
 		if (in.Action == "SALE_HANDOVER" || in.Action == "SALE_OFFER") && in.Payload["intent"] == "RECOMMENDATION" {
 			if !slices.Contains(perm.Capabilities, string(authz.CapOffersManage)) {

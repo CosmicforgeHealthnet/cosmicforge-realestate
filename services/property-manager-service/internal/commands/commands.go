@@ -285,6 +285,17 @@ func check(a Action, md Mandate, payload map[string]any) error {
 	if !granted {
 		return apperrors.PermissionDenied("The mandate does not grant " + capability + ".")
 	}
+	if md.Source == "OWNER" && a.Key == "TENANCY_MOVE_OUT" {
+		switch payload["action"] {
+		case "START", "SCHEDULE_INSPECTION", "COMPLETE_INSPECTION", "KEYS_RETURNED":
+		case "COMPLETE":
+			if _, ok := payload["return_to_market"].(bool); !ok || payload["version"] == nil || payload["move_out_version"] == nil {
+				return apperrors.InvalidRequest("Choose a current tenancy, move-out and return-to-market decision.")
+			}
+		default:
+			return apperrors.InvalidRequest("Choose a move-out step.")
+		}
+	}
 	for _, fld := range a.Fields {
 		if v, ok := payload[fld]; !ok || v == nil || v == "" {
 			return apperrors.InvalidRequest(a.Key + " requires payload." + fld + ".")
@@ -432,7 +443,7 @@ func (m *Module) submit(w http.ResponseWriter, r *http.Request, in commandInput)
 	if err == nil {
 		err = m.requireStepUp(ctx, a, md.Source, in.Payload)
 	}
-	if err == nil && a.Approval == always {
+	if err == nil && a.NeedsApproval(md.Source, in.Payload) {
 		if in.ApprovalRequestID == nil {
 			err = apperrors.Conflict("APPROVAL_REQUIRED", a.Key+" needs an approval request approved by the source for this exact action.")
 		} else {
@@ -588,6 +599,20 @@ func (m *Module) settle(ctx context.Context, c Command, kind string, rc sourceRe
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO command_attempts(id,command_id,kind,outcome,code) VALUES($1,$2,$3,$4,$5)`, ids.New(), c.ID, kind, state, codeRef); err != nil {
 			return err
+		}
+		if state == "COMMITTED" && c.ApprovalRequestID != nil {
+			// The two sources consume these exact approvals in the transaction
+			// that produced the committed receipt. A stale list must not invite reuse.
+			if rule, ok := Lookup(c.Action); ok {
+				var payload map[string]any
+				_ = json.Unmarshal(c.Payload, &payload)
+				if rule.NeedsApproval(c.MandateSource, payload) {
+					if _, err := tx.Exec(ctx, `UPDATE source_approval_refs SET state='USED',source_state_at=now(),updated_at=now()
+ WHERE id=$1 AND mandate_source=$2 AND mandate_id=$3 AND action=$4 AND digest=$5 AND source_assignment_id=$6 AND property_id=$7`, c.ApprovalRequestID, c.MandateSource, c.MandateID, c.Action, c.Digest, c.SourceAssignmentID, c.PropertyID); err != nil {
+						return err
+					}
+				}
+			}
 		}
 		if state == "COMMITTED" && domainkit.ManagedAction(c.Action) {
 			if _, e := tx.Exec(ctx, "INSERT INTO manager_supply_dispatch(command_id,retry_at) VALUES($1,clock_timestamp()+interval '1 minute') ON CONFLICT DO NOTHING", c.ID); e != nil {
@@ -1006,7 +1031,7 @@ func (m *Module) settleApproval(ctx context.Context, ap Approval, src sourceAppr
 	case callErr == nil:
 	case errors.As(callErr, &ae) && ae.Status >= 400 && ae.Status < 500:
 		// The source refused to record it: nothing to approve.
-		_, _ = m.rt.Pool.Exec(ctx, `UPDATE source_approval_refs SET state='REJECTED',updated_at=now() WHERE id=$1`, ap.ID)
+		_, _ = m.rt.Pool.Exec(ctx, `UPDATE source_approval_refs SET state='REJECTED',updated_at=now() WHERE id=$1 AND state IN ('REQUESTED','UNKNOWN_PENDING_READBACK')`, ap.ID)
 		return ap, callErr
 	default:
 		state = "UNKNOWN_PENDING_READBACK"
@@ -1020,6 +1045,26 @@ func (m *Module) settleApproval(ctx context.Context, ap Approval, src sourceAppr
 	return ap, nil
 }
 
+func (m *Module) approvalScope(ctx context.Context, ap Approval, cache receiptScopes) (Mandate, error) {
+	rule, ok := Lookup(ap.Action)
+	if !ok {
+		return Mandate{}, apperrors.InvalidRequest("Unknown approval action.")
+	}
+	k := receiptScope{ap.MandateSource, rule.FirmCapability, ap.MandateID}
+	md, ok := cache[k]
+	if !ok {
+		var err error
+		md, err = m.resolve(ctx, m.rt.Pool, k.source, k.mandate, k.capability)
+		if err != nil {
+			return Mandate{}, err
+		}
+		cache[k] = md
+	}
+	if !md.Live || m.rt.Now().Sub(md.SyncedAt) > FreshFor || md.AssignmentID != ap.assignment || md.PropertyID != ap.property || md.ManagerAccountID != ap.manager || !slices.Contains(md.Capabilities, rule.SourceCapability(md.Source)) {
+		return Mandate{}, apperrors.PermissionDenied("Refresh your assignment to view this request.")
+	}
+	return md, nil
+}
 func (m *Module) listApprovals(w http.ResponseWriter, r *http.Request) {
 	ctx, q := r.Context(), r.URL.Query()
 	rows, err := m.rt.Pool.Query(ctx, `SELECT `+approvalCols+` FROM source_approval_refs WHERE actor_account_id=$1 AND ($2='' OR mandate_id::text=$2) AND ($3='' OR state=$3)
@@ -1038,7 +1083,26 @@ func (m *Module) listApprovals(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, a)
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+	if err := rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	rows.Close()
+	cache := receiptScopes{}
+	visible := out[:0]
+	for _, a := range out {
+		if _, err := m.approvalScope(ctx, a, cache); err != nil {
+			switch apperrors.From(err).Status {
+			case http.StatusNotFound, http.StatusForbidden:
+				continue
+			}
+			domainkit.Fail(w, r, err)
+			return
+		}
+		visible = append(visible, a)
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": visible})
 }
 
 func (m *Module) getApproval(w http.ResponseWriter, r *http.Request) {
@@ -1054,24 +1118,16 @@ func (m *Module) getApproval(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	if slices.Contains([]string{"EXPIRED", "USED", "WITHDRAWN", "REJECTED"}, ap.State) {
-		domainkit.Data(w, http.StatusOK, ap)
-		return
-	}
-	action, ok := Lookup(ap.Action)
-	if !ok {
-		domainkit.Fail(w, r, apperrors.InvalidRequest("Unknown approval action."))
-		return
-	}
-	md, err := m.resolve(ctx, m.rt.Pool, ap.MandateSource, ap.MandateID, action.FirmCapability)
+	md, err := m.approvalScope(ctx, ap, receiptScopes{})
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	if !md.Live || md.AssignmentID != ap.assignment || md.PropertyID != ap.property || md.ManagerAccountID != ap.manager {
-		domainkit.Fail(w, r, apperrors.PermissionDenied("This assignment is no longer available."))
+	if slices.Contains([]string{"EXPIRED", "USED", "WITHDRAWN", "REJECTED"}, ap.State) {
+		domainkit.Data(w, http.StatusOK, ap)
 		return
 	}
+	action, _ := Lookup(ap.Action)
 	var src sourceApproval
 	callErr := m.callSource(ctx, ap.command(), http.MethodGet, "/manager-approval-requests/"+ap.ID.String(), "", nil, &src)
 	var ae *apperrors.Error
@@ -1124,6 +1180,10 @@ func (m *Module) cancelApproval(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	ap, err := scanApproval(m.rt.Pool.QueryRow(ctx, `SELECT `+approvalCols+` FROM source_approval_refs WHERE id=$1 AND actor_account_id=$2`, id, domainkit.ActorID(ctx)))
 	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	if _, err = m.approvalScope(ctx, ap, receiptScopes{}); err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}

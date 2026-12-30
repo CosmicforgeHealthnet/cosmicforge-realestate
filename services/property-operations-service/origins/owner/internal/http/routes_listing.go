@@ -431,7 +431,7 @@ func listingInternalRoutes() []Route {
 				return c.S.ManagerListMaintenance(c.Ctx, c.Subj, c.ID("property_id"), c.Query("status"), p.Cursor, p.Limit)
 			}).Internal(),
 		List("/managed/properties/{property_id}/tenancies", "managerListTenancies", tagInternal, "Delegated manager lists a property's tenancies (tenancy.manage)",
-			func(c *Call, p Page) (pagination.Response[usecases.TenancyView], error) {
+			func(c *Call, p Page) (pagination.Response[usecases.ManagedTenancyView], error) {
 				return c.S.ManagerListTenancies(c.Ctx, c.Subj, c.ID("property_id"), c.Query("status"), p.Cursor, p.Limit)
 			}).Internal(),
 		List("/managed/properties/{property_id}/rent-obligations", "managerListRentObligations", tagInternal, "Delegated manager lists a property's rent obligations with their payment readback (rent.view)",

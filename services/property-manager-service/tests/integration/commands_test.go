@@ -367,6 +367,17 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 	if calls[len(calls)-1].Body["approval_request_id"] != approval {
 		t.Fatal("the source receives the approval to verify")
 	}
+	if list := k.Actor(admin, "GET", "/approval-requests?state=USED", "", nil).Items(); len(list) != 1 || list[0].(map[string]any)["id"] != approval {
+		t.Fatal("committed approval still actionable")
+	}
+	usedApproval := approval
+	// Exercise outages and stale readbacks on a separate approved request
+	// that has not already been consumed by a signed command receipt.
+	other := k.Actor(admin, "POST", "/approval-requests", "ap-separate", map[string]any{"mandate_source": "OWNER", "mandate_id": mandate, "action": "TENANCY_NOTICE", "payload": notice, "summary": "Read a separate decision"})
+	approval = other.Data()["id"].(string)
+	if g := k.Actor(admin, "GET", "/approval-requests/"+approval, "", nil); g.Data()["state"] != "APPROVED" {
+		t.Fatalf("approval readback %s", g.Raw)
+	}
 	// A stale local approval cannot stand in for source readback.
 	for _, tc := range []struct {
 		status          int
@@ -528,6 +539,12 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 	}
 	if r := k.Actor(admin, "GET", scope, "", nil); r.Status != 200 || len(r.Items()) > 0 {
 		t.Fatalf("revoked actions %d", r.Status)
+	}
+	if r := k.Actor(admin, "GET", "/approval-requests?mandate_id="+mandate, "", nil); r.Status != 200 || len(r.Items()) != 0 {
+		t.Fatal("approval history escaped a revoked mandate")
+	}
+	if r := k.Actor(admin, "GET", "/approval-requests/"+usedApproval, "", nil); r.Status != 403 && r.Status != 404 {
+		t.Fatal("former manager read a consumed approval")
 	}
 	if d := cmd(admin, "c-after", "MAINTENANCE_CREATE", leak, ""); d.Status != 403 {
 		t.Fatalf("revoked mandate: %d %s", d.Status, d.Raw)

@@ -36,6 +36,11 @@ func TestPMJ08TenancyAgreementNoticeMoveOutRealProcess(t *testing.T) {
 
 func runManagerLease(t *testing.T, p *platformEnv, m managedListing, collection string) {
 	t.Helper()
+	exerciseManagerLease(t, p, m, collection, false)
+}
+
+func exerciseManagerLease(t *testing.T, p *platformEnv, m managedListing, collection string, browser bool) {
+	t.Helper()
 	tok := m.tok
 	pdf := func(s string) []byte { return append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(s), 200)...) }
 	deed := p.upload(t, tok, "DOCUMENT", "application/pdf", "DEED_OF_ASSIGNMENT", pdf("signed lease "))
@@ -113,6 +118,10 @@ func runManagerLease(t *testing.T, p *platformEnv, m managedListing, collection 
 		return
 	}
 
+	if browser {
+		runTenancyBrowser(t, p, m, admin, customer, tenancyID)
+		return
+	}
 	// The manager moves the tenant in.
 	committed("TENANCY_MOVE_IN", map[string]any{"tenancy_id": tenancyID}, "")
 

@@ -17,3 +17,25 @@ func TestScopedDirectCommands(t *testing.T) {
 		}
 	}
 }
+
+func TestOwnerMoveOutDecision(t *testing.T) {
+	a, _ := Lookup("TENANCY_MOVE_OUT")
+	md := Mandate{Source: "OWNER", Live: true, Capabilities: []string{"tenancy.manage"}}
+	for _, step := range []string{"START", "SCHEDULE_INSPECTION", "COMPLETE_INSPECTION", "KEYS_RETURNED", "COMPLETE"} {
+		payload := map[string]any{"tenancy_id": "record", "action": step}
+		if a.NeedsApproval("OWNER", payload) != (step == "COMPLETE") || a.NeedsApproval("BUSINESS", payload) {
+			t.Fatal("wrong owner decision boundary", step)
+		}
+		if step == "COMPLETE" {
+			if check(a, md, payload) == nil {
+				t.Fatal("missing decision accepted")
+			}
+			payload["return_to_market"] = false
+			payload["version"] = 2
+			payload["move_out_version"] = 1
+		}
+		if err := check(a, md, payload); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

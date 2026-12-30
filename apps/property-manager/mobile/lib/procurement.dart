@@ -233,7 +233,11 @@ class _ReviewValues extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       for (final pair in data.entries)
-        if (['conditions', 'reason_codes'].contains(pair.key) &&
+        if ([
+              'conditions',
+              'reason_codes',
+              'evidence_refs',
+            ].contains(pair.key) &&
             pair.value is List)
           for (final item in (pair.value as List).whereType<String>())
             _fact(
@@ -270,6 +274,11 @@ bool approvedTerms(P020Result a, P167ResultItemsItem x, DateTime now) {
   if (p.isEmpty ||
       p.entries.any((e) {
         final v = e.value;
+        if (a.action == 'TENANCY_NOTICE' &&
+            e.key == 'evidence_refs' &&
+            v is List) {
+          return v.length != 1 || v.single is! String;
+        }
         if (a.action == 'APPLICATION_DECIDE' &&
             ['reason_codes', 'conditions'].contains(e.key) &&
             v is List) {

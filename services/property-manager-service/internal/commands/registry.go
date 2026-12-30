@@ -37,6 +37,8 @@ type Action struct {
 	// BusinessMFA requires step-up when the mandate source is Business (its
 	// staff need recent MFA for the same write).
 	BusinessMFA bool `json:"business_mfa,omitempty"`
+	// OwnerApprovalWhen describes a final owner decision within a multi-step command.
+	OwnerApprovalWhen map[string][]string `json:"owner_approval_when,omitempty"`
 	// Approval: NONE, ABOVE_LIMIT (the source decides against its limits)
 	// or ALWAYS (a source approval request must be APPROVED first).
 	Approval string `json:"approval"`
@@ -58,6 +60,24 @@ func f(fields ...string) []string { return fields }
 func businessMFA(a Action) Action {
 	a.BusinessMFA = true
 	return a
+}
+
+func withOwnerApprovalWhen(a Action, field string, values ...string) Action {
+	a.OwnerApprovalWhen = map[string][]string{field: values}
+	return a
+}
+func (a Action) NeedsApproval(source string, payload map[string]any) bool {
+	if a.Approval == always {
+		return true
+	}
+	if source == "OWNER" {
+		for field, values := range a.OwnerApprovalWhen {
+			if value, ok := payload[field].(string); ok && slices.Contains(values, value) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func withMFAWhen(a Action, field string, values ...string) Action {
@@ -104,7 +124,7 @@ var Registry = []Action{
 	act("TENANCY_MOVE_IN", "TENANCY", firms.CapTenancy, "tenancy.manage", "residential:write", f("tenancy_id"), "tenancy_id", false, none, false),
 	act("TENANCY_RENEW", "TENANCY", firms.CapTenancy, "tenancy.manage", "residential:write", f("tenancy_id"), "tenancy_id", true, always, true),
 	act("TENANCY_NOTICE", "TENANCY", firms.CapTenancy, "notices.issue", "residential:write", f("tenancy_id", "notice_type"), "tenancy_id", true, always, false),
-	act("TENANCY_MOVE_OUT", "TENANCY", firms.CapTenancy, "tenancy.manage", "residential:write", f("tenancy_id"), "tenancy_id", false, none, false),
+	withOwnerApprovalWhen(act("TENANCY_MOVE_OUT", "TENANCY", firms.CapTenancy, "tenancy.manage", "residential:write", f("tenancy_id"), "tenancy_id", false, none, false), "action", "COMPLETE"),
 	act("MAINTENANCE_CREATE", "MAINTENANCE", firms.CapMaintenance, "maintenance.request", "maintenance:write", f("title"), "", false, none, false),
 	act("MAINTENANCE_QUOTE_REQUEST", "MAINTENANCE", firms.CapMaintenance, "maintenance.request", "maintenance:write", f("request_id"), "request_id", false, none, false),
 	act("MAINTENANCE_QUOTE_RECOMMEND", "MAINTENANCE", firms.CapMaintenance, "maintenance.request", "maintenance:write", f("request_id", "quote_id"), "request_id", false, none, false),

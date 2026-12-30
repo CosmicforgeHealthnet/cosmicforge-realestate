@@ -572,3 +572,98 @@ func TestPropertyManagerViewingBrowserRealProcess(t *testing.T) {
 		t.Fatal("source receipt retained a visitor code")
 	}
 }
+
+func TestPropertyManagerTenancyBrowserRealProcess(t *testing.T) {
+	if os.Getenv("CF_E2E_PM_BROWSER") != "1" || !consolidatePropertyOperations() {
+		t.Skip("requires built PM web, local Chromium and consolidated process fixture")
+	}
+	if only := os.Getenv("CF_E2E_PM_SUITE"); only != "" && only != "tenancy-browser.mjs" {
+		t.Skip("different browser scenario")
+	}
+	p := startOwnerPlatformOpts(t, map[string]string{pmCanonicalFixture: "1", ownerDepositFixture: "1"}, true, true, true)
+	m := p.managedListing(t, "rental", []string{"property.view", "agreements.manage", "tenancy.manage", "notices.issue", "rent.view"})
+	exerciseManagerLease(t, p, m, "OFF_PLATFORM", true)
+}
+
+func runTenancyBrowser(t *testing.T, p *platformEnv, m managedListing, admin, customer serviceauth.Delegation, tenancy string) {
+	path := "/tenancies/" + tenancy
+	nt := p.checked(p.actor(platform.AdminService, admin, "POST", "/admin/notice-templates", map[string]any{"code": "PM_TEST_BROWSER", "country": "NG", "notice_type": "TERMINATION", "title": "Test notice for this journey only", "min_notice_days": 0}), 201)
+	owner := func(uri string) map[string]any {
+		return dataMap(t, p.asUser(m.tok, "GET", "/api/v1/owner"+uri, nil, ""), 200)
+	}
+	photo := owner("/listings/" + m.listingID.String())["media"].([]any)[0].(map[string]any)["media_id"]
+	checklist := func(phase string) {
+		base := path + "/" + phase + "-checklist"
+		p.ownerCommand(m.tok, base+"/items", map[string]any{"items": []map[string]any{{"room": "Entry", "item": "Door", "condition": "GOOD", "media_ids": []any{photo}}}})
+		p.ownerCommand(m.tok, base+"/submit", nil)
+		p.checked(p.actor(platform.MarketplaceService, customer, "POST", base+"/customer-response", map[string]any{"decision": "ACKNOWLEDGE"}), 200)
+	}
+	var notice string
+	approve := func(action, stage string) string {
+		var pending map[string]any
+		testkit.Eventually(t, 30*time.Second, func() bool {
+			var list []map[string]any
+			p.asUser(m.tok, "GET", "/api/v1/owner/manager-approval-requests?property_id="+m.propertyID.String(), nil, "").data(t, &list)
+			for _, a := range list {
+				if a["action"] == action && a["state"] == "PENDING" {
+					pending = a
+				}
+			}
+			return pending != nil
+		}, "owner approval missing for %s", stage)
+		terms := pending["payload"].(map[string]any)
+		if terms["tenancy_id"] != tenancy || terms["version"] != owner(path)["version"] {
+			t.Fatal("unbound tenancy approval")
+		}
+		if stage == "COMPLETE" {
+			if terms["return_to_market"] != false || terms["action"] != "COMPLETE" || terms["move_out_version"] == nil {
+				t.Fatal("unexpected availability request")
+			}
+			r := p.asUser(m.mgrTok, "POST", "/api/v1/property-manager/delegated-commands", map[string]any{"action": action, "mandate_source": "OWNER", "mandate_id": m.mandateID, "payload": terms}, ids.New().String())
+			mustStatus(t, r, 409)
+		} else if terms["stage"] != stage || terms["notice_type"] != "TERMINATION" || terms["template_id"] != idOf(nt) || terms["summary"] != "Test tenancy notice" {
+			t.Fatal("incorrect notice review")
+		}
+		if stage == "ISSUE" {
+			notice = terms["notice_id"].(string)
+			if p.ownerCount("SELECT count(*) FROM notices WHERE id=$1 AND tenancy_id=$2 AND status='DRAFT'", notice, tenancy) != 1 {
+				t.Fatal("draft was issued before separate approval")
+			}
+		}
+		id := idOf(pending)
+		p.checked(p.asUser(m.tok, "POST", "/api/v1/owner/manager-approval-requests/"+id+"/decision", map[string]any{"decision": "APPROVE", "version": pending["version"]}, ids.New().String()), 200)
+		testkit.Eventually(t, 30*time.Second, func() bool {
+			return dataMap(t, p.asUser(m.mgrTok, "GET", "/api/v1/property-manager/approval-requests/"+id, nil, ""), 200)["state"] == "APPROVED"
+		}, "missing approval readback")
+		return ""
+	}
+	runWithCounterparties(t, p, m.mgrEmail, freeAddr(t), "tenancy-browser.mjs", []counterparty{
+		{"entry", func() string {
+			if owner(path)["status"] != "ACTIVE" {
+				t.Fatal("tenancy not active")
+			}
+			checklist("move-in")
+			return ""
+		}},
+		{"draft", func() string { return approve("TENANCY_NOTICE", "DRAFT") }},
+		{"issue", func() string { return approve("TENANCY_NOTICE", "ISSUE") }},
+		{"acknowledge", func() string {
+			p.checked(p.actor(platform.MarketplaceService, customer, "POST", "/notices/"+notice+"/customer-action", map[string]any{"action": "ACKNOWLEDGE"}), 200)
+			if owner(path)["status"] != "TERMINATION_PENDING" {
+				t.Fatal("notice did not take effect")
+			}
+			return ""
+		}},
+		{"inspection", func() string {
+			if owner(path)["status"] != "MOVE_OUT_PENDING" {
+				t.Fatal("move-out not started")
+			}
+			checklist("move-out")
+			return ""
+		}},
+		{"complete", func() string { return approve("TENANCY_MOVE_OUT", "COMPLETE") }},
+	}, "PM_TEST_PROPERTY="+m.propertyID.String())
+	if owner(path)["status"] != "ENDED" || p.ownerCount("SELECT count(*) FROM move_out_cases WHERE tenancy_id=$1 AND status='COMPLETED' AND owner_confirmed_at IS NOT NULL AND return_to_market=false AND keys_returned_at IS NOT NULL", tenancy) != 1 {
+		t.Fatal("final occupancy or availability choice was lost")
+	}
+}

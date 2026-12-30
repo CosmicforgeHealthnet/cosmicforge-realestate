@@ -4842,10 +4842,141 @@ class P012Query {
   String? get status => data['status'] == null ? null : data['status'] as String;
   String? get listing_id => data['listing_id'] == null ? null : data['listing_id'] as String;
 }
+class P012ResultItemsItemDecisionsItem {
+  final Json data;
+  const P012ResultItemsItemDecisionsItem(this.data);
+  List<String>? get conditions => data['conditions'] == null ? null : (data['conditions'] as List).map<String>((item) => item as String).toList();
+  String get decided_at => data['decided_at'] as String;
+  String get decision => data['decision'] as String;
+  bool get human_review => data['human_review'] as bool;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String get policy_version => data['policy_version'] as String;
+  List<String>? get reason_codes => data['reason_codes'] == null ? null : (data['reason_codes'] as List).map<String>((item) => item as String).toList();
+  String? get screening_policy_id => data['screening_policy_id'] == null ? null : data['screening_policy_id'] as String;
+}
+class P012ResultItemsItemEvidenceItem {
+  final Json data;
+  const P012ResultItemsItemEvidenceItem(this.data);
+  int get access_count => data['access_count'] as int;
+  String? get due_at => data['due_at'] == null ? null : data['due_at'] as String;
+  String get evidence_type => data['evidence_type'] as String;
+  String? get expires_at => data['expires_at'] == null ? null : data['expires_at'] as String;
+  String? get granted_at => data['granted_at'] == null ? null : data['granted_at'] as String;
+  String get id => data['id'] as String;
+  String? get participant_id => data['participant_id'] == null ? null : data['participant_id'] as String;
+  String get purpose => data['purpose'] as String;
+  String? get request_note => data['request_note'] == null ? null : data['request_note'] as String;
+  String get status => data['status'] as String;
+}
+class P012ResultItemsItemOffersItem {
+  final Json data;
+  const P012ResultItemsItemOffersItem(this.data);
+  String get application_id => data['application_id'] as String;
+  List<String>? get conditions => data['conditions'] == null ? null : (data['conditions'] as List).map<String>((item) => item as String).toList();
+  Json get cost => data['cost'] as Json;
+  String get created_at => data['created_at'] as String;
+  String get customer_ref_id => data['customer_ref_id'] as String;
+  String get expires_at => data['expires_at'] as String;
+  String get id => data['id'] as String;
+  String get listing_id => data['listing_id'] as String;
+  String get pricing_version_id => data['pricing_version_id'] as String;
+  String? get responded_at => data['responded_at'] == null ? null : data['responded_at'] as String;
+  String? get sent_at => data['sent_at'] == null ? null : data['sent_at'] as String;
+  String get start_date => data['start_date'] as String;
+  String get status => data['status'] as String;
+  int get term_months => data['term_months'] as int;
+  int get version => data['version'] as int;
+}
+class P012ResultItemsItemParticipantsItem {
+  final Json data;
+  const P012ResultItemsItemParticipantsItem(this.data);
+  String? get customer_ref_id => data['customer_ref_id'] == null ? null : data['customer_ref_id'] as String;
+  int? get declared_monthly_income_minor => data['declared_monthly_income_minor'] == null ? null : data['declared_monthly_income_minor'] as int;
+  String get display_name => data['display_name'] as String;
+  String? get employment_status => data['employment_status'] == null ? null : data['employment_status'] as String;
+  String get id => data['id'] as String;
+  bool get identity_verification_linked => data['identity_verification_linked'] as bool;
+  String? get income_currency => data['income_currency'] == null ? null : data['income_currency'] as String;
+  String? get relationship => data['relationship'] == null ? null : data['relationship'] as String;
+  String get role => data['role'] as String;
+}
+class P012ResultItemsItemScreeningPolicyCriteriaItem {
+  final Json data;
+  const P012ResultItemsItemScreeningPolicyCriteriaItem(this.data);
+  bool? get bool_value => data['bool_value'] == null ? null : data['bool_value'] as bool;
+  int? get int_value => data['int_value'] == null ? null : data['int_value'] as int;
+  String get type => data['type'] as String;
+}
+class P012ResultItemsItemScreeningPolicy {
+  final Json data;
+  const P012ResultItemsItemScreeningPolicy(this.data);
+  String get created_at => data['created_at'] as String;
+  List<P012ResultItemsItemScreeningPolicyCriteriaItem> get criteria => (data['criteria'] as List).map<P012ResultItemsItemScreeningPolicyCriteriaItem>((item) => P012ResultItemsItemScreeningPolicyCriteriaItem(item as Json)).toList();
+  String get id => data['id'] as String;
+  String get policy_version => data['policy_version'] as String;
+  String get property_id => data['property_id'] as String;
+  int get version_no => data['version_no'] as int;
+}
+class P012ResultItemsItemScreeningResultsItem {
+  final Json data;
+  const P012ResultItemsItemScreeningResultsItem(this.data);
+  String get criterion => data['criterion'] as String;
+  String? get note => data['note'] == null ? null : data['note'] as String;
+  String get outcome => data['outcome'] as String;
+  String get recorded_at => data['recorded_at'] as String;
+  String get source => data['source'] as String;
+}
+class P012ResultItemsItem {
+  final Json data;
+  const P012ResultItemsItem(this.data);
+  List<String>? get allowed_next_statuses => data['allowed_next_statuses'] == null ? null : (data['allowed_next_statuses'] as List).map<String>((item) => item as String).toList();
+  int? get amount_minor => data['amount_minor'] == null ? null : data['amount_minor'] as int;
+  String? get approval_id => data['approval_id'] == null ? null : data['approval_id'] as String;
+  String? get assigned_to => data['assigned_to'] == null ? null : data['assigned_to'] as String;
+  Json? get attributes => data['attributes'] == null ? null : data['attributes'] as Json;
+  String? get closed_at => data['closed_at'] == null ? null : data['closed_at'] as String;
+  String? get counterparty_reference => data['counterparty_reference'] == null ? null : data['counterparty_reference'] as String;
+  String get created_at => data['created_at'] as String;
+  String? get currency => data['currency'] == null ? null : data['currency'] as String;
+  String? get customer_ref_id => data['customer_ref_id'] == null ? null : data['customer_ref_id'] as String;
+  List<P012ResultItemsItemDecisionsItem>? get decisions => data['decisions'] == null ? null : (data['decisions'] as List).map<P012ResultItemsItemDecisionsItem>((item) => P012ResultItemsItemDecisionsItem(item as Json)).toList();
+  String? get desired_move_in => data['desired_move_in'] == null ? null : data['desired_move_in'] as String;
+  String? get ends_at => data['ends_at'] == null ? null : data['ends_at'] as String;
+  List<P012ResultItemsItemEvidenceItem>? get evidence => data['evidence'] == null ? null : (data['evidence'] as List).map<P012ResultItemsItemEvidenceItem>((item) => P012ResultItemsItemEvidenceItem(item as Json)).toList();
+  List<String>? get evidence_refs => data['evidence_refs'] == null ? null : (data['evidence_refs'] as List).map<String>((item) => item as String).toList();
+  String? get expires_at => data['expires_at'] == null ? null : data['expires_at'] as String;
+  String? get external_reference => data['external_reference'] == null ? null : data['external_reference'] as String;
+  bool? get has_pets => data['has_pets'] == null ? null : data['has_pets'] as bool;
+  String get id => data['id'] as String;
+  String? get inquiry_id => data['inquiry_id'] == null ? null : data['inquiry_id'] as String;
+  String? get kind => data['kind'] == null ? null : data['kind'] as String;
+  String? get last_action => data['last_action'] == null ? null : data['last_action'] as String;
+  String? get listing_id => data['listing_id'] == null ? null : data['listing_id'] as String;
+  int? get occupants => data['occupants'] == null ? null : data['occupants'] as int;
+  List<P012ResultItemsItemOffersItem>? get offers => data['offers'] == null ? null : (data['offers'] as List).map<P012ResultItemsItemOffersItem>((item) => P012ResultItemsItemOffersItem(item as Json)).toList();
+  String? get organisation_id => data['organisation_id'] == null ? null : data['organisation_id'] as String;
+  String? get parent_id => data['parent_id'] == null ? null : data['parent_id'] as String;
+  List<P012ResultItemsItemParticipantsItem>? get participants => data['participants'] == null ? null : (data['participants'] as List).map<P012ResultItemsItemParticipantsItem>((item) => P012ResultItemsItemParticipantsItem(item as Json)).toList();
+  String get property_id => data['property_id'] as String;
+  String? get scope_id => data['scope_id'] == null ? null : data['scope_id'] as String;
+  String? get scope_kind => data['scope_kind'] == null ? null : data['scope_kind'] as String;
+  P012ResultItemsItemScreeningPolicy? get screening_policy => data['screening_policy'] == null ? null : P012ResultItemsItemScreeningPolicy(data['screening_policy'] as Json);
+  List<P012ResultItemsItemScreeningResultsItem>? get screening_results => data['screening_results'] == null ? null : (data['screening_results'] as List).map<P012ResultItemsItemScreeningResultsItem>((item) => P012ResultItemsItemScreeningResultsItem(item as Json)).toList();
+  String? get starts_at => data['starts_at'] == null ? null : data['starts_at'] as String;
+  String? get state => data['state'] == null ? null : data['state'] as String;
+  String? get status => data['status'] == null ? null : data['status'] as String;
+  String? get subject_id => data['subject_id'] == null ? null : data['subject_id'] as String;
+  String? get submitted_at => data['submitted_at'] == null ? null : data['submitted_at'] as String;
+  int? get term_months => data['term_months'] == null ? null : data['term_months'] as int;
+  String? get title => data['title'] == null ? null : data['title'] as String;
+  String? get unit_id => data['unit_id'] == null ? null : data['unit_id'] as String;
+  String? get updated_at => data['updated_at'] == null ? null : data['updated_at'] as String;
+  int get version => data['version'] as int;
+}
 class P012Result {
   final Json data;
   const P012Result(this.data);
-  List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
+  List<P012ResultItemsItem> get items => (data['items'] as List).map<P012ResultItemsItem>((item) => P012ResultItemsItem(item as Json)).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
   String get property_id => data['property_id'] as String;
@@ -6106,6 +6237,7 @@ class P057ResultItemsItem {
   String get firm_capability => data['firm_capability'] as String;
   bool get mfa => data['mfa'] as bool;
   Json? get mfa_when => data['mfa_when'] == null ? null : data['mfa_when'] as Json;
+  Json? get owner_approval_when => data['owner_approval_when'] == null ? null : data['owner_approval_when'] as Json;
   String? get owner_capability => data['owner_capability'] == null ? null : data['owner_capability'] as String;
   List<String>? get required_fields => data['required_fields'] == null ? null : (data['required_fields'] as List).map<String>((item) => item as String).toList();
   String? get target => data['target'] == null ? null : data['target'] as String;
@@ -15353,10 +15485,104 @@ class P260Query {
   String? get status => data['status'] == null ? null : data['status'] as String;
   String? get listing_id => data['listing_id'] == null ? null : data['listing_id'] as String;
 }
+class P260ResultItemsItemChecklistsItem {
+  final Json data;
+  const P260ResultItemsItemChecklistsItem(this.data);
+  String? get locked_at => data['locked_at'] == null ? null : data['locked_at'] as String;
+  String get phase => data['phase'] as String;
+  String get status => data['status'] as String;
+}
+class P260ResultItemsItemMoveOut {
+  final Json data;
+  const P260ResultItemsItemMoveOut(this.data);
+  String get id => data['id'] as String;
+  String? get inspection_at => data['inspection_at'] == null ? null : data['inspection_at'] as String;
+  bool get keys_returned => data['keys_returned'] as bool;
+  String get move_out_date => data['move_out_date'] as String;
+  bool? get return_to_market => data['return_to_market'] == null ? null : data['return_to_market'] as bool;
+  String get status => data['status'] as String;
+  int get version => data['version'] as int;
+}
+class P260ResultItemsItemNoticeOptionsItem {
+  final Json data;
+  const P260ResultItemsItemNoticeOptionsItem(this.data);
+  String get id => data['id'] as String;
+  int get min_notice_days => data['min_notice_days'] as int;
+  String get notice_type => data['notice_type'] as String;
+  String get title => data['title'] as String;
+  int get version => data['version'] as int;
+}
+class P260ResultItemsItemRecentNoticesItem {
+  final Json data;
+  const P260ResultItemsItemRecentNoticesItem(this.data);
+  bool get can_issue => data['can_issue'] as bool;
+  String get delivery_channel => data['delivery_channel'] as String;
+  String? get effective_date => data['effective_date'] == null ? null : data['effective_date'] as String;
+  String get id => data['id'] as String;
+  String get issued_by => data['issued_by'] as String;
+  String get notice_type => data['notice_type'] as String;
+  String get status => data['status'] as String;
+  String get summary => data['summary'] as String;
+  String? get template_id => data['template_id'] == null ? null : data['template_id'] as String;
+  int get version => data['version'] as int;
+}
+class P260ResultItemsItem {
+  final Json data;
+  const P260ResultItemsItem(this.data);
+  String? get agreement_id => data['agreement_id'] == null ? null : data['agreement_id'] as String;
+  int? get amount_minor => data['amount_minor'] == null ? null : data['amount_minor'] as int;
+  String? get approval_id => data['approval_id'] == null ? null : data['approval_id'] as String;
+  String? get assigned_to => data['assigned_to'] == null ? null : data['assigned_to'] as String;
+  Json? get attributes => data['attributes'] == null ? null : data['attributes'] as Json;
+  List<P260ResultItemsItemChecklistsItem>? get checklists => data['checklists'] == null ? null : (data['checklists'] as List).map<P260ResultItemsItemChecklistsItem>((item) => P260ResultItemsItemChecklistsItem(item as Json)).toList();
+  String? get closed_at => data['closed_at'] == null ? null : data['closed_at'] as String;
+  String? get counterparty_reference => data['counterparty_reference'] == null ? null : data['counterparty_reference'] as String;
+  String get created_at => data['created_at'] as String;
+  String? get currency => data['currency'] == null ? null : data['currency'] as String;
+  String? get customer_ref_id => data['customer_ref_id'] == null ? null : data['customer_ref_id'] as String;
+  String? get deposit_handling => data['deposit_handling'] == null ? null : data['deposit_handling'] as String;
+  bool? get dispute_flag => data['dispute_flag'] == null ? null : data['dispute_flag'] as bool;
+  int? get due_day => data['due_day'] == null ? null : data['due_day'] as int;
+  String? get end_date => data['end_date'] == null ? null : data['end_date'] as String;
+  String? get end_reason => data['end_reason'] == null ? null : data['end_reason'] as String;
+  String? get ended_at => data['ended_at'] == null ? null : data['ended_at'] as String;
+  String? get ends_at => data['ends_at'] == null ? null : data['ends_at'] as String;
+  List<String>? get evidence_refs => data['evidence_refs'] == null ? null : (data['evidence_refs'] as List).map<String>((item) => item as String).toList();
+  String? get external_reference => data['external_reference'] == null ? null : data['external_reference'] as String;
+  String? get frequency => data['frequency'] == null ? null : data['frequency'] as String;
+  String get id => data['id'] as String;
+  String? get kind => data['kind'] == null ? null : data['kind'] as String;
+  String? get last_action => data['last_action'] == null ? null : data['last_action'] as String;
+  String? get listing_id => data['listing_id'] == null ? null : data['listing_id'] as String;
+  String? get move_in_at => data['move_in_at'] == null ? null : data['move_in_at'] as String;
+  P260ResultItemsItemMoveOut? get move_out => data['move_out'] == null ? null : P260ResultItemsItemMoveOut(data['move_out'] as Json);
+  List<P260ResultItemsItemNoticeOptionsItem>? get notice_options => data['notice_options'] == null ? null : (data['notice_options'] as List).map<P260ResultItemsItemNoticeOptionsItem>((item) => P260ResultItemsItemNoticeOptionsItem(item as Json)).toList();
+  String? get organisation_id => data['organisation_id'] == null ? null : data['organisation_id'] as String;
+  String? get parent_id => data['parent_id'] == null ? null : data['parent_id'] as String;
+  String get property_id => data['property_id'] as String;
+  List<P260ResultItemsItemRecentNoticesItem>? get recent_notices => data['recent_notices'] == null ? null : (data['recent_notices'] as List).map<P260ResultItemsItemRecentNoticesItem>((item) => P260ResultItemsItemRecentNoticesItem(item as Json)).toList();
+  int? get recurring_fees_minor => data['recurring_fees_minor'] == null ? null : data['recurring_fees_minor'] as int;
+  String? get rent_collection => data['rent_collection'] == null ? null : data['rent_collection'] as String;
+  int? get rent_minor => data['rent_minor'] == null ? null : data['rent_minor'] as int;
+  String? get scope_id => data['scope_id'] == null ? null : data['scope_id'] as String;
+  String? get scope_kind => data['scope_kind'] == null ? null : data['scope_kind'] as String;
+  String? get start_date => data['start_date'] == null ? null : data['start_date'] as String;
+  String? get starts_at => data['starts_at'] == null ? null : data['starts_at'] as String;
+  String? get state => data['state'] == null ? null : data['state'] as String;
+  String? get status => data['status'] == null ? null : data['status'] as String;
+  String? get subject_id => data['subject_id'] == null ? null : data['subject_id'] as String;
+  List<String>? get template_required => data['template_required'] == null ? null : (data['template_required'] as List).map<String>((item) => item as String).toList();
+  String? get tenant_display_name => data['tenant_display_name'] == null ? null : data['tenant_display_name'] as String;
+  String? get termination_effective_date => data['termination_effective_date'] == null ? null : data['termination_effective_date'] as String;
+  String? get title => data['title'] == null ? null : data['title'] as String;
+  String? get unit_id => data['unit_id'] == null ? null : data['unit_id'] as String;
+  String? get updated_at => data['updated_at'] == null ? null : data['updated_at'] as String;
+  int get version => data['version'] as int;
+}
 class P260Result {
   final Json data;
   const P260Result(this.data);
-  List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
+  List<P260ResultItemsItem> get items => (data['items'] as List).map<P260ResultItemsItem>((item) => P260ResultItemsItem(item as Json)).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
   String get property_id => data['property_id'] as String;
@@ -15498,10 +15724,68 @@ class P267Query {
   String? get status => data['status'] == null ? null : data['status'] as String;
   String? get listing_id => data['listing_id'] == null ? null : data['listing_id'] as String;
 }
+class P267ResultItemsItemAttendanceItem {
+  final Json data;
+  const P267ResultItemsItemAttendanceItem(this.data);
+  String? get feedback => data['feedback'] == null ? null : data['feedback'] as String;
+  String get occurred_at => data['occurred_at'] as String;
+  String get outcome => data['outcome'] as String;
+  String get party => data['party'] as String;
+  int? get rating => data['rating'] == null ? null : data['rating'] as int;
+  bool get safety_flag => data['safety_flag'] as bool;
+}
+class P267ResultItemsItem {
+  final Json data;
+  const P267ResultItemsItem(this.data);
+  bool? get access_code_issued => data['access_code_issued'] == null ? null : data['access_code_issued'] as bool;
+  List<String>? get allowed_next_statuses => data['allowed_next_statuses'] == null ? null : (data['allowed_next_statuses'] as List).map<String>((item) => item as String).toList();
+  int? get amount_minor => data['amount_minor'] == null ? null : data['amount_minor'] as int;
+  String? get approval_id => data['approval_id'] == null ? null : data['approval_id'] as String;
+  String? get assigned_to => data['assigned_to'] == null ? null : data['assigned_to'] as String;
+  List<P267ResultItemsItemAttendanceItem>? get attendance => data['attendance'] == null ? null : (data['attendance'] as List).map<P267ResultItemsItemAttendanceItem>((item) => P267ResultItemsItemAttendanceItem(item as Json)).toList();
+  Json? get attributes => data['attributes'] == null ? null : data['attributes'] as Json;
+  String? get cancel_reason => data['cancel_reason'] == null ? null : data['cancel_reason'] as String;
+  String? get closed_at => data['closed_at'] == null ? null : data['closed_at'] as String;
+  String? get counterparty_reference => data['counterparty_reference'] == null ? null : data['counterparty_reference'] as String;
+  String get created_at => data['created_at'] as String;
+  String? get currency => data['currency'] == null ? null : data['currency'] as String;
+  String? get customer_display_name => data['customer_display_name'] == null ? null : data['customer_display_name'] as String;
+  String? get customer_ref_id => data['customer_ref_id'] == null ? null : data['customer_ref_id'] as String;
+  String? get ends_at => data['ends_at'] == null ? null : data['ends_at'] as String;
+  List<String>? get evidence_refs => data['evidence_refs'] == null ? null : (data['evidence_refs'] as List).map<String>((item) => item as String).toList();
+  String? get external_reference => data['external_reference'] == null ? null : data['external_reference'] as String;
+  String? get host_ref_id => data['host_ref_id'] == null ? null : data['host_ref_id'] as String;
+  String? get host_type => data['host_type'] == null ? null : data['host_type'] as String;
+  String get id => data['id'] as String;
+  String? get inquiry_id => data['inquiry_id'] == null ? null : data['inquiry_id'] as String;
+  String? get kind => data['kind'] == null ? null : data['kind'] as String;
+  String? get last_action => data['last_action'] == null ? null : data['last_action'] as String;
+  String? get listing_id => data['listing_id'] == null ? null : data['listing_id'] as String;
+  String? get mode => data['mode'] == null ? null : data['mode'] as String;
+  bool? get occupant_consent_recorded => data['occupant_consent_recorded'] == null ? null : data['occupant_consent_recorded'] as bool;
+  bool? get occupied => data['occupied'] == null ? null : data['occupied'] as bool;
+  String? get organisation_id => data['organisation_id'] == null ? null : data['organisation_id'] as String;
+  String? get owner_notes => data['owner_notes'] == null ? null : data['owner_notes'] as String;
+  String? get parent_id => data['parent_id'] == null ? null : data['parent_id'] as String;
+  String get property_id => data['property_id'] as String;
+  String? get proposed_ends_at => data['proposed_ends_at'] == null ? null : data['proposed_ends_at'] as String;
+  String? get proposed_starts_at => data['proposed_starts_at'] == null ? null : data['proposed_starts_at'] as String;
+  String? get scope_id => data['scope_id'] == null ? null : data['scope_id'] as String;
+  String? get scope_kind => data['scope_kind'] == null ? null : data['scope_kind'] as String;
+  String? get slot_id => data['slot_id'] == null ? null : data['slot_id'] as String;
+  String? get starts_at => data['starts_at'] == null ? null : data['starts_at'] as String;
+  String? get state => data['state'] == null ? null : data['state'] as String;
+  String? get status => data['status'] == null ? null : data['status'] as String;
+  String? get subject_id => data['subject_id'] == null ? null : data['subject_id'] as String;
+  String? get title => data['title'] == null ? null : data['title'] as String;
+  String? get updated_at => data['updated_at'] == null ? null : data['updated_at'] as String;
+  int get version => data['version'] as int;
+  String? get video_session => data['video_session'] == null ? null : data['video_session'] as String;
+}
 class P267Result {
   final Json data;
   const P267Result(this.data);
-  List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
+  List<P267ResultItemsItem> get items => (data['items'] as List).map<P267ResultItemsItem>((item) => P267ResultItemsItem(item as Json)).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
   String get property_id => data['property_id'] as String;

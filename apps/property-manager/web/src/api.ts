@@ -15,6 +15,7 @@ export class Problem extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    readonly retryAfter = 0,
   ) {
     super(
       code === "TOO_MANY_HIGHLIGHTS"
@@ -99,7 +100,15 @@ export async function call<K extends Ref>(
   if (!r.ok) {
     if (r.status === 401 && !anonymous.includes(ref))
       window.dispatchEvent(new Event("expired"));
-    throw new Problem(r.status, v.error?.code);
+    const retry = r.headers.get("Retry-After") ?? "";
+    const delay = /^[0-9]+$/.test(retry)
+      ? Number(retry)
+      : Math.ceil((Date.parse(retry) - Date.now()) / 1000);
+    throw new Problem(
+      r.status,
+      v.error?.code,
+      r.status === 429 && delay > 0 && delay <= 86400 ? delay : 0,
+    );
   }
   if (!v.data || typeof v.data !== "object")
     throw new Problem(502, "INVALID_RESPONSE");

@@ -561,7 +561,9 @@ func success(rt api.Route) schema {
 		return obj(schema{"mandate_id": id, "source": str, "source_version": n, "kind": api.Enum("GOODS", "SERVICE", "RENTAL", "VENDORS"), "items": array(schema{"type": "object"})})
 	case "/artisans", "/professionals":
 		return obj(schema{"mandate_id": id, "source": str, "items": array(schema{"type": "object"})})
-	case "/applications", "/commercial", "/deposit-obligations", "/guest-requests", "/housekeeping-tasks", "/land", "/listings", "/maintenance", "/night-audits", "/professional-appointments", "/rent-obligations", "/reservations", "/supply-handovers", "/tenancies", "/viewings":
+	case "/applications", "/viewings", "/tenancies":
+		return rentalRecords(path)
+	case "/commercial", "/deposit-obligations", "/guest-requests", "/housekeeping-tasks", "/land", "/listings", "/maintenance", "/night-audits", "/professional-appointments", "/rent-obligations", "/reservations", "/supply-handovers":
 		s := obj(schema{"mandate_id": id, "mandate_source": api.Enum("OWNER", "BUSINESS"), "property_id": id, "source": str, "items": array(schema{"type": "object"})})
 		s["properties"].(schema)["read_at"] = timestamp
 		return s
@@ -594,4 +596,49 @@ func success(rt api.Route) schema {
 		}
 	}
 	return nil
+}
+
+// The Owner and organisation adapters expose different lifecycle fields on
+// the same record routes. Only make common identity/version fields mandatory.
+// Nested objects are typed according to the source view used on that route.
+func rentalRecords(path string) schema {
+	id, n, str := api.UUID, api.Int, api.Str
+	flag := schema{"type": "boolean"}
+	day := schema{"type": "string", "format": "date"}
+	ts := schema{"type": "string", "format": "date-time"}
+	minor := schema{"type": "integer", "format": "int64"}
+	strings := nullable(array(str))
+	item := obj(schema{"id": id, "version": n, "property_id": id, "created_at": ts})
+	f := item["properties"].(schema)
+	add := func(fields schema) {
+		for name, value := range fields {
+			f[name] = value
+		}
+	}
+	add(schema{"organisation_id": id, "scope_kind": str, "scope_id": id, "parent_id": nullable(id), "subject_id": nullable(id), "kind": str, "state": str, "title": str, "counterparty_reference": str, "external_reference": str, "amount_minor": nullable(minor), "currency": nullable(str), "starts_at": nullable(ts), "ends_at": nullable(ts), "attributes": schema{"type": "object"}, "evidence_refs": nullable(array(id)), "approval_id": nullable(id), "assigned_to": nullable(id), "last_action": str, "closed_at": nullable(ts), "updated_at": ts})
+	switch path {
+	case "/tenancies":
+		checklist := obj(schema{"phase": api.Enum("MOVE_IN", "MOVE_OUT"), "status": api.Enum("OPEN", "SUBMITTED", "ACKNOWLEDGED", "DISPUTED"), "locked_at": nullable(ts)})
+		notice := obj(schema{"id": id, "template_id": nullable(id), "can_issue": flag, "notice_type": str, "summary": str, "status": api.Enum("DRAFT", "ISSUED", "DELIVERED", "ACKNOWLEDGED", "DELIVERY_FAILED", "DISPUTED"), "version": n, "issued_by": api.Enum("OWNER", "TENANT"), "delivery_channel": str, "effective_date": nullable(day)})
+		template := obj(schema{"id": id, "notice_type": str, "title": str, "version": n, "min_notice_days": n})
+		move := obj(schema{"id": id, "version": n, "status": api.Enum("OPEN", "INSPECTION_SCHEDULED", "INSPECTED", "SETTLEMENT_PENDING", "COMPLETED"), "move_out_date": day, "keys_returned": flag, "inspection_at": nullable(ts), "return_to_market": nullable(flag)})
+		add(schema{"unit_id": nullable(id), "listing_id": nullable(id), "agreement_id": id, "customer_ref_id": nullable(id), "tenant_display_name": str, "status": str, "start_date": day, "end_date": nullable(day), "rent_minor": minor, "recurring_fees_minor": minor, "frequency": str, "due_day": n, "rent_collection": str, "deposit_handling": str, "dispute_flag": flag, "move_in_at": nullable(ts), "termination_effective_date": nullable(day), "ended_at": nullable(ts), "end_reason": nullable(str), "checklists": array(checklist), "move_out": nullable(move), "template_required": strings, "notice_options": nullable(array(template)), "recent_notices": nullable(array(notice))})
+	case "/applications":
+		criterion := obj(schema{"type": api.Enum("MIN_INCOME_MULTIPLE", "MAX_OCCUPANTS", "PETS_ALLOWED", "REFERENCES_REQUIRED", "GUARANTOR_REQUIRED", "INCOME_EVIDENCE_REQUIRED", "IDENTITY_VERIFICATION_REQUIRED")})
+		criterion["properties"].(schema)["int_value"] = n
+		criterion["properties"].(schema)["bool_value"] = flag
+		policy := obj(schema{"id": id, "property_id": id, "version_no": n, "policy_version": str, "criteria": array(criterion), "created_at": ts})
+		results := obj(schema{"criterion": str, "outcome": str, "source": str, "note": nullable(str), "recorded_at": ts})
+		person := obj(schema{"id": id, "role": str, "customer_ref_id": nullable(id), "display_name": str, "relationship": nullable(str), "employment_status": nullable(str), "declared_monthly_income_minor": nullable(minor), "income_currency": nullable(str), "identity_verification_linked": flag})
+		grant := obj(schema{"id": id, "participant_id": nullable(id), "evidence_type": str, "purpose": str, "status": str, "request_note": nullable(str), "due_at": nullable(ts), "granted_at": nullable(ts), "expires_at": nullable(ts), "access_count": n})
+		decision := obj(schema{"decision": api.Enum("APPROVED", "DECLINED", "WAITLISTED", "CONDITIONAL"), "reason_codes": strings, "conditions": strings, "note": nullable(str), "screening_policy_id": nullable(id), "policy_version": str, "human_review": flag, "decided_at": ts})
+		offer := obj(schema{"id": id, "application_id": id, "listing_id": id, "customer_ref_id": id, "status": str, "pricing_version_id": id, "cost": schema{"type": "object"}, "start_date": day, "term_months": n, "conditions": strings, "expires_at": ts, "sent_at": nullable(ts), "responded_at": nullable(ts), "version": n, "created_at": ts})
+		add(schema{"listing_id": id, "unit_id": nullable(id), "inquiry_id": nullable(id), "customer_ref_id": id, "status": str, "desired_move_in": nullable(day), "term_months": nullable(n), "occupants": nullable(n), "has_pets": nullable(flag), "screening_policy": nullable(policy), "screening_results": array(results), "participants": array(person), "evidence": array(grant), "decisions": array(decision), "offers": array(offer), "submitted_at": nullable(ts), "expires_at": nullable(ts), "allowed_next_statuses": strings})
+	case "/viewings":
+		attendance := obj(schema{"party": str, "outcome": str, "rating": nullable(n), "feedback": nullable(str), "safety_flag": flag, "occurred_at": ts})
+		add(schema{"listing_id": id, "slot_id": nullable(id), "inquiry_id": nullable(id), "customer_ref_id": id, "customer_display_name": str, "mode": str, "status": str, "proposed_starts_at": nullable(ts), "proposed_ends_at": nullable(ts), "host_type": str, "host_ref_id": nullable(id), "occupied": flag, "occupant_consent_recorded": flag, "access_code_issued": flag, "video_session": str, "owner_notes": nullable(str), "cancel_reason": nullable(str), "attendance": array(attendance), "allowed_next_statuses": strings})
+	}
+	response := obj(schema{"mandate_id": id, "mandate_source": api.Enum("OWNER", "BUSINESS"), "property_id": id, "source": str, "items": array(item)})
+	response["properties"].(schema)["read_at"] = ts
+	return response
 }

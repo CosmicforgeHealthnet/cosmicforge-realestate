@@ -305,10 +305,10 @@ func TestDelegatedScreeningSeparatesReviewAndApproval(t *testing.T) {
 		const prefix = "/internal/v1/business-supply/"
 		hdr := map[string]string{"Authorization": "Bearer " + token}
 		body := map[string]any{"account_id": manager, "performed_by": actor, "assignment_id": a.ID, "property_id": place, "action": action, "payload": payload, "digest": commandDigest(action, a.ID, payload)}
-		if action == "APPLICATION_DECIDE" {
+		if action == "APPLICATION_DECIDE" || action == "TENANCY_NOTICE" {
 			id := ids.New()
 			body["approval_request_id"] = id
-			body["summary"] = "Approve after screening"
+			body["summary"] = "Review the proposed action and evidence"
 			if got, raw := c.rootCall(prefix+"manager-approval-requests", body, hdr); got != 201 {
 				t.Fatalf("request %d %s", got, raw)
 			}
@@ -337,4 +337,28 @@ func TestDelegatedScreeningSeparatesReviewAndApproval(t *testing.T) {
 	opsMove(c, c.approver, "/rental-applications", current(), businesshttp.OpsRecordTransition{Action: "APPROVE", EvidenceRefs: evidence()}, 200)
 	recommend["version"] = current().Version
 	send(manager, "APPLICATION_RECOMMEND", recommend, 409)
+	begin, end := time.Now().Add(-time.Hour), time.Now().AddDate(1, 0, 1)
+	rent := int64(5000000)
+	reference := businesshttp.PartnerReference(platform.MarketplaceService, applicant.id)
+	lease := opsRec(c, c.owner, "POST", "/tenancies", businesshttp.OpsRecordCreate{ScopeID: &place, SubjectID: &unit, Kind: "FIXED_TERM", Title: "Rental unit", CounterpartyReference: reference, AmountMinor: &rent, Currency: "NGN", StartsAt: &begin, EndsAt: &end, Attributes: map[string]any{"application_id": app.ID}, Reason: "Approved residential application"}, 201)
+	agreement := opsRec(c, c.owner, "POST", "/agreements", businesshttp.OpsRecordCreate{ScopeID: &place, SubjectID: &lease.ID, Kind: "RESIDENTIAL_TENANCY", Title: "Tenancy agreement", CounterpartyReference: reference, EvidenceRefs: evidence(), Reason: "Prepare the agreement"}, 201)
+	agreement = opsMove(c, c.owner, "/agreements", agreement, businesshttp.OpsRecordTransition{Action: "ISSUE", EvidenceRefs: evidence()}, 200)
+	paper := applicant.want(200, "GET", "/customer-records/agreement/"+agreement.ID.String(), nil)
+	if len(paper.Documents) == 0 || applicant.act(200, paper, businesshttp.CustomerAction{Action: "SIGN", Statement: "Ada Buyer"}).State != "SIGNED" {
+		t.Fatal("applicant could not sign the lease")
+	}
+	lease = opsMove(c, c.owner, "/tenancies", lease, businesshttp.OpsRecordTransition{Action: "SEND_FOR_SIGNATURE"}, 200)
+	authority := c.approval("COMMERCIAL_TENANCY", "residential:write", "", &rent, "NGN", map[string]any{"domain": "tenancy", "record_id": lease.ID, "action": "ACTIVATE", "version": lease.Version})
+	lease = opsMove(c, c.owner, "/tenancies", lease, businesshttp.OpsRecordTransition{Action: "ACTIVATE", ApprovalID: authority, EvidenceRefs: evidence()}, 200)
+	notice := map[string]any{"tenancy_id": lease.ID, "version": lease.Version, "notice_type": "TERMINATION", "summary": "Notice of termination", "reason": "Signed termination notice"}
+	send(manager, "TENANCY_NOTICE", notice, 400)
+	notice["evidence_refs"] = evidence()
+	send(manager, "TENANCY_NOTICE", notice, 201)
+	endLease := map[string]any{"tenancy_id": lease.ID, "version": lease.Version, "reason": "Documented return of keys", "evidence_refs": evidence()}
+	send(manager, "TENANCY_MOVE_OUT", endLease, 409)
+	endLease["version"] = lease.Version + 1
+	send(manager, "TENANCY_MOVE_OUT", endLease, 201)
+	if commercialData[businesshttp.OpsRecordDetail](t, c.must(c.owner, "GET", "/tenancies/"+lease.ID.String(), nil, 200)).Record.State != "ENDED" {
+		t.Fatal("business tenancy did not end")
+	}
 }

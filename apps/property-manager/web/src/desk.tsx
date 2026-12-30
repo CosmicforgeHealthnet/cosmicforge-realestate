@@ -260,10 +260,11 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
       v: Values,
     ) => Record<string, unknown> | Promise<Record<string, unknown>>,
     fields?: ReactNode,
+    approvalRequired = false,
   ) => {
     const rule = registry.find((r) => r.action === a);
     if (!rule) return null;
-    const needs = rule.approval === "ALWAYS";
+    const needs = rule.approval === "ALWAYS" || approvalRequired;
     const canRefer =
       rule.approval === "ABOVE_LIMIT" &&
       !(owner && a === "MAINTENANCE_APPROVE");
@@ -324,7 +325,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
       </details>
     );
   };
-  const tools = { edit, owner, x, minor: feeValue };
+  const tools = { edit, owner, x, minor: feeValue, actor: ctx.me.id };
   const tabs = [
     ["P126", "Listings", "LISTING"],
     ["P267", "Viewings", "VIEWING"],
@@ -1071,10 +1072,6 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                           )}
                           {target === "P012" &&
                             applicationTools(tools, r, id, state)}
-                          {target === "P260" &&
-                            edit("TENANCY_MOVE_IN", "Record move-in", () => ({
-                              tenancy_id: id,
-                            }))}
                           {target === "P127" && !owner && !orders && (
                             <p>
                               Use Work orders to compare and recommend vendor
@@ -1294,8 +1291,10 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
               }}
             </Panel>
           )}
-          {registry.some((a) =>
-            ["ALWAYS", "ABOVE_LIMIT"].includes(a.approval),
+          {registry.some(
+            (a) =>
+              ["ALWAYS", "ABOVE_LIMIT"].includes(a.approval) ||
+              (owner && a.action === "TENANCY_MOVE_OUT"),
           ) && (
             <Panel
               ctx={ctx}
