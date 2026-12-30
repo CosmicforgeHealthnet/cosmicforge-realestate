@@ -73,3 +73,5 @@ Company structure is available in both apps. The Next handler and Flutter client
 The two clients re-read the membership and latest handover before a decision and check the nominated successor for a new handover. Full native and signed mutation coverage remains open.
 
 Account security, push device review and removal, and personal check history are implemented in web and Flutter. Current signed reads are browser evidence. Native certificate retry and discard have widget coverage.
+
+Android API 35 · Signed reads confirmed the professional report register, complaint register, client bookings and timeline on an empty workspace. The company journey opened My authority and created, listed and reopened a region. This is Android emulator evidence only.

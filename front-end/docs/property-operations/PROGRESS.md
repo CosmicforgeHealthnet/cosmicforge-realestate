@@ -243,3 +243,7 @@ Parent `8ae26b4dadbe2e7578e9586ae90c9aa9eff92e81`. Resolve via `git log -1 --dif
 ### CI follow-up · Property Operations migration and project lint
 
 Account settings commit `0535383d3dde83e0161778ae588cf49c6e37240f`. Locate the subsequent fix with `git log -1 --format=%H -- scripts/operations/property_operations/market_desk_schema.json`. See 19 for the two local PostgreSQL 18 import and recovery rehearsals and staticcheck. Next check CI, Android history and region flow, notification quiet hours, all other workflows and outstanding coverage. INTERNAL_BLOCKER_REMAINS.
+
+### Native follow-up · Personal check history, professional registers and company regions
+
+App `0535383d3dde83e0161778ae588cf49c6e37240f`, parent `06c987188850b31cb0551b670aada6053b23dc7b` after concurrent manager changes. Signed Android test passed in 630.17 s. Ten matrix entries updated and latest manager contract readback reconciled. See 19 for exact limits. Next verify quiet hours on web and implement the customer inbox in both clients. Staff transitions, native mutations, iOS and the outstanding operations in 12 remain open. INTERNAL_BLOCKER_REMAINS.

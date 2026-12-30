@@ -79,3 +79,5 @@ Reporting-line moves need an independent privilege change approval. Inherited gr
 Membership changes still need reactivation, grant replacement, time limits, reporting line and department/team assignment via privilege change approval. The service enforces representative continuity, recent MFA and succession authority. Additional staff role, company and native mutation checks remain outstanding.
 
 No new push registration or delivery claim. Firebase project configuration and app identifiers are pending. The locally cached Firebase SDK requires iOS 15 while this application supports iOS 14. Signed mutations, full security lifecycle and device parity remain open. Android with the extended regional journey stopped at certificate status on the first attempt and after registration on the second. The latter logged a fail-closed gateway rate limiter outage. This does not establish the cause of the earlier failure.
+
+Next device work includes populated professional records and all decisions, branch and sub-unit writes, restricted membership and staff changes. iOS simulator workflow and physical devices still need signed workflow coverage.
