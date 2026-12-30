@@ -455,6 +455,11 @@ func (m *Module) applyOffline(ctx context.Context, device string, op OfflineOp) 
 		if err = m.usable(md); err != nil {
 			return err
 		}
+		// Older evidence clients omit a version. When supplied it must
+		// still identify the same assignment, even for checklist answers.
+		if op.ExpectedVersion != nil && *op.ExpectedVersion != t.Version {
+			return apperrors.Conflict("VERSION_STALE", "The task changed while offline.")
+		}
 		var evs []events.Envelope
 		switch op.Op {
 		case "TASK_START", "TASK_SUBMIT":
@@ -470,9 +475,6 @@ func (m *Module) applyOffline(ctx context.Context, device string, op OfflineOp) 
 					}
 					return m.readyForReview(ctx, tx, *t)
 				}}
-			}
-			if *op.ExpectedVersion != t.Version {
-				return apperrors.Conflict("VERSION_STALE", "The task changed while offline.")
 			}
 			_, ev, err := m.move(ctx, tx, t.ID, *op.ExpectedVersion, tr)
 			if err != nil {

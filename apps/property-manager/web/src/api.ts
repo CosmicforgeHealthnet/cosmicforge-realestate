@@ -9,6 +9,7 @@ export type Args<K extends Ref> = {
     ? Omit<Operations[K]["body"], "recovery_token">
     : Operations[K]["body"];
   key?: string;
+  actor?: string;
 };
 export class Problem extends Error {
   constructor(

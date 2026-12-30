@@ -19,3 +19,5 @@ Professional Services checkpoint. 287 public operations with 191 web references 
 After recovery and reporting, 216 web and 123 Flutter operation references. Signed evidence on local services covers 55 browser and four Android operations out of 287, with none confirmed on iOS. No cross-platform acceptance claim. 43 service-only operations excluded. INTERNAL_BLOCKER_REMAINS.
 
 After 71d58fd8 the signed browser register includes 66 observations, Android 4 and iOS 0. No fully verified cross-platform journeys. 48 web and 18 native delegated editors are partial. INTERNAL_BLOCKER_REMAINS.
+
+Web source references now reach all 287 public operations. 66 are recorded in signed browser flows. A reference does not establish end-to-end completion.

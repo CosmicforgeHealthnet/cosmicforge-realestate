@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -1017,6 +1018,12 @@ func (m *Module) recordResponse(w http.ResponseWriter, r *http.Request) {
 }
 
 func (m *Module) saveResponse(ctx context.Context, tx pgx.Tx, t Task, in responseInput) error {
+	// The offline envelope carries raw payloads outside the command decoder.
+	if !slices.Contains([]string{"PASS", "FAIL", "NOT_APPLICABLE", "OBSERVATION"}, in.Result) ||
+		!slices.Contains([]string{"", "NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL"}, in.Severity) ||
+		utf8.RuneCountInString(in.Note) > 1000 || utf8.RuneCountInString(in.Value) > 200 || len(in.EvidenceMedia) > 20 {
+		return apperrors.InvalidRequest("Invalid checklist response.")
+	}
 	var inspection ids.ID
 	var finished bool
 	var items []byte
@@ -1034,6 +1041,20 @@ func (m *Module) saveResponse(ctx context.Context, tx pgx.Tx, t Task, in respons
 	_ = json.Unmarshal(items, &list)
 	if !slices.ContainsFunc(list, func(it ChecklistItem) bool { return it.Key == in.ItemKey }) {
 		return apperrors.InvalidRequest("item_key is not on this checklist version.")
+	}
+	if in.RecordedAt != nil {
+		if in.RecordedAt.IsZero() || in.RecordedAt.After(m.rt.Now().Add(5*time.Minute)) {
+			return apperrors.InvalidRequest("The offline observation time is required.")
+		}
+		// The task row is locked. Do not silently replace another device's
+		// finding, even if neither answer advanced the task's state version.
+		var answered bool
+		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM checklist_responses WHERE inspection_id=$1 AND item_key=$2)`, inspection, in.ItemKey).Scan(&answered); err != nil {
+			return err
+		}
+		if answered {
+			return apperrors.Conflict("ITEM_ALREADY_RECORDED", "Review the existing observation before changing it.")
+		}
 	}
 	if in.Severity == "" {
 		in.Severity = "NONE"

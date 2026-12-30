@@ -113,6 +113,17 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 	if r := k.Actor(ada, "POST", path+"/submit", "sub-0", map[string]any{"version": ver()}); r.Status != 422 || errCode(r) != "INSPECTION_INCOMPLETE" {
 		t.Fatalf("incomplete inspection: %d %s", r.Status, r.Raw)
 	}
+	offline := func(key, item, result string) map[string]any {
+		return map[string]any{"op": "INSPECTION_RESPONSE", "task_id": tid, "expected_version": ver(), "client_op_id": key, "recorded_at": time.Now().UTC(), "payload": map[string]any{"item_key": item, "result": result}}
+	}
+	batch := k.Actor(ada, "POST", "/offline-sync", "", map[string]any{"operations": []any{offline("new-finding-1", "roof", "PASS"), offline("invalid-enum-1", "meter", "OTHER"), offline("valid-meter-1", "meter", "OBSERVATION")}})
+	if batch.Status != 200 {
+		t.Fatalf("inspection sync %d %s", batch.Status, batch.Raw)
+	}
+	receipts := batch.Data()["receipts"].([]any)
+	if len(receipts) != 3 || receipts[0].(map[string]any)["reason_code"] != "ITEM_ALREADY_RECORDED" || receipts[1].(map[string]any)["outcome"] != "RECONCILIATION_REQUIRED" || receipts[2].(map[string]any)["outcome"] != "APPLIED" {
+		t.Fatalf("offline findings %v", receipts)
+	}
 	k.Actor(ada, "POST", path+"/inspection/responses", "r-2", map[string]any{"item_key": "meter", "result": "OBSERVATION", "value": "18234 kWh"})
 	if r := k.Actor(ada, "POST", path+"/inspection/finish", "f-1", nil); r.Status != 200 {
 		t.Fatalf("finish %d %s", r.Status, r.Raw)
@@ -189,6 +200,12 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 	if outcome(0) != "APPLIED" || outcome(1) != "APPLIED" || outcome(2) != "REJECTED" || outcome(3) != "RECONCILIATION_REQUIRED" {
 		t.Fatalf("receipts %v", rs)
 	}
+	for _, kind := range []string{"TASK_EVIDENCE", "INSPECTION_RESPONSE"} {
+		stale := sync(op("op-stale-"+kind, kind, meter["version"], map[string]any{}))[0].(map[string]any)
+		if stale["outcome"] != "RECONCILIATION_REQUIRED" || stale["reason_code"] != "VERSION_STALE" {
+			t.Fatalf("stale %s accepted: %v", kind, stale)
+		}
+	}
 	if again := sync(op("op-start-01", "TASK_START", meter["version"], nil)); again[0].(map[string]any)["outcome"] != "APPLIED" {
 		t.Fatalf("replay returns the receipt %v", again)
 	}
@@ -213,7 +230,7 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 		t.Fatalf("revoked mandate %v", r)
 	}
 	open := k.Actor(ada, "GET", "/reconciliation-tasks?state=OPEN", "", nil).Items()
-	if len(open) != 2 {
+	if len(open) != 6 {
 		t.Fatalf("reconciliation tasks %v", open)
 	}
 	rid := open[0].(map[string]any)["id"].(string)

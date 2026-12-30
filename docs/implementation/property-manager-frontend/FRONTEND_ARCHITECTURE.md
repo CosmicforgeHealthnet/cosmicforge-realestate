@@ -5,3 +5,5 @@ Web uses a Node gateway adapter, React, TypeScript and Vite. Its public operatio
 Native Flutter uses the same contract with separate generated Dart types and an HTTP transport. OS secure storage holds origin-scoped tokens and account-specific downloaded visits. The app reloads visible data on resume. Offline records are available inside a signed-in workspace. Cold startup currently needs a live identity read.
 
 Ownership, appointment, staff and operational decisions remain server-side. Clients must not turn a dashboard count or a completed tutorial into a permission. No manager client imports an owner frontend or an internal API.
+
+Web field work uses idb-keyval and Web Locks with authenticated encryption for visits and pending work. The queue is limited to 20 visits per workspace, 100 operations per visit and three pending JPEG or PNG photographs up to 5 MB each per visit. Live task versions and assignees are rechecked before uploading. Media tickets persist during scanning and submission retries use the original client operation ID. Open and finish an inspection while online.

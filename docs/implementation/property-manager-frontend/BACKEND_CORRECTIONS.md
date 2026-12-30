@@ -28,3 +28,5 @@ Added shared VerifyScannedEvidence and adopted it in PM fieldwork, reports, dele
 Checklist items and participant rows are typed in the handler DTOs and regenerated clients. P116 optionally compares base_version_id and handles concurrent version conflicts. Template listing now uses a single bounded lateral join and observes effective staff dates. P050 validates participant domain and role together. Participant references do not establish ownership, membership or a right to join a meeting.
 
 Supply offer and vendor readbacks expose the listing kind and source version supplied by the service. Approved dispatch retains the original command key, list version and delegated source.
+
+P147 checks supplied versions on evidence and observations. Stale versions reconcile. Raw checklist outcomes and severity are validated. An offline answer cannot overwrite an existing finding, including when the task version is unchanged. Earlier clients that omit a version on evidence remain supported.

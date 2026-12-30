@@ -12,7 +12,7 @@ const scan = z.object({
   status: z.string(),
   scan_status: z.string(),
 });
-async function media(ref: string, args: unknown) {
+async function requestMedia(ref: string, args: unknown) {
   const r = await fetch("/session/" + ref, {
     method: "POST",
     headers: { "X-Ownesto": "manager", "Content-Type": "application/json" },
@@ -24,6 +24,80 @@ async function media(ref: string, args: unknown) {
     throw new Problem(r.status, payload.error?.code);
   }
   return payload.data;
+}
+export type MediaTicket = { media: string; finished: boolean };
+export async function scannedMedia(
+  file: File,
+  kind: string,
+  key: string,
+  known: { current: MediaTicket | null },
+  tell: (s: string) => void,
+  save: () => Promise<void> = async () => {},
+  actor?: string,
+) {
+  const media = (ref: string, args: object) =>
+    requestMedia(ref, { ...args, actor });
+  if (!known.current) {
+    tell("Preparing your document…");
+    const sum = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+    const ext =
+      file.type === "application/pdf"
+        ? "pdf"
+        : file.type === "image/jpeg"
+          ? "jpg"
+          : "png";
+    const ticket = init.parse(
+      await media("mediaStart", {
+        key,
+        body: {
+          filename: "evidence." + ext,
+          mime_type: file.type,
+          document_type:
+            kind === "INCORPORATION_CERTIFICATE" ? "CAC_CERTIFICATE" : kind,
+          size_bytes: file.size,
+          checksum_sha256: Array.from(new Uint8Array(sum), (v) =>
+            v.toString(16).padStart(2, "0"),
+          ).join(""),
+        },
+      }),
+    );
+    tell("Uploading securely…");
+    const put = await fetch(ticket.url, {
+      method: "PUT",
+      body: file,
+      headers: ticket.headers,
+      credentials: "omit",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+      signal: AbortSignal.timeout(90000),
+    });
+    if (!put.ok) throw new Problem(502, "UPLOAD_FAILED");
+    known.current = { media: ticket.id, finished: false };
+    await save();
+  }
+  const id = known.current.media;
+  if (!known.current.finished) {
+    await media("mediaFinish", { path: { id }, key: key + "-finish" });
+    known.current.finished = true;
+    await save();
+  }
+  tell("Waiting for the document security scan…");
+  for (let i = 0; i < 30; i++) {
+    const result = scan.parse(await media("mediaStatus", { path: { id } }));
+    if (result.media_id !== id) throw new Problem(502, "WRONG_DOCUMENT");
+    if (result.status === "READY") {
+      if (result.scan_status !== "CLEAN")
+        throw new Problem(409, "EVIDENCE_NOT_READY");
+      return id;
+    }
+    if (
+      ["REJECTED", "DELETED", "QUARANTINED", "FAILED"].includes(result.status)
+    ) {
+      throw new Problem(409, "SCAN_REJECTED");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+  }
+  throw new Problem(409, "EVIDENCE_NOT_READY");
 }
 const kinds: Record<string, string[]> = {
   IDENTITY: ["ID_DOCUMENT_FRONT", "ID_DOCUMENT_BACK", "PHOTO_WITH_DOCUMENT"],
@@ -81,112 +155,40 @@ export function Evidence({ record, task, incident, done }: Props) {
         wait(true);
         fail("");
         try {
-          if (!known.current) {
-            tell("Preparing your document…");
-            const sum = await crypto.subtle.digest(
-              "SHA-256",
-              await file.arrayBuffer(),
-            );
-            const ext =
-              file.type === "application/pdf"
-                ? "pdf"
-                : file.type === "image/jpeg"
-                  ? "jpg"
-                  : "png";
-            const ticket = init.parse(
-              await media("mediaStart", {
-                key,
+          const id = await scannedMedia(file, kind, key, known, tell);
+          if (task || incident) {
+            const attach = key + "-attach";
+            if (task)
+              await call("P080", {
+                key: attach,
+                path: { task_id: task },
                 body: {
-                  filename: "evidence." + ext,
-                  mime_type: file.type,
-                  document_type:
-                    kind === "INCORPORATION_CERTIFICATE"
-                      ? "CAC_CERTIFICATE"
-                      : kind,
-                  size_bytes: file.size,
-                  checksum_sha256: Array.from(new Uint8Array(sum), (v) =>
-                    v.toString(16).padStart(2, "0"),
-                  ).join(""),
+                  media_id: id,
+                  kind: file.type === "application/pdf" ? "DOCUMENT" : "PHOTO",
+                  captured_at: new Date(captured).toISOString(),
                 },
-              }),
-            );
-            tell("Uploading securely…");
-            const put = await fetch(ticket.url, {
-              method: "PUT",
-              body: file,
-              headers: ticket.headers,
-              credentials: "omit",
-              redirect: "error",
-              referrerPolicy: "no-referrer",
-              signal: AbortSignal.timeout(90000),
-            });
-            if (!put.ok) throw new Problem(502, "UPLOAD_FAILED");
-            known.current = { media: ticket.id, finished: false };
-          }
-          const id = known.current.media;
-          if (!known.current.finished) {
-            await media("mediaFinish", { path: { id }, key: key + "-finish" });
-            known.current.finished = true;
-          }
-          tell("Waiting for the document security scan…");
-          for (let i = 0; i < 30; i++) {
-            const result = scan.parse(
-              await media("mediaStatus", { path: { id } }),
-            );
-            if (result.media_id !== id)
-              throw new Problem(502, "WRONG_DOCUMENT");
-            if (result.status === "READY") {
-              if (result.scan_status !== "CLEAN")
-                throw new Problem(409, "EVIDENCE_NOT_READY");
-              if (task || incident) {
-                const attach = key + "-attach";
-                if (task)
-                  await call("P080", {
-                    key: attach,
-                    path: { task_id: task },
-                    body: {
-                      media_id: id,
-                      kind:
-                        file.type === "application/pdf" ? "DOCUMENT" : "PHOTO",
-                      captured_at: new Date(captured).toISOString(),
-                    },
-                  });
-                if (incident)
-                  await call("P119", {
-                    key: attach,
-                    path: { incident_id: incident },
-                    body: { evidence_media: [id] },
-                  });
-                reset();
-                done?.();
-                return;
-              }
-              if (!record) throw new Problem(400, "INVALID_DOCUMENT");
-
-              await call("P265", {
-                path: { id: record.id },
-                body: { media_id: id, evidence_type: kind },
-                key: key + "-attach",
               });
-              if (ref.current) ref.current.value = "";
-              reset();
-              tell("Evidence attached. Check the case before submitting.");
-              return;
-            }
-            if (
-              ["REJECTED", "DELETED", "QUARANTINED", "FAILED"].includes(
-                result.status,
-              )
-            ) {
-              fail("This document cannot be used. Choose another file.");
-              tell("");
-              return;
-            }
-            await new Promise((resolve) => setTimeout(resolve, 1500));
+            if (incident)
+              await call("P119", {
+                key: attach,
+                path: { incident_id: incident },
+                body: { evidence_media: [id] },
+              });
+            reset();
+            done?.();
+            return;
           }
-          tell(
-            "Scan pending. Select Attach evidence again to check the same file.",
-          );
+          if (!record) throw new Problem(400, "INVALID_DOCUMENT");
+
+          await call("P265", {
+            path: { id: record.id },
+            body: { media_id: id, evidence_type: kind },
+            key: key + "-attach",
+          });
+          if (ref.current) ref.current.value = "";
+          reset();
+          tell("Evidence attached. Check the case before submitting.");
+          return;
         } catch (e) {
           tell("");
           fail(message(e));

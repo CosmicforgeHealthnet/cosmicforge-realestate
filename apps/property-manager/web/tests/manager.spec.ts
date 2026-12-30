@@ -12,6 +12,7 @@ const rental = randomUUID(),
   sku = randomUUID(),
   supplyApproval = randomUUID(),
   leaseApproval = randomUUID();
+const offlineKeys: string[] = [];
 let renewal: Record<string, unknown> = {};
 const offered = {
   id: randomUUID(),
@@ -454,6 +455,24 @@ test.beforeAll(async () => {
       }
       return send(payout, 201);
     }
+    if (path === "offline-sync") {
+      const [item] = JSON.parse(body).operations;
+      offlineKeys.push(item.client_op_id);
+      if (offlineKeys.length === 1) {
+        res.destroy();
+        return;
+      }
+      return send({
+        receipts: [
+          {
+            client_op_id: item.client_op_id,
+            outcome: "RECONCILIATION_REQUIRED",
+            reason_code: "VERSION_STALE",
+            reconciliation_id: randomUUID(),
+          },
+        ],
+      });
+    }
     const route = "field-tasks/" + task;
     const t = tasks[0];
     if (path === route + "/start") {
@@ -773,6 +792,23 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await shot("task");
   await page.getByText("Start work").click();
   await page.getByText("Open inspection").click();
+  await expect(page.getByText(/Roof condition/)).toBeVisible();
+  await page.getByText("Save for offline use").click();
+  const local = page.getByRole("region", { name: "Offline visits" });
+  await local.getByText(/Saved locally/).click();
+  await page.context().setOffline(true);
+  await local.getByLabel("Offline finding").selectOption("OBSERVATION");
+  await local.getByLabel("Field notes").fill("Check loose flashing");
+  await local.getByText("Queue observation").click();
+  await expect(local.getByText(/Awaiting upload/)).toBeVisible();
+  expect(offlineKeys).toEqual([]);
+  await page.context().setOffline(false);
+  await expect.poll(() => offlineKeys.length).toBe(1);
+  await local.getByText("Sync pending work").click();
+  await expect(local.getByText(/Requires reconciliation/)).toBeVisible();
+  expect(offlineKeys).toEqual([offlineKeys[0], offlineKeys[0]]);
+  await local.getByText("Remove local copy").click();
+  await expect(local).toHaveCount(0);
   await page.getByText(/Roof condition/).click();
   await expect(
     page.getByRole("button", { name: "Finish inspection" }),

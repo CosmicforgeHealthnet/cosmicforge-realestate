@@ -182,6 +182,12 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
     (typeof key !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(key))
   )
     return fail(400, "INTENT_REQUIRED");
+  if (
+    op.auth &&
+    req.body?.actor !== undefined &&
+    (!session.actor || session.actor !== req.body.actor)
+  )
+    return fail(401, "SESSION_CHANGED");
   const target = new URL(
     op.path.replace(/\{(\w+)\}/g, (_, name) => {
       const val = path?.[name];
@@ -272,6 +278,7 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
         res.set("Retry-After", r.headers.get("retry-after"));
       return fail(r.status, payload.error?.code || "REQUEST_FAILED");
     }
+    if (ref === "P142") session.actor = payload.data.id;
     if (ref === "P031") {
       const { recovery_token, expires_at, evidence_required } = payload.data;
       const until = Date.parse(expires_at);

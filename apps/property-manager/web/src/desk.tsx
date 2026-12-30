@@ -1,3 +1,4 @@
+import { DownloadVisit } from "./field";
 import { Procurement } from "./procurement";
 import {
   PublicProfile,
@@ -1471,6 +1472,7 @@ function Work({
                 {t.scheduled_start && date(t.scheduled_start)} · {t.timezone} ·{" "}
                 {label(t.priority)}
               </p>
+              <DownloadVisit ctx={ctx} t={t} />
               <TaskActions ctx={ctx} t={t} />
               {t.blocked_reason && <p>{t.blocked_reason}</p>}{" "}
               {t.kind === "INSPECTION" && (

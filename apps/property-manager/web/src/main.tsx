@@ -1,3 +1,4 @@
+import { VisitQueue } from "./field";
 import { Recovery } from "./security";
 import { createRoot } from "react-dom/client";
 import {
@@ -458,7 +459,7 @@ function Workspace({
   useEffect(() => {
     const pop = () => set(current());
     const foreground = () => {
-      if (!document.hidden) refresh();
+      if (!document.hidden && navigator.onLine) refresh();
     };
     window.addEventListener("popstate", pop);
     window.addEventListener("online", refresh);
@@ -598,6 +599,14 @@ function Workspace({
           </div>
         </header>
         <main id="content" tabIndex={-1} key={workspace}>
+          {(!workspace || !!member) && (
+            <VisitQueue
+              actor={me.id}
+              workspace={workspace}
+              visible={area === "work"}
+              refresh={refresh}
+            />
+          )}
           {invitation && (
             <section>
               <h2>Join the management company</h2>
