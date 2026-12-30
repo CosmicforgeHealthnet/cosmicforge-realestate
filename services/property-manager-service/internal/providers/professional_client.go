@@ -65,11 +65,21 @@ func (m *Module) bind(r *http.Request, o professionalclient.Operation, body []by
 		return nil, err
 	}
 	in := map[string]any{}
-	if json.Unmarshal(body, &in) != nil {
+	if json.Unmarshal(body, &in) != nil || in == nil {
 		return nil, apperrors.InvalidRequest("Send a JSON object.")
 	}
 	if p, ok := in["property_ref"]; ok && p != md.PropertyID.String() {
 		return nil, apperrors.PermissionDenied("This mandate is for another property.")
+	}
+	// Only the property is attested by this mandate. A project or sale
+	// needs its own authority, which the proxy cannot attest.
+	for key := range in {
+		switch strings.ToLower(key) {
+		case "project_ref", "sale_ref":
+			return nil, apperrors.PermissionDenied("Project and sale references require separate authority.")
+		case "origin_id", "origin_type", "party_role", "authority_reference", "property_ref":
+			delete(in, key)
+		}
 	}
 	in["property_ref"], in["party_role"], in["origin_type"], in["origin_id"] = md.PropertyID, "MANAGER", "MANAGEMENT_MANDATE", md.ID
 	in["authority_reference"] = strings.ToLower(md.Source) + "-assignment:" + md.AssignmentID.String()
@@ -84,13 +94,35 @@ func (m *Module) gateway() professionalclient.Gateway {
 		}}
 }
 
+// Bind the timeline to the same property as the mandate, including on reads.
+func (m *Module) scopedHandler(g professionalclient.Gateway, o professionalclient.Operation) http.HandlerFunc {
+	next := g.Handler(o)
+	if o.Path != "/timeline" {
+		return next
+	}
+	return func(w http.ResponseWriter, r *http.Request) {
+		md, err := m.underMandate(r)
+		if err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		q := r.URL.Query()
+		if q.Has("project_ref") || (q.Has("property_ref") && q.Get("property_ref") != md.PropertyID.String()) {
+			domainkit.Fail(w, r, apperrors.PermissionDenied("This mandate is for another property."))
+			return
+		}
+		r.URL.RawQuery = "property_ref=" + md.PropertyID.String()
+		next(w, r)
+	}
+}
+
 // ClientRoutes let a manager ask for quotes, arrange visits and read reports.
 func (m *Module) ClientRoutes() []api.Route {
 	g := m.gateway()
 	var out []api.Route
 	for _, o := range professionalclient.Operations {
 		if offered(o) {
-			out = append(out, api.Route{Method: o.Method, Path: clientPath + o.Path, Audience: api.Actor, Tag: "09 Professional services", Status: http.StatusOK, Handler: g.Handler(o),
+			out = append(out, api.Route{Method: o.Method, Path: clientPath + o.Path, Audience: api.Actor, Tag: "09 Professional services", Status: http.StatusOK, Handler: m.scopedHandler(g, o),
 				Summary: o.Summary + ". Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals" + o.Path + " in the Professional Services contract."})
 		}
 	}

@@ -74,6 +74,12 @@ func TestMandateAcceptanceLiveAuthorizationDelegatedActionAndRevocation(t *testi
 	if r := k.Actor(mgr, "GET", "/mandates/"+mid+"/authorization?capability=maintenance:write", "", nil); r.Data()["allowed"] != true {
 		t.Fatalf("authorization %s", r.Raw)
 	}
+	for route, want := range map[string]int{"BUSINESS/" + mid: 200, "OWNER/" + mid: 404, "OTHER/" + mid: 400, "BUSINESS/bad-id": 400} {
+		r := k.Actor(mgr, "POST", "/portfolio/"+route+"/refresh", "refresh-check-"+route, nil)
+		if r.Status != want || want == 200 && r.Data()["verified"] != true {
+			t.Fatalf("refresh %s: %d %s", route, r.Status, r.Raw)
+		}
+	}
 	req := map[string]any{"kind": "CORRECTIVE", "title": "Leaking pipe", "reason": "Tenant report"}
 	first := k.Actor(mgr, "POST", "/mandates/"+mid+"/maintenance-requests", "pm-key-0001", req)
 	again := k.Actor(mgr, "POST", "/mandates/"+mid+"/maintenance-requests", "pm-key-0001", req)

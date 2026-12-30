@@ -57,10 +57,10 @@ func operationID(prefix string, rt api.Route) string {
 func params(rt api.Route, idempotencyRequired bool) []any {
 	var out []any
 	for _, m := range paramRE.FindAllStringSubmatch(rt.Path, -1) {
-		out = append(out, map[string]any{"name": m[1], "in": "path", "required": true, "schema": api.UUID})
+		out = append(out, map[string]any{"name": m[1], "in": "path", "required": true, "schema": parameterSchema(m[1], rt.Path)})
 	}
 	for _, q := range rt.Query {
-		p := map[string]any{"name": q.Name, "in": "query", "required": q.Required, "schema": api.Str}
+		p := map[string]any{"name": q.Name, "in": "query", "required": q.Required, "schema": parameterSchema(q.Name, rt.Path)}
 		if q.Description != "" {
 			p["description"] = q.Description
 		}
@@ -82,6 +82,7 @@ func body(rt api.Route) map[string]any {
 
 // PublicOpenAPI is the gateway actor/public document.
 func PublicOpenAPI() map[string]any {
+	upstream := professionalSchemas()
 	paths := map[string]any{}
 	for _, rt := range registry().Routes() {
 		if rt.Audience == api.Internal {
@@ -106,6 +107,7 @@ func PublicOpenAPI() map[string]any {
 		if b := body(rt); b != nil {
 			op["requestBody"] = b
 		}
+		describe(rt, op, upstream)
 		item, _ := paths["/api/v1/"+domain+rt.Path].(map[string]any)
 		if item == nil {
 			item = map[string]any{}

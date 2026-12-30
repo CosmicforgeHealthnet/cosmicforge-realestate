@@ -76,6 +76,8 @@ func TestManagerWorksWithProfessionalsUnderMandate(t *testing.T) {
 	status("reports", k.Actor(mgr, "GET", at(mandate)+"/reports", "", nil), 200)
 	status("visit", k.Actor(mgr, "POST", at(mandate)+"/bookings/"+ids.New().String()+"/answer", "b1", map[string]any{}), 200)
 	n := len(ps.paths)
+	status("wrong timeline", k.Actor(mgr, "GET", at(mandate)+"/timeline?property_ref="+ids.New().String(), "", nil), 403)
+	status("foreign project", k.Actor(mgr, "POST", at(mandate)+"/requests", "q-project", map[string]any{"project_ref": ids.New()}), 403)
 	ask["property_ref"] = ids.New()
 	status("another property", k.Actor(mgr, "POST", at(mandate)+"/requests", "q2", ask), 403)
 	status("another manager", k.Actor(stranger, "GET", at(mandate)+"/reports", "", nil), 404)

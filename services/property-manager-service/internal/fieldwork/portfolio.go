@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -45,7 +46,7 @@ type PortfolioItem struct {
 
 // portfolioSQL lists the mandates the actor works on: named on them, or a
 // live member of the holding firm with a firm-wide role or a scope grant.
-const portfolioSQL = `WITH firms_of AS (SELECT s.id AS membership_id,s.firm_id,r.all_mandates FROM staff_memberships s JOIN firm_roles r ON r.id=s.role_id WHERE s.account_id=$1 AND s.state='ACTIVE'),
+const portfolioSQL = `WITH firms_of AS (SELECT s.id AS membership_id,s.firm_id,r.all_mandates FROM staff_memberships s JOIN firm_roles r ON r.id=s.role_id WHERE s.account_id=$1 AND s.state='ACTIVE' AND s.effective_from<=now() AND (s.effective_to IS NULL OR s.effective_to>now()) AND EXISTS(SELECT 1 FROM manager_firms mf WHERE mf.id=s.firm_id AND mf.state='ACTIVE')),
 p AS (
  SELECT 'OWNER' AS src,m.id,m.owner_assignment_id AS assignment_id,NULL::uuid AS organisation_id,m.property_id,m.owner_status AS state,m.owner_version AS sv,m.capabilities,m.ends_at,m.agreement_id,m.firm_id,
    greatest(m.updated_at,coalesce(m.last_verified_at,m.updated_at)) AS synced,(m.owner_status IN ('ACTIVE','EXPIRING') AND m.ends_at>now()) AS live,m.manager_account_id
@@ -56,13 +57,13 @@ p AS (
  FROM mandates m)
 SELECT p.src,p.id,p.assignment_id,p.organisation_id,p.property_id,p.state,p.sv,p.capabilities,p.ends_at,p.agreement_id,p.firm_id,p.synced,p.live,
  (SELECT count(*) FROM field_tasks t WHERE t.mandate_source=p.src AND t.mandate_id=p.id AND t.state NOT IN ('COMPLETED','CANCELLED'))
-FROM p WHERE p.manager_account_id=$1
+FROM p WHERE (p.manager_account_id=$1 AND p.firm_id IS NULL)
  OR p.firm_id IN (SELECT firm_id FROM firms_of WHERE all_mandates)
  OR EXISTS(SELECT 1 FROM staff_scope_grants g JOIN firms_of f ON f.membership_id=g.membership_id WHERE g.mandate_source=p.src AND g.mandate_id=p.id AND g.state='ACTIVE'
    AND g.effective_from<=now() AND (g.effective_to IS NULL OR g.effective_to>now()))`
 
 func (m *Module) loadPortfolio(ctx context.Context, actor ids.ID) ([]PortfolioItem, error) {
-	rows, err := m.rt.Pool.Query(ctx, portfolioSQL+` ORDER BY p.synced DESC LIMIT 500`, actor)
+	rows, err := m.rt.Pool.Query(ctx, portfolioSQL+` ORDER BY p.synced DESC,p.src,p.id`, actor)
 	if err != nil {
 		return nil, err
 	}
@@ -89,6 +90,20 @@ func (m *Module) loadPortfolio(ctx context.Context, actor ids.ID) ([]PortfolioIt
 	return out, rows.Err()
 }
 
+func pageBounds(q url.Values) (int, int, error) {
+	limit, offset := 500, 0
+	for key, dst := range map[string]*int{"limit": &limit, "offset": &offset} {
+		if q.Has(key) {
+			n, err := strconv.Atoi(q.Get(key))
+			if err != nil || n < 0 || n > 10000000 || key == "limit" && (n < 1 || n > 500) {
+				return 0, 0, apperrors.InvalidRequest("Use a limit of 1–500 and a nonnegative offset.")
+			}
+			*dst = n
+		}
+	}
+	return limit, offset, nil
+}
+
 func (m *Module) portfolio(w http.ResponseWriter, r *http.Request) {
 	items, err := m.loadPortfolio(r.Context(), domainkit.ActorID(r.Context()))
 	if err != nil {
@@ -96,6 +111,11 @@ func (m *Module) portfolio(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
+	limit, offset, err := pageBounds(q)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
 	out := []PortfolioItem{}
 	for _, it := range items {
 		if s := q.Get("source"); s != "" && s != it.MandateSource {
@@ -107,9 +127,16 @@ func (m *Module) portfolio(w http.ResponseWriter, r *http.Request) {
 		if s := q.Get("state"); s != "" && s != it.SourceState {
 			continue
 		}
+		if f := q.Get("firm_id"); f != "" && (it.FirmID == nil || it.FirmID.String() != f) {
+			continue
+		}
+		if value := q.Get("freshness"); value != "" && it.Freshness != value {
+			continue
+		}
 		out = append(out, it)
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out, "fresh_for_seconds": int(FreshFor.Seconds())})
+	end := min(len(out), offset+limit)
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out[min(offset, end):end], "fresh_for_seconds": int(FreshFor.Seconds()), "total": len(out), "has_more": end < len(out)})
 }
 
 // refresh verifies a mandate live at its source. A live answer records the
@@ -144,7 +171,9 @@ func (m *Module) refresh(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	verified := live.State == "ACTIVE" || live.State == "EXPIRING"
+	// A source can attest the assignment state while denying this particular
+	// capability. Freshness never grants that capability.
+	verified := md.Live && (live.State == "ACTIVE" || live.State == "EXPIRING")
 	if verified {
 		table := map[string]string{"OWNER": "owner_mandates", "BUSINESS": "mandates"}[source]
 		if _, err = m.rt.Pool.Exec(ctx, `UPDATE `+table+` SET last_verified_at=now(),version=version+1,updated_at=updated_at WHERE id=$1`, id); err != nil {
@@ -152,7 +181,7 @@ func (m *Module) refresh(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"mandate_source": source, "mandate_id": id, "verified": verified, "source_state": live.State, "verified_at": m.rt.Now()})
+	domainkit.Data(w, http.StatusOK, map[string]any{"mandate_source": source, "mandate_id": id, "verified": verified, "capability_allowed": live.Allowed, "source_state": live.State, "verified_at": m.rt.Now()})
 }
 
 // ---- dashboard ----
@@ -185,13 +214,16 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 		}
 		to = t
 	}
+	if !to.After(from) || to.Sub(from) > 92*24*time.Hour {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a calendar window of up to 92 days."))
+		return
+	}
 	items, err := m.loadPortfolio(ctx, actor)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	visible := `(t.assignee_id=$1 OR (t.manager_owner_type='ACCOUNT' AND t.manager_owner_id=$1)
-		OR (t.manager_owner_type='FIRM' AND t.manager_owner_id IN (SELECT s.firm_id FROM staff_memberships s JOIN firm_roles ro ON ro.id=s.role_id WHERE s.account_id=$1 AND s.state='ACTIVE' AND ro.all_mandates)))`
+	visible := taskVisibility
 	byState := map[string]int{}
 	rows, err := m.rt.Pool.Query(ctx, `SELECT t.state,count(*) FROM field_tasks t WHERE `+visible+` GROUP BY t.state`, actor)
 	if err != nil {
@@ -207,6 +239,10 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		byState[s] = n
+	}
+	if err = rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
 	}
 	rows.Close()
 	var overdue, pendingApprovals, unknownCommands, openReconciliation int
@@ -244,6 +280,10 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 		}
 		calendar = append(calendar, c)
 	}
+	if err = rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
 	rows.Close()
 	workload := map[string]int{}
 	rows, err = m.rt.Pool.Query(ctx, `SELECT t.assignee_id::text,count(*) FROM field_tasks t WHERE `+visible+` AND t.assignee_id IS NOT NULL AND t.state NOT IN ('COMPLETED','CANCELLED') GROUP BY t.assignee_id`, actor)
@@ -260,6 +300,10 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		workload[a] = n
+	}
+	if err = rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
 	}
 	rows.Close()
 	type mandateActions struct {

@@ -1,0 +1,442 @@
+package apidoc
+
+import (
+	"encoding/json"
+	"fmt"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/api"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/appointments"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/catalogue"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/commands"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/communication"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/delegation"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/fees"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/fieldwork"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/firms"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/identity"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/pricing"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/providers"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/reports"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/trust"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/verification"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/workspace"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	"os"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"sort"
+	"strings"
+)
+
+type schema = map[string]any
+
+func parameterSchema(name, path string) schema {
+	switch name {
+	case "mandate_source", "source":
+		return api.Enum("OWNER", "BUSINESS")
+	case "from", "to", "before":
+
+		return timestamp
+	case "offset":
+		return schema{"type": "integer", "minimum": 0}
+	case "limit":
+		return schema{"type": "integer", "minimum": 1}
+	case "max_from_price_minor":
+		return api.Int
+	case "capacity_available", "emergency":
+		return boolean
+	}
+	if name == "id" || strings.HasSuffix(name, "_id") {
+		return api.UUID
+	}
+	return api.Str
+}
+
+// Read only at documentation generation time. The owning service is the source
+// for both sides of the proxy. The PM gateway always wraps the result as 200.
+func professionalSchemas() schema {
+	dir, err := os.Getwd()
+	if err != nil {
+		panic(err)
+	}
+	for {
+		raw, err := os.ReadFile(filepath.Join(dir, "contracts/internal/openapi/professional-services-service-domain.yaml"))
+		if err == nil {
+			var doc struct{ Paths schema }
+			if err = json.Unmarshal(raw, &doc); err != nil {
+				panic(err)
+			}
+			return doc.Paths
+		}
+		if filepath.Dir(dir) == dir {
+			panic(err)
+		}
+		dir = filepath.Dir(dir)
+	}
+}
+
+func normalize(v any) {
+	switch x := v.(type) {
+	case []any:
+		for _, s := range x {
+			normalize(s)
+		}
+	case schema:
+		if x["nullable"] == true && x["type"] != nil {
+			x["type"] = []any{x["type"], "null"}
+			delete(x, "nullable")
+		}
+		for _, s := range x {
+			normalize(s)
+		}
+	}
+}
+
+func professional(rt api.Route, op, upstream schema) {
+	path := "/internal/v1/professionals" + strings.TrimPrefix(rt.Path, "/professional-services/{mandate_source}/{mandate_id}")
+	src := upstream[path].(schema)[strings.ToLower(rt.Method)].(schema)
+	normalize(src)
+	if b, ok := src["requestBody"].(schema); ok {
+		if path == "/internal/v1/professionals/requests" {
+			s := b["content"].(schema)["application/json"].(schema)["schema"].(schema)
+			for _, k := range []string{"origin_id", "party_role", "property_ref", "authority_reference", "origin_type", "sale_ref", "project_ref"} {
+				delete(s["properties"].(schema), k)
+				if keys, ok := s["required"].([]any); ok {
+					s["required"] = slices.DeleteFunc(keys, func(x any) bool { return x == k })
+				}
+			}
+		}
+		op["requestBody"] = b
+	}
+	parameters, _ := src["parameters"].([]any)
+	for _, v := range parameters {
+		if v.(schema)["in"] == "query" && !strings.HasSuffix(path, "/timeline") {
+			op["parameters"] = append(op["parameters"].([]any), v)
+		}
+	}
+	for code, res := range src["responses"].(schema) {
+		if strings.HasPrefix(code, "2") {
+			op["responses"].(schema)["200"] = res
+			return
+		}
+	}
+	panic(path)
+}
+
+var timestamp = schema{"type": "string", "format": "date-time"}
+var boolean = schema{"type": "boolean"}
+
+func obj(fields schema) schema {
+	keys := make([]string, 0, len(fields))
+	for k := range fields {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return schema{"type": "object", "properties": fields, "required": keys}
+}
+func array(item schema) schema    { return schema{"type": "array", "items": item} }
+func nullable(item schema) schema { return schema{"anyOf": []any{item, schema{"type": "null"}}} }
+func model(v any) schema          { return outputType(reflect.TypeOf(v)) }
+func outputType(t reflect.Type) schema {
+	if t.Kind() == reflect.Pointer {
+		return nullable(outputType(t.Elem()))
+	}
+	s := api.Schema(t)
+	switch s["type"] {
+	case "array":
+		s["items"] = outputType(t.Elem())
+		if t.Kind() == reflect.Slice {
+			return nullable(s)
+		}
+	case "object":
+		if t.Kind() == reflect.Map {
+			s["additionalProperties"] = outputType(t.Elem())
+			return nullable(s)
+		}
+		props := schema{}
+		keys := []string{}
+		for i := 0; i < t.NumField(); i++ {
+			f := t.Field(i)
+			name, flags, _ := strings.Cut(f.Tag.Get("json"), ",")
+			if !f.IsExported() || name == "-" {
+				continue
+			}
+			if name == "" && f.Anonymous {
+				child := outputType(f.Type)
+				if fields, ok := child["properties"].(schema); ok {
+					for k, v := range fields {
+						props[k] = v
+					}
+					if req, ok := child["required"].([]string); ok {
+						keys = append(keys, req...)
+					}
+					continue
+				}
+			}
+			if name == "" {
+				name = f.Name
+			}
+			props[name] = outputType(f.Type)
+			if !strings.Contains(flags, "omitempty") && !strings.Contains(flags, "omitzero") {
+				keys = append(keys, name)
+			}
+		}
+		s["properties"] = props
+		if len(keys) > 0 {
+			s["required"] = keys
+		}
+	case "integer":
+		if t.Kind() == reflect.Int64 {
+			s["format"] = "int64"
+		}
+	}
+	return s
+}
+
+func describe(rt api.Route, op, upstream schema) {
+	responses := op["responses"].(schema)
+	code := fmt.Sprint(rt.Status)
+	if rt.Status == 204 {
+		responses[code] = schema{"description": "No content"}
+		return
+	}
+	if strings.HasPrefix(rt.Path, "/professional-services/") {
+		professional(rt, op, upstream)
+		return
+	}
+	data := success(rt)
+	if data == nil {
+		return
+	}
+	responses[code].(schema)["content"] = schema{"application/json": schema{"schema": obj(schema{"data": data})}}
+	if rt.Method == "POST" && rt.Path == "/delegated-commands" {
+		responses["200"] = responses[code]
+	}
+}
+
+func success(rt api.Route) schema {
+	path := rt.Path
+	read := rt.Method == "GET"
+	list := func(v any) schema { return obj(schema{"items": array(model(v))}) }
+	record := func(root string, v any) schema {
+		if read && path == root {
+			return list(v)
+		}
+		return model(v)
+	}
+	id, str, n := api.UUID, api.Str, api.Int
+	period := obj(schema{"from": timestamp, "to": timestamp})
+	subject := obj(schema{"type": str, "id": id})
+	switch path {
+	case "/auth/register", "/auth/otp/request", "/auth/step-up/challenge", "/auth/email-change/request", "/auth/phone-change/request":
+		return model(identity.ChallengeView{})
+	case "/auth/otp/verify", "/auth/refresh":
+		return model(identity.Tokens{})
+	case "/auth/step-up/verify":
+		return obj(schema{"session_id": id, "step_up_expires_at": timestamp})
+	case "/auth/email-change/confirm":
+		return obj(schema{"account_id": id, "email": str})
+	case "/auth/phone-change/confirm":
+		return obj(schema{"account_id": id, "phone": str})
+	case "/auth/logout", "/sessions/{id}":
+		return obj(schema{"session_id": id, "revoked": boolean})
+	case "/auth/logout-all":
+		return obj(schema{"revoked": api.Enum("ALL")})
+	case "/sessions":
+		return list(identity.SessionView{})
+	case "/devices":
+		return list(identity.DeviceView{})
+	case "/devices/{id}":
+		return obj(schema{"device_id": id, "revoked": boolean})
+	case "/me":
+		return model(identity.Me{})
+	case "/security-events":
+		s := list(identity.SecurityEvent{})
+		s["properties"].(schema)["next_before"] = timestamp
+		return s
+	case "/memberships":
+		s := list(firms.MemberView{})
+		s["properties"].(schema)["items"].(schema)["items"].(schema)["properties"].(schema)["firm_id"] = id
+		return s
+	case "/firms", "/firms/{firm_id}":
+		return record("/firms", firms.Firm{})
+	case "/firms/{firm_id}/roles":
+		return record(path, firms.Role{})
+	case "/firms/{firm_id}/branches":
+		return record(path, firms.Branch{})
+	case "/firms/{firm_id}/teams":
+		return record(path, firms.Team{})
+	case "/firms/{firm_id}/members", "/firms/{firm_id}/members/{member_id}":
+		return record("/firms/{firm_id}/members", firms.MemberView{})
+	case "/firms/{firm_id}/members/{member_id}/revoke":
+		return obj(schema{"member": model(firms.MemberView{}), "continuity": model(firms.Continuity{})})
+	case "/firms/{firm_id}/scope-grants", "/scope-grants/{grant_id}/revoke":
+		return record(path, firms.Grant{})
+	case "/firms/{firm_id}/staff-invitations", "/firms/{firm_id}/staff-invitations/{invitation_id}/revoke":
+		return record(path, firms.Invitation{})
+	case "/staff-invitations/{invitation_id}/accept":
+		return obj(schema{"membership_id": id, "firm_id": id, "role_id": id})
+	case "/capacity-rules", "/capacity-rules/{rule_id}":
+		return record(path, firms.CapacityRule{})
+	case "/shifts":
+		return record(path, firms.Shift{})
+	case "/directory":
+		s := list(catalogue.Entry{})
+		s["properties"].(schema)["next_cursor"] = str
+		return s
+	case "/directory/{profile_id}":
+		return model(catalogue.Entry{})
+	case "/directory/{profile_id}/packages":
+		return list(catalogue.PublicPackage{})
+	case "/profile", "/profile/publish", "/profile/pause":
+		return model(catalogue.Profile{})
+	case "/service-areas", "/service-areas/{area_id}":
+		return record(path, catalogue.Area{})
+	case "/price-books/{price_book_id}/versions", "/price-books/{price_book_id}/publish":
+		return model(catalogue.PriceVersion{})
+	case "/price-books/{price_book_id}/preview":
+		return obj(schema{"valid": boolean, "problems": nullable(array(model(pricing.Problem{}))), "points": nullable(array(model(pricing.Point{}))), "non_monotonic_at": nullable(array(n)), "from_price_minor": n})
+	case "/price-quotes/{quote_id}":
+		return model(appointments.Quote{})
+	case "/agreements/{agreement_id}/amendments":
+		return list(appointments.Amendment{})
+	case "/agreements/{agreement_id}/amendment-request", "/agreements/{agreement_id}/amendments/{amendment_id}", "/agreements/{agreement_id}/amendments/{amendment_id}/accept", "/agreements/{agreement_id}/amendments/{amendment_id}/reject":
+		return model(appointments.Amendment{})
+	case "/agreements", "/agreements/{agreement_id}", "/agreements/{agreement_id}/accept", "/agreements/{agreement_id}/terminate":
+		return record("/agreements", appointments.Agreement{})
+	case "/delegated-actions":
+		return list(commands.Action{})
+	case "/delegated-commands", "/delegated-commands/{command_id}":
+		return record("/delegated-commands", commands.Command{})
+	case "/mandates":
+		return list(delegation.Mandate{})
+	case "/mandates/{id}":
+		return obj(schema{"mandate": model(delegation.Mandate{}), "actions": array(model(delegation.Action{}))})
+	case "/owner-mandates":
+		return list(delegation.OwnerMandate{})
+	case "/owner-mandates/{id}":
+		return obj(schema{"mandate": model(delegation.OwnerMandate{}), "activities": array(model(delegation.OwnerActivity{}))})
+	case "/field-tasks":
+		if read {
+			return obj(schema{"items": array(model(fieldwork.Task{})), "has_more": boolean})
+		}
+		return model(fieldwork.Task{})
+	case "/portfolio":
+		return obj(schema{"items": array(model(fieldwork.PortfolioItem{})), "fresh_for_seconds": n, "total": n, "has_more": boolean})
+	case "/portfolio/{mandate_source}/{mandate_id}/refresh":
+		return obj(schema{"mandate_source": api.Enum("OWNER", "BUSINESS"), "mandate_id": id, "verified": boolean, "capability_allowed": boolean, "source_state": str, "verified_at": timestamp})
+	case "/offline-sync":
+		return obj(schema{"receipts": array(model(fieldwork.Receipt{}))})
+	case "/reconciliation-tasks/{reconciliation_id}/resolve":
+		return obj(schema{"id": id, "state": str})
+	case "/performance":
+		return obj(schema{"subject": subject, "period": period, "computed_at": timestamp, "freshness": str, "metrics": array(model(reports.Metric{}))})
+	case "/dashboard":
+		counts := schema{"type": "object", "additionalProperties": n}
+		return obj(schema{"window": period, "generated_at": timestamp, "mandates": obj(schema{"total": n, "fresh": n, "stale": n, "not_live": n}), "tasks": obj(schema{"by_state": counts, "overdue": n}), "approvals": obj(schema{"pending": n}), "commands": obj(schema{"unknown_outcome": n}), "reconciliation": obj(schema{"open": n}), "workload": counts,
+			"calendar":        array(obj(schema{"task_id": id, "title": str, "kind": str, "state": str, "assignee_id": nullable(id), "scheduled_start": timestamp, "duration_minutes": nullable(n), "timezone": str, "due_at": nullable(timestamp)})),
+			"quick_actions":   array(obj(schema{"mandate_source": api.Enum("OWNER", "BUSINESS"), "mandate_id": id, "freshness": api.Enum("FRESH", "STALE", "NOT_LIVE"), "actions": array(model(fieldwork.QuickAction{}))})),
+			"freshness_rules": obj(schema{"fresh_for_seconds": n, "stale_blocks_mutations": boolean})})
+	case "/earnings":
+		return obj(schema{"holder": subject, "fees": array(obj(schema{"currency": str, "state": str, "count": n, "gross_minor": n, "net_minor": n, "commission_minor": n})), "balances": schema{"type": "object"}, "balances_status": str})
+	case "/fees", "/fees/additional-services", "/fees/{obligation_id}/readback":
+		return record("/fees", fees.Obligation{})
+	case "/fees/{obligation_id}":
+		return obj(schema{"obligation": model(fees.Obligation{}), "history": array(schema{"type": "object"})})
+	case "/payout-beneficiary":
+		return record(path, fees.Beneficiary{})
+	case "/payouts":
+		return record(path, fees.PayoutView{})
+	case "/maintenance-quotes":
+		return obj(schema{"mandate_id": id, "request_id": id, "quotes": array(model(providers.QuoteRow{})), "read_at": timestamp, "source": str})
+	case "/complaints", "/complaints/{complaint_id}/appeal":
+		return record(path, trust.Complaint{})
+	case "/ratings/{rating_id}/report":
+		return obj(schema{"rating_id": id, "moderation": str})
+	case "/verification-cases/{id}/evidence":
+		return obj(schema{"verification_ref_id": id, "media_id": id, "evidence_type": str})
+	case "/reports/{report_id}/document":
+		return obj(schema{"report_id": id, "state": str, "media_id": id, "download": schema{"type": "object"}})
+	case "/auth/identity-recovery":
+		return model(domainkit.Challenge{})
+	case "/auth/identity-recovery/verify":
+		return model(domainkit.RecoveryOpened{})
+	case "/auth/identity-recovery/evidence":
+		return model(domainkit.RecoveryUpload{})
+	case "/auth/identity-recovery/status", "/auth/identity-recovery/submit":
+		return model(domainkit.RecoveryStatus{})
+	case "/account/closure":
+		return obj(schema{"id": id, "state": str, "blockers": nullable(array(str)), "retention": str})
+	case "/agreements/{agreement_id}/versions":
+		return obj(schema{"items": array(obj(schema{"id": id, "number": n, "quote_id": id, "digest": str, "terms": schema{"type": "object"}, "created_at": timestamp}))})
+	case "/consents":
+		return obj(schema{"items": array(obj(schema{"purpose": str, "granted": boolean, "source": nullable(str), "recorded_at": nullable(timestamp)}))})
+	case "/directory/{profile_id}/availability":
+		return obj(schema{"items": array(obj(schema{"service_code": str, "property_category": str, "region_code": str, "units_available": n}))})
+	case "/fee-statements":
+		return obj(schema{"subject": subject, "period": period, "lines": array(obj(schema{"currency": str, "charge_type": str, "state": str, "count": n, "amount_minor": n}))})
+	case "/insurance-incidents", "/insurance-incidents/{incident_id}/evidence":
+		incident := obj(schema{"id": id, "mandate_source": api.Enum("OWNER", "BUSINESS"), "mandate_id": id, "property_id": id, "incident_type": str, "occurred_at": timestamp, "description": str, "policy_ref": nullable(str), "claim_ref": nullable(str), "evidence_media": nullable(array(id)), "state": str, "version": n, "settlement": str})
+		if read {
+			return obj(schema{"items": array(incident)})
+		}
+		return incident
+	case "/mandates/{id}/accept", "/mandates/{id}/decline":
+		return model(delegation.Mandate{})
+	case "/owner-mandates/{id}/accept", "/owner-mandates/{id}/decline":
+		return model(delegation.OwnerMandate{})
+	case "/owner-mandates/{id}/activities":
+		return model(delegation.OwnerActivity{})
+	case "/mandates/{id}/authorization":
+		return obj(schema{"allowed": boolean, "mandate_id": id, "capability": str, "business_state": nullable(str), "expires_at": nullable(timestamp), "local_state": str})
+	case "/owner-mandates/{id}/authorization":
+		return obj(schema{"allowed": boolean})
+	case "/mandates/{id}/maintenance-requests":
+		return obj(schema{"action_id": id, "mandate_id": id, "business_record": schema{"type": "object"}})
+	case "/mandates/{id}/purchase-requests", "/mandates/{id}/rental-requests", "/mandates/{id}/returns", "/mandates/{id}/service-bookings":
+		return model(commands.Command{})
+	case "/mandates/{id}/supply-commands/{command_id}/feedback":
+		return model(domainkit.SupplyFeedbackReceipt{})
+	case "/mandates/{id}/supply-commands/{command_id}", "/orders", "/rentals", "/warranties":
+		receipt := schema{"type": "object", "required": []string{"source_command"}, "properties": schema{"source_command": model(commands.Command{}), "dispatch_state": str, "provider": model(domainkit.ManagedResult{}), "observed_at": timestamp, "last_code": str}}
+		if path == "/mandates/{id}/supply-commands/{command_id}" {
+			return receipt
+		}
+		return obj(schema{"items": array(receipt)})
+	case "/notification-status":
+		return obj(schema{"items": array(obj(schema{"id": id, "template_key": str, "state": str, "reason_code": nullable(str), "notification_id": nullable(id), "attempts": n, "created_at": timestamp, "updated_at": timestamp}))})
+	case "/preferences":
+		s := obj(schema{"locale": str, "timezone": str, "channels": array(str), "version": n})
+		s["properties"].(schema)["accessibility"] = schema{"type": "object"}
+		s["properties"].(schema)["quiet_hours"] = nullable(schema{"type": "object"})
+		return s
+	case "/price-quotes/{quote_id}/breakdown":
+		return obj(schema{"quote_id": id, "currency": str, "interval": str, "lines": nullable(array(model(pricing.Line{}))), "formula": str, "estimated": boolean, "gross_minor": n, "tax_minor": n, "total_minor": n, "unit_count": n, "property_count": n})
+	case "/privacy-requests":
+		s := obj(schema{"id": id, "kind": str, "state": str, "reason_code": nullable(str), "document_state": nullable(str)})
+		if read {
+			return obj(schema{"items": array(s)})
+		}
+		return s
+	case "/privacy-requests/{request_id}/document":
+		return obj(schema{"request_id": id, "state": str, "media_id": id, "download": schema{"type": "object"}})
+	case "/provider-matches":
+		return obj(schema{"mandate_id": id, "method": str, "rules_version": str, "suggestions": array(model(providers.Suggestion{})), "candidates": n})
+	case "/ratings":
+		return obj(schema{"items": array(obj(schema{"id": id, "mandate_source": str, "score": n, "comment": nullable(str), "state": str, "created_at": timestamp})), "published_count": n, "average": nullable(schema{"type": "number"}), "source": str})
+	case "/reconciliation-tasks":
+		return obj(schema{"items": array(obj(schema{"id": id, "task_id": nullable(id), "reason_code": str, "payload": schema{"type": "object"}, "state": str, "resolution": nullable(str), "created_at": timestamp, "resolved_at": nullable(timestamp)}))})
+	case "/artisans", "/professionals", "/vendors", "/supply-offers":
+		return obj(schema{"mandate_id": id, "source": str, "items": array(schema{"type": "object"})})
+	case "/applications", "/commercial", "/deposit-obligations", "/guest-requests", "/housekeeping-tasks", "/land", "/listings", "/maintenance", "/night-audits", "/professional-appointments", "/rent-obligations", "/reservations", "/sales", "/supply-handovers", "/tenancies", "/viewings":
+		s := obj(schema{"mandate_id": id, "mandate_source": api.Enum("OWNER", "BUSINESS"), "property_id": id, "source": str, "items": array(schema{"type": "object"})})
+		s["properties"].(schema)["read_at"] = timestamp
+		return s
+	}
+	for root, v := range map[string]any{"/appointment-requests": appointments.Appointment{}, "/verification-cases": verification.Ref{}, "/reports": reports.Report{}, "/field-tasks": fieldwork.Task{}, "/inspection-templates": fieldwork.Template{}, "/keys": workspace.Key{}, "/handover-cases": workspace.Handover{}, "/approval-requests": commands.Approval{}, "/communication-contexts": communication.Context{}, "/price-books": catalogue.PriceBook{}, "/packages": catalogue.Package{}} {
+		if path == root || strings.HasPrefix(path, root+"/") {
+			return record(root, v)
+		}
+	}
+	return nil
+}

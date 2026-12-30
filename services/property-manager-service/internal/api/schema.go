@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"reflect"
 	"strconv"
 	"strings"
@@ -23,6 +24,8 @@ func Schema(t reflect.Type) map[string]any {
 		t = t.Elem()
 	}
 	switch {
+	case t == reflect.TypeOf(json.RawMessage{}):
+		return map[string]any{}
 	case t == idType:
 		return map[string]any{"type": "string", "format": "uuid"}
 	case t == timeType:
@@ -46,12 +49,24 @@ func Schema(t reflect.Type) map[string]any {
 		var required []string
 		for i := 0; i < t.NumField(); i++ {
 			f := t.Field(i)
+			if f.Anonymous && f.Tag.Get("json") == "" && f.Type.Kind() == reflect.Struct {
+				child := Schema(f.Type)
+				if fields, ok := child["properties"].(map[string]any); ok {
+					for k, v := range fields {
+						props[k] = v
+					}
+					if keys, ok := child["required"].([]string); ok {
+						required = append(required, keys...)
+					}
+					continue
+				}
+			}
 			name, ok := jsonName(f)
 			if !ok {
 				continue
 			}
 			s := Schema(f.Type)
-			for _, rule := range strings.Split(f.Tag.Get("schema"), ",") {
+			for _, rule := range schemaRules(f.Tag.Get("schema")) {
 				k, v, _ := strings.Cut(strings.TrimSpace(rule), "=")
 				switch k {
 				case "required":
@@ -81,6 +96,26 @@ func Schema(t reflect.Type) map[string]any {
 		return out
 	}
 	return map[string]any{}
+}
+
+// Do not split regex quantifiers such as {1,63}.
+func schemaRules(tag string) []string {
+	var rules []string
+	start, depth := 0, 0
+	for i, r := range tag {
+		switch r {
+		case '{':
+			depth++
+		case '}':
+			depth--
+		case ',':
+			if depth == 0 {
+				rules = append(rules, tag[start:i])
+				start = i + 1
+			}
+		}
+	}
+	return append(rules, tag[start:])
 }
 
 func jsonName(f reflect.StructField) (string, bool) {

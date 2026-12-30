@@ -57,7 +57,7 @@ func (m *Module) Routes() []api.Route {
 		a(p, "/inspection-templates/{template_id}/versions", 201, versionInput{}, m.createVersion, "Publish a new immutable checklist version."),
 		a(p, "/field-tasks", 201, taskInput{}, m.createTask, "Plan a field task on a live, fresh mandate the actor may act on (kind decides the firm capability); optional assignee within scope."),
 		a(g, "/field-tasks", 200, nil, m.listTasks, "Field tasks visible to the actor (own mandates, firm mandates, or assigned).",
-			api.Param{Name: "state"}, api.Param{Name: "mandate_id"}, api.Param{Name: "assigned", Description: "me = only tasks assigned to the actor"}),
+			api.Param{Name: "state"}, api.Param{Name: "mandate_id"}, api.Param{Name: "limit"}, api.Param{Name: "offset"}, api.Param{Name: "assigned", Description: "me = only tasks assigned to the actor"}),
 		a(g, "/field-tasks/{task_id}", 200, nil, m.getTask, "One task with history, evidence and inspection."),
 		a(p, "/field-tasks/{task_id}/assign", 200, assignInput{}, m.assignTask, "Assign (or reassign) to an account within scope on the mandate."),
 		a(p, "/field-tasks/{task_id}/start", 200, versionOnly{}, m.startTask, "The assignee starts work (mandate must be live)."),
@@ -72,7 +72,7 @@ func (m *Module) Routes() []api.Route {
 		a(p, "/field-tasks/{task_id}/inspection/responses", 200, responseInput{}, m.recordResponse, "Record one checklist item (result, severity, value, note, evidence)."),
 		a(p, "/field-tasks/{task_id}/inspection/finish", 200, nil, m.finishInspection, "Finish the inspection; overall severity is the highest recorded."),
 		a(g, "/portfolio", 200, nil, m.portfolio, "Mandates the actor works on with source id, version, last sync and freshness.",
-			api.Param{Name: "source"}, api.Param{Name: "property_id"}, api.Param{Name: "state"}),
+			api.Param{Name: "limit"}, api.Param{Name: "offset"}, api.Param{Name: "freshness"}, api.Param{Name: "firm_id"}, api.Param{Name: "source"}, api.Param{Name: "property_id"}, api.Param{Name: "state"}),
 		a(p, "/portfolio/{mandate_source}/{mandate_id}/refresh", 200, nil, m.refresh, "Verify a mandate live at its source; a live answer makes the projection fresh again."),
 		a(g, "/dashboard", 200, nil, m.dashboard, "Counts, calendar, workload and quick actions (each with allowed + reason code).",
 			api.Param{Name: "from"}, api.Param{Name: "to"}),
@@ -290,6 +290,10 @@ func (m *Module) listTemplates(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		out = append(out, t)
+	}
+	if err = rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
 	}
 	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
 }
@@ -582,7 +586,7 @@ func (m *Module) getTask(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		_, err = commands.ResolveMandate(ctx, m.rt, m.rt.Pool, t.MandateSource, t.MandateID, firms.CapReport)
 		if err != nil && t.AssigneeID != nil && *t.AssigneeID == domainkit.ActorID(ctx) {
-			err = nil
+			_, err = commands.ResolveMandate(ctx, m.rt, m.rt.Pool, t.MandateSource, t.MandateID, t.Capability)
 		}
 		if err != nil {
 			err = apperrors.NotFound("TASK_NOT_FOUND", "Task not found.")
@@ -595,15 +599,30 @@ func (m *Module) getTask(w http.ResponseWriter, r *http.Request) {
 	domainkit.Data(w, http.StatusOK, t)
 }
 
+// Lists and dashboard totals must use the same time-bound staff scope.
+const taskVisibility = `((t.manager_owner_type='ACCOUNT' AND t.manager_owner_id=$1)
+ OR (t.manager_owner_type='FIRM' AND EXISTS(
+ SELECT 1 FROM staff_memberships s JOIN firm_roles ro ON ro.id=s.role_id JOIN manager_firms f ON f.id=s.firm_id
+ WHERE s.account_id=$1 AND s.firm_id=t.manager_owner_id AND s.state='ACTIVE' AND f.state='ACTIVE'
+ AND s.effective_from<=now() AND (s.effective_to IS NULL OR s.effective_to>now())
+ AND (ro.all_mandates OR (t.assignee_id=$1 AND t.capability=ANY(ro.capabilities) AND EXISTS(
+ SELECT 1 FROM staff_scope_grants g WHERE g.membership_id=s.id AND g.state='ACTIVE'
+ AND g.mandate_source=t.mandate_source AND g.mandate_id=t.mandate_id AND t.capability=ANY(g.capabilities)
+ AND g.effective_from<=now() AND (g.effective_to IS NULL OR g.effective_to>now())))))))`
+
 func (m *Module) listTasks(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	actor := domainkit.ActorID(ctx)
 	q := r.URL.Query()
 	args := []any{actor}
-	where := `(t.assignee_id=$1 OR (t.manager_owner_type='ACCOUNT' AND t.manager_owner_id=$1)
-		OR (t.manager_owner_type='FIRM' AND t.manager_owner_id IN (SELECT s.firm_id FROM staff_memberships s JOIN firm_roles ro ON ro.id=s.role_id WHERE s.account_id=$1 AND s.state='ACTIVE' AND ro.all_mandates)))`
+	limit, offset, err := pageBounds(q)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	where := taskVisibility
 	if q.Get("assigned") == "me" {
-		where = `t.assignee_id=$1`
+		where += ` AND t.assignee_id=$1`
 	}
 	if s := q.Get("state"); s != "" {
 		args = append(args, s)
@@ -618,7 +637,7 @@ func (m *Module) listTasks(w http.ResponseWriter, r *http.Request) {
 		args = append(args, id)
 		where += ` AND t.mandate_id=$` + itoa(len(args))
 	}
-	rows, err := m.rt.Pool.Query(ctx, `SELECT `+prefixed(taskCols, "t.")+` FROM field_tasks t WHERE `+where+` ORDER BY coalesce(t.scheduled_start,t.created_at) LIMIT 500`, args...)
+	rows, err := m.rt.Pool.Query(ctx, `SELECT `+prefixed(taskCols, "t.")+` FROM field_tasks t WHERE `+where+` ORDER BY coalesce(t.scheduled_start,t.created_at),t.id LIMIT `+strconv.Itoa(limit+1)+" OFFSET "+strconv.Itoa(offset), args...)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
@@ -633,7 +652,11 @@ func (m *Module) listTasks(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, t)
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+	if err = rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out[:min(limit, len(out))], "has_more": len(out) > limit})
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
