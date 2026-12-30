@@ -41,3 +41,5 @@ pm-load-web2 passed production build, lint and all nine browser fixture cases in
 pm-sup-web passed all nine cases on Chromium, Firefox and WebKit including an empty next supplier page, returning to the pump offer and reviewing the exact amount.
 
 pm-auth-sup-web2 passed all 9 Chromium, Firefox and WebKit fixtures against the production build. The purchase fixture deliberately uses Owner event revision 3 and spending revision 8. The earlier mismatch in the fixture and a mixed-version browser process both failed closed.
+
+Signed J16 complaint and rating review, appeal and fresh publication consent passed in Chromium with the Admin and Business service processes. [Inbox after correction](evidence/pm-appeal-overturned.png).

@@ -24337,5 +24337,12 @@
     "Test": "TestPropertyManagerReleaseBrowserRealProcess",
     "Action": "pass",
     "Elapsed": 211.21
+  },
+  {
+    "run": "pm-appeal-real",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerAppealBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 71.1
   }
 ]
