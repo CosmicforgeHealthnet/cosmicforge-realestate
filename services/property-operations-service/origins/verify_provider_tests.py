@@ -208,10 +208,10 @@ def verify(origin, seed=False):
             text = files.extractfile(base + filename).read().decode().replace("\r\n", "\n")
             output[filename] = adapt(origin, filename, text, plan["helpers"].get(filename))
     package = HERE / origin / "tests/integration"
+    manager = runpy.run_path(str(HERE / "owner_manager_changes.py")) if origin == "owner" else None
     for filename, expected in output.items():
-        if origin == "owner" and filename in {"manager_limits_test.go", "delegated_commands_test.go", "maintenance_test.go"}:
-            manager = runpy.run_path(str(HERE / "owner_manager_changes.py"))["apply"]
-            expected = manager("tests/integration/" + filename, expected.encode()).decode()
+        if origin == "owner" and "tests/integration/" + filename in manager["CHANGES"]:
+            expected = manager["apply"]("tests/integration/" + filename, expected.encode()).decode()
         dest = package / filename
         if seed and not dest.exists():
             dest.parent.mkdir(parents=True, exist_ok=True)

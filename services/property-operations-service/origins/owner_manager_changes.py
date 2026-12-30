@@ -12,17 +12,20 @@ QUOTES = "2190fa395490440a60d54af29e10e7ec3ea091ae"
 TARGETS = "87093147257b9e4df8388c3cfdbf5233061a0d30"
 VISITS = "d587980c81e6265ced1436c0a9a050cf7652ed46"
 EXPIRY = "bec4556991e1fa6fc44a3114d9bad3e9293f55d8"
+BUDGETS = "16dc1cbfb9f5309f4f2612f981f16f3261d7183f"
 CHANGES = {
     # CapShortletBookings, seven projected fields and a 100-row maximum.
-    "internal/http/routes_listing.go": (STAYS,),
-    "internal/usecases/managed_lists.go": (STAYS, VISITS),
+    "internal/http/routes_listing.go": (STAYS, BUDGETS),
+    "internal/usecases/managed_lists.go": (STAYS, VISITS, BUDGETS),
     # Bind the reviewed provider, quote, amount, currency and mandate on assignment.
     "internal/usecases/field_records.go": (QUOTES, TARGETS, VISITS),
-    "internal/usecases/manager_commands.go": (QUOTES, TARGETS, EXPIRY),
+    "internal/usecases/manager_commands.go": (QUOTES, TARGETS, EXPIRY, BUDGETS),
     "tests/integration/manager_limits_test.go": (QUOTES,),
     # Sale visits require an open data room and a scoped, expiring grant.
     "internal/usecases/professionals.go": (VISITS,),
     "tests/integration/maintenance_test.go": (VISITS,),
+    # Delegated budget visibility, exact amounts and expiry checks.
+    "tests/integration/tenancy_test.go": (BUDGETS,),
     # Separate mandates cannot be used interchangeably on the same account.
     "tests/integration/delegated_commands_test.go": (TARGETS, EXPIRY),
 }
