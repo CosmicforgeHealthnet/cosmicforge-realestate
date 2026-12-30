@@ -12,6 +12,7 @@ QUOTES = "2190fa395490440a60d54af29e10e7ec3ea091ae"
 TARGETS = "87093147257b9e4df8388c3cfdbf5233061a0d30"
 VISITS = "d587980c81e6265ced1436c0a9a050cf7652ed46"
 EXPIRY = "bec4556991e1fa6fc44a3114d9bad3e9293f55d8"
+DEPARTURE = "7489b5646e4da5fe502ab5e2bd4d718a525b5f2c"
 SCREENING = "46dd56fc4f010e31b48be8a08e5a576e09f9b145"
 PUBLISH = "9d2ed3662ea663e849942240a8c4f74b2b604a87"
 SALE_ADVICE = "13647c87bc386ff623fe8ffff61b62c7a2763175"
@@ -19,8 +20,8 @@ CONTROLS = "258536a9ca415e581235c206fbcc71350894389d"
 BUDGETS = "16dc1cbfb9f5309f4f2612f981f16f3261d7183f"
 CHANGES = {
     # CapShortletBookings, seven projected fields and a 100-row maximum.
-    "internal/http/routes_listing.go": (STAYS, BUDGETS, CONTROLS, SALE_ADVICE),
-    "internal/usecases/managed_lists.go": (STAYS, VISITS, BUDGETS, CONTROLS, SALE_ADVICE),
+    "internal/http/routes_listing.go": (STAYS, BUDGETS, CONTROLS, SALE_ADVICE, DEPARTURE),
+    "internal/usecases/managed_lists.go": (STAYS, VISITS, BUDGETS, CONTROLS, SALE_ADVICE, DEPARTURE),
     # Manager-only access and policy projections, stale versions and redacted receipts.
     "tests/integration/shortlet_test.go": (CONTROLS,),
     "tests/integration/maintenance_payers_test.go": (CONTROLS,),
@@ -28,7 +29,7 @@ CHANGES = {
     "tests/integration/sale_test.go": (SALE_ADVICE,),
     # Bind the reviewed provider, quote, amount, currency and mandate on assignment.
     "internal/usecases/field_records.go": (QUOTES, TARGETS, VISITS),
-    "internal/usecases/manager_commands.go": (QUOTES, TARGETS, EXPIRY, BUDGETS, CONTROLS, SALE_ADVICE, PUBLISH, SCREENING),
+    "internal/usecases/manager_commands.go": (QUOTES, TARGETS, EXPIRY, BUDGETS, CONTROLS, SALE_ADVICE, PUBLISH, SCREENING, DEPARTURE),
     "tests/integration/manager_limits_test.go": (QUOTES,),
     # Sale visits require an open data room and a scoped, expiring grant.
     "internal/usecases/professionals.go": (VISITS,),
@@ -42,9 +43,9 @@ CHANGES = {
 
 HOTEL = "bd17d39cbb67fb03420605ff73705479e042dfb0"
 BUSINESS_CHANGES = {
-    "internal/http/commercial_manager_commands.go": (SCREENING,),
+    "internal/http/commercial_manager_commands.go": (SCREENING, DEPARTURE),
     "internal/http/commercial_manager_letting.go": (SCREENING,),
-    "tests/integration/market_desk_test.go": (SCREENING,),
+    "tests/integration/market_desk_test.go": (SCREENING, DEPARTURE),
     # Assignment options use active reservations and actionable inspected rooms.
     "internal/http/commercial_manager_records.go": (HOTEL,),
     "tests/integration/pms_test.go": (HOTEL,),
