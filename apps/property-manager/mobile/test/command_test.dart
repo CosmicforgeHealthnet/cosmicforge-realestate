@@ -8,6 +8,49 @@ import 'package:property_manager/gateway.dart';
 import 'package:property_manager/generated.dart';
 
 void main() {
+  test("billed charges use the approved budget version and category", () {
+    final budget = {
+      'id': 'budget',
+      'version': 2,
+      'currency': 'NGN',
+      'status': 'APPROVED',
+      'period_start': '2027-01-01',
+      'period_end': '2027-12-31',
+      'categories': [
+        {'category': 'SECURITY'},
+      ],
+    };
+    final values = {
+      'category': 'SECURITY',
+      'amount': '112.34',
+      'incurred_on': '2027-02-01',
+      'description': 'Invoice',
+    };
+    expect(billedItem(budget, values), {
+      'budget_id': 'budget',
+      'budget_version': 2,
+      'currency': 'NGN',
+      'category': 'SECURITY',
+      'item_type': 'BILLED',
+      'description': 'Invoice',
+      'amount_minor': 11234,
+      'incurred_on': '2027-02-01',
+    });
+    for (final change in [
+      {'incurred_on': '2028-01-01'},
+      {'category': 'OTHER'},
+      {'amount': '0'},
+    ]) {
+      expect(
+        () => billedItem(budget, {...values, ...change}),
+        throwsA(isA<GatewayError>()),
+      );
+    }
+    expect(
+      () => billedItem({...budget, 'status': 'CLOSED'}, values),
+      throwsA(isA<GatewayError>()),
+    );
+  });
   test(
     "listing edits preserve unedited details and rate approval binds dates",
     () {

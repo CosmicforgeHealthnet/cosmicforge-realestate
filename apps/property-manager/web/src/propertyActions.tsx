@@ -230,6 +230,74 @@ export function recordTools(
     version = Number.isSafeInteger(r.version) ? r.version : undefined;
   const agreement = str(r.agreement_id);
   switch (target) {
+    case "P045": {
+      if (
+        !owner ||
+        r.record !== "SERVICE_CHARGE_BUDGET" ||
+        !code ||
+        state !== "APPROVED" ||
+        !version ||
+        !Array.isArray(r.categories)
+      )
+        return null;
+      const categories = r.categories.filter(
+        (cat) => cat && typeof cat.category === "string",
+      );
+      const start = str(r.period_start),
+        end = str(r.period_end);
+      if (!categories.length || !start || !end) return null;
+      return (
+        <>
+          <p>
+            {start} – {end}
+          </p>
+          {categories.map((cat) => (
+            <p key={cat.category}>
+              {label(cat.category)} ·{" "}
+              {Number.isSafeInteger(cat.expected_minor)
+                ? money(cat.expected_minor, code)
+                : "No estimate"}
+            </p>
+          ))}
+          {edit(
+            "COMMERCIAL_SERVICE_CHARGE",
+            "Request a billed item",
+            (v) => ({
+              budget_id: id,
+              budget_version: version,
+              category: v.category,
+              item_type: "BILLED",
+              ...terms(minor, v),
+              description: v.description,
+              incurred_on: v.incurred_on,
+            }),
+            <>
+              <p>
+                Ask the owner to approve a billed charge. This records no
+                payment.
+              </p>
+              {options(
+                "category",
+                "Budget category",
+                categories.map((cat) => cat.category),
+              )}
+              {amount(code, "Billed amount")}
+              <label>
+                Date incurred
+                <input
+                  required
+                  type="date"
+                  name="incurred_on"
+                  min={start}
+                  max={end}
+                />
+              </label>
+              {notes("description", "Charge description", "", 3, 500)}
+            </>,
+          )}
+        </>
+      );
+    }
     case "P126":
       return (
         owner && (
@@ -745,6 +813,7 @@ export function recordFacts(r: Data) {
   );
 }
 const approved = [
+  "COMMERCIAL_SERVICE_CHARGE",
   "SUPPLY_PURCHASE",
   "SUPPLY_RENTAL",
   "SUPPLY_SERVICE",

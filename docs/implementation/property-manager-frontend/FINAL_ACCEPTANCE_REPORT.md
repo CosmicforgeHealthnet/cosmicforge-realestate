@@ -39,3 +39,5 @@ Owner quote controls increased partial editor coverage to 51 web and 44 native, 
 Both clients now have 51 partial editors plus two related workflows. Eight actions remain without a dedicated editor. Professional data-room control changes have source coverage, with live signed client grant execution pending.
 
 There are now 32 PM migrations and no change to the 289 public and 43 internal operations. pm-grants3 passed 147 Go test and subtest records. iOS launch evidence remains revision-specific.
+
+Commercial service charge controls are limited to BILLED proposals. No ACTUAL, PAID or ADJUSTMENT client submissions have been verified. See DELEGATED_ACTION_COVERAGE.csv for current action references.

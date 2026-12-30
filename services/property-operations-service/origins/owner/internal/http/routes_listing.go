@@ -448,6 +448,9 @@ func listingInternalRoutes() []Route {
 			}).Internal(),
 		Get("/managed/properties/{property_id}/commercial", "managerListCommercialRecords", tagInternal, "Delegated manager lists a property's commercial terms and letters of intent, without applicant identities (property.view)",
 			func(c *Call) ([]json.RawMessage, error) {
+				if c.Query("section") == "BUDGETS" {
+					return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "service-charge-budgets")
+				}
 				return c.S.ManagerListRecords(c.Ctx, c.Subj, c.ID("property_id"), "commercial")
 			}).Internal(),
 		Get("/managed/properties/{property_id}/land", "managerListLandRecords", tagInternal, "Delegated manager lists a property's land terms (property.view)",

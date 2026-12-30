@@ -553,7 +553,11 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
     ),
   );
   const orders = view === "orders" && !owner;
-  const active = available.find(([op]) => op === (orders ? "P127" : view));
+  const budgets =
+    view === "budgets" && owner && can("COMMERCIAL_SERVICE_CHARGE");
+  const active = available.find(
+    ([op]) => op === (orders ? "P127" : budgets ? "P045" : view),
+  );
   const approvalId = approval;
   return (
     <section>
@@ -736,6 +740,15 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
             </details>
           )}
           <div className="actions">
+            {owner && can("COMMERCIAL_SERVICE_CHARGE") && (
+              <button
+                aria-pressed={budgets}
+                className={budgets ? "primary" : "secondary"}
+                onClick={() => choose(budgets ? "" : "budgets")}
+              >
+                Service charges
+              </button>
+            )}
             {!owner && available.some(([op]) => op === "P127") && (
               <button
                 aria-pressed={orders}
@@ -762,11 +775,19 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
               ctx={ctx}
               op={active[0]}
               args={{
-                query: orders
-                  ? { ...query, record_kind: "WORK_ORDER" as const }
-                  : query,
+                query: budgets
+                  ? { ...query, section: "BUDGETS" as const }
+                  : orders
+                    ? { ...query, record_kind: "WORK_ORDER" as const }
+                    : query,
               }}
-              title={orders ? "Work orders" : active[1]}
+              title={
+                orders
+                  ? "Work orders"
+                  : budgets
+                    ? "Approved service charge budgets"
+                    : active[1]
+              }
             >
               {(d) => {
                 if (

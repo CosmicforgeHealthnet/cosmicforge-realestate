@@ -497,6 +497,22 @@ func TestUtilitiesAndServiceCharges(t *testing.T) {
 	var bud usecases.BudgetView
 	r.data(t, &bud)
 	gpath := "/service-charge-budgets/" + bud.ID.String()
+	mgr := h.activeManagerWithGrants(o, p.ID, 100000, 100000, "ACT_WITHIN_LIMIT", "FULL_MANAGEMENT", []string{"property.view", "service_charges.manage"})
+	budgets := func(d *serviceauth.Delegation) result {
+		return h.do(call{method: "GET", path: internal + "/managed/properties/" + p.ID.String() + "/commercial?section=BUDGETS", as: platform.PropertyManagerService, delegate: d})
+	}
+	draft := budgets(mgr)
+	h.expect(draft, 200, "")
+	var visible []map[string]any
+	draft.data(t, &visible)
+	if len(visible) != 0 {
+		t.Fatal("draft budget disclosed")
+	}
+	restricted := h.activeManager(o, p.ID, 100000, 100000, "ACT_WITHIN_LIMIT")
+	blocked := budgets(restricted)
+	if blocked.status != 403 && blocked.status != 404 {
+		t.Fatalf("unscoped budget access %d", blocked.status)
+	}
 	item := map[string]any{"category": "SECURITY", "item_type": "ACTUAL", "amount_minor": 100000, "description": "January guards", "incurred_on": "2027-01-31"}
 	h.expect(h.post(o, gpath+"/items", map[string]any{"category": "SECURITY", "item_type": "BILLED", "amount_minor": 1, "description": "x", "incurred_on": "2027-01-31"}), 409, "BUDGET_NOT_APPROVED")
 	body := map[string]any{"period_start": "2027-01-01", "period_end": "2027-12-31", "currency": "NGN", "status": "APPROVED",
@@ -504,6 +520,24 @@ func TestUtilitiesAndServiceCharges(t *testing.T) {
 	r = h.write(o, "PATCH", gpath, bud.Version, body)
 	h.expect(r, 200, "")
 	r.data(t, &bud)
+	currentBudget := budgets(mgr)
+	h.expect(currentBudget, 200, "")
+	currentBudget.data(t, &visible)
+	if len(visible) != 1 || visible[0]["id"] != bud.ID.String() || visible[0]["currency"] != "NGN" || visible[0]["record"] != "SERVICE_CHARGE_BUDGET" {
+		t.Fatal("approved budget missing")
+	}
+	var currentAssignment ids.ID
+	if err := h.app.Service.Pool.QueryRow(context.Background(), "SELECT id FROM manager_assignments WHERE property_id=$1 AND manager_ref_id=$2", p.ID, mgr.ActorID).Scan(&currentAssignment); err != nil {
+		t.Fatal(err)
+	}
+	requestCharge := func(on string, amount int64, version int64) result {
+		payload := map[string]any{"budget_id": bud.ID.String(), "budget_version": version, "category": "SECURITY", "item_type": "BILLED", "amount_minor": 10000, "currency": "NGN", "description": "Monthly charge", "incurred_on": on}
+		return h.do(call{method: "POST", path: internal + "/manager-approval-requests", as: platform.PropertyManagerService, delegate: mgr, key: key(), body: map[string]any{"approval_request_id": ids.New(), "assignment_id": currentAssignment, "property_id": p.ID, "action": "COMMERCIAL_SERVICE_CHARGE", "payload": payload, "digest": digestOf("COMMERCIAL_SERVICE_CHARGE", currentAssignment, payload), "summary": "Security charge", "amount_minor": amount, "currency": "NGN"}})
+	}
+	h.expect(requestCharge("2027-01-03", 1, bud.Version), 400, "INVALID_REQUEST")
+	h.expect(requestCharge("2027-01-03", 10000, bud.Version-1), 409, "BUDGET_CHANGED")
+	h.expect(requestCharge("2028-01-03", 10000, bud.Version), 409, "BUDGET_CHANGED")
+	h.expect(requestCharge("2027-01-03", 10000, bud.Version), 201, "")
 	h.expect(h.post(o, gpath+"/items", item), 422, "EVIDENCE_REQUIRED")
 	item["evidence_media_ids"] = []ids.ID{h.media.put(o.id, "DOCUMENT", "READY")}
 	r = h.post(o, gpath+"/items", item)

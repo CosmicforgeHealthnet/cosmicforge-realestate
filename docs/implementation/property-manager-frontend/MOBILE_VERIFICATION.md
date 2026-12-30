@@ -45,3 +45,5 @@ Shared Flutter dashboard settings now use P288 and P289, with a bottom sheet for
 48 Flutter tests passed. Exact rate minor units, inclusive dates, invalid ranges, and preservation of listing details on edits were exercised. Analysis passed. These are unit-level checks.
 
 [Run 52770807505](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52770807505) compiled the simulator app but timed out during install. The updated job checks the installed Flutter kernel against this build after a timeout, retries once when necessary and still requires OCR. Shell syntax passed locally. The revised CI runtime check is pending.
+
+49 Flutter tests passed including exact minor-unit conversion of billed charges, closed budgets, wrong category and period validation. Analysis passed.

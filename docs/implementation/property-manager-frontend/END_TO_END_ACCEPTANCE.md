@@ -56,3 +56,5 @@ pm-bizorders passed against signed gateway and PostgreSQL, including loading Wor
 The six browser simulations passed across Chromium, WebKit and Firefox with the sale-linked visit readback, grant scope and expiry, closed-room controls hidden, and cancelling a replacement before dispatch.
 
 pm-grantowner2 passed with a fresh owner login after the eight-day clock jump. pm-approval-recover passed with an outage covering all automatic transport retries, matching body and key after recovery, wrong source approval ID, unavailable source and used approval readback. These focused tests exercise real local PostgreSQL. PM source responses were simulated in the recovery test.
+
+pm-budget2 and pm-charge passed on the updated service budget base. The source excluded drafts, denied unauthorised reads and rejected mismatched approvals. The PM test used a source double. Web build, lint and six browser simulations passed, including leaving the request without dispatch.
