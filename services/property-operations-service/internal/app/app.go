@@ -56,7 +56,7 @@ func (s API) app(rt *domainkit.Runtime) domainkit.App {
 	if s.store == nil {
 		return domainkit.App{}
 	}
-	return domainkit.App{Oversight: []oversight.Source{{Pool: rt.Pool, Views: canonicalViews}}, Raw: func(r chi.Router) {
+	return domainkit.App{Oversight: []oversight.Source{{Pool: rt.Pool, Views: canonicalViews}}, Measures: canonicalMeasures, Raw: func(r chi.Router) {
 		r.Route(Prefix, func(r chi.Router) {
 			r.Use(serviceauth.Authenticate(rt.Cfg.Identity.Verifier, serviceauth.HeaderServiceAuthorization), serviceauth.RequireCaller(platform.APIGateway), httpx.MaxBody(domainkit.MaxBody))
 			r.Post("/auth/exchange", s.exchange)

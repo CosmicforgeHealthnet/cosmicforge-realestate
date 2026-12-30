@@ -40,6 +40,8 @@ ORGANISATION = "/internal/v1/business-supply/platform/organisations/{id}"
 POLICIES = "/internal/v1/property-operations/passports/policies"
 REVIEWS = "/internal/v1/property-operations/passports/legal-reviews"
 CASES = "/internal/v1/property-operations/passports/cases"
+PURCHASES = "/internal/v1/property-operations/passports/purchases"
+CLAIMS = "/internal/v1/property-operations/passports/claims"
 CHECK = {"type": "object", "additionalProperties": False, "required": ["code", "outcome", "method"], "properties": {
     "code": one_of("HOLDER_IDENTITY", "AUTHORITY_TO_OFFER", "TITLE_DOCUMENT", "DUPLICATES_AND_CONFLICTS", "ENCUMBRANCES", "PLANNING_AND_USE", "BOUNDARY", "CONTENT_ACCURACY"),
     "outcome": one_of("SATISFIED", "CONCERN", "NOT_APPLICABLE", "NOT_CHECKED"),
@@ -55,6 +57,16 @@ TARGETS = {
     ("POST", CASES + "/{id}/decision"): ("Hold a property, clear or confirm a doubt, or release the hold", "property-operations-service", body(
         ["version", "decision", "reason"], version={"type": "integer", "minimum": 1}, decision=one_of("HOLD", "CLEAR", "CONFIRM", "RELEASE"),
         notice={**S, "description": "What the holder is told. It never names who reported."}, reason=REASON)),
+    ("GET", PURCHASES): ("Purchases whose documents wait for a review", "property-operations-service", None),
+    ("GET", PURCHASES + "/{id}"): ("Read a purchase with its buyers, documents and claims", "property-operations-service", None),
+    ("POST", PURCHASES + "/{id}/decision"): ("Decide the documents of a purchase, or hold it. It is a reading of documents, never an official registration", "property-operations-service", body(
+        ["version", "decision", "reason"], version={"type": "integer", "minimum": 1}, decision=one_of("CLEAR", "INSUFFICIENT", "CONTEST", "HOLD", "RELEASE"),
+        checks={"type": "array", "items": CHECK}, limitations=S, build={**one_of("CONFIRM", "REFUSE"), "description": "Required when the buyer asked for the right to build"}, build_until=TIME, reason=REASON)),
+    ("GET", CLAIMS): ("Buyers who ask for the property they bought", "property-operations-service", None),
+    ("GET", CLAIMS + "/{id}"): ("Read a claim with its purchase", "property-operations-service", None),
+    ("POST", CLAIMS + "/{id}/decision"): ("Give a bought property to its buyer, refuse, or ask for evidence. The link, the consent, the purchase and the company are checked again", "property-operations-service", body(
+        ["version", "decision", "reason_code", "reason"], version={"type": "integer", "minimum": 1}, decision=one_of("APPROVE", "REJECT", "NEED_EVIDENCE"),
+        reason_code={"type": "string", "pattern": "^[A-Z][A-Z0-9_]{1,63}$"}, reason=REASON)),
     ("POST", "/internal/v1/account-administration/{id}/decisions"): ("Suspend, reinstate or sign out an account", "marketplace-service, artisan-service, property-manager-service, professional-services-service", ACCOUNT),
     ("POST", ORGANISATION + "/decisions"): ("Restrict, suspend or release a company", "business-operations-service", HOLD),
     ("POST", ORGANISATION + "/listings/{listing_id}/decisions"): ("Pause, withdraw or release a company's listing", "business-operations-service", LISTING_HOLD),

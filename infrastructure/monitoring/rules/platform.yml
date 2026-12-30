@@ -403,6 +403,59 @@ groups:
         annotations:
           summary: '{{ $labels.job }} refuses calls of other services.'
           runbook: docs/deployment/monitoring.md#serviceidentityrefused
+  - name: customers
+    rules:
+      - alert: CustomerCasesOverdue
+        expr: 'cf_observation{family="customers",kind="cases_overdue"} > 0'
+        for: 30m
+        labels: {severity: warning, area: customers}
+        annotations:
+          summary: '{{ $value }} customer cases about {{ $labels.state }} are past their answer date.'
+          runbook: docs/deployment/monitoring.md#customercasesoverdue
+      - alert: UrgentCaseUntaken
+        expr: 'cf_observation{family="customers",kind="urgent_oldest_seconds"} > 1800'
+        for: 5m
+        labels: {severity: critical, area: customers}
+        annotations:
+          summary: 'Nobody has taken an urgent customer report for half an hour.'
+          runbook: docs/deployment/monitoring.md#urgentcaseuntaken
+      - alert: CustomerRecordsStale
+        expr: 'cf_observation{family="customers",kind="records_failing"} > 0'
+        for: 30m
+        labels: {severity: warning, area: customers}
+        annotations:
+          summary: 'The transactions of {{ $value }} customers cannot be brought up to date.'
+          runbook: docs/deployment/monitoring.md#customerrecordsstale
+      - alert: ClosureOverdue
+        expr: 'cf_observation{family="customers",kind="closures_overdue"} > 0'
+        for: 1h
+        labels: {severity: warning, area: customers}
+        annotations:
+          summary: '{{ $value }} accounts should have been closed already.'
+          runbook: docs/deployment/monitoring.md#closureoverdue
+  - name: property
+    rules:
+      - alert: PropertyReviewsLate
+        expr: 'cf_observation{family="property",kind="reviews_oldest_seconds"} > 172800'
+        for: 1h
+        labels: {severity: warning, area: property}
+        annotations:
+          summary: 'A property review of the kind {{ $labels.state }} has waited for two days.'
+          runbook: docs/deployment/monitoring.md#propertyreviewslate
+      - alert: PropertyClaimStuck
+        expr: 'cf_observation{family="property",kind="claim_conflicts"} > 0'
+        for: 30m
+        labels: {severity: warning, area: property}
+        annotations:
+          summary: '{{ $value }} approved property claims are {{ $labels.state }} and not attached.'
+          runbook: docs/deployment/monitoring.md#propertyclaimstuck
+      - alert: PropertyNoticesLate
+        expr: 'cf_observation{family="property",kind="notices_oldest_seconds"} > 3600'
+        for: 10m
+        labels: {severity: warning, area: property}
+        annotations:
+          summary: 'People have not been told about their property claim for an hour.'
+          runbook: docs/deployment/monitoring.md#propertynoticeslate
   - name: resources
     rules:
       - alert: MemoryNearLimit

@@ -39,7 +39,7 @@ var families = map[string]string{
 	"deposit": "DEPOSIT", "deposit_obligation": "DEPOSIT", "renewal": "RENEWAL", "renewal_case": "RENEWAL", "notice": "NOTICE", "move_in_checklist": "MOVE_IN", "move_out_checklist": "MOVE_OUT", "move_out_case": "MOVE_OUT",
 	"loi": "LETTER_OF_INTENT", "commercial_loi": "LETTER_OF_INTENT", "commercial_deal": "COMMERCIAL_LEASE", "purchase_offer": "PURCHASE_OFFER", "sale_offer": "PURCHASE_OFFER", "sale": "PURCHASE", "sale_transaction": "PURCHASE", "land_transaction": "LAND",
 	"due_diligence_item": "CONDITION", "closing_milestone": "MILESTONE", "development_allocation": "RESERVATION", "snag_item": "DEFECT", "dispute": "DISPUTE", "maintenance_request": "REPAIR",
-	"shortlet": "STAY", "shortlet_extension": "STAY_EXTENSION", "damage_claim": "DAMAGE_CLAIM",
+	"acquisition": "OWNERSHIP", "shortlet": "STAY", "shortlet_extension": "STAY_EXTENSION", "damage_claim": "DAMAGE_CLAIM",
 }
 
 func familyNames() string {

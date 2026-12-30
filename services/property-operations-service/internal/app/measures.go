@@ -2,6 +2,16 @@ package app
 
 import "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/vitals"
 
+// canonicalMeasures show what waits for a reviewer and what did not finish.
+var canonicalMeasures = []vitals.Measure{
+	`SELECT 'property','reviews_oldest_seconds','LEGAL_REVIEW',coalesce(extract(epoch FROM now()-min(created_at)),0)::float8 FROM property_operations.legal_reviews WHERE state='REQUESTED'
+ UNION ALL SELECT 'property','reviews_oldest_seconds','PURCHASE',coalesce(extract(epoch FROM now()-min(updated_at)),0)::float8 FROM property_operations.acquisitions WHERE state='OPEN' AND title_state='UNDER_REVIEW'
+ UNION ALL SELECT 'property','reviews_oldest_seconds','CLAIM',coalesce(extract(epoch FROM now()-min(updated_at)),0)::float8 FROM property_operations.property_claims WHERE state IN ('UNDER_REVIEW','CONTESTED')
+ UNION ALL SELECT 'property','reviews_oldest_seconds','CASE',coalesce(extract(epoch FROM now()-min(created_at)),0)::float8 FROM property_operations.risk_cases WHERE state IN ('OPEN','APPEALED')`,
+	`SELECT 'property','claim_conflicts',state,count(*)::float8 FROM property_operations.property_claims WHERE state='CONFLICT' OR state='APPROVED' AND updated_at<now()-interval '15 minutes' GROUP BY state`,
+	`SELECT 'property','notices_oldest_seconds','DUE',coalesce(extract(epoch FROM now()-min(created_at)),0)::float8 FROM property_operations.claim_notices WHERE state='DUE'`,
+}
+
 // ownerMeasures are read from the database of owners.
 var ownerMeasures = []vitals.Measure{
 	`SELECT 'events','consumer_failures_24h',failure_class,count(*)::float8 FROM owner_event_review WHERE id>':day'::uuid GROUP BY failure_class`,

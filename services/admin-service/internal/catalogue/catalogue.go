@@ -88,6 +88,7 @@ const (
 	company   = "/internal/v1/business-supply/platform/organisations/{id}"
 	pay       = "/internal/v1"
 	passports = "/internal/v1/property-operations/passports"
+	desk      = "/internal/v1/marketplace"
 	accounts  = "/internal/v1/account-administration/{id}/decisions"
 )
 
@@ -124,6 +125,12 @@ var All = prepare([]Capability{
 	read("properties.cases.list", "Doubts about properties: reports and findings", "fraud.read", property, "/property-cases", passports+"/cases"),
 	read("properties.cases.read", "One case about a property", "fraud.read", property, "/property-cases/{id}", passports+"/cases/{id}"),
 	post("properties.cases.decide", "Hold a property, clear or confirm a doubt, or release the hold", "verification.decide", property, "/property-cases/{id}/decision", passports+"/cases/{id}/decision"),
+	read("properties.purchases.list", "Purchases whose documents wait for a review", "verification.read", property, "/property-purchases", passports+"/purchases"),
+	read("properties.purchases.read", "One purchase with its buyers, documents and claims", "verification.read", property, "/property-purchases/{id}", passports+"/purchases/{id}"),
+	post("properties.purchases.decide", "Decide the documents of a purchase, or hold it", "verification.decide", property, "/property-purchases/{id}/decision", passports+"/purchases/{id}/decision"),
+	read("properties.claims.list", "Buyers who ask for the property they bought", "verification.read", property, "/property-claims", passports+"/claims"),
+	read("properties.claims.read", "One claim with its purchase", "verification.read", property, "/property-claims/{id}", passports+"/claims/{id}"),
+	post("properties.claims.decide", "Give a bought property to its buyer, refuse, or ask for evidence", "verification.decide", property, "/property-claims/{id}/decision", passports+"/claims/{id}/decision"),
 	post("links.decide", "Clear or end a link between accounts that was reported or held", "verification.decide", verification, "/account-links/{id}/decision", "/internal/v1/ownesto/reviews/{id}/decision"),
 	noBody(post("links.message.retry", "Send a message about a linked account again", "verification.decide", verification, "/account-links/messages/{id}/retry", "/internal/v1/ownesto/alerts/{id}/retry")),
 
@@ -148,6 +155,12 @@ var All = prepare([]Capability{
 
 	// Marketplace customers, providers and professionals.
 	post("marketplace.account.decide", "Suspend, reinstate or sign out a customer", "marketplace.enforce", marketplace, "/marketplace/accounts/{id}/decisions", accounts),
+	read("marketplace.cases.queue", "Customer reports, disputes and requests, urgent first", "disputes.read", marketplace, "/marketplace/cases", desk+"/cases"),
+	read("marketplace.cases.view", "One customer case with internal notes", "disputes.read", marketplace, "/marketplace/cases/{id}", desk+"/cases/{id}"),
+	post("marketplace.cases.work", "Take, note, ask, decide or close a customer case", "disputes.decide", marketplace, "/marketplace/cases/{id}/work", desk+"/cases/{id}/work"),
+	read("marketplace.areas.list", "The recorded facts about areas", "marketplace.read", marketplace, "/marketplace/area-indicators", desk+"/area-indicators"),
+	post("marketplace.areas.record", "Record a sourced fact about an area", "listings.moderate", marketplace, "/marketplace/area-indicators", desk+"/area-indicators"),
+	post("marketplace.areas.withdraw", "Withdraw a fact about an area", "listings.moderate", marketplace, "/marketplace/area-indicators/{id}/withdraw", desk+"/area-indicators/{id}/withdraw"),
 	post("providers.account.decide", "Suspend, reinstate or sign out a vendor or artisan", "providers.enforce", providers, "/providers/accounts/{id}/decisions", accounts),
 	post("professionals.account.decide", "Suspend, reinstate or sign out a professional", "professionals.enforce", professional, "/professionals/accounts/{id}/decisions", accounts),
 
@@ -227,9 +240,9 @@ var All = prepare([]Capability{
 var views = map[platform.Service]map[string]string{
 	property: {
 		"owners":          "people workspaces workspace-members owners owner-status-history",
-		"properties":      "portfolio owner-properties",
+		"properties":      "portfolio owner-properties purchases property-claims",
 		"listings":        "owner-listings owner-listing-reports",
-		"verification":    "account-recoveries ownership-claims ownership-documents ownership-transfers",
+		"verification":    "account-recoveries legal-reviews ownership-claims ownership-documents ownership-transfers",
 		"bookings":        "owner-tenancies owner-applications owner-stays owner-sales owner-maintenance",
 		"managers":        "owner-managers",
 		"projects":        "owner-projects owner-supply-orders",
@@ -242,14 +255,15 @@ var views = map[platform.Service]map[string]string{
 		"bookings.co":     "company-reservations company-work-orders",
 		"projects.co":     "company-projects company-supply-orders construction-milestones construction-certificates",
 		"disputes.co":     "company-disputes",
-		"fraud":           "company-risk-cases company-risk-signals company-emergency-access company-security-events",
+		"fraud":           "property-cases company-risk-cases company-risk-signals company-emergency-access company-security-events",
 		"audit":           "audit-events owner-audit-events company-audit-events",
 		"operations":      "event-deliveries owner-event-deliveries company-event-deliveries",
 	},
 	marketplace: {
-		"marketplace":  "accounts marketplace-connections marketplace-checkouts marketplace-orders manager-offers",
+		"marketplace":  "accounts marketplace-connections marketplace-checkouts marketplace-orders marketplace-transactions marketplace-closures area-indicators manager-offers",
 		"verification": "account-recoveries",
-		"listings":     "marketplace-listings listing-reports stay-reviews",
+		"listings":     "marketplace-listings marketplace-properties listing-reports stay-reviews",
+		"disputes":     "marketplace-cases",
 		"audit":        "audit-events", "operations": "event-deliveries",
 	},
 	providers: {

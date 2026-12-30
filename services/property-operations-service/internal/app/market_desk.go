@@ -112,7 +112,9 @@ func mountDesk(r chi.Router, rt *domainkit.Runtime) {
 			return domainkit.Change{Status: http.StatusCreated, Body: out, Audit: &audit.Event{Action: "property.reported", TargetType: "risk_case", TargetID: out.ID, Changes: map[string]any{"category": out.Category}}}, err
 		})
 	})
+	mountPurchases(customer, rt)
 	admin := r.With(serviceauth.RequireCaller(platform.AdminService))
+	mountPurchaseReviews(admin, rt)
 	admin.Get(passports+"/legal-reviews", func(w http.ResponseWriter, r *http.Request) {
 		state, limit, err := queue(r, "REQUESTED", "REQUESTED", "INFORMATION_NEEDED", "CLEARED", "REFUSED", "REVOKED", "REPLACED")
 		if err != nil {

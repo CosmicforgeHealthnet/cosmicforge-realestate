@@ -237,6 +237,1663 @@
   },
   {
    "method": "GET",
+   "path": "/acquisitions",
+   "audience": "actor",
+   "tag": "Acquisitions",
+   "summary": "What I bought, with payment, possession, title review and registration kept apart",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "amount_minor": {
+         "nullable": true,
+         "type": "integer"
+        },
+        "build_state": {
+         "type": "string"
+        },
+        "build_until": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "claim_state": {
+         "type": "string"
+        },
+        "closed_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "consent_text_version": {
+         "type": "string"
+        },
+        "currency": {
+         "nullable": true,
+         "type": "string"
+        },
+        "facts": {
+         "properties": {
+          "payment": {
+           "type": "string"
+          },
+          "possession": {
+           "type": "string"
+          },
+          "registration": {
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "history": {
+         "items": {
+          "properties": {
+           "action": {
+            "type": "string"
+           },
+           "created_at": {
+            "format": "date-time",
+            "type": "string"
+           },
+           "from_state": {
+            "type": "string"
+           },
+           "summary": {
+            "type": "string"
+           },
+           "to_state": {
+            "type": "string"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "hold_reason": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "may_change": {
+         "type": "boolean"
+        },
+        "next_actions": {
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "notice": {
+         "type": "string"
+        },
+        "parties": {
+         "items": {
+          "properties": {
+           "id": {
+            "format": "uuid",
+            "type": "string"
+           },
+           "kind": {
+            "type": "string"
+           },
+           "mine": {
+            "type": "boolean"
+           },
+           "name": {
+            "type": "string"
+           },
+           "registration_number": {
+            "type": "string"
+           },
+           "share_bps": {
+            "type": "integer"
+           },
+           "state": {
+            "type": "string"
+           }
+          },
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "place": {
+         "type": "string"
+        },
+        "property_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "review": {},
+        "sale_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "sharing": {
+         "nullable": true,
+         "properties": {
+          "documents": {
+           "type": "boolean"
+          },
+          "expires_at": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "id": {
+           "format": "uuid",
+           "type": "string"
+          },
+          "party_id": {
+           "format": "uuid",
+           "type": "string"
+          }
+         },
+         "type": "object"
+        },
+        "source_domain": {
+         "type": "string"
+        },
+        "state": {
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "title_state": {
+         "type": "string"
+        },
+        "unit_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "updated_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/acquisitions/{id}",
+   "audience": "actor",
+   "tag": "Acquisitions",
+   "summary": "One purchase, its buyers, its review and what I can do next",
+   "status": 200,
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "build_state": {
+      "type": "string"
+     },
+     "build_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "claim_state": {
+      "type": "string"
+     },
+     "closed_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "consent_text_version": {
+      "type": "string"
+     },
+     "currency": {
+      "nullable": true,
+      "type": "string"
+     },
+     "facts": {
+      "properties": {
+       "payment": {
+        "type": "string"
+       },
+       "possession": {
+        "type": "string"
+       },
+       "registration": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "history": {
+      "items": {
+       "properties": {
+        "action": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "from_state": {
+         "type": "string"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "to_state": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "hold_reason": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "may_change": {
+      "type": "boolean"
+     },
+     "next_actions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "parties": {
+      "items": {
+       "properties": {
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "mine": {
+         "type": "boolean"
+        },
+        "name": {
+         "type": "string"
+        },
+        "registration_number": {
+         "type": "string"
+        },
+        "share_bps": {
+         "type": "integer"
+        },
+        "state": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "place": {
+      "type": "string"
+     },
+     "property_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "review": {},
+     "sale_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "sharing": {
+      "nullable": true,
+      "properties": {
+       "documents": {
+        "type": "boolean"
+       },
+       "expires_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "party_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "source_domain": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "title_state": {
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/acquisitions/{id}/answer",
+   "audience": "actor",
+   "tag": "Acquisitions",
+   "summary": "Confirm or decline a share that another buyer named",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "decision": {
+      "enum": [
+       "CONFIRM",
+       "DECLINE"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "decision"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "build_state": {
+      "type": "string"
+     },
+     "build_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "claim_state": {
+      "type": "string"
+     },
+     "closed_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "consent_text_version": {
+      "type": "string"
+     },
+     "currency": {
+      "nullable": true,
+      "type": "string"
+     },
+     "facts": {
+      "properties": {
+       "payment": {
+        "type": "string"
+       },
+       "possession": {
+        "type": "string"
+       },
+       "registration": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "history": {
+      "items": {
+       "properties": {
+        "action": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "from_state": {
+         "type": "string"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "to_state": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "hold_reason": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "may_change": {
+      "type": "boolean"
+     },
+     "next_actions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "parties": {
+      "items": {
+       "properties": {
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "mine": {
+         "type": "boolean"
+        },
+        "name": {
+         "type": "string"
+        },
+        "registration_number": {
+         "type": "string"
+        },
+        "share_bps": {
+         "type": "integer"
+        },
+        "state": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "place": {
+      "type": "string"
+     },
+     "property_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "review": {},
+     "sale_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "sharing": {
+      "nullable": true,
+      "properties": {
+       "documents": {
+        "type": "boolean"
+       },
+       "expires_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "party_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "source_domain": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "title_state": {
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/acquisitions/{id}/buyers",
+   "audience": "actor",
+   "tag": "Acquisitions",
+   "summary": "Name the buyers and their shares: a person, joint buyers or a company. Each other person confirms their own share",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "buyers": {
+      "items": {
+       "properties": {
+        "evidence": {
+         "items": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "maxItems": 10,
+         "type": "array"
+        },
+        "kind": {
+         "enum": [
+          "PERSON",
+          "COMPANY"
+         ],
+         "type": "string"
+        },
+        "member_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "name": {
+         "maxLength": 200,
+         "type": "string"
+        },
+        "registration_number": {
+         "maxLength": 80,
+         "type": "string"
+        },
+        "share_bps": {
+         "maximum": 10000,
+         "minimum": 1,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "kind",
+        "name"
+       ],
+       "type": "object"
+      },
+      "maxItems": 20,
+      "type": "array"
+     },
+     "group_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "buyers"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "build_state": {
+      "type": "string"
+     },
+     "build_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "claim_state": {
+      "type": "string"
+     },
+     "closed_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "consent_text_version": {
+      "type": "string"
+     },
+     "currency": {
+      "nullable": true,
+      "type": "string"
+     },
+     "facts": {
+      "properties": {
+       "payment": {
+        "type": "string"
+       },
+       "possession": {
+        "type": "string"
+       },
+       "registration": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "history": {
+      "items": {
+       "properties": {
+        "action": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "from_state": {
+         "type": "string"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "to_state": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "hold_reason": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "may_change": {
+      "type": "boolean"
+     },
+     "next_actions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "parties": {
+      "items": {
+       "properties": {
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "mine": {
+         "type": "boolean"
+        },
+        "name": {
+         "type": "string"
+        },
+        "registration_number": {
+         "type": "string"
+        },
+        "share_bps": {
+         "type": "integer"
+        },
+        "state": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "place": {
+      "type": "string"
+     },
+     "property_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "review": {},
+     "sale_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "sharing": {
+      "nullable": true,
+      "properties": {
+       "documents": {
+        "type": "boolean"
+       },
+       "expires_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "party_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "source_domain": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "title_state": {
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/acquisitions/{id}/disputes",
+   "audience": "actor",
+   "tag": "Acquisitions",
+   "summary": "Say that a purchase is wrong or not mine. It is held until a person decided",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "statement": {
+      "maxLength": 2000,
+      "type": "string"
+     }
+    },
+    "required": [
+     "statement"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "build_state": {
+      "type": "string"
+     },
+     "build_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "claim_state": {
+      "type": "string"
+     },
+     "closed_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "consent_text_version": {
+      "type": "string"
+     },
+     "currency": {
+      "nullable": true,
+      "type": "string"
+     },
+     "facts": {
+      "properties": {
+       "payment": {
+        "type": "string"
+       },
+       "possession": {
+        "type": "string"
+       },
+       "registration": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "history": {
+      "items": {
+       "properties": {
+        "action": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "from_state": {
+         "type": "string"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "to_state": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "hold_reason": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "may_change": {
+      "type": "boolean"
+     },
+     "next_actions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "parties": {
+      "items": {
+       "properties": {
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "mine": {
+         "type": "boolean"
+        },
+        "name": {
+         "type": "string"
+        },
+        "registration_number": {
+         "type": "string"
+        },
+        "share_bps": {
+         "type": "integer"
+        },
+        "state": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "place": {
+      "type": "string"
+     },
+     "property_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "review": {},
+     "sale_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "sharing": {
+      "nullable": true,
+      "properties": {
+       "documents": {
+        "type": "boolean"
+       },
+       "expires_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "party_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "source_domain": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "title_state": {
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/acquisitions/{id}/history",
+   "audience": "actor",
+   "tag": "Acquisitions",
+   "summary": "Every step of a purchase",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "action": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "from_state": {
+         "type": "string"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "to_state": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/acquisitions/{id}/reviews",
+   "audience": "actor",
+   "tag": "Acquisitions",
+   "summary": "Have the documents reviewed, and ask for the right to build",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "ask_to_build": {
+      "type": "boolean"
+     },
+     "evidence": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 20,
+      "type": "array"
+     },
+     "statement": {
+      "maxLength": 2000,
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "evidence"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "build_state": {
+      "type": "string"
+     },
+     "build_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "claim_state": {
+      "type": "string"
+     },
+     "closed_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "consent_text_version": {
+      "type": "string"
+     },
+     "currency": {
+      "nullable": true,
+      "type": "string"
+     },
+     "facts": {
+      "properties": {
+       "payment": {
+        "type": "string"
+       },
+       "possession": {
+        "type": "string"
+       },
+       "registration": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "history": {
+      "items": {
+       "properties": {
+        "action": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "from_state": {
+         "type": "string"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "to_state": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "hold_reason": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "may_change": {
+      "type": "boolean"
+     },
+     "next_actions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "parties": {
+      "items": {
+       "properties": {
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "mine": {
+         "type": "boolean"
+        },
+        "name": {
+         "type": "string"
+        },
+        "registration_number": {
+         "type": "string"
+        },
+        "share_bps": {
+         "type": "integer"
+        },
+        "state": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "place": {
+      "type": "string"
+     },
+     "property_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "review": {},
+     "sale_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "sharing": {
+      "nullable": true,
+      "properties": {
+       "documents": {
+        "type": "boolean"
+       },
+       "expires_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "party_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "source_domain": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "title_state": {
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "DELETE",
+   "path": "/acquisitions/{id}/sharing-consents",
+   "audience": "actor",
+   "tag": "Acquisitions",
+   "summary": "Stop sharing. An ownership that was already decided stays",
+   "idempotency_key": true,
+   "status": 200,
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "build_state": {
+      "type": "string"
+     },
+     "build_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "claim_state": {
+      "type": "string"
+     },
+     "closed_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "consent_text_version": {
+      "type": "string"
+     },
+     "currency": {
+      "nullable": true,
+      "type": "string"
+     },
+     "facts": {
+      "properties": {
+       "payment": {
+        "type": "string"
+       },
+       "possession": {
+        "type": "string"
+       },
+       "registration": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "history": {
+      "items": {
+       "properties": {
+        "action": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "from_state": {
+         "type": "string"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "to_state": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "hold_reason": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "may_change": {
+      "type": "boolean"
+     },
+     "next_actions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "parties": {
+      "items": {
+       "properties": {
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "mine": {
+         "type": "boolean"
+        },
+        "name": {
+         "type": "string"
+        },
+        "registration_number": {
+         "type": "string"
+        },
+        "share_bps": {
+         "type": "integer"
+        },
+        "state": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "place": {
+      "type": "string"
+     },
+     "property_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "review": {},
+     "sale_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "sharing": {
+      "nullable": true,
+      "properties": {
+       "documents": {
+        "type": "boolean"
+       },
+       "expires_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "party_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "source_domain": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "title_state": {
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/acquisitions/{id}/sharing-consents",
+   "audience": "actor",
+   "tag": "Acquisitions",
+   "summary": "Let my linked Property Operations account find this purchase",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "consent_text_version": {
+      "maxLength": 80,
+      "type": "string"
+     },
+     "days": {
+      "maximum": 365,
+      "type": "integer"
+     },
+     "documents": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "consent_text_version"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "build_state": {
+      "type": "string"
+     },
+     "build_until": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "claim_state": {
+      "type": "string"
+     },
+     "closed_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "consent_text_version": {
+      "type": "string"
+     },
+     "currency": {
+      "nullable": true,
+      "type": "string"
+     },
+     "facts": {
+      "properties": {
+       "payment": {
+        "type": "string"
+       },
+       "possession": {
+        "type": "string"
+       },
+       "registration": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "history": {
+      "items": {
+       "properties": {
+        "action": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "from_state": {
+         "type": "string"
+        },
+        "summary": {
+         "type": "string"
+        },
+        "to_state": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "hold_reason": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "may_change": {
+      "type": "boolean"
+     },
+     "next_actions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "notice": {
+      "type": "string"
+     },
+     "parties": {
+      "items": {
+       "properties": {
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "kind": {
+         "type": "string"
+        },
+        "mine": {
+         "type": "boolean"
+        },
+        "name": {
+         "type": "string"
+        },
+        "registration_number": {
+         "type": "string"
+        },
+        "share_bps": {
+         "type": "integer"
+        },
+        "state": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "place": {
+      "type": "string"
+     },
+     "property_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "review": {},
+     "sale_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "sharing": {
+      "nullable": true,
+      "properties": {
+       "documents": {
+        "type": "boolean"
+       },
+       "expires_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "party_id": {
+        "format": "uuid",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "source_domain": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "title_state": {
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "updated_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
    "path": "/activity",
    "audience": "actor",
    "tag": "Dashboard",
@@ -9281,7 +10938,7 @@
     },
     {
      "name": "family",
-     "description": "One of AGREEMENT, APPLICATION, COMMERCIAL_LEASE, CONDITION, DAMAGE_CLAIM, DEFECT, DEPOSIT, DISPUTE, INQUIRY, LAND, LETTER_OF_INTENT, MILESTONE, MOVE_IN, MOVE_OUT, NOTICE, PURCHASE, PURCHASE_OFFER, RENEWAL, RENTAL_OFFER, REPAIR, RESERVATION, STAY, STAY_EXTENSION, TENANCY, VIEWING"
+     "description": "One of AGREEMENT, APPLICATION, COMMERCIAL_LEASE, CONDITION, DAMAGE_CLAIM, DEFECT, DEPOSIT, DISPUTE, INQUIRY, LAND, LETTER_OF_INTENT, MILESTONE, MOVE_IN, MOVE_OUT, NOTICE, OWNERSHIP, PURCHASE, PURCHASE_OFFER, RENEWAL, RENTAL_OFFER, REPAIR, RESERVATION, STAY, STAY_EXTENSION, TENANCY, VIEWING"
     },
     {
      "name": "state",

@@ -543,6 +543,7 @@
               "enum": [
                 "account-recoveries",
                 "accounts",
+                "area-indicators",
                 "artisan-bookings",
                 "artisan-requests",
                 "audit-events",
@@ -578,6 +579,7 @@
                 "financial-cases",
                 "financial-identities",
                 "financial-policies",
+                "legal-reviews",
                 "listing-reports",
                 "management-agreements",
                 "manager-complaints",
@@ -592,10 +594,14 @@
                 "manager-staff",
                 "manager-tasks",
                 "manager-verifications",
+                "marketplace-cases",
                 "marketplace-checkouts",
+                "marketplace-closures",
                 "marketplace-connections",
                 "marketplace-listings",
                 "marketplace-orders",
+                "marketplace-properties",
+                "marketplace-transactions",
                 "notification-deliveries",
                 "notification-templates",
                 "notifications",
@@ -642,6 +648,8 @@
                 "professional-tenders",
                 "project-supplier-invoices",
                 "project-supply",
+                "property-cases",
+                "property-claims",
                 "provider-accounts",
                 "provider-event-failures",
                 "provider-inbox",
@@ -660,6 +668,7 @@
                 "provider-staff",
                 "provider-verifications",
                 "provider-workspaces",
+                "purchases",
                 "reconciliation-exceptions",
                 "reconciliation-findings",
                 "refunds",
@@ -760,6 +769,7 @@
               "enum": [
                 "account-recoveries",
                 "accounts",
+                "area-indicators",
                 "artisan-bookings",
                 "artisan-requests",
                 "audit-events",
@@ -795,6 +805,7 @@
                 "financial-cases",
                 "financial-identities",
                 "financial-policies",
+                "legal-reviews",
                 "listing-reports",
                 "management-agreements",
                 "manager-complaints",
@@ -809,10 +820,14 @@
                 "manager-staff",
                 "manager-tasks",
                 "manager-verifications",
+                "marketplace-cases",
                 "marketplace-checkouts",
+                "marketplace-closures",
                 "marketplace-connections",
                 "marketplace-listings",
                 "marketplace-orders",
+                "marketplace-properties",
+                "marketplace-transactions",
                 "notification-deliveries",
                 "notification-templates",
                 "notifications",
@@ -859,6 +874,8 @@
                 "professional-tenders",
                 "project-supplier-invoices",
                 "project-supply",
+                "property-cases",
+                "property-claims",
                 "provider-accounts",
                 "provider-event-failures",
                 "provider-inbox",
@@ -877,6 +894,7 @@
                 "provider-staff",
                 "provider-verifications",
                 "provider-workspaces",
+                "purchases",
                 "reconciliation-exceptions",
                 "reconciliation-findings",
                 "refunds",
@@ -958,6 +976,7 @@
               "enum": [
                 "account-recoveries",
                 "accounts",
+                "area-indicators",
                 "artisan-bookings",
                 "artisan-requests",
                 "audit-events",
@@ -993,6 +1012,7 @@
                 "financial-cases",
                 "financial-identities",
                 "financial-policies",
+                "legal-reviews",
                 "listing-reports",
                 "management-agreements",
                 "manager-complaints",
@@ -1007,10 +1027,14 @@
                 "manager-staff",
                 "manager-tasks",
                 "manager-verifications",
+                "marketplace-cases",
                 "marketplace-checkouts",
+                "marketplace-closures",
                 "marketplace-connections",
                 "marketplace-listings",
                 "marketplace-orders",
+                "marketplace-properties",
+                "marketplace-transactions",
                 "notification-deliveries",
                 "notification-templates",
                 "notifications",
@@ -1057,6 +1081,8 @@
                 "professional-tenders",
                 "project-supplier-invoices",
                 "project-supply",
+                "property-cases",
+                "property-claims",
                 "provider-accounts",
                 "provider-event-failures",
                 "provider-inbox",
@@ -1075,6 +1101,7 @@
                 "provider-staff",
                 "provider-verifications",
                 "provider-workspaces",
+                "purchases",
                 "reconciliation-exceptions",
                 "reconciliation-findings",
                 "refunds",
@@ -1247,6 +1274,181 @@
                   "notice": {
                     "type": "string",
                     "description": "What the holder is told. It never names who reported."
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/property-operations/passports/claims": {
+      "get": {
+        "summary": "Buyers who ask for the property they bought",
+        "description": "Served by property-operations-service. Only admin-service may call, and it must name the administrator it acts for.",
+        "operationId": "administrationGET_internal_v1_property_operations_passports_claims",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope"
+          }
+        }
+      }
+    },
+    "/internal/v1/property-operations/passports/claims/{id}": {
+      "get": {
+        "summary": "Read a claim with its purchase",
+        "description": "Served by property-operations-service. Only admin-service may call, and it must name the administrator it acts for.",
+        "operationId": "administrationGET_internal_v1_property_operations_passports_claims_id_",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/property-operations/passports/claims/{id}/decision": {
+      "post": {
+        "summary": "Give a bought property to its buyer, refuse, or ask for evidence. The link, the consent, the purchase and the company are checked again",
+        "description": "Served by property-operations-service. Only admin-service may call, and it must name the administrator it acts for.",
+        "operationId": "administrationPOST_internal_v1_property_operations_passports_claims_id_decision",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "version",
+                  "decision",
+                  "reason_code",
+                  "reason"
+                ],
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "APPROVE",
+                      "REJECT",
+                      "NEED_EVIDENCE"
+                    ]
+                  },
+                  "reason_code": {
+                    "type": "string",
+                    "pattern": "^[A-Z][A-Z0-9_]{1,63}$"
                   },
                   "reason": {
                     "type": "string",
@@ -1630,6 +1832,246 @@
           }
         },
         "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/property-operations/passports/purchases": {
+      "get": {
+        "summary": "Purchases whose documents wait for a review",
+        "description": "Served by property-operations-service. Only admin-service may call, and it must name the administrator it acts for.",
+        "operationId": "administrationGET_internal_v1_property_operations_passports_purchases",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope"
+          }
+        }
+      }
+    },
+    "/internal/v1/property-operations/passports/purchases/{id}": {
+      "get": {
+        "summary": "Read a purchase with its buyers, documents and claims",
+        "description": "Served by property-operations-service. Only admin-service may call, and it must name the administrator it acts for.",
+        "operationId": "administrationGET_internal_v1_property_operations_passports_purchases_id_",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/internal/v1/property-operations/passports/purchases/{id}/decision": {
+      "post": {
+        "summary": "Decide the documents of a purchase, or hold it. It is a reading of documents, never an official registration",
+        "description": "Served by property-operations-service. Only admin-service may call, and it must name the administrator it acts for.",
+        "operationId": "administrationPOST_internal_v1_property_operations_passports_purchases_id_decision",
+        "security": [
+          {
+            "serviceToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "version",
+                  "decision",
+                  "reason"
+                ],
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "CLEAR",
+                      "INSUFFICIENT",
+                      "CONTEST",
+                      "HOLD",
+                      "RELEASE"
+                    ]
+                  },
+                  "checks": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "code",
+                        "outcome",
+                        "method"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "HOLDER_IDENTITY",
+                            "AUTHORITY_TO_OFFER",
+                            "TITLE_DOCUMENT",
+                            "DUPLICATES_AND_CONFLICTS",
+                            "ENCUMBRANCES",
+                            "PLANNING_AND_USE",
+                            "BOUNDARY",
+                            "CONTENT_ACCURACY"
+                          ]
+                        },
+                        "outcome": {
+                          "type": "string",
+                          "enum": [
+                            "SATISFIED",
+                            "CONCERN",
+                            "NOT_APPLICABLE",
+                            "NOT_CHECKED"
+                          ]
+                        },
+                        "method": {
+                          "type": "string",
+                          "enum": [
+                            "DOCUMENT_REVIEW",
+                            "IDENTITY_RECORD",
+                            "PROFESSIONAL_REPORT",
+                            "REGISTRY_EXTRACT_SUPPLIED",
+                            "PLATFORM_RECORDS",
+                            "NONE"
+                          ]
+                        },
+                        "reference": {
+                          "type": "string"
+                        },
+                        "note": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "limitations": {
+                    "type": "string"
+                  },
+                  "build": {
+                    "type": "string",
+                    "enum": [
+                      "CONFIRM",
+                      "REFUSE"
+                    ],
+                    "description": "Required when the buyer asked for the right to build"
+                  },
+                  "build_until": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 5,
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
           {
             "name": "Idempotency-Key",
             "in": "header",

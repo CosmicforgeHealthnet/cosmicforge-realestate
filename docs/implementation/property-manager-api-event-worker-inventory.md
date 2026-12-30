@@ -73,7 +73,7 @@ Sign-in is passwordless (email one-time code); every state-changing call takes a
 | POST | `/api/v1/property-manager/consents` | Grant or withdraw a consent (append-only register); withdrawing profile publication withdraws the published profile. |
 | GET | `/api/v1/property-manager/dashboard` | Counts, calendar, workload and quick actions (each with allowed + reason code). |
 | GET | `/api/v1/property-manager/delegated-actions` | The typed delegated-action registry: firm and source capabilities, required fields, MFA, approval and amount rules per action. Supply both mandate selectors for current scoped actions. |
-| GET | `/api/v1/property-manager/delegated-commands` | The actor's delegated commands, newest first. Filter by original command key for recovery. |
+| GET | `/api/v1/property-manager/delegated-commands` | The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history. |
 | POST | `/api/v1/property-manager/delegated-commands` | Perform a typed action under a mandate. PM checks the actor, firm staff scope, mandate state and capability; the source re-authorizes and commits or rejects. Header Idempotency-Key = command key. |
 | GET | `/api/v1/property-manager/delegated-commands/{command_id}` | One command; an unknown outcome is read back from the source first. |
 | GET | `/api/v1/property-manager/deposit-obligations` | Deposits of a managed property with the payment state the source read back from payment-service (no PM copy). |
@@ -267,7 +267,7 @@ Sign-in is passwordless (email one-time code); every state-changing call takes a
 | POST | `/api/v1/property-manager/reconciliation-tasks/{reconciliation_id}/resolve` | Resolve (after re-applying online) or discard a reconciliation task. |
 | GET | `/api/v1/property-manager/rent-obligations` | Rent obligations of a managed property with the payment state the source read back from payment-service (no PM copy). |
 | GET | `/api/v1/property-manager/rentals` | My equipment requests under a current mandate. |
-| GET | `/api/v1/property-manager/reports` | Reports the actor can see. |
+| GET | `/api/v1/property-manager/reports` | Report history in current scope, newest first. Limit defaults to 200, maximum 200. |
 | POST | `/api/v1/property-manager/reports` | Generate a report draft for a mandate and window: a snapshot of tasks, inspections, evidence, commands and approvals with the mandate's source version and freshness. |
 | GET | `/api/v1/property-manager/reports/{report_id}` | One report with its comments. |
 | POST | `/api/v1/property-manager/reports/{report_id}/comments` | Manager reply on a submitted report. |
