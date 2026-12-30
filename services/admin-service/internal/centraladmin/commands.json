@@ -332,7 +332,7 @@
     "type": "string"
    },
    "reason_code": {
-    "pattern": "^[A-Z][A-Z0-9_]{1",
+    "pattern": "^[A-Z][A-Z0-9_]{1,63}$",
     "type": "string"
    }
   },
