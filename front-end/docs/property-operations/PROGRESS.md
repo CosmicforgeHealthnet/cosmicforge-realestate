@@ -29,3 +29,9 @@ Based on staging eb6a0e3324f4a22954303289732da0c387ca3ecc. Personal dashboard, s
 [Hosted frontend](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52708245912) passed at eb6a0e33 including the iPhone launch. Backend job 163124800513 failed because the emulator could not find the AVD. The next revision shares ANDROID_AVD_HOME and confirms discovery before building. Rerun evidence is pending.
 
 91 provisional client mappings leave 1,792 required mappings outstanding. Continue with account recovery, browser session durability, company verification and invitation lifecycle. Verify previous identity attachment with two isolated identities. The remaining commercial modules, staff permissions, native parity, J01–J30 acceptance and deployment checks in 21-REMAINING-GAPS.md remain open.
+
+## Recovery and coordinated browser sessions
+
+Based on staging e6c7476d800442a8f5acfb4c13591ae3854e3c0b. Android API 35 passed TestOwnestoAndroidSignInRealProcess in 316.33 seconds including a second cold restart during recovery, two evidence uploads, review readback and cancellation. The production web test passed the recovery journey in 36.10 seconds. With encrypted session storage it passed again in 43.40 seconds including a second Next.js worker, four simultaneous reads during refresh and removal of the shared session on logout. The test used the signed gateway and disposable PostgreSQL, mail, media and verification fixtures. Recovery approval, waiting-period completion and iOS acceptance remain open.
+
+Hosted process job 163134287434 created the emulator and passed the browser journey. ADB was missing from PATH in the subsequent Go step. Export the SDK platform tools through GITHUB_PATH and require device readiness in that step. Continue with representative company verification, staff invitations, business access and the remaining module and test registers. No live service was activated.

@@ -13,7 +13,7 @@
 | Visual quality | Initial branded web and Flutter screens are reviewable. Full screen visual acceptance is open. |
 | Accessibility | Twelve automated scans of public screens passed. Manual and authenticated application coverage is open. |
 | Performance | The local mobile-width sign-in median was 488 ms. Full production and device benchmarks are open. |
-| Security | Basic credential isolation, scoped reads and fixture checks are in place. A coordinated deployment-grade browser session store and production release checks are open. |
+| Security | Basic credential isolation, scoped reads and fixture checks are in place. Two production Next.js processes shared encrypted sessions and passed concurrent refresh and logout against isolated PostgreSQL. Deployment configuration and independent security checks remain open. |
 | External activation | Dependencies remain pending according to the backend register. |
 | Deployment readiness | Staging release and production deployment readiness are open. |
 

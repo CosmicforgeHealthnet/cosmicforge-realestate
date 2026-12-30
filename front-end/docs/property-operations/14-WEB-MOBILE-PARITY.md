@@ -2,7 +2,7 @@
 
 Canonical registration, passwordless sign-in with MFA setup, workspace discovery, membership invitation acceptance, company creation, personal records and property drafting are present in both clients. The Android and iOS clients share the Flutter implementation.
 
-Both clients support contact changes and basic account notification preferences. Web-specific progress includes identity recovery, business analytics, listing editing and tenancy/rent readback. These require additional Flutter implementation. Device secure session restoration and appearance need native device checks.
+Both clients support contact changes and basic account notification preferences. Web-specific progress includes business analytics, listing editing and tenancy/rent readback. These require additional Flutter implementation. Device secure session restoration and appearance need native device checks.
 
 ## Verification update
 

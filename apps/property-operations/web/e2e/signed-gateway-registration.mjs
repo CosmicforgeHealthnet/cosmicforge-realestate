@@ -3,10 +3,10 @@ import { createHmac } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "@playwright/test";
 
-const { OWNESTO_TEST_ORIGIN: origin, OWNESTO_TEST_OTP: capture,
+const { OWNESTO_TEST_ORIGIN: origin, OWNESTO_TEST_REPLICA: replica, OWNESTO_TEST_OTP: capture,
   OWNESTO_TEST_EMAIL: email, OWNESTO_TEST_PHONE: phone } = process.env;
 
-for (const address of [origin, capture]) {
+for (const address of [origin, capture, replica]) {
   const url = new URL(address);
   assert.equal(url.protocol, "http:");
   assert.equal(url.hostname, "127.0.0.1");
@@ -34,10 +34,10 @@ function authenticatorCode(secret) {
   return String((digest.readUInt32BE(digest.at(-1) & 15) & 0x7fffffff) % 1_000_000).padStart(6, "0");
 }
 
-async function newCode(previous = "") {
+async function newCode(previous = "", purpose = "") {
   const deadline = Date.now() + 30_000;
   while (Date.now() < deadline) {
-    const response = await fetch(capture + "/otp?" + new URLSearchParams({ previous }), {
+    const response = await fetch(capture + "/otp?" + new URLSearchParams({ previous, purpose }), {
       signal: AbortSignal.timeout(2000),
     });
     if (response.status === 200) {
@@ -88,6 +88,16 @@ try {
   assert.ok((await page.context().cookies()).some((cookie) =>
     cookie.name === "ownesto-session" && cookie.httpOnly && cookie.sameSite === "Strict"));
 
+  // Exercise an expired access window against two separate production Next.js
+  // workers. The browser shares one opaque session cookie across loopback ports.
+  const readAccount = (base) => page.context().request.post(base + "/api/ownesto/account", {
+    headers: { Origin: base, "X-Ownesto-Request": "1" }, data: {},
+  });
+  assert.equal((await readAccount(replica)).status(), 200);
+  assert.equal((await fetch(capture + "/rotate", { method: "POST" })).status, 204);
+  const responses = await Promise.all([origin, replica, replica, origin].map(readAccount));
+  for (const response of responses) assert.equal(response.status(), 200, "Concurrent account refresh");
+  assert.equal((await fetch(capture + "/rotate", { method: "POST" })).status, 409);
   await page.reload();
   await wait(heading("Your workspaces"));
 
@@ -176,6 +186,35 @@ try {
   assert.ok((await (await signOut).json()).data?.confirmed === true,
     "The gateway did not confirm session revocation");
   await wait(heading("Sign in to Ownesto"));
+  await button("I can’t access my email or phone").click();
+  await page.getByLabel("Previous email or phone number").fill(email);
+  await page.getByLabel("Email or phone you can access").fill("recovered-" + email);
+  await button("Send verification code").click();
+  await page.getByLabel("One-time code").fill(await newCode("", "recover"));
+  await button("Verify code").click();
+  for (const [index, kind] of ["Identity document", "Photo with your identity document"].entries()) {
+    await page.getByLabel(kind, { exact: true }).setInputFiles({
+      name: "test-recovery-" + index + ".pdf", mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.7\n" + ("Synthetic recovery " + kind + " ").repeat(120)),
+    });
+    await wait(page.getByText("Uploaded for scanning", { exact: true }).nth(index));
+  }
+  await page.getByLabel("Full name on your identity document").fill("Ownesto Browser Test");
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const response = page.waitForResponse(r => new URL(r.url()).pathname === "/api/ownesto/recovery-submit");
+    await button("Submit for review").click();
+    const res = await response;
+    if (res.ok()) break;
+    assert.equal((await res.json()).error.code, "EVIDENCE_NOT_READY");
+    await delay(800);
+  }
+  await wait(page.getByText("Under review", { exact: true }));
+  const readback = page.waitForResponse(r => new URL(r.url()).pathname === "/api/ownesto/recovery-status");
+  await button("Check status").click();
+  assert.ok(["IN_REVIEW", "APPROVED"].includes((await (await readback).json()).data.status));
+  await button("Cancel recovery request").click();
+  await button("Confirm cancellation").click();
+  await wait(page.getByText("Recovery cancellation confirmed.", { exact: true }));
 } finally {
   await browser.close();
 }

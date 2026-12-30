@@ -1,11 +1,11 @@
 # Security and privacy
 
-Browser account tokens live in server memory, behind a same-origin route and an HttpOnly, SameSite Strict cookie. HTTPS sets Secure. Coordinated refresh runs once per in-process session. The client invalidates scoped queries on switching or sign-out. Account references prevent an old tab from reading under a replacement cookie. Browser tests exercise same-origin rejection and workspace data isolation with a loopback fixture.
+Production browser credentials are sealed with AES-256-GCM in a dedicated PostgreSQL database. The associated data is a SHA-256 digest of a random 256-bit HttpOnly, SameSite Strict session cookie. HTTPS sets Secure. Versioned claims coordinate one refresh across processes. Unconfirmed rotation invalidates the session and abandoned claims require sign-in. Development and loopback fixtures allow a single-process store. The client invalidates scoped queries on switching or sign-out. Account references prevent an old tab from reading under a replacement cookie. Browser tests exercise same-origin rejection and workspace data isolation with a loopback fixture.
 
 Flutter uses platform secure storage for the refresh credential. Access credentials remain in memory. The controller invalidates the previous property state and ignores late replies. Device backgrounding hides the protected surface and rechecks membership on return.
 
 Media uploads use gateway-issued short-lived signed URLs with credential-free direct transfer. Verification files are domain-restricted. The user authorises listing publication through a separate confirmation and the backend rechecks eligibility. Payment operations have no implemented financial write surface.
 
-A deployment-grade coordinated browser session store, broader runtime tests, physical device privacy checks, and independent accessibility and security reviews are open.
+Deployment key management, TLS connectivity, broader runtime tests, physical device privacy checks, and independent accessibility and security reviews are open.
 
 The full-history secret scan flagged three generated rows from the initial integration matrix. Each match spans a documentation filename and a public contract checksum. The current generator inputs avoid that pairing, and three exact historical fingerprints are recorded in the existing reviewed-finding register. The full-history scan passed locally after the correction.

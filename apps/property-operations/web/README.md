@@ -7,7 +7,7 @@ npm ci
 npm run dev -- --port 3105
 ```
 
-Set `PO_GATEWAY_URL` to an approved gateway origin to sign in. The Playwright suite launches a separate loopback fixture gateway for automated tests. It uses no external services.
+Production workers require the dedicated session database and secret described in the deployment runbook below. Local development can use a process-local store. Set `PO_GATEWAY_URL` to an approved gateway origin to sign in. The Playwright suite launches a separate loopback fixture gateway for automated tests. It uses no external services.
 
 ```sh
 npm run typecheck

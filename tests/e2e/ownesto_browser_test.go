@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"context"
+	"encoding/hex"
 	"fmt"
 	"net"
 	"net/http"
@@ -13,6 +14,8 @@ import (
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
+	testkit "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/testing"
 )
 
 // Run explicitly with a built Ownesto web app, a local Chromium install and
@@ -33,14 +36,33 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	addr := freeAddr(t)
 	origin := "http://" + addr
 	p := startCrossPlatformWithStorage(t, false, origin)
+	schema, err := os.ReadFile(filepath.Join(web, "db", "001_browser_sessions.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sessions := testkit.NewDatabase(t, nil, string(schema))
+	secret := hex.EncodeToString(security.RandomBytes(32))
 	email := "ownesto-" + ids.New().String() + "@browser.cross"
 	otp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost && r.URL.Path == "/rotate" {
+			affected, err := sessions.Pool.Exec(r.Context(), "UPDATE ownesto_browser_sessions SET refresh_after = now() WHERE version=0 AND refreshing_at IS NULL")
+			if err != nil || affected.RowsAffected() != 1 {
+				w.WriteHeader(http.StatusConflict)
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 		if r.Method != http.MethodGet || r.URL.Path != "/otp" {
 			http.NotFound(w, r)
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
-		code := p.lastCode(email)
+		recipient := email
+		if r.URL.Query().Get("purpose") == "recover" {
+			recipient = "recovered-" + email
+		}
+		code := p.lastCode(recipient)
 		if code == "" || code == r.URL.Query().Get("previous") {
 			w.WriteHeader(http.StatusNoContent)
 			return
@@ -51,37 +73,46 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
-	_, port, _ := net.SplitHostPort(addr)
 	logFile, err := os.Create(filepath.Join(t.TempDir(), "ownesto-next.log"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer logFile.Close()
-	next := exec.CommandContext(ctx, "node", filepath.Join("node_modules", "next", "dist", "bin", "next"), "start", "-H", "127.0.0.1", "-p", port)
-	next.Dir = web
-	next.Env = append(os.Environ(), "PO_GATEWAY_URL="+p.gateway, "OWNESTO_WEB_ORIGIN="+origin, "NEXT_TELEMETRY_DISABLED=1")
-	next.Stdout, next.Stderr = logFile, logFile
-	if err := next.Start(); err != nil {
-		t.Fatal(err)
-	}
-	defer func() {
-		cancel()
-		_ = next.Wait()
-	}()
-	client := &http.Client{Timeout: time.Second}
-	eventually(t, 30*time.Second, "Ownesto production web app", func() bool {
-		r, err := client.Get(origin)
-		if err != nil {
-			return false
+	replica := freeAddr(t)
+	for _, address := range []string{addr, replica} {
+		_, port, _ := net.SplitHostPort(address)
+		base := "http://" + address
+		next := exec.CommandContext(ctx, "node", filepath.Join("node_modules", "next", "dist", "bin", "next"), "start", "-H", "127.0.0.1", "-p", port)
+		next.Dir = web
+		next.Env = append(os.Environ(), "PO_GATEWAY_URL="+p.gateway, "OWNESTO_WEB_ORIGIN="+base, "OWNESTO_SESSION_DATABASE_URL="+sessions.URL, "OWNESTO_SESSION_KEY="+secret, "NEXT_TELEMETRY_DISABLED=1")
+		next.Stdout, next.Stderr = logFile, logFile
+		if err := next.Start(); err != nil {
+			t.Fatal(err)
 		}
-		r.Body.Close()
-		return r.StatusCode == http.StatusOK
-	})
+		defer func() {
+			cancel()
+			_ = next.Wait()
+		}()
+		client := &http.Client{Timeout: time.Second}
+		eventually(t, 30*time.Second, "Ownesto production web app", func() bool {
+			r, err := client.Get(base)
+			if err != nil {
+				return false
+			}
+			r.Body.Close()
+			return r.StatusCode == http.StatusOK
+		})
+
+	}
 	browser := exec.CommandContext(ctx, "node", filepath.Join("e2e", "signed-gateway-registration.mjs"))
 	browser.Dir = web
-	browser.Env = append(os.Environ(), "OWNESTO_TEST_ORIGIN="+origin, "OWNESTO_TEST_OTP="+otp.URL, "OWNESTO_TEST_EMAIL="+email, "OWNESTO_TEST_PHONE="+testPhone(email))
+	browser.Env = append(os.Environ(), "OWNESTO_TEST_ORIGIN="+origin, "OWNESTO_TEST_REPLICA=http://"+replica, "OWNESTO_TEST_OTP="+otp.URL, "OWNESTO_TEST_EMAIL="+email, "OWNESTO_TEST_PHONE="+testPhone(email))
 	if output, err := browser.CombinedOutput(); err != nil {
 		t.Fatalf("production browser flow: %v\n%s", err, output)
 	}
-	t.Log("Browser registration, identity evidence, personal dashboard, property draft and company creation passed through the signed gateway")
+	var count int
+	if err := sessions.Pool.QueryRow(ctx, "SELECT count(*) FROM ownesto_browser_sessions").Scan(&count); err != nil || count != 0 {
+		t.Fatal("web session still present after logout")
+	}
+	t.Log("Browser registration, cross-worker session rotation, identity evidence, personal dashboard, property draft, company creation and recovery cancellation passed through the signed gateway")
 }

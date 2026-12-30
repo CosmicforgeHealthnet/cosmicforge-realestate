@@ -60,7 +60,12 @@ function reply(value: unknown, status = 200) {
 
 function browserOrigin(request: NextRequest) {
   const configured = process.env.OWNESTO_WEB_ORIGIN;
-  return configured ? new URL(configured).origin : request.nextUrl.origin;
+  if (!configured && process.env.NODE_ENV === "production") throw new GatewayError(503, "ORIGIN_NOT_CONFIGURED");
+  const origin = new URL(configured || request.nextUrl.origin);
+  if (origin.protocol !== "https:" && !(origin.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname))) {
+    throw new GatewayError(503, "ORIGIN_NOT_CONFIGURED");
+  }
+  return origin.origin;
 }
 
 function cookieOptions(request: NextRequest) {
@@ -81,7 +86,7 @@ async function dispatch(request: NextRequest, action: string) {
   const sessionKey = request.cookies.get(sessionCookie)?.value;
   const secure = cookieOptions(request);
   const expectedAccount = request.headers.get("x-ownesto-account");
-  if (expectedAccount && !Object.hasOwn(publicActions, action)) {
+  if (expectedAccount && action !== "logout" && !Object.hasOwn(publicActions, action)) {
     if ((await accountToken(sessionKey)).account_id !== expectedAccount) {
       throw new GatewayError(401, "SESSION_CHANGED");
     }
@@ -97,7 +102,7 @@ async function dispatch(request: NextRequest, action: string) {
     const parsed = checked(signInResult, result);
     if (parsed.status !== "AUTHENTICATED") return reply({ data: parsed });
     const authenticated = checked(z.object({ tokens: credentials }), result).tokens;
-    const key = createSession(authenticated, sessionKey);
+    const key = await createSession(authenticated, sessionKey);
     const response = reply({ data: { status: "AUTHENTICATED" } });
     response.cookies.set(sessionCookie, key, {
       ...secure, expires: new Date(authenticated.refresh_token_expires_at),
@@ -109,11 +114,14 @@ async function dispatch(request: NextRequest, action: string) {
     let confirmed = !sessionKey;
     try {
       const active = await accountToken(sessionKey);
-      removeSession(sessionKey);
+      if (expectedAccount && active.account_id !== expectedAccount) throw new GatewayError(401, "SESSION_CHANGED");
+      await removeSession(sessionKey);
       await gateway(prefix + "/auth/logout", "POST", undefined, active.access_token);
       confirmed = true;
-    } catch {
-      removeSession(sessionKey);
+    } catch (error) {
+      if (error instanceof GatewayError && error.code === "SESSION_CHANGED") throw error;
+      // Expire the client cookie even if the session store is unreachable.
+      await removeSession(sessionKey).catch(() => undefined);
     }
     const response = reply({ data: { confirmed } });
     response.cookies.set(sessionCookie, "", { ...secure, maxAge: 0 });
