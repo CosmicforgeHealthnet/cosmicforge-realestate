@@ -216,6 +216,9 @@ def passport_schemas():
                                        "attributes": {"type": "object"}, "last_action": text, "version": version, "created_at": when}},
         "MarketOfferDetail": obj({"record": ref("MarketOffer"), "history": {"type": "array", "items": {"type": "object"}}}, ["record", "history"]),
         "MarketOffers": obj({"items": {"type": "array", "items": ref("MarketOffer")}, "limit": {"type": "integer"}, "offset": {"type": "integer"}}, ["items"]),
+        "StayDeskRequest": obj({"id": UUID, "property_id": UUID, "reservation_id": UUID, "stay_id": {"type": ["string", "null"], "format": "uuid"}, "kind": text, "state": {"enum": ["OPEN", "ACKNOWLEDGED", "DONE", "DECLINED", "WITHDRAWN"]}, "statement": text, "details": {"type": "object"},
+                                "answer": text, "outcome_reference": text, "guest_request_id": {"type": "string", "format": "uuid", "description": "The task that the house received"}, "version": version, "created_at": when, "updated_at": when}, ["id", "kind", "state", "statement", "version"]),
+        "StayDeskRequests": obj({"items": {"type": "array", "items": ref("StayDeskRequest")}, "limit": {"type": "integer"}, "offset": {"type": "integer"}}, ["items"]),
         "PassportComponents": obj({"items": {"type": "array", "items": ref("PassportComponent")}}, ["items"]),
         "PassportGrant": obj({
             "id": UUID, "source": origin, "property_id": UUID, "grantee_domain": text, "grantee_id": UUID,
@@ -284,6 +287,14 @@ def market_paths():
             spec["responses"][str(status)] = spec["responses"].pop("200")
             spec["responses"]["409"] = {"description": "The offer changed, the place is taken or a proof is missing; `details` names each missing proof"}
             paths.setdefault(base + path, {})[method] = spec
+    listed = [{"name": "property_id", "in": "query", "required": True, "schema": UUID}, {"name": "view", "in": "query", "schema": {"type": "string", "enum": ["ALL"]}, "description": "ALL adds answered requests; without it only those that wait, an emergency first"}] + page[:2]
+    spec = operation("ListStayDeskRequests", ref("StayDeskRequests"), None, parameters=listed)
+    spec["description"] = "What guests who booked through Marketplace ask of one property. Requires pms:read there."
+    paths["/business/stay-desk/requests"] = {"get": spec}
+    spec = operation("AnswerStayDeskRequest", ref("StayDeskRequest"), {"$ref": MARKET_SCHEMA + "#/$defs/StayDeskAnswer"}, parameters=[record, key])
+    spec["description"] = "Requires pms:write. An accepted room request becomes a task for the house. An answer never changes the booking: change it first, then say DONE."
+    spec["responses"]["409"] = {"description": "The request changed, was answered, or the booking does not show the change yet (OUTCOME_NOT_RECORDED)"}
+    paths["/business/stay-desk/requests/{id}/answer"] = {"post": spec}
     return paths
 
 

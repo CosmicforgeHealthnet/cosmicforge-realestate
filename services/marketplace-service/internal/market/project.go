@@ -50,7 +50,9 @@ type place struct {
 	VerificationLevel                               string
 	Published                                       *time.Time
 	Cover                                           *ids.ID
-	Detail                                          Detail
+	// Reopened says that nights came free which were taken before.
+	Reopened bool
+	Detail   Detail
 }
 
 // Detail is the public part of a place that nobody filters by.
@@ -622,7 +624,7 @@ func put(ctx context.Context, tx pgx.Tx, p place) error {
 	switch {
 	case !old.Has:
 		kinds = append(kinds, "NEW")
-	case old.State != "LIVE":
+	case old.State != "LIVE" || p.Reopened:
 		kinds = append(kinds, "AVAILABLE_AGAIN")
 	}
 	if same && price < *old.Price {

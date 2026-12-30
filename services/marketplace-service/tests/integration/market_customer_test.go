@@ -282,8 +282,13 @@ func TestMarketRentalApplicationIsDraftedAndSubmittedOnce(t *testing.T) {
 	for _, c := range m.Media.Calls() {
 		if c.Method == http.MethodPut && strings.HasSuffix(c.Path, proof.String()+"/access-policy") {
 			shared++
-			if len(c.Body["grants"].([]any)) != 3 {
-				t.Fatalf("grants %v", c.Body)
+			if len(c.Body["grants"].([]any)) != 2 {
+				t.Errorf("grants %v", c.Body)
+			}
+			for _, g := range c.Body["grants"].([]any) { // Media refuses this name
+				if g.(map[string]any)["service"] == string(platform.PropertyOperationsService) {
+					t.Error("shared with a name that Media does not know")
+				}
 			}
 		}
 	}

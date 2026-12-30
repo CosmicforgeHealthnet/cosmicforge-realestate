@@ -62611,6 +62611,808 @@
         ]
       }
     },
+    "/api/v1/marketplace/stays": {
+      "get": {
+        "summary": "My hotel, resort and short-let bookings",
+        "tags": [
+          "Stays"
+        ],
+        "operationId": "marketplaceGET_stays",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "current": {
+                          "type": "boolean"
+                        },
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "amount_minor": {
+                                "nullable": true,
+                                "type": "integer"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "date_from": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "date_to": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "next_actions": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "property_id": {
+                                "format": "uuid",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "upcoming": {
+                                "type": "boolean"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "description": "UPCOMING or PAST; default all",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "The next_cursor of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size (1-100)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/stays/{id}": {
+      "get": {
+        "summary": "One stay with its rooms, terms, running bill and requests. current says whether the hotel answered just now",
+        "tags": [
+          "Stays"
+        ],
+        "operationId": "marketplaceGET_stays_id",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "amount_minor": {
+                          "nullable": true,
+                          "type": "integer"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "current": {
+                          "type": "boolean"
+                        },
+                        "date_from": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "date_to": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "hotel": {
+                          "nullable": true,
+                          "properties": {
+                            "amount_minor": {
+                              "type": "integer"
+                            },
+                            "currency": {
+                              "type": "string"
+                            },
+                            "date_from": {
+                              "type": "string"
+                            },
+                            "date_to": {
+                              "type": "string"
+                            },
+                            "financial_state": {
+                              "type": "string"
+                            },
+                            "may_ask": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "property_name": {
+                              "type": "string"
+                            },
+                            "requests": {
+                              "items": {
+                                "properties": {
+                                  "answer": {
+                                    "type": "string"
+                                  },
+                                  "created_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "details": {
+                                    "type": "object"
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "type": "string"
+                                  },
+                                  "outcome_reference": {
+                                    "type": "string"
+                                  },
+                                  "state": {
+                                    "type": "string"
+                                  },
+                                  "statement": {
+                                    "type": "string"
+                                  },
+                                  "stay_id": {
+                                    "format": "uuid",
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "updated_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "version": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "rooms": {
+                              "items": {
+                                "properties": {
+                                  "adults": {
+                                    "type": "integer"
+                                  },
+                                  "amount_minor": {
+                                    "type": "integer"
+                                  },
+                                  "children": {
+                                    "type": "integer"
+                                  },
+                                  "currency": {
+                                    "type": "string"
+                                  },
+                                  "date_from": {
+                                    "type": "string"
+                                  },
+                                  "date_to": {
+                                    "type": "string"
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "quantity": {
+                                    "type": "integer"
+                                  },
+                                  "state": {
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "state": {
+                              "type": "string"
+                            },
+                            "stays": {
+                              "items": {
+                                "properties": {
+                                  "checked_in_at": {
+                                    "format": "date-time",
+                                    "type": "string"
+                                  },
+                                  "checked_out_at": {
+                                    "format": "date-time",
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "date_from": {
+                                    "type": "string"
+                                  },
+                                  "date_to": {
+                                    "type": "string"
+                                  },
+                                  "folio": {
+                                    "nullable": true,
+                                    "properties": {
+                                      "balance_minor": {
+                                        "nullable": true,
+                                        "type": "integer"
+                                      },
+                                      "charges": {
+                                        "items": {
+                                          "properties": {
+                                            "amount_minor": {
+                                              "type": "integer"
+                                            },
+                                            "at": {
+                                              "format": "date-time",
+                                              "type": "string"
+                                            },
+                                            "corrects_charge_id": {
+                                              "format": "uuid",
+                                              "nullable": true,
+                                              "type": "string"
+                                            },
+                                            "description": {
+                                              "type": "string"
+                                            },
+                                            "id": {
+                                              "format": "uuid",
+                                              "type": "string"
+                                            },
+                                            "kind": {
+                                              "type": "string"
+                                            },
+                                            "quantity": {
+                                              "type": "integer"
+                                            }
+                                          },
+                                          "type": "object"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "charges_billed_elsewhere": {
+                                        "type": "integer"
+                                      },
+                                      "currency": {
+                                        "type": "string"
+                                      },
+                                      "id": {
+                                        "format": "uuid",
+                                        "type": "string"
+                                      },
+                                      "state": {
+                                        "type": "string"
+                                      },
+                                      "total_minor": {
+                                        "type": "integer"
+                                      },
+                                      "version": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "type": "object"
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "room": {
+                                    "type": "string"
+                                  },
+                                  "state": {
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "terms": {
+                              "properties": {
+                                "cancellation_penalty_bps": {
+                                  "type": "integer"
+                                },
+                                "check_in_local": {
+                                  "type": "string"
+                                },
+                                "check_out_local": {
+                                  "type": "string"
+                                },
+                                "free_cancellation_hours": {
+                                  "type": "integer"
+                                },
+                                "guest_may_cancel": {
+                                  "type": "boolean"
+                                },
+                                "no_show_nights_charged": {
+                                  "type": "integer"
+                                },
+                                "paid_through_payment_service": {
+                                  "type": "boolean"
+                                },
+                                "policy_reference": {
+                                  "type": "string"
+                                },
+                                "timezone": {
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "updated_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "next_actions": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "property_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "transaction_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "upcoming": {
+                          "type": "boolean"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/marketplace/stays/{id}/requests": {
+      "post": {
+        "summary": "Ask the hotel for something. hotel.may_ask lists what it takes now. Dates, rooms and payments stay as they are until the hotel changes them",
+        "tags": [
+          "Stays"
+        ],
+        "operationId": "marketplacePOST_stays_id_requests",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "answer": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "outcome_reference": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "statement": {
+                          "type": "string"
+                        },
+                        "stay_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "details": {
+                    "type": "object"
+                  },
+                  "kind": {
+                    "enum": [
+                      "GUEST_DETAILS",
+                      "ARRIVAL_TIME",
+                      "SPECIAL_REQUEST",
+                      "EARLY_CHECK_IN",
+                      "LATE_CHECK_OUT",
+                      "ONLINE_CHECK_IN",
+                      "CHANGE_DATES",
+                      "CANCEL_ROOMS",
+                      "EXTEND_STAY",
+                      "CHANGE_ROOM",
+                      "LEAVE_EARLY",
+                      "HOUSEKEEPING",
+                      "MAINTENANCE",
+                      "SERVICE",
+                      "ACCESSIBILITY",
+                      "MEALS",
+                      "SPA",
+                      "LAUNDRY",
+                      "TRANSFER",
+                      "TOUR",
+                      "EVENT",
+                      "LOST_PROPERTY",
+                      "INCIDENT",
+                      "EMERGENCY",
+                      "CHARGE_QUESTION",
+                      "OTHER"
+                    ],
+                    "type": "string"
+                  },
+                  "statement": {
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "stay_id": {
+                    "format": "uuid",
+                    "nullable": true,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "statement"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/stays/{id}/requests/{request_id}/withdraw": {
+      "post": {
+        "summary": "Take a request back that the hotel has not answered",
+        "tags": [
+          "Stays"
+        ],
+        "operationId": "marketplacePOST_stays_id_requests_request_id_withdraw",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "answer": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "object"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "outcome_reference": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "statement": {
+                          "type": "string"
+                        },
+                        "stay_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "version": {
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/marketplace/tasks": {
       "get": {
         "summary": "What waits for me, the most urgent first",

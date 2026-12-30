@@ -16,7 +16,7 @@
       "admin-service": 19,
       "business-operations-service": 58,
       "individual-owner-service": 41,
-      "marketplace-service": 28,
+      "marketplace-service": 29,
       "media-document-service": 3,
       "notification-service": 22,
       "payment-service": 15,
@@ -1019,6 +1019,10 @@
         {
           "file": "00061_market_offers.sql",
           "sha256_lf": "4afbfe3c2a36bb28b86d6c32e9612f3f511bede71bdb59eb8512ad52b3c6b652"
+        },
+        {
+          "file": "00062_stay_desk.sql",
+          "sha256_lf": "78652505d02ad2289a5cc8aba35a67b4d6f7227bb7f340a806edd8b588e9a961"
         }
       ]
     }
@@ -1615,6 +1619,10 @@
       {
         "file": "00028_market_customer.sql",
         "sha256_lf": "bc65a752bc0d778682dca3fb2bef35eedcafbf5063d40db8c0f3a59ff6e0a8c3"
+      },
+      {
+        "file": "00029_market_stays.sql",
+        "sha256_lf": "5c3a95f448a834b4a3fb83175d8d17cfc8e37038af0f2c7ccf6727fc8ea0933e"
       }
     ],
     "media-document-service": [

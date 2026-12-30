@@ -6308,6 +6308,174 @@
         "description": "Requires an active company membership with content permission on the exact place."
       }
     },
+    "/api/v1/property-operations/business/stay-desk/requests": {
+      "get": {
+        "operationId": "ListStayDeskRequests",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StayDeskRequests"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "property_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ALL"
+              ]
+            },
+            "description": "ALL adds answered requests; without it only those that wait, an emergency first"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "description": "What guests who booked through Marketplace ask of one property. Requires pms:read there."
+      }
+    },
+    "/api/v1/property-operations/business/stay-desk/requests/{id}/answer": {
+      "post": {
+        "operationId": "AnswerStayDeskRequest",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/StayDeskRequest"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "409": {
+            "description": "The request changed, was answered, or the booking does not show the change yet (OUTCOME_NOT_RECORDED)"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "../../schemas/property-operations-market.schema.json#/$defs/StayDeskAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ],
+        "description": "Requires pms:write. An accepted room request becomes a task for the house. An answer never changes the booking: change it first, then say DONE."
+      }
+    },
     "/api/v1/property-operations/property-claims": {
       "get": {
         "operationId": "listPropertyClaims",
@@ -17987,6 +18155,100 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MarketOffer"
+            }
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "StayDeskRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "property_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reservation_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stay_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "OPEN",
+              "ACKNOWLEDGED",
+              "DONE",
+              "DECLINED",
+              "WITHDRAWN"
+            ]
+          },
+          "statement": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object"
+          },
+          "answer": {
+            "type": "string"
+          },
+          "outcome_reference": {
+            "type": "string"
+          },
+          "guest_request_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The task that the house received"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "state",
+          "statement",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "StayDeskRequests": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StayDeskRequest"
             }
           },
           "limit": {

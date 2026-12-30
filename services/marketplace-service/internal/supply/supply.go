@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -104,6 +105,7 @@ type Listing struct {
 	Projections  []ListingRevision `json:"projections"`
 }
 type ListingRevision struct {
+	ListingID        ids.ID          `json:"listing_id"`
 	Kind             string          `json:"kind"`
 	CanonicalVersion int64           `json:"canonical_version"`
 	PayloadHash      string          `json:"payload_hash"`
@@ -117,6 +119,37 @@ type Service struct {
 	Pool *pgxpool.Pool
 	TTL  time.Duration
 	Now  func() time.Time
+	// Project shows an accepted command to customers, in the same
+	// transaction. Without it only the projection itself is kept.
+	Project func(ctx context.Context, tx pgx.Tx, x Change) error
+}
+
+// Change is one accepted statement about one listing.
+type Change struct {
+	OrganisationID, PropertyID, ConnectionID, ListingID ids.ID
+	State                                               string
+	CanonicalVersion                                    int64
+	// Content is the last content that Business sent and Payload the newest
+	// statement, which may only carry the calendar. Both are empty when the
+	// listing leaves the market.
+	Content, Payload json.RawMessage
+	At               time.Time
+}
+
+// listingOf names the listing of a command. A command that names none speaks
+// of the only listing that the connection has.
+func listingOf(payload []byte) (ids.ID, error) {
+	var v struct {
+		Listing *string `json:"listing_id"`
+	}
+	if err := json.Unmarshal(payload, &v); err != nil || v.Listing == nil || *v.Listing == "" {
+		return ids.Nil, nil //nolint:nilerr // another shape names no listing
+	}
+	id, err := ids.ParseV7(*v.Listing)
+	if err != nil {
+		return id, apperrors.InvalidRequest("The listing of this command cannot be read.")
+	}
+	return id, nil
 }
 
 func (s *Service) now() time.Time {
@@ -229,6 +262,10 @@ func (s *Service) Apply(ctx context.Context, org ids.ID, in Command) (Acknowledg
 	if e != nil || hash != in.PayloadHash {
 		return Acknowledgement{}, apperrors.InvalidRequest("The payload does not match its canonical payload hash.")
 	}
+	listing, e := listingOf(in.Payload)
+	if e != nil {
+		return Acknowledgement{}, e
+	}
 	var ack Acknowledgement
 	err := database.WithTx(ctx, s.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		c, e := s.connection(ctx, tx, org, in.Connection.ID, true)
@@ -257,20 +294,41 @@ func (s *Service) Apply(ctx context.Context, org ids.ID, in Command) (Acknowledg
 		// withdraw/pause apply to every projection at or below the version.
 		switch in.Kind {
 		case "CONTENT", "ARI":
+			if listing.IsZero() {
+				listing = in.Connection.ID
+			}
 			var current int64
-			e = tx.QueryRow(ctx, `SELECT canonical_version FROM listing_projections WHERE connection_id=$1 AND kind=$2 FOR UPDATE`, in.Connection.ID, in.Kind).Scan(&current)
+			e = tx.QueryRow(ctx, `SELECT canonical_version FROM listing_projections WHERE connection_id=$1 AND listing_id=$2 AND kind=$3 FOR UPDATE`, in.Connection.ID, listing, in.Kind).Scan(&current)
 			if e != nil && !errors.Is(e, pgx.ErrNoRows) {
 				return e
 			}
 			if e == nil && in.CanonicalVersion <= current {
 				return apperrors.Conflict("STALE_CANONICAL_VERSION", "A newer or equal canonical version is already projected.")
 			}
-			if _, e = tx.Exec(ctx, `INSERT INTO listing_projections(connection_id,kind,canonical_version,payload_hash,payload,publication_state) VALUES($1,$2,$3,$4,$5,'PUBLISHED') ON CONFLICT(connection_id,kind) DO UPDATE SET canonical_version=EXCLUDED.canonical_version,payload_hash=EXCLUDED.payload_hash,payload=EXCLUDED.payload,publication_state='PUBLISHED',updated_at=now()`, in.Connection.ID, in.Kind, in.CanonicalVersion, in.PayloadHash, in.Payload); e != nil {
+			if _, e = tx.Exec(ctx, `INSERT INTO listing_projections(connection_id,listing_id,kind,canonical_version,payload_hash,payload,publication_state) VALUES($1,$2,$3,$4,$5,$6,'PUBLISHED') ON CONFLICT(connection_id,listing_id,kind) DO UPDATE SET canonical_version=EXCLUDED.canonical_version,payload_hash=EXCLUDED.payload_hash,payload=EXCLUDED.payload,publication_state='PUBLISHED',updated_at=now()`, in.Connection.ID, listing, in.Kind, in.CanonicalVersion, in.PayloadHash, in.Payload); e != nil {
+				return e
+			}
+			if e = s.show(ctx, tx, c, in, listing); e != nil {
 				return e
 			}
 		case "WITHDRAW", "PAUSE":
-			if _, e = tx.Exec(ctx, `UPDATE listing_projections SET publication_state=$2,updated_at=now() WHERE connection_id=$1`, in.Connection.ID, state); e != nil {
+			// One listing leaves, or every listing when none is named.
+			rows, e := tx.Query(ctx, `UPDATE listing_projections SET publication_state=$2,updated_at=now() WHERE connection_id=$1 AND ($3::uuid IS NULL OR listing_id=$3) RETURNING listing_id`, in.Connection.ID, state, optional(listing))
+			if e != nil {
 				return e
+			}
+			gone, e := pgx.CollectRows(rows, pgx.RowTo[ids.ID])
+			if e != nil {
+				return e
+			}
+			slices.SortFunc(gone, func(a, b ids.ID) int { return strings.Compare(a.String(), b.String()) })
+			for _, id := range slices.Compact(gone) {
+				if s.Project == nil {
+					break
+				}
+				if e = s.Project(ctx, tx, Change{OrganisationID: c.org, PropertyID: c.property, ConnectionID: in.Connection.ID, ListingID: id, State: state, CanonicalVersion: in.CanonicalVersion, At: s.now()}); e != nil {
+					return e
+				}
 			}
 		}
 		ack = Acknowledgement{ProviderRequestID: "mkt-req-" + ids.New().String(), ConnectionID: in.Connection.ID, CanonicalVersion: in.CanonicalVersion, PayloadHash: in.PayloadHash, State: state}
@@ -282,6 +340,30 @@ func (s *Service) Apply(ctx context.Context, org ids.ID, in Command) (Acknowledg
 	}
 	ack.Durable, ack.ObservedAt = true, s.now()
 	return ack, nil
+}
+
+func optional(id ids.ID) *ids.ID {
+	if id.IsZero() {
+		return nil
+	}
+	return &id
+}
+
+func (s *Service) show(ctx context.Context, tx pgx.Tx, c connectionRow, in Command, listing ids.ID) error {
+	if s.Project == nil {
+		return nil
+	}
+	x := Change{OrganisationID: c.org, PropertyID: c.property, ConnectionID: in.Connection.ID, ListingID: listing, State: "PUBLISHED", CanonicalVersion: in.CanonicalVersion, Content: in.Payload, Payload: in.Payload, At: s.now()}
+	if in.Kind == "ARI" {
+		err := tx.QueryRow(ctx, `SELECT payload FROM listing_projections WHERE connection_id=$1 AND listing_id=$2 AND kind='CONTENT' AND publication_state='PUBLISHED'`, in.Connection.ID, listing).Scan(&x.Content)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil // nothing to show before the content arrives
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return s.Project(ctx, tx, x)
 }
 
 // Readback returns the authoritative acknowledgement of a previously
@@ -357,7 +439,7 @@ func (s *Service) Listing(ctx context.Context, org, connection ids.ID) (Listing,
 	if e != nil {
 		return Listing{}, e
 	}
-	rows, e := s.Pool.Query(ctx, `SELECT kind,canonical_version,payload_hash,publication_state,payload,updated_at FROM listing_projections WHERE connection_id=$1 ORDER BY kind`, connection)
+	rows, e := s.Pool.Query(ctx, `SELECT listing_id,kind,canonical_version,payload_hash,publication_state,payload,updated_at FROM listing_projections WHERE connection_id=$1 ORDER BY listing_id,kind`, connection)
 	if e != nil {
 		return Listing{}, e
 	}
@@ -365,7 +447,7 @@ func (s *Service) Listing(ctx context.Context, org, connection ids.ID) (Listing,
 	out := Listing{ConnectionID: connection, PropertyID: c.property, Projections: []ListingRevision{}}
 	for rows.Next() {
 		var r ListingRevision
-		if e = rows.Scan(&r.Kind, &r.CanonicalVersion, &r.PayloadHash, &r.PublicationState, &r.Payload, &r.UpdatedAt); e != nil {
+		if e = rows.Scan(&r.ListingID, &r.Kind, &r.CanonicalVersion, &r.PayloadHash, &r.PublicationState, &r.Payload, &r.UpdatedAt); e != nil {
 			return Listing{}, e
 		}
 		out.Projections = append(out.Projections, r)

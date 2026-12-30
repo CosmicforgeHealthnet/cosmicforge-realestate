@@ -133,6 +133,11 @@ PASSPORT_CONTRACT = r'''	read("contracts/schemas/property-operations-passport.sc
 		"POST /internal/v1/business-supply/customer-records",
 		"GET /internal/v1/business-supply/customer-records/{domain}/{id}",
 		"POST /internal/v1/business-supply/customer-records/{domain}/{id}/actions",
+		"GET /api/v1/business/stay-desk/requests",
+		"POST /api/v1/business/stay-desk/requests/{id}/answer",
+		"GET /internal/v1/business-supply/reservations/{id}/guest-view",
+		"POST /internal/v1/business-supply/reservations/{id}/guest-requests",
+		"POST /internal/v1/business-supply/reservations/{id}/guest-requests/{request_id}/withdraw",
 	}) {
 		t.Fatal("Company offer contract drift")
 	}
@@ -221,7 +226,7 @@ def verify(origin, seed=False):
             raise ValueError(f"retained {origin} fixture differs from reviewed source: {filename}")
     added = {
         "owner": {"service_charge_test.go", "agreement_cancellation_test.go", "auth_test.go", "blocked_sign_in_test.go", "listing_resume_test.go", "payment_origin_test.go", "application_scope_test.go", "assignment_atomicity_test.go", "sale_finding_scope_test.go", "shortlet_price_test.go", "passport_test.go", "professional_client_test.go"},
-        "business": {"auth_http_test.go", "mfa_test.go", "mfa_delivery_test.go", "notification_events_test.go", "passwordless_upgrade_test.go", "approval_notification_test.go", "kpi_definitions_test.go", "company_review_test.go", "platform_hold_test.go", "project_milestone_test.go", "representative_test.go", "passport_test.go", "professional_client_test.go", "market_desk_test.go"},
+        "business": {"auth_http_test.go", "mfa_test.go", "mfa_delivery_test.go", "notification_events_test.go", "passwordless_upgrade_test.go", "approval_notification_test.go", "kpi_definitions_test.go", "company_review_test.go", "platform_hold_test.go", "project_milestone_test.go", "representative_test.go", "passport_test.go", "professional_client_test.go", "market_desk_test.go", "stay_desk_test.go"},
     }[origin]
     if {p.name for p in package.glob("*.go")} != set(output) | added:
         raise ValueError("unexpected retained tests")

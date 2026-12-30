@@ -76,6 +76,11 @@ MARKET = tuple(
     ('POST', 'internal', '/customer-records', 'createCustomerRecord', 'marketplace-service'),
     ('GET', 'internal', '/customer-records/{domain}/{id}', 'readCustomerRecord', 'marketplace-service'),
     ('POST', 'internal', '/customer-records/{domain}/{id}/actions', 'actOnCustomerRecord', 'marketplace-service'),
+    ('GET', 'internal', '/reservations/{id}/guest-view', 'readGuestStay', 'marketplace-service'),
+    ('POST', 'internal', '/reservations/{id}/guest-requests', 'askAsGuest', 'marketplace-service'),
+    ('POST', 'internal', '/reservations/{id}/guest-requests/{request_id}/withdraw', 'withdrawGuestRequest', 'marketplace-service'),
+    ('GET', 'api', '/stay-desk/requests', 'listStayDeskRequests', 'api-gateway'),
+    ('POST', 'api', '/stay-desk/requests/{id}/answer', 'answerStayDeskRequest', 'api-gateway'),
 )
 
 

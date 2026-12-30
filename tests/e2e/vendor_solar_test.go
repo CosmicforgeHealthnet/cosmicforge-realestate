@@ -23,7 +23,7 @@ func (j *providerJourney) solarRules(role string) string {
 	const prefix = "/vendor-artisan/categories/"
 	typ, modes, conditions := kitType, []string{"READY_STOCK"}, []string{"NEW"}
 	if role == "ARTISAN" {
-		typ, modes, conditions = installerType, []string{"BOOKING"}, []string{}
+		typ, modes, conditions = installerType, []string{"BOOKING", "QUOTE"}, []string{}
 	}
 	rule := j.admin(false, prefix+"drafts", map[string]any{
 		"category_type_id": typ, "role": role, "schema_version": 1, "version": 1, "effective_at": time.Now().UTC().Add(-time.Minute),

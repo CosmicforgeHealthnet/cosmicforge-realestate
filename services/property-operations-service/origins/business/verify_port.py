@@ -136,6 +136,19 @@ def adapt(name, data):
              sig + b"\n\tif h.canonicalInventoryGraph(w, r, " + mode + b") {\n\t\treturn\n\t}")
             for name, mode in ((b"Hierarchy", b"false"), (b"Summary", b"true"))
         ],
+        # Where a stay is, and who offers it, for Marketplace search.
+        "internal/http/commercial_content.go": [
+            (b'\tMediaLinkIDs  []ids.ID `json:"media_link_ids"`\n}',
+             b'\tMediaLinkIDs  []ids.ID `json:"media_link_ids"`\n\t// Place lets Marketplace find the offer by where and what it is.\n\tPlace *ListingPlace `json:"place,omitempty"`\n}'),
+            (b"\t\tseen[id] = true\n\t}\n\treturn nil\n}\nfunc (c CommercialContent) quality()",
+             b"\t\tseen[id] = true\n\t}\n\tif c.Place != nil {\n\t\treturn c.Place.validate()\n\t}\n\treturn nil\n}\nfunc (c CommercialContent) quality()"),
+        ],
+        "internal/http/commercial_maintenance.go": [
+            (b'origins/business/internal/auth"\n',
+             b'origins/business/internal/auth"\n\t"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/distribution"\n'),
+            (b'\tbody["field_authority_versions"] = versions\n',
+             b'\tbody["field_authority_versions"] = versions\n\tif c.ProviderCode == distribution.Marketplace {\n\t\treturn h.marketplacePresentation(ctx, q, c, listing, body)\n\t}\n'),
+        ],
         "internal/http/commercial_channel_intake.go": [
             (b'"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/distribution"',
              b'"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/auth"\n\t"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/distribution"'),

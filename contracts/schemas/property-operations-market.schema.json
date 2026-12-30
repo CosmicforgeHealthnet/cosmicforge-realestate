@@ -14,7 +14,12 @@
     "GET /internal/v1/business-supply/market-offers/{id}",
     "POST /internal/v1/business-supply/customer-records",
     "GET /internal/v1/business-supply/customer-records/{domain}/{id}",
-    "POST /internal/v1/business-supply/customer-records/{domain}/{id}/actions"
+    "POST /internal/v1/business-supply/customer-records/{domain}/{id}/actions",
+    "GET /api/v1/business/stay-desk/requests",
+    "POST /api/v1/business/stay-desk/requests/{id}/answer",
+    "GET /internal/v1/business-supply/reservations/{id}/guest-view",
+    "POST /internal/v1/business-supply/reservations/{id}/guest-requests",
+    "POST /internal/v1/business-supply/reservations/{id}/guest-requests/{request_id}/withdraw"
   ],
   "$defs": {
     "OfferTerms": {
@@ -659,6 +664,95 @@
       "required": [
         "version",
         "action"
+      ]
+    },
+    "GuestRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "connection_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "stay_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "kind": {
+          "enum": [
+            "GUEST_DETAILS",
+            "ARRIVAL_TIME",
+            "SPECIAL_REQUEST",
+            "EARLY_CHECK_IN",
+            "LATE_CHECK_OUT",
+            "ONLINE_CHECK_IN",
+            "CHANGE_DATES",
+            "CANCEL_ROOMS",
+            "EXTEND_STAY",
+            "CHANGE_ROOM",
+            "LEAVE_EARLY",
+            "HOUSEKEEPING",
+            "MAINTENANCE",
+            "SERVICE",
+            "ACCESSIBILITY",
+            "MEALS",
+            "SPA",
+            "LAUNDRY",
+            "TRANSFER",
+            "TOUR",
+            "EVENT",
+            "LOST_PROPERTY",
+            "INCIDENT",
+            "EMERGENCY",
+            "CHARGE_QUESTION",
+            "OTHER"
+          ]
+        },
+        "statement": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "details": {
+          "type": "object",
+          "description": "CHANGE_DATES needs date_from and date_to, EXTEND_STAY and LEAVE_EARLY date_to, CANCEL_ROOMS rooms."
+        }
+      },
+      "required": [
+        "connection_id",
+        "kind",
+        "statement"
+      ]
+    },
+    "StayDeskAnswer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "state": {
+          "enum": [
+            "ACKNOWLEDGED",
+            "DONE",
+            "DECLINED"
+          ],
+          "description": "DONE for a change of dates, a longer stay or fewer rooms is refused until the booking itself was changed."
+        },
+        "answer": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Words for the guest; required for DONE and DECLINED"
+        },
+        "outcome_reference": {
+          "type": "string",
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "version",
+        "state"
       ]
     }
   }

@@ -298,9 +298,6 @@ func (in *SearchInput) check() error {
 	if in.Alerts, err = validAlerts(in.Alerts, searchAlerts); err != nil {
 		return err
 	}
-	if in.Filters["check_in"] != "" && len(in.Alerts) > 0 {
-		return bad("alerts", "Alerts do not work with fixed dates. Save the search without dates.")
-	}
 	_, err = build(in.Filters)
 	return err
 }

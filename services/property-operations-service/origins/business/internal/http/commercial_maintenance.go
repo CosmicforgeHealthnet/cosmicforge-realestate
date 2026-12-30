@@ -7,6 +7,7 @@ import (
 	"time"
 
 	businessauth "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/auth"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/distribution"
 	businessEvents "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/events"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/inventory"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/portfolio"
@@ -456,5 +457,8 @@ func (h *Handler) applyChannelContentAuthority(ctx context.Context, q database.Q
 	}
 	body["content"] = content
 	body["field_authority_versions"] = versions
+	if c.ProviderCode == distribution.Marketplace {
+		return h.marketplacePresentation(ctx, q, c, listing, body)
+	}
 	return nil
 }

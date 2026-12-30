@@ -30,7 +30,7 @@ var (
 	OwnerRecordEvents   = []string{"application.updated.v1", "rental_offer.updated.v1", "shortlet.booking.updated.v1", "tenancy.started.v1", "tenancy.ended.v1", "viewing.updated.v1", "sale.transaction.updated.v1"}
 	CompanyRecordEvents = []string{"listing.viewing.updated.v1", "rental.application.updated.v1", "rental.offer.updated.v1", "tenancy.updated.v1", "agreement.updated.v1", "tenancy.deposit.updated.v1", "tenancy.notice.updated.v1", "tenancy.renewal.updated.v1",
 		"tenancy.move_out.updated.v1", "commercial.deal.updated.v1", "commercial.transaction.updated.v1", "sale.offer.updated.v1", "sale.transaction.updated.v1", "sale.due_diligence.updated.v1", "sale.closing.updated.v1", "land.transaction.updated.v1",
-		"development.allocation.updated.v1", "development.snag.updated.v1", "dispute.updated.v1", "maintenance.request.updated.v1"}
+		"development.allocation.updated.v1", "development.snag.updated.v1", "dispute.updated.v1", "maintenance.request.updated.v1", "stay.request.updated.v1"}
 )
 
 // families give both origins one vocabulary.
@@ -88,6 +88,11 @@ const recordFields = `r.id,r.family,r.source,r.kind,r.source_id,r.organisation_i
 // OnOwnerRecord and OnCompanyRecord mark whose records must be read again.
 // The event itself is never shown: it says too little and may be late.
 func OnOwnerRecord(ctx context.Context, tx pgx.Tx, e events.Envelope) error {
+	if e.EventType == "shortlet.booking.updated.v1" {
+		if err := onHostBooking(ctx, tx, e); err != nil {
+			return err
+		}
+	}
 	var p struct {
 		Customer *ids.ID `json:"customer_ref_id"`
 		Buyer    *ids.ID `json:"buyer_ref_id"`
@@ -106,7 +111,10 @@ func OnOwnerRecord(ctx context.Context, tx pgx.Tx, e events.Envelope) error {
 }
 
 // OnCompanyRecord is the same for company records.
-func (s *Service) OnCompanyRecord(ctx context.Context, tx pgx.Tx, _ events.Envelope, b domainkit.BusinessEvent) error {
+func (s *Service) OnCompanyRecord(ctx context.Context, tx pgx.Tx, e events.Envelope, b domainkit.BusinessEvent) error {
+	if e.EventType == "stay.request.updated.v1" {
+		return s.onStayRequest(ctx, tx, b)
+	}
 	account, ok := s.RT.AccountFromReference(b.Snapshot.CounterpartyReference)
 	if !ok {
 		// Conditions, milestones and defects name the customer through the

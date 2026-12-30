@@ -14557,7 +14557,7 @@
      "name": "TestCustomersReadPassports",
      "result": "pass",
      "at": [
-      "services/marketplace-service/tests/integration/professional_services_test.go:80"
+      "services/marketplace-service/tests/integration/professional_services_test.go:86"
      ]
     }
    ]
@@ -20781,7 +20781,7 @@
      "name": "TestCustomersReadPassports",
      "result": "pass",
      "at": [
-      "services/marketplace-service/tests/integration/professional_services_test.go:80"
+      "services/marketplace-service/tests/integration/professional_services_test.go:86"
      ]
     }
    ]
@@ -26804,7 +26804,7 @@
      "name": "TestCustomersReadPassports",
      "result": "pass",
      "at": [
-      "services/marketplace-service/tests/integration/professional_services_test.go:80"
+      "services/marketplace-service/tests/integration/professional_services_test.go:86"
      ]
     }
    ]
@@ -26876,7 +26876,7 @@
      "name": "TestCustomersReadPassports",
      "result": "pass",
      "at": [
-      "services/marketplace-service/tests/integration/professional_services_test.go:80"
+      "services/marketplace-service/tests/integration/professional_services_test.go:86"
      ]
     }
    ]

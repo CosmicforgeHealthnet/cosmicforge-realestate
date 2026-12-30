@@ -129,6 +129,9 @@ func NewWith(rt *domainkit.Runtime, d Deps) domainkit.App {
 	s := &svc{rt: rt, deps: d}
 	places := &market.Service{RT: rt, Properties: d.Properties, Notifications: d.Notifications, Verification: d.Verification, Payments: d.Payment, Cashier: s}
 	s.places = places
+	if d.Supply != nil {
+		d.Supply.Project = market.OnSupply
+	}
 	rt.EnableRecovery(nil)
 	rt.EnableAccountLinks("step_up_at", "a.email_verified_at IS NOT NULL")
 	if rt.Accounts != nil {
@@ -408,6 +411,9 @@ type ariDay struct {
 }
 
 type projection struct {
+	// ID is the public identifier: the connection while it offers one
+	// listing, as every earlier link says, and else the listing itself.
+	ID             ids.ID
 	ConnectionID   ids.ID
 	OrganisationID ids.ID
 	PropertyID     ids.ID
@@ -427,16 +433,16 @@ type projection struct {
 	ARIAt     time.Time
 }
 
-const projectionQuery = `SELECT sc.id,sc.organisation_id,sc.property_id,c.payload,COALESCE(a.payload->'ari',c.payload->'ari'),COALESCE(a.updated_at,c.updated_at)
+const projectionQuery = `SELECT CASE WHEN (SELECT count(*) FROM listing_projections o WHERE o.connection_id=sc.id AND o.kind='CONTENT')=1 THEN sc.id ELSE c.listing_id END,sc.id,sc.organisation_id,sc.property_id,c.payload,COALESCE(a.payload->'ari',c.payload->'ari'),COALESCE(a.updated_at,c.updated_at)
 FROM supply_connections sc
 JOIN listing_projections c ON c.connection_id=sc.id AND c.kind='CONTENT' AND c.publication_state='PUBLISHED'
-LEFT JOIN listing_projections a ON a.connection_id=sc.id AND a.kind='ARI' AND a.publication_state='PUBLISHED'
+LEFT JOIN listing_projections a ON a.connection_id=sc.id AND a.listing_id=c.listing_id AND a.kind='ARI' AND a.publication_state='PUBLISHED'
 WHERE sc.state='ACTIVE'`
 
 func scanProjection(row pgx.Row) (projection, error) {
 	var p projection
 	var content, ari []byte
-	if err := row.Scan(&p.ConnectionID, &p.OrganisationID, &p.PropertyID, &content, &ari, &p.ARIAt); err != nil {
+	if err := row.Scan(&p.ID, &p.ConnectionID, &p.OrganisationID, &p.PropertyID, &content, &ari, &p.ARIAt); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return p, apperrors.NotFound("LISTING_NOT_FOUND", "Listing not found.")
 		}
@@ -496,7 +502,7 @@ func (p projection) summary() map[string]any {
 	if len(desc) > 280 {
 		desc = desc[:280]
 	}
-	return map[string]any{"listing_id": p.ConnectionID, "title": p.Content.Title, "summary": desc, "amenities": p.Content.Amenities, "property_id": p.PropertyID, "product_id": p.ProductID,
+	return map[string]any{"listing_id": p.ID, "title": p.Content.Title, "summary": desc, "amenities": p.Content.Amenities, "property_id": p.PropertyID, "product_id": p.ProductID,
 		"from_nightly_minor": from, "currency": currency, "availability_observed_at": p.ARIAt, "price_authority": "business-operations-service"}
 }
 
@@ -538,13 +544,13 @@ func (s *svc) search(w http.ResponseWriter, r *http.Request) {
 			item["indicative_total_minor"], item["currency"] = total, currency
 		}
 		items = append(items, item)
-		s.recordFunnel(r.Context(), p, "IMPRESSION", "mkt-impression:"+searchID.String()+":"+p.ConnectionID.String())
+		s.recordFunnel(r.Context(), p, "IMPRESSION", "mkt-impression:"+searchID.String()+":"+p.ID.String())
 	}
 	domainkit.Data(w, http.StatusOK, map[string]any{"items": items, "search_id": searchID})
 }
 
 func (s *svc) loadListing(ctx context.Context, q database.Querier, id ids.ID) (projection, error) {
-	return scanProjection(q.QueryRow(ctx, projectionQuery+` AND sc.id=$1`, id))
+	return scanProjection(q.QueryRow(ctx, projectionQuery+` AND (c.listing_id=$1 OR sc.id=$1) ORDER BY (c.listing_id=$1) DESC,c.listing_id LIMIT 1`, id))
 }
 
 func (s *svc) listing(w http.ResponseWriter, r *http.Request) {
@@ -613,6 +619,7 @@ func (s *svc) recordFunnel(ctx context.Context, p projection, stage, ref string)
 type Checkout struct {
 	ID                    ids.ID     `json:"id"`
 	ListingID             ids.ID     `json:"listing_id"`
+	ConnectionID          ids.ID     `json:"-"`
 	OrganisationID        ids.ID     `json:"-"`
 	PropertyID            ids.ID     `json:"property_id"`
 	ProductID             ids.ID     `json:"product_id"`
@@ -645,11 +652,11 @@ type Checkout struct {
 	CreatedAt    time.Time  `json:"created_at"`
 }
 
-const checkoutColumns = `id,connection_id,organisation_id,property_id,product_id,date_from::text,date_to::text,adults,children,quantity,business_quote_id,product_version,pool_version,amount_minor,currency,quote_expires_at,state,business_reservation_id,business_version,business_state,financial_state,hold_expires_at,wallet_id,collection_request_id,intent_id,checkout_url,last_synced_at,version,account_id,created_at`
+const checkoutColumns = `id,coalesce(listing_id,connection_id),connection_id,organisation_id,property_id,product_id,date_from::text,date_to::text,adults,children,quantity,business_quote_id,product_version,pool_version,amount_minor,currency,quote_expires_at,state,business_reservation_id,business_version,business_state,financial_state,hold_expires_at,wallet_id,collection_request_id,intent_id,checkout_url,last_synced_at,version,account_id,created_at`
 
 func scanCheckout(row pgx.Row) (Checkout, error) {
 	var c Checkout
-	err := row.Scan(&c.ID, &c.ListingID, &c.OrganisationID, &c.PropertyID, &c.ProductID, &c.DateFrom, &c.DateTo, &c.Adults, &c.Children, &c.Quantity, &c.BusinessQuoteID, &c.ProductVersion, &c.PoolVersion, &c.AmountMinor, &c.Currency, &c.QuoteExpiresAt, &c.State, &c.BusinessReservationID, &c.BusinessVersion, &c.BusinessState, &c.FinancialState, &c.HoldExpiresAt, &c.WalletID, &c.CollectionRequestID, &c.IntentID, &c.CheckoutURL, &c.LastSyncedAt, &c.Version, &c.AccountID, &c.CreatedAt)
+	err := row.Scan(&c.ID, &c.ListingID, &c.ConnectionID, &c.OrganisationID, &c.PropertyID, &c.ProductID, &c.DateFrom, &c.DateTo, &c.Adults, &c.Children, &c.Quantity, &c.BusinessQuoteID, &c.ProductVersion, &c.PoolVersion, &c.AmountMinor, &c.Currency, &c.QuoteExpiresAt, &c.State, &c.BusinessReservationID, &c.BusinessVersion, &c.BusinessState, &c.FinancialState, &c.HoldExpiresAt, &c.WalletID, &c.CollectionRequestID, &c.IntentID, &c.CheckoutURL, &c.LastSyncedAt, &c.Version, &c.AccountID, &c.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return c, apperrors.NotFound("CHECKOUT_NOT_FOUND", "Checkout not found.")
 	}
@@ -708,8 +715,8 @@ func (s *svc) quote(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, apperrors.Unavailable("Business returned no canonical quote for this listing.")
 		}
 		id := ids.New()
-		if _, err := tx.Exec(ctx, `INSERT INTO checkouts(id,account_id,connection_id,organisation_id,property_id,product_id,date_from,date_to,adults,children,quantity,business_quote_id,product_version,pool_version,amount_minor,currency,quote_expires_at,state) VALUES($1,$2,$3,$4,$5,$6,$7::date,$8::date,$9,$10,$11,$12,$13,$14,$15,$16,$17,'QUOTED')`,
-			id, domainkit.ActorID(ctx), p.ConnectionID, p.OrganisationID, p.PropertyID, p.ProductID, q.DateFrom, q.DateTo, in.Adults, in.Children, in.Quantity, q.QuoteID, q.ProductVersion, q.PoolVersion, q.AmountMinor, q.Currency, q.ExpiresAt); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO checkouts(id,account_id,listing_id,connection_id,organisation_id,property_id,product_id,date_from,date_to,adults,children,quantity,business_quote_id,product_version,pool_version,amount_minor,currency,quote_expires_at,state) VALUES($1,$2,$18,$3,$4,$5,$6,$7::date,$8::date,$9,$10,$11,$12,$13,$14,$15,$16,$17,'QUOTED')`,
+			id, domainkit.ActorID(ctx), p.ConnectionID, p.OrganisationID, p.PropertyID, p.ProductID, q.DateFrom, q.DateTo, in.Adults, in.Children, in.Quantity, q.QuoteID, q.ProductVersion, q.PoolVersion, q.AmountMinor, q.Currency, q.ExpiresAt, p.ID); err != nil {
 			if database.IsUniqueViolation(err, "checkouts_business_quote_id_key") {
 				return domainkit.Change{}, apperrors.Conflict("QUOTE_ALREADY_USED", "Business returned a quote that already belongs to a checkout.")
 			}
@@ -805,7 +812,7 @@ type businessReservation struct {
 
 func (s *svc) readBusiness(ctx context.Context, c Checkout) (businessReservation, error) {
 	var b businessReservation
-	err := s.rt.CallBusiness(ctx, c.OrganisationID, http.MethodGet, "/reservations/"+c.BusinessReservationID.String()+"?connection_id="+url.QueryEscape(c.ListingID.String()), "", nil, &b)
+	err := s.rt.CallBusiness(ctx, c.OrganisationID, http.MethodGet, "/reservations/"+c.BusinessReservationID.String()+"?connection_id="+url.QueryEscape(c.ConnectionID.String()), "", nil, &b)
 	return b, err
 }
 
@@ -912,7 +919,7 @@ func (s *svc) receipt(ctx context.Context, c Checkout, kind, version string, boo
 		event["expected_reservation_version"] = expected
 	}
 	var out receiptResult
-	err := s.rt.CallBusiness(ctx, c.OrganisationID, http.MethodPost, "/channel-receipts", "", map[string]any{"organisation_id": c.OrganisationID, "connection_id": c.ListingID, "receipt": event}, &out)
+	err := s.rt.CallBusiness(ctx, c.OrganisationID, http.MethodPost, "/channel-receipts", "", map[string]any{"organisation_id": c.OrganisationID, "connection_id": c.ConnectionID, "receipt": event}, &out)
 	if err == nil && !out.Accepted {
 		err = apperrors.Conflict("BUSINESS_NOT_ACCEPTED", "Business did not accept the request: "+out.Reason)
 	}
@@ -931,7 +938,7 @@ func (s *svc) assertGuest(ctx context.Context, c Checkout) error {
 	now := time.Now().UTC()
 	version := now.Unix() / 60
 	return s.rt.CallBusiness(ctx, c.OrganisationID, http.MethodPost, "/guest-assertions", "mkt-assert:"+c.ID.String()+":"+itoa(version), map[string]any{
-		"organisation_id": c.OrganisationID, "connection_id": c.ListingID, "property_id": c.PropertyID, "source_reference": "marketplace-customer:" + c.AccountID.String(),
+		"organisation_id": c.OrganisationID, "connection_id": c.ConnectionID, "property_id": c.PropertyID, "source_reference": "marketplace-customer:" + c.AccountID.String(),
 		"source_version": version, "state": "ACTIVE", "expires_at": now.Add(23 * time.Hour), "evidence_reference": "marketplace-authenticated-account:" + c.AccountID.String()}, nil)
 }
 
@@ -1059,7 +1066,7 @@ func (s *svc) pay(w http.ResponseWriter, r *http.Request) {
 			schedule = "ONE_TIME"
 		}
 		return s.rt.CallBusiness(ctx, c.OrganisationID, http.MethodPost, "/reservations/"+c.BusinessReservationID.String()+"/collections", "mkt-collect:"+c.ID.String(), map[string]any{
-			"organisation_id": c.OrganisationID, "connection_id": c.ListingID, "version": b.Version, "payment_policy_id": chosen.ID, "payment_policy_version": chosen.Version, "payment_policy_family": chosen.Key,
+			"organisation_id": c.OrganisationID, "connection_id": c.ConnectionID, "version": b.Version, "payment_policy_id": chosen.ID, "payment_policy_version": chosen.Version, "payment_policy_family": chosen.Key,
 			"payer_wallet_id": wl.WalletID, "consent_reference": "marketplace-checkout-consent:" + c.ID.String(), "legal_party_reference": "marketplace:" + acct.ID.String(), "email": acct.Email, "schedule": schedule}, &request)
 	}
 	s.rt.CommandWithPre(w, r, "checkout.pay", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
@@ -1167,7 +1174,7 @@ func (s *svc) review(w http.ResponseWriter, r *http.Request) {
 		}
 		review := map[string]any{"property_id": c.PropertyID, "source": "MARKETPLACE_VERIFIED_STAY", "external_review_id": "mkt-review:" + c.ID.String(), "source_version": 1, "reservation_id": c.BusinessReservationID,
 			"rating_value": in.Rating, "rating_scale": 5, "text": in.Body, "store_text": true, "content_reference": "marketplace-review:" + c.ID.String(), "reviewed_at": time.Now().UTC(), "moderation_status": "PUBLISHED"}
-		return s.rt.CallBusiness(ctx, c.OrganisationID, http.MethodPost, "/reviews", "mkt-review:"+c.ID.String(), map[string]any{"organisation_id": c.OrganisationID, "connection_id": c.ListingID, "review": review}, &accepted)
+		return s.rt.CallBusiness(ctx, c.OrganisationID, http.MethodPost, "/reviews", "mkt-review:"+c.ID.String(), map[string]any{"organisation_id": c.OrganisationID, "connection_id": c.ConnectionID, "review": review}, &accepted)
 	}
 	s.rt.CommandWithPre(w, r, "checkout.review", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		rid := ids.New()

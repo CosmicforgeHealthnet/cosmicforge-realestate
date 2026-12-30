@@ -182,6 +182,11 @@ func TestBusinessRegisteredRoutesMatchOpenAPIAndOfficialPostman(t *testing.T) {
 		"POST /internal/v1/business-supply/customer-records",
 		"GET /internal/v1/business-supply/customer-records/{domain}/{id}",
 		"POST /internal/v1/business-supply/customer-records/{domain}/{id}/actions",
+		"GET /api/v1/business/stay-desk/requests",
+		"POST /api/v1/business/stay-desk/requests/{id}/answer",
+		"GET /internal/v1/business-supply/reservations/{id}/guest-view",
+		"POST /internal/v1/business-supply/reservations/{id}/guest-requests",
+		"POST /internal/v1/business-supply/reservations/{id}/guest-requests/{request_id}/withdraw",
 	}) {
 		t.Fatal("Company offer contract drift")
 	}

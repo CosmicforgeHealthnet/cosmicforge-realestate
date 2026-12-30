@@ -205,7 +205,9 @@ type ActInput struct {
 }
 
 // evidenceReaders are the identities under which the origin reads a file.
-var evidenceReaders = []platform.Service{platform.PropertyOperationsService, platform.IndividualOwnerService, platform.BusinessOperationsService}
+// Property Operations reads as the owner's or the company's side; Media
+// grants nothing to property-operations-service itself.
+var evidenceReaders = []platform.Service{platform.IndividualOwnerService, platform.BusinessOperationsService}
 
 // lend checks that the files are the customer's own and scanned, and lets
 // the origin read them. They stay private to everyone else.

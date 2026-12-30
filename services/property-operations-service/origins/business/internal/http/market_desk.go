@@ -31,6 +31,7 @@ func (h *Handler) registerMarketDesk(r chi.Router) {
 	r.Post("/customer-records", h.deskCreate)
 	r.Get("/customer-records/{domain}/{id}", h.deskRecord)
 	r.Post("/customer-records/{domain}/{id}/actions", h.deskAct)
+	h.registerGuestDesk(r)
 }
 
 // customerMove is what one customer action does to a record. Without a

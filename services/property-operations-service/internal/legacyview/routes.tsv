@@ -470,6 +470,7 @@ GET	/api/v1/property-operations/business/staff/invitations	GET_api_v1_business_s
 GET	/api/v1/property-operations/business/staff/me	GET_api_v1_business_staff_me	api-gateway
 GET	/api/v1/property-operations/business/staff/{staff_id}	GET_api_v1_business_staff_staff_id	api-gateway
 GET	/api/v1/property-operations/business/staff/{staff_id}/handover	GET_api_v1_business_staff_staff_id_handover	api-gateway
+GET	/api/v1/property-operations/business/stay-desk/requests	listStayDeskRequests	api-gateway
 GET	/api/v1/property-operations/business/stays	GET_api_v1_business_stays	api-gateway
 GET	/api/v1/property-operations/business/stays/{id}	GET_api_v1_business_stays_id	api-gateway
 GET	/api/v1/property-operations/business/stays/{id}/early-departure	GET_api_v1_business_stays_id_early_departure	api-gateway
@@ -706,6 +707,7 @@ GET	/internal/v1/property-operations/business/project-authorizations/{id}/schedu
 GET	/internal/v1/property-operations/business/provider-assignments/{id}/asset-service	GET_internal_v1_business_supply_provider_assignments_id_asset_service	artisan-service
 GET	/internal/v1/property-operations/business/provider-assignments/{id}/payment	GET_internal_v1_business_supply_provider_assignments_id_payment	artisan-service
 GET	/internal/v1/property-operations/business/reservations/{id}	GET_internal_v1_business_supply_reservations_id	marketplace-service
+GET	/internal/v1/property-operations/business/reservations/{id}/guest-view	readGuestStay	marketplace-service
 GET	/internal/v1/property-operations/personal/accounts/{account_id}	adminGetOwnerAccount	admin-service
 GET	/internal/v1/property-operations/personal/admin/accounts/{account_id}/assistance	adminGetAssistance	admin-service
 GET	/internal/v1/property-operations/personal/admin/agreement-templates	adminListAgreementTemplates	admin-service
@@ -1323,6 +1325,7 @@ POST	/api/v1/property-operations/business/staff/invitations/{id}/revoke	POST_api
 POST	/api/v1/property-operations/business/staff/{staff_id}/handover	POST_api_v1_business_staff_staff_id_handover	api-gateway
 POST	/api/v1/property-operations/business/staff/{staff_id}/handover/{id}/acknowledge	POST_api_v1_business_staff_staff_id_handover_id_acknowledge	api-gateway
 POST	/api/v1/property-operations/business/staff/{staff_id}/handover/{id}/complete	POST_api_v1_business_staff_staff_id_handover_id_complete	api-gateway
+POST	/api/v1/property-operations/business/stay-desk/requests/{id}/answer	answerStayDeskRequest	api-gateway
 POST	/api/v1/property-operations/business/stays/{id}/early-departure	POST_api_v1_business_stays_id_early_departure	api-gateway
 POST	/api/v1/property-operations/business/stays/{id}/extensions	POST_api_v1_business_stays_id_extensions	api-gateway
 POST	/api/v1/property-operations/business/stays/{id}/extensions/{extension_id}/payment-requests	POST_api_v1_business_stays_id_extensions_extension_id_payment_requests	api-gateway
@@ -1624,6 +1627,8 @@ POST	/internal/v1/property-operations/business/partner-records/{domain}/{id}/tra
 POST	/internal/v1/property-operations/business/professional-appointments/{id}/findings	POST_internal_v1_business_supply_professional_appointments_id_findings	professional-services-service
 POST	/internal/v1/property-operations/business/provider-assignments/{id}/asset-service	POST_internal_v1_business_supply_provider_assignments_id_asset_service	artisan-service
 POST	/internal/v1/property-operations/business/reservations/{id}/collections	POST_internal_v1_business_supply_reservations_id_collections	marketplace-service
+POST	/internal/v1/property-operations/business/reservations/{id}/guest-requests	askAsGuest	marketplace-service
+POST	/internal/v1/property-operations/business/reservations/{id}/guest-requests/{request_id}/withdraw	withdrawGuestRequest	marketplace-service
 POST	/internal/v1/property-operations/business/reviews	POST_internal_v1_business_supply_reviews	marketplace-service
 POST	/internal/v1/property-operations/personal/accounts/{account_id}/reinstate	adminReinstateOwnerAccount	admin-service
 POST	/internal/v1/property-operations/personal/accounts/{account_id}/restrict	adminRestrictOwnerAccount	admin-service

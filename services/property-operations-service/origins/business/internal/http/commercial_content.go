@@ -34,6 +34,8 @@ type CommercialContent struct {
 	CheckInLocal  string   `json:"check_in_local"`
 	CheckOutLocal string   `json:"check_out_local"`
 	MediaLinkIDs  []ids.ID `json:"media_link_ids"`
+	// Place lets Marketplace find the offer by where and what it is.
+	Place *ListingPlace `json:"place,omitempty"`
 }
 
 func (c CommercialContent) validate() error {
@@ -58,6 +60,9 @@ func (c CommercialContent) validate() error {
 			return apperrors.InvalidRequest("Media link IDs must be unique UUIDv7 values.")
 		}
 		seen[id] = true
+	}
+	if c.Place != nil {
+		return c.Place.validate()
 	}
 	return nil
 }

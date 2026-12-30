@@ -65,6 +65,7 @@ func init() {
 }
 
 func (h *Handler) registerMarketOffers(r chi.Router) {
+	h.registerStayDesk(r)
 	for _, key := range []string{"market_offer", "development_offer"} {
 		d := opsDomains[key]
 		r.Get(d.Path, func(w http.ResponseWriter, r *http.Request) { h.opsDomainList(w, r, d) })

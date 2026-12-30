@@ -115,7 +115,8 @@ func (b *bizEnv) distribute() (listingTitle string) {
 	prop = b.node(b.property)
 	title := "Lekki Suites sea-view " + ids.New().String()[30:]
 	content := map[string]any{"title": title, "description": "A verified sea-view suite in Lekki with fast wifi and a balcony.", "language": "en-NG", "amenities": []string{"WIFI", "BALCONY"},
-		"house_rules": []string{"No smoking"}, "check_in_local": "15:00", "check_out_local": "11:00", "media_link_ids": []ids.ID{link.ID}}
+		"house_rules": []string{"No smoking"}, "check_in_local": "15:00", "check_out_local": "11:00", "media_link_ids": []ids.ID{link.ID},
+		"place": map[string]any{"property_type": "HOTEL", "room_type": "Sea-view suite", "city": "Lagos", "state_region": "Lagos", "country_code": "NG", "area_label": "Lekki"}}
 	var draft struct {
 		Listing struct {
 			ID      ids.ID `json:"id"`
@@ -194,6 +195,13 @@ func TestCrossServiceCertificationFlows(t *testing.T) {
 		p.t, b.t = t, t
 		customer, checkout = bookPaidStay(t, p, b, "ada@customer.cross")
 	})
+	t.Run("2b guest finds the stay by place and nights and is answered by the hotel", func(t *testing.T) {
+		p.t, b.t = t, t
+		if checkout.BusinessReservationID == nil || checkout.State != "CONFIRMED" {
+			t.Skip("depends on flow 2")
+		}
+		verifyHotelStay(t, p, b, customer, checkout, title)
+	})
 	t.Run("3 completed stay verified review and Business reputation", func(t *testing.T) {
 		p.t, b.t = t, t
 		if checkout.BusinessReservationID == nil || checkout.State != "CONFIRMED" {
@@ -269,6 +277,22 @@ func TestCrossServiceCertificationFlows(t *testing.T) {
 			BalanceMinor int64 `json:"balance_minor"`
 		}
 		b.must(b.owner, "GET", "/stays/"+stay.StayID.String(), nil, 200).data(t, &detail)
+		// The guest in the room sees the same bill as the front desk.
+		var seen struct {
+			Hotel struct {
+				Stays []struct {
+					ID    ids.ID `json:"id"`
+					Folio struct {
+						Version int64  `json:"version"`
+						Balance *int64 `json:"balance_minor"`
+					} `json:"folio"`
+				} `json:"stays"`
+			} `json:"hotel"`
+		}
+		mustStatus(t, p.as(customer, "GET", "/api/v1/marketplace/stays/"+checkout.ID.String(), nil), 200).data(t, &seen)
+		if len(seen.Hotel.Stays) != 1 || seen.Hotel.Stays[0].ID != stay.StayID || seen.Hotel.Stays[0].Folio.Version != detail.Folio.Version || seen.Hotel.Stays[0].Folio.Balance == nil || *seen.Hotel.Stays[0].Folio.Balance != detail.BalanceMinor {
+			t.Fatalf("guest sees %+v, front desk %+v", seen.Hotel, detail)
+		}
 		v = reservation()
 		out := map[string]any{"stay_id": stay.StayID, "version": detail.Stay.Version, "reservation_version": v.Reservation.Version, "folio_version": detail.Folio.Version, "reason": "Guest departed"}
 		if detail.BalanceMinor != 0 {
@@ -771,4 +795,70 @@ func bookPaidStay(t *testing.T, p *crossEnv, b *bizEnv, email string) (customer 
 		t.Fatalf("confirmation %+v", checkout)
 	}
 	return customer, checkout
+}
+
+// verifyHotelStay is scenario H for a company's rooms: Marketplace finds the
+// published stay where it is, its booked nights are gone for others, and what
+// the guest asks reaches the front desk, whose answer comes back.
+func verifyHotelStay(t *testing.T, p *crossEnv, b *bizEnv, customer string, checkout checkoutView, title string) {
+	t.Helper()
+	type request struct {
+		ID      ids.ID `json:"id"`
+		State   string `json:"state"`
+		Answer  string `json:"answer"`
+		Version int64  `json:"version"`
+	}
+	type stayView struct {
+		State    string `json:"state"`
+		DateFrom string `json:"date_from"`
+		Current  bool   `json:"current"`
+		Hotel    *struct {
+			MayAsk   []string  `json:"may_ask"`
+			Requests []request `json:"requests"`
+		} `json:"hotel"`
+	}
+	const market = "/api/v1/marketplace"
+	found := mustStatus(t, p.as("", "GET", market+"/properties/search?journey=HOTELS_AND_RESORTS&city=Lagos&limit=60", nil), 200)
+	if !strings.Contains(string(found.body), title) {
+		t.Fatalf("the hotel is not found in its city: %s", found.body)
+	}
+	path := market + "/stays/" + checkout.ID.String()
+	if r := mustStatus(t, p.as(customer, "GET", market+"/stays?view=UPCOMING", nil), 200); !strings.Contains(string(r.body), checkout.ID.String()) {
+		t.Fatalf("the booking is not in the list: %s", r.body)
+	}
+	read := func() stayView { return dataOf[stayView](t, mustStatus(t, p.as(customer, "GET", path, nil), 200)) }
+	if v := read(); !v.Current || v.Hotel == nil || v.State != "CONFIRMED" || v.DateFrom != b.dateFrom || len(v.Hotel.MayAsk) == 0 {
+		t.Fatalf("stay %+v", v)
+	}
+	stranger, _ := p.domainUser(platform.DomainMarketplace, "stranger@customer.cross")
+	ask := map[string]any{"kind": "EARLY_CHECK_IN", "statement": "We land at eight in the morning"}
+	mustStatus(t, p.as(stranger, "GET", path, nil), 404)
+	mustStatus(t, p.as(stranger, "POST", path+"/requests", ask), 404)
+	asked := dataOf[request](t, mustStatus(t, p.as(customer, "POST", path+"/requests", ask), 201))
+
+	list := b.must(b.owner, "GET", "/stay-desk/requests?property_id="+b.property.String(), nil, 200)
+	if !strings.Contains(string(list.body), asked.ID.String()) {
+		t.Fatalf("the front desk does not see the request: %s", list.body)
+	}
+	b.must(b.owner, "POST", "/stay-desk/requests/"+asked.ID.String()+"/answer", map[string]any{"version": asked.Version, "state": "DONE", "answer": "Your suite is ready from nine"}, 200)
+	if v := read(); len(v.Hotel.Requests) != 1 || v.Hotel.Requests[0].State != "DONE" || v.Hotel.Requests[0].Answer != "Your suite is ready from nine" {
+		t.Fatalf("answer %+v", v.Hotel)
+	}
+	eventually(t, 60*time.Second, "the guest is told of the answer", func() bool {
+		r := p.as(customer, "GET", market+"/alerts", nil)
+		return r.status == 200 && strings.Contains(string(r.body), asked.ID.String())
+	})
+	// The hotel cannot say that the dates changed while the booking did not.
+	longer := dataOf[request](t, mustStatus(t, p.as(customer, "POST", path+"/requests", map[string]any{"kind": "CHANGE_DATES", "statement": "One day later please", "details": map[string]any{"date_from": b.dateTo, "date_to": nextDay(t, b.dateTo)}}), 201))
+	b.must(b.owner, "POST", "/stay-desk/requests/"+longer.ID.String()+"/answer", map[string]any{"version": longer.Version, "state": "DONE", "answer": "Moved"}, 409)
+	mustStatus(t, p.as(customer, "POST", path+"/requests/"+longer.ID.String()+"/withdraw", map[string]any{"version": longer.Version}), 200)
+}
+
+func nextDay(t *testing.T, day string) string {
+	t.Helper()
+	d, err := time.Parse(time.DateOnly, day)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d.AddDate(0, 0, 1).Format(time.DateOnly)
 }

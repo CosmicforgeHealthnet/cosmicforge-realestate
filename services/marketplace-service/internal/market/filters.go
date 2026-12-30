@@ -335,8 +335,11 @@ func (w *where) dates(f map[string]string, number func(string) (float64, bool, e
 	}
 	w.stay = &stay{from: from, to: to, rooms: max(1, int(rooms))}
 	// Every night must be open for the party and the rules of arrival met.
-	w.add(`p.source='STAY' AND (SELECT count(*)=(%[2]s::text::date-%[1]s::text::date) AND bool_and(d.available>=%[3]s AND NOT d.stop_sell AND (d.day>%[1]s::text::date OR NOT d.closed_to_arrival AND d.minimum_nights<=(%[2]s::text::date-%[1]s::text::date) AND (d.maximum_nights=0 OR d.maximum_nights>=(%[2]s::text::date-%[1]s::text::date))))
- FROM market_stay_days d WHERE d.property_id=p.id AND d.day>=%[1]s::text::date AND d.day<%[2]s::text::date)`, from, to, w.stay.rooms)
+	// A private host has one place to give: it is free unless a booking takes
+	// one of the nights. The host's own calendar decides when it is quoted.
+	w.add(`(p.source='STAY' AND (SELECT count(*)=(%[2]s::text::date-%[1]s::text::date) AND bool_and(d.available>=%[3]s AND NOT d.stop_sell AND (d.day>%[1]s::text::date OR NOT d.closed_to_arrival AND d.minimum_nights<=(%[2]s::text::date-%[1]s::text::date) AND (d.maximum_nights=0 OR d.maximum_nights>=(%[2]s::text::date-%[1]s::text::date))))
+ FROM market_stay_days d WHERE d.property_id=p.id AND d.day>=%[1]s::text::date AND d.day<%[2]s::text::date)
+ OR p.source='OWNER' AND p.deal='SHORT_LET' AND %[3]s=1 AND coalesce((p.detail->>'minimum_nights')::int,0)<=(%[2]s::text::date-%[1]s::text::date) AND NOT EXISTS (SELECT 1 FROM market_booked_nights b WHERE b.listing_id=p.listing_id AND b.closes AND b.check_in<%[2]s::text::date AND b.check_out>%[1]s::text::date))`, from, to, w.stay.rooms)
 	w.reasons = append(w.reasons, "dates")
 	return nil
 }
