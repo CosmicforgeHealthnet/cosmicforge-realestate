@@ -18961,6 +18961,144 @@
         "parameters": [
           {
             "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "enum": [
+                "PERSONAL"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "firm_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "outcome",
+            "required": false,
+            "schema": {
+              "enum": [
+                "UNCERTAIN",
+                "COMMITTED",
+                "DENIED",
+                "CONFLICT"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "enum": [
+                "SUPPLY_PURCHASE",
+                "SUPPLY_SERVICE",
+                "SUPPLY_RENTAL",
+                "SUPPLY_RETURN",
+                "LISTING_CREATE",
+                "LISTING_EDIT",
+                "LISTING_PUBLISH",
+                "LISTING_PAUSE",
+                "LISTING_AVAILABILITY_CONFIRM",
+                "VIEWING_CREATE",
+                "VIEWING_CONFIRM",
+                "VIEWING_RESCHEDULE",
+                "VIEWING_CANCEL",
+                "VIEWING_ATTEND",
+                "VIEWING_COMPLETE",
+                "APPLICATION_REVIEW",
+                "APPLICATION_RECOMMEND",
+                "APPLICATION_DECIDE",
+                "AGREEMENT_PREPARE",
+                "AGREEMENT_SIGN",
+                "TENANCY_MOVE_IN",
+                "TENANCY_RENEW",
+                "TENANCY_NOTICE",
+                "TENANCY_MOVE_OUT",
+                "MAINTENANCE_CREATE",
+                "MAINTENANCE_QUOTE_REQUEST",
+                "MAINTENANCE_QUOTE_RECOMMEND",
+                "MAINTENANCE_APPROVE",
+                "MAINTENANCE_ASSIGN",
+                "MAINTENANCE_CHANGE_ORDER",
+                "MAINTENANCE_COMPLETE",
+                "MAINTENANCE_REWORK",
+                "PROFESSIONAL_REQUEST",
+                "PROFESSIONAL_DATA_ROOM_GRANT",
+                "PROFESSIONAL_DATA_ROOM_REVOKE",
+                "COMMERCIAL_INSPECT",
+                "COMMERCIAL_FIT_OUT",
+                "COMMERCIAL_SERVICE_CHARGE",
+                "COMMERCIAL_RENEWAL",
+                "LAND_INSPECT",
+                "LAND_ISSUE_REPORT",
+                "SALE_OFFER",
+                "SALE_CONDITION",
+                "SALE_HANDOVER",
+                "SHORTLET_RATE",
+                "SHORTLET_BOOKING_CHANGE",
+                "SHORTLET_CHECK_IN",
+                "SHORTLET_CHECK_OUT",
+                "SHORTLET_TURNOVER",
+                "HOTEL_ROOM_ASSIGN",
+                "HOTEL_ROOM_STATUS",
+                "HOTEL_GUEST_REQUEST",
+                "HOTEL_FOLIO_RECOMMEND",
+                "HOTEL_NIGHT_AUDIT_ACTION",
+                "ACCESS_ISSUE",
+                "ACCESS_REVOKE",
+                "ACCESS_KEY_TRANSFER",
+                "INSURANCE_INCIDENT",
+                "INSURANCE_CLAIM_EVIDENCE",
+                "OWNER_APPROVAL_REQUEST",
+                "REPORT_SUBMIT"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "enum": [
+                "SUMMARY"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 10000000,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
             "name": "key_id",
             "required": false,
             "schema": {
@@ -19006,6 +19144,9 @@
                   "properties": {
                     "data": {
                       "properties": {
+                        "has_more": {
+                          "type": "boolean"
+                        },
                         "items": {
                           "items": {
                             "additionalProperties": false,
@@ -19037,6 +19178,9 @@
                               "created_at": {
                                 "format": "date-time",
                                 "type": "string"
+                              },
+                              "details_withheld": {
+                                "type": "boolean"
                               },
                               "digest": {
                                 "type": "string"
@@ -19144,6 +19288,7 @@
                         }
                       },
                       "required": [
+                        "has_more",
                         "items"
                       ],
                       "type": "object"
@@ -19174,7 +19319,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history. Supply key_id with the OWNER mandate for custody decisions."
+        "summary": "The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history. Supply key_id with the OWNER mandate for custody decisions. Use workspace PERSONAL or firm_id. SUMMARY excludes details. Details are redacted when authority lapses."
       },
       "post": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
@@ -19265,6 +19410,9 @@
                         "created_at": {
                           "format": "date-time",
                           "type": "string"
+                        },
+                        "details_withheld": {
+                          "type": "boolean"
                         },
                         "digest": {
                           "type": "string"
@@ -19413,6 +19561,9 @@
                         "created_at": {
                           "format": "date-time",
                           "type": "string"
+                        },
+                        "details_withheld": {
+                          "type": "boolean"
                         },
                         "digest": {
                           "type": "string"
@@ -19596,6 +19747,9 @@
                         "created_at": {
                           "format": "date-time",
                           "type": "string"
+                        },
+                        "details_withheld": {
+                          "type": "boolean"
                         },
                         "digest": {
                           "type": "string"
@@ -39980,6 +40134,9 @@
                           "format": "date-time",
                           "type": "string"
                         },
+                        "details_withheld": {
+                          "type": "boolean"
+                        },
                         "digest": {
                           "type": "string"
                         },
@@ -40202,6 +40359,9 @@
                         "created_at": {
                           "format": "date-time",
                           "type": "string"
+                        },
+                        "details_withheld": {
+                          "type": "boolean"
                         },
                         "digest": {
                           "type": "string"
@@ -40426,6 +40586,9 @@
                           "format": "date-time",
                           "type": "string"
                         },
+                        "details_withheld": {
+                          "type": "boolean"
+                        },
                         "digest": {
                           "type": "string"
                         },
@@ -40648,6 +40811,9 @@
                         "created_at": {
                           "format": "date-time",
                           "type": "string"
+                        },
+                        "details_withheld": {
+                          "type": "boolean"
                         },
                         "digest": {
                           "type": "string"
@@ -40885,6 +41051,9 @@
                             "created_at": {
                               "format": "date-time",
                               "type": "string"
+                            },
+                            "details_withheld": {
+                              "type": "boolean"
                             },
                             "digest": {
                               "type": "string"
@@ -42390,6 +42559,9 @@
                                   "created_at": {
                                     "format": "date-time",
                                     "type": "string"
+                                  },
+                                  "details_withheld": {
+                                    "type": "boolean"
                                   },
                                   "digest": {
                                     "type": "string"
@@ -63718,6 +63890,9 @@
                                     "format": "date-time",
                                     "type": "string"
                                   },
+                                  "details_withheld": {
+                                    "type": "boolean"
+                                  },
                                   "digest": {
                                     "type": "string"
                                   },
@@ -70508,6 +70683,9 @@
                                   "created_at": {
                                     "format": "date-time",
                                     "type": "string"
+                                  },
+                                  "details_withheld": {
+                                    "type": "boolean"
                                   },
                                   "digest": {
                                     "type": "string"

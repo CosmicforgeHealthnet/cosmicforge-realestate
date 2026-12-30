@@ -31,6 +31,22 @@ import (
 type schema = map[string]any
 
 func parameterSchema(name, path string) schema {
+	if path == "/delegated-commands" {
+		switch name {
+		case "workspace":
+			return api.Enum("PERSONAL")
+		case "view":
+			return api.Enum("SUMMARY")
+		case "outcome":
+			return api.Enum("UNCERTAIN", "COMMITTED", "DENIED", "CONFLICT")
+		case "action":
+			keys := make([]string, 0, len(commands.Registry))
+			for _, a := range commands.Registry {
+				keys = append(keys, a.Key)
+			}
+			return api.Enum(keys...)
+		}
+	}
 	switch name {
 	case "activity":
 		return api.Enum("CREATED", "COMPLETED")
@@ -56,7 +72,7 @@ func parameterSchema(name, path string) schema {
 
 		return timestamp
 	case "offset":
-		if path == "/fees" || path == "/payouts" || path == "/field-tasks" || path == "/portfolio" {
+		if path == "/delegated-commands" || path == "/fees" || path == "/payouts" || path == "/field-tasks" || path == "/portfolio" {
 			return schema{"type": "integer", "minimum": 0, "maximum": 10000000, "default": 0}
 		}
 		return schema{"type": "integer", "minimum": 0}
@@ -66,7 +82,7 @@ func parameterSchema(name, path string) schema {
 		switch path {
 		case "/fees", "/field-tasks", "/portfolio":
 			return schema{"type": "integer", "minimum": 1, "maximum": 500, "default": 500}
-		case "/payouts":
+		case "/delegated-commands", "/payouts":
 			return schema{"type": "integer", "minimum": 1, "maximum": 200, "default": 200}
 		}
 		return schema{"type": "integer", "minimum": 1}
@@ -388,7 +404,10 @@ func success(rt api.Route) schema {
 	case "/delegated-actions":
 		return list(commands.Action{})
 	case "/delegated-commands", "/delegated-commands/{command_id}":
-		return record("/delegated-commands", commands.Command{})
+		if read && path == "/delegated-commands" {
+			return obj(schema{"items": array(model(commands.Command{})), "has_more": boolean})
+		}
+		return model(commands.Command{})
 	case "/mandates":
 		return list(delegation.Mandate{})
 	case "/mandates/{id}":

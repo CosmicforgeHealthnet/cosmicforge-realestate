@@ -439,6 +439,13 @@ const routes = {
     "auth": true,
     "keyed": false,
     "query": [
+      "workspace",
+      "firm_id",
+      "outcome",
+      "action",
+      "view",
+      "limit",
+      "offset",
       "key_id",
       "command_key",
       "mandate_source",
@@ -6111,6 +6118,13 @@ class P057Result {
 class P058Query {
   final Json data;
   const P058Query(this.data);
+  String? get workspace => data['workspace'] == null ? null : data['workspace'] as String;
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
+  String? get outcome => data['outcome'] == null ? null : data['outcome'] as String;
+  String? get action => data['action'] == null ? null : data['action'] as String;
+  String? get view => data['view'] == null ? null : data['view'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+  int? get offset => data['offset'] == null ? null : data['offset'] as int;
   String? get key_id => data['key_id'] == null ? null : data['key_id'] as String;
   String? get command_key => data['command_key'] == null ? null : data['command_key'] as String;
   String? get mandate_source => data['mandate_source'] == null ? null : data['mandate_source'] as String;
@@ -6125,6 +6139,7 @@ class P058ResultItemsItem {
   int get attempts => data['attempts'] as int;
   String get command_key => data['command_key'] as String;
   String get created_at => data['created_at'] as String;
+  bool? get details_withheld => data['details_withheld'] == null ? null : data['details_withheld'] as bool;
   String get digest => data['digest'] as String;
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   String get id => data['id'] as String;
@@ -6144,6 +6159,7 @@ class P058ResultItemsItem {
 class P058Result {
   final Json data;
   const P058Result(this.data);
+  bool get has_more => data['has_more'] as bool;
   List<P058ResultItemsItem> get items => (data['items'] as List).map<P058ResultItemsItem>((item) => P058ResultItemsItem(item as Json)).toList();
 }
 class P059Body {
@@ -6164,6 +6180,7 @@ class P059Result {
   int get attempts => data['attempts'] as int;
   String get command_key => data['command_key'] as String;
   String get created_at => data['created_at'] as String;
+  bool? get details_withheld => data['details_withheld'] == null ? null : data['details_withheld'] as bool;
   String get digest => data['digest'] as String;
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   String get id => data['id'] as String;
@@ -6194,6 +6211,7 @@ class P060Result {
   int get attempts => data['attempts'] as int;
   String get command_key => data['command_key'] as String;
   String get created_at => data['created_at'] as String;
+  bool? get details_withheld => data['details_withheld'] == null ? null : data['details_withheld'] as bool;
   String get digest => data['digest'] as String;
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   String get id => data['id'] as String;
@@ -9489,6 +9507,7 @@ class P135Result {
   int get attempts => data['attempts'] as int;
   String get command_key => data['command_key'] as String;
   String get created_at => data['created_at'] as String;
+  bool? get details_withheld => data['details_withheld'] == null ? null : data['details_withheld'] as bool;
   String get digest => data['digest'] as String;
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   String get id => data['id'] as String;
@@ -9526,6 +9545,7 @@ class P136Result {
   int get attempts => data['attempts'] as int;
   String get command_key => data['command_key'] as String;
   String get created_at => data['created_at'] as String;
+  bool? get details_withheld => data['details_withheld'] == null ? null : data['details_withheld'] as bool;
   String get digest => data['digest'] as String;
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   String get id => data['id'] as String;
@@ -9563,6 +9583,7 @@ class P137Result {
   int get attempts => data['attempts'] as int;
   String get command_key => data['command_key'] as String;
   String get created_at => data['created_at'] as String;
+  bool? get details_withheld => data['details_withheld'] == null ? null : data['details_withheld'] as bool;
   String get digest => data['digest'] as String;
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   String get id => data['id'] as String;
@@ -9600,6 +9621,7 @@ class P138Result {
   int get attempts => data['attempts'] as int;
   String get command_key => data['command_key'] as String;
   String get created_at => data['created_at'] as String;
+  bool? get details_withheld => data['details_withheld'] == null ? null : data['details_withheld'] as bool;
   String get digest => data['digest'] as String;
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   String get id => data['id'] as String;
@@ -9641,6 +9663,7 @@ class P139ResultSourceCommand {
   int get attempts => data['attempts'] as int;
   String get command_key => data['command_key'] as String;
   String get created_at => data['created_at'] as String;
+  bool? get details_withheld => data['details_withheld'] == null ? null : data['details_withheld'] as bool;
   String get digest => data['digest'] as String;
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   String get id => data['id'] as String;
@@ -9889,6 +9912,7 @@ class P148ResultItemsItemSourceCommand {
   int get attempts => data['attempts'] as int;
   String get command_key => data['command_key'] as String;
   String get created_at => data['created_at'] as String;
+  bool? get details_withheld => data['details_withheld'] == null ? null : data['details_withheld'] as bool;
   String get digest => data['digest'] as String;
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   String get id => data['id'] as String;
@@ -14214,6 +14238,7 @@ class P238ResultItemsItemSourceCommand {
   int get attempts => data['attempts'] as int;
   String get command_key => data['command_key'] as String;
   String get created_at => data['created_at'] as String;
+  bool? get details_withheld => data['details_withheld'] == null ? null : data['details_withheld'] as bool;
   String get digest => data['digest'] as String;
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   String get id => data['id'] as String;
@@ -15508,6 +15533,7 @@ class P268ResultItemsItemSourceCommand {
   int get attempts => data['attempts'] as int;
   String get command_key => data['command_key'] as String;
   String get created_at => data['created_at'] as String;
+  bool? get details_withheld => data['details_withheld'] == null ? null : data['details_withheld'] as bool;
   String get digest => data['digest'] as String;
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   String get id => data['id'] as String;

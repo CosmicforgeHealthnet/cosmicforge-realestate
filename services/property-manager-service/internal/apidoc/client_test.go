@@ -55,9 +55,19 @@ func TestClientDefinitions(t *testing.T) {
 		if data["properties"] == nil && data["items"] == nil {
 			t.Errorf("%s %s lacks data definition", rt.Method, rt.Path)
 		}
-		if rt.Method == "GET" && (rt.Path == "/fees" || rt.Path == "/payouts") {
+		if rt.Method == "GET" && (rt.Path == "/fees" || rt.Path == "/payouts" || rt.Path == "/delegated-commands") {
 			want := map[string]bool{"firm_id": true, "limit": true, "offset": true}
 			maximum := 500
+			if rt.Path == "/delegated-commands" {
+				maximum = 200
+				for _, name := range []string{"action", "outcome", "workspace", "view", "mandate_source", "mandate_id", "command_key", "key_id"} {
+					want[name] = true
+				}
+				row := data["properties"].(schema)["items"].(schema)["items"].(schema)["properties"].(schema)
+				if row["details_withheld"].(schema)["type"] != "boolean" {
+					t.Error("receipt visibility flag missing")
+				}
+			}
 			if rt.Path == "/payouts" {
 				want["obligation_id"] = true
 				maximum = 200

@@ -178,6 +178,8 @@ const destination = randomUUID(),
 let payoutBody: Record<string, unknown> = {};
 let commands = 0;
 const receipt = {
+  property_id: property,
+  firm_id: null,
   id: randomUUID(),
   mandate_id: mandate,
   actor_account_id: user,
@@ -1042,8 +1044,40 @@ test.beforeAll(async () => {
       res.destroy();
       return;
     }
-    if (path === "delegated-commands")
-      return send({ items: commands ? [receipt] : [] });
+    if (path === "delegated-commands") {
+      const q = new URL(req.url!, "http://local").searchParams;
+      if (
+        q.get("view") === "SUMMARY" &&
+        q.get("workspace") === "PERSONAL" &&
+        q.get("outcome") === "UNCERTAIN"
+      ) {
+        if (q.get("offset") === "25")
+          return send({
+            items: [
+              {
+                ...receipt,
+                id: randomUUID(),
+                action: "LISTING_PAUSE",
+                state: "SENT",
+              },
+            ],
+            has_more: false,
+          });
+        return send({
+          items: [
+            {
+              ...receipt,
+              id: randomUUID(),
+              state: "SENT",
+              firm_id: randomUUID(),
+              action: "ACCESS_KEY_TRANSFER",
+            },
+          ],
+          has_more: true,
+        });
+      }
+      return send({ items: commands ? [receipt] : [], has_more: false });
+    }
     if (path === "delegated-commands/" + receipt.id) return send(receipt);
     if (path === "agreements") return send({ items: [agreement] });
     if (path === "agreements/" + agreement.id) return send(agreement);
@@ -1395,11 +1429,9 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await expect(page.getByText("Lettings support")).toBeVisible();
   await expect(page.getByText(/Total NGN.2,500.99/)).toBeVisible();
   await expect(
-    page
-      .locator("p:visible")
-      .filter({
-        hasText: /2 × NGN\s*1,000\.00 \+ NGN\s*500\.00 = NGN\s*2,500\.00/,
-      }),
+    page.locator("p:visible").filter({
+      hasText: /2 × NGN\s*1,000\.00 \+ NGN\s*500\.00 = NGN\s*2,500\.00/,
+    }),
   ).toHaveCount(1);
   const accept = page.getByRole("button", { name: "Accept agreement" });
   await shot("agreement");
@@ -1788,6 +1820,17 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await page.getByText("Check progress").click();
   await expect(page.getByText("Committed", { exact: true })).toBeVisible();
   await page.getByText("Return to inbox").click();
+  await page.getByLabel("Action status").selectOption("UNCERTAIN");
+  await page.getByText("No matching actions in this workspace.").waitFor();
+  await page.getByRole("button", { name: "Older actions" }).click();
+  await expect(page.getByText("Listing pause", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Checking outcome", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Newer actions" }).click();
+  await expect(
+    page.getByText("No matching actions in this workspace."),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Reports", exact: true }).click();
   await page.getByLabel("Filter by property").selectOption(mandate);
   await page.getByLabel("Period start").fill("2026-03-01T10:00");

@@ -316,6 +316,7 @@ class _GuideState extends State<GuideCard> {
           );
           if (p.items.any(
             (t) =>
+                t.firm_id == firm &&
                 t.assignee_id == widget.me.id &&
                 (step == 'work'
                     ? t.started_at != null
@@ -326,7 +327,16 @@ class _GuideState extends State<GuideCard> {
           if (!p.has_more || !mounted) return false;
         }
       case 'maintenance':
-        return (await sdk.p058()).items.any(
+        return (await sdk.p058(
+          query: P058Query({
+            ...scope,
+            if (firm == null) 'workspace': 'PERSONAL',
+            'view': 'SUMMARY',
+            'action': 'MAINTENANCE_CREATE',
+            'outcome': 'COMMITTED',
+            'limit': 1,
+          }),
+        )).items.any(
           (c) =>
               c.firm_id == firm &&
               c.actor_account_id == widget.me.id &&
@@ -334,9 +344,19 @@ class _GuideState extends State<GuideCard> {
               c.state == 'COMMITTED',
         );
       case 'report':
-        return (await sdk.p239(query: P239Query(scope))).items.any(
-          (r) => r.submitted_at != null && r.author_id == widget.me.id,
-        );
+        for (int page = 0; ; page++) {
+          final reports = await sdk.p239(
+            query: P239Query({...scope, 'limit': 100, 'offset': page * 100}),
+          );
+          if (reports.items.any(
+            (r) => r.submitted_at != null && r.author_id == widget.me.id,
+          )) {
+            return true;
+          }
+          if (!reports.has_more || reports.items.isEmpty || !mounted) {
+            return false;
+          }
+        }
       case 'earnings':
         return (await sdk.p068(query: P068Query(scope))).fees.isNotEmpty;
       case 'payout':

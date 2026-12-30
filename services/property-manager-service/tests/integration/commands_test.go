@@ -200,6 +200,10 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 		status, count int
 	}{
 		{"mandate_source=OWNER&mandate_id=" + mandate, 200, 1},
+		{"workspace=PERSONAL&action=MAINTENANCE_CREATE&outcome=COMMITTED", 200, 1},
+		{"workspace=PERSONAL&firm_id=" + firm, 400, 0}, {"firm_id=" + firm, 200, 0},
+		{"view=RAW", 400, 0}, {"action=OTHER", 400, 0}, {"outcome=OTHER", 400, 0},
+		{"limit=201", 400, 0}, {"limit=2&limit=1", 400, 0}, {"offset=-1", 400, 0},
 		{"mandate_source=BUSINESS&mandate_id=" + mandate, 200, 0},
 		{"mandate_source=OWNER&mandate_id=" + ids.New().String(), 200, 0},
 		{"mandate_source=OWNER", 400, 0}, {"mandate_id=" + mandate, 400, 0},
@@ -253,6 +257,18 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 		t.Fatalf("in-flight command lost %s", pending.Raw)
 	}
 	pendingID := pending.Data()["id"].(string)
+	recent := k.Actor(admin, "GET", "/delegated-commands?workspace=PERSONAL&limit=1&view=SUMMARY", "", nil)
+	if recent.Status != 200 || recent.Data()["has_more"] != true || len(recent.Items()) != 1 || recent.Items()[0].(map[string]any)["payload"] != nil || recent.Items()[0].(map[string]any)["details_withheld"] != true {
+		t.Fatalf("history page %s", recent.Raw)
+	}
+	older := k.Actor(admin, "GET", "/delegated-commands?workspace=PERSONAL&limit=1&offset=1&view=SUMMARY", "", nil)
+	if len(older.Items()) != 1 || older.Items()[0].(map[string]any)["id"] == recent.Items()[0].(map[string]any)["id"] {
+		t.Fatalf("second page %s", older.Raw)
+	}
+	if open := k.Actor(admin, "GET", "/delegated-commands?outcome=UNCERTAIN", "", nil); len(open.Items()) != 1 || open.Items()[0].(map[string]any)["id"] != pendingID || open.Items()[0].(map[string]any)["payload"] == nil {
+		t.Fatalf("unresolved commands %s", open.Raw)
+	}
+
 	src.mu.Lock()
 	src.receipts[pendingID] = map[string]any{"command_id": pendingID, "state": "COMMITTED", "result": map[string]any{"work": "complete"}}
 	src.mu.Unlock()
@@ -413,7 +429,7 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 	if d := cmd(tolu, "s-1", "OWNER_APPROVAL_REQUEST", report, ""); d.Status != 403 {
 		t.Fatalf("no scope grant yet: %d %s", d.Status, d.Raw)
 	}
-	k.Actor(admin, "POST", "/firms/"+firm+"/scope-grants", "g-tolu", map[string]any{"membership_id": membership, "mandate_source": "OWNER", "mandate_id": mandate, "capabilities": []string{"report.submit"}})
+	toluGrant := k.Actor(admin, "POST", "/firms/"+firm+"/scope-grants", "g-tolu", map[string]any{"membership_id": membership, "mandate_source": "OWNER", "mandate_id": mandate, "capabilities": []string{"report.submit"}})
 	if r := k.Actor(tolu, "GET", controlPath+"REQUEST", "", nil); r.Status != 403 {
 		t.Fatalf("report scope cannot read controls: %d", r.Status)
 	}
@@ -426,6 +442,25 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 	}
 	if g := k.Actor(admin, "GET", "/delegated-commands/"+d.Data()["id"].(string), "", nil); g.Status != 404 {
 		t.Fatalf("commands are the actor's own: %d", g.Status)
+	}
+
+	staffReceipt := d.Data()["id"].(string)
+	if list := k.Actor(tolu, "GET", "/delegated-commands?firm_id="+firm, "", nil); len(list.Items()) != 1 || list.Items()[0].(map[string]any)["payload"] == nil {
+		t.Fatalf("granted history %s", list.Raw)
+	}
+	if revoked := k.Actor(admin, "POST", "/scope-grants/"+toluGrant.Data()["id"].(string)+"/revoke", "stop-tolu", nil); revoked.Status != 200 {
+		t.Fatal("failed to revoke staff grant")
+	}
+	for _, read := range []domaintest.Response{
+		k.Actor(tolu, "GET", "/delegated-commands/"+staffReceipt, "", nil),
+		cmd(tolu, "s-2", "OWNER_APPROVAL_REQUEST", report, ""),
+	} {
+		if read.Status != 200 || read.Data()["state"] != "COMMITTED" || read.Data()["details_withheld"] != true || read.Data()["payload"] != nil || read.Data()["result"] != nil {
+			t.Fatalf("former staff receipt %s", read.Raw)
+		}
+	}
+	if list := k.Actor(tolu, "GET", "/delegated-commands?command_key=s-2", "", nil); len(list.Items()) != 1 || list.Items()[0].(map[string]any)["payload"] != nil || list.Items()[0].(map[string]any)["result"] != nil {
+		t.Fatalf("former staff history %s", list.Raw)
 	}
 
 	// Approval does not itself hand over the key. A transfer requires the exact

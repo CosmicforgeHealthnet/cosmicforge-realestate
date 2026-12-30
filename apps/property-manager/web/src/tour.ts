@@ -109,6 +109,7 @@ export async function verifyVisit(
     if (
       page.items.some(
         (t) =>
+          (t.firm_id || "") === firm &&
           t.assignee_id === actor &&
           (inspection
             ? t.kind === "INSPECTION" && !!t.completed_at

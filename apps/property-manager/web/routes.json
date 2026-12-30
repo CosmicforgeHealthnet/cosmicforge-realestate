@@ -435,6 +435,13 @@
     "auth": true,
     "keyed": false,
     "query": [
+      "workspace",
+      "firm_id",
+      "outcome",
+      "action",
+      "view",
+      "limit",
+      "offset",
       "key_id",
       "command_key",
       "mandate_source",

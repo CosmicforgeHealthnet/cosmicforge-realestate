@@ -735989,7 +735989,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/delegated-commands?key_id={{key_id}}&command_key={{command_key}}&mandate_source={{mandate_source}}&mandate_id={{mandate_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/delegated-commands?workspace={{workspace}}&firm_id={{firm_id}}&outcome={{outcome}}&action={{action}}&view={{view}}&limit={{limit}}&offset={{offset}}&key_id={{key_id}}&command_key={{command_key}}&mandate_source={{mandate_source}}&mandate_id={{mandate_id}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -736000,6 +736000,34 @@
                     "delegated-commands"
                   ],
                   "query": [
+                    {
+                      "key": "workspace",
+                      "value": "{{workspace}}"
+                    },
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    },
+                    {
+                      "key": "outcome",
+                      "value": "{{outcome}}"
+                    },
+                    {
+                      "key": "action",
+                      "value": "{{action}}"
+                    },
+                    {
+                      "key": "view",
+                      "value": "{{view}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "offset",
+                      "value": "{{offset}}"
+                    },
                     {
                       "key": "key_id",
                       "value": "{{key_id}}"
@@ -736018,7 +736046,7 @@
                     }
                   ]
                 },
-                "description": "The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history. Supply key_id with the OWNER mandate for custody decisions."
+                "description": "The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history. Supply key_id with the OWNER mandate for custody decisions. Use workspace PERSONAL or firm_id. SUMMARY excludes details. Details are redacted when authority lapses."
               }
             },
             {

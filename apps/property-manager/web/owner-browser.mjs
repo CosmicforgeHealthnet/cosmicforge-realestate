@@ -328,6 +328,17 @@ try {
     )
     .toBe(true);
   await click("Return to inbox");
+  step = "check scoped command history";
+  await page.getByLabel("Action status").selectOption("COMMITTED");
+  const history = page.locator('section[data-guide="P058"]');
+  await history
+    .getByText("Maintenance create", { exact: true })
+    .first()
+    .click();
+  await page.getByRole("heading", { name: "Command receipt" }).waitFor();
+  await expect(page.getByText("Committed", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Only the outcome is available/)).toHaveCount(0);
+  await click("Return to inbox");
   await click("Portfolio");
   await row.click();
   await click("Maintenance");

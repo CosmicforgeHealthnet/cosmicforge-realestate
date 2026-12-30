@@ -1199,26 +1199,12 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                           ),
                         ),
                       if (filter == 'pending' || filter.isEmpty)
-                        Load(
-                          () => sdk.p058(),
-                          (p) => records(
-                            p.items
-                                .where(
-                                  (x) =>
-                                      filter.isEmpty ||
-                                      x.state == 'UNKNOWN_PENDING_READBACK',
-                                )
-                                .map(
-                                  (x) => ListTile(
-                                    title: Text(title(x.action)),
-                                    subtitle: Text(
-                                      x.state == 'UNKNOWN_PENDING_READBACK'
-                                          ? 'Awaiting confirmation. Do not send again.'
-                                          : title(x.state),
-                                    ),
-                                  ),
-                                ),
-                          ),
+                        ReceiptHistory(
+                          sdk,
+                          widget.me.id,
+                          firm,
+                          filter == "pending",
+                          key: ValueKey("receipts.$firm.$epoch.$filter"),
                         ),
                       if (filter.isEmpty && firm == null)
                         TrustPanel(sdk, reload),

@@ -2509,6 +2509,94 @@ function Appointment({ ctx, id }: { ctx: Context; id: string }) {
     </Panel>
   );
 }
+function CommandHistory({ ctx, pending }: { ctx: Context; pending: boolean }) {
+  const [page, go] = useState(0);
+  type Outcome = Operations["P058"]["query"]["outcome"];
+  const [choice, choose] = useState<Outcome>(pending ? "UNCERTAIN" : undefined);
+  const limit = 25;
+  return (
+    <section>
+      <label>
+        Action status
+        <select
+          value={choice || ""}
+          onChange={(e) => {
+            go(0);
+            choose((e.target.value || undefined) as Outcome);
+          }}
+        >
+          <option value="">All outcomes</option>
+          <option value="UNCERTAIN">Awaiting confirmation</option>
+          <option value="COMMITTED">Confirmed</option>
+          <option value="DENIED">Denied</option>
+          <option value="CONFLICT">Conflicts</option>
+        </select>
+      </label>
+      <Panel
+        key={[choice, page].join("-")}
+        ctx={ctx}
+        title="Command outcomes"
+        op="P058"
+        args={{
+          query: {
+            ...(ctx.workspace
+              ? { firm_id: ctx.workspace }
+              : { workspace: "PERSONAL" }),
+            view: "SUMMARY",
+            outcome: choice,
+            limit,
+            offset: page * limit,
+          },
+        }}
+      >
+        {(d) => (
+          <>
+            <Rows
+              items={d.items.filter(
+                (c) =>
+                  (c.firm_id || "") === ctx.workspace &&
+                  c.actor_account_id === ctx.me.id &&
+                  (!choice ||
+                    (choice === "UNCERTAIN"
+                      ? uncertain(c.state)
+                      : choice === c.state)),
+              )}
+              empty="No matching actions in this workspace."
+            >
+              {(c) => (
+                <Row
+                  key={c.id}
+                  title={label(c.action)}
+                  sub={
+                    label(c.mandate_source) +
+                    " · " +
+                    short(c.property_id) +
+                    " · " +
+                    date(c.created_at)
+                  }
+                  state={uncertain(c.state) ? "Checking outcome" : c.state}
+                  open={() => ctx.go("inbox/" + c.id)}
+                />
+              )}
+            </Rows>
+            {(page > 0 || d.has_more) && (
+              <div className="actions">
+                <button disabled={!page} onClick={() => go(page - 1)}>
+                  Newer actions
+                </button>
+                <span role="status">Page {page + 1}</span>
+                <button disabled={!d.has_more} onClick={() => go(page + 1)}>
+                  Older actions
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </Panel>
+    </section>
+  );
+}
+
 function Inbox({
   ctx,
   id,
@@ -2526,77 +2614,81 @@ function Inbox({
         ctx={ctx}
         title="Command receipt"
       >
-        {(c) => (
-          <>
-            <h2>{label(c.action)}</h2>
-            <p>
-              {uncertain(c.state)
-                ? "We’re checking whether this went through. Do not send it again."
-                : label(c.state)}
+        {(c) =>
+          c.actor_account_id !== ctx.me.id ||
+          c.id !== id ||
+          (c.firm_id || "") !== ctx.workspace ? (
+            <p role="alert">
+              This receipt is not available in the selected workspace.
             </p>
-            {c.state === "COMMITTED" && (
-              <>
-                {(c.result as { state?: string } | null)?.state ===
-                  "RECOMMENDATION_RECORDED" && (
-                  <p>
-                    The recommendation was recorded. The owner must make the
-                    sale decision.
-                  </p>
-                )}
-                {c.action === "ACCESS_KEY_TRANSFER" && (
-                  <p>
-                    Owner approval recorded. Return to Key custody to confirm
-                    physical transfer.
-                  </p>
-                )}
-                {c.action === "ACCESS_ISSUE" && (
-                  <p>Awaiting owner approval. Access has not been issued.</p>
-                )}
-                {c.action === "INSURANCE_INCIDENT" && (
-                  <p>
-                    Incident recorded. The owner must contact the insurer
-                    separately.
-                  </p>
-                )}
-              </>
-            )}
-            <p>{c.message}</p>
-            <p>
-              Reference {c.id} · {date(c.created_at)}
-            </p>
-            <button onClick={ctx.refresh}>Check progress</button>
-            {!uncertain(c.state) && (
-              <button
-                onClick={async () => {
-                  await acknowledge(ctx.me.id, c);
-                  ctx.go("inbox");
-                }}
-              >
-                Return to inbox
-              </button>
-            )}
-          </>
-        )}
+          ) : (
+            <>
+              <h2>{label(c.action)}</h2>
+              {c.details_withheld && (
+                <p>
+                  Only the outcome is available. You need current property
+                  access to see further details.
+                </p>
+              )}
+              <p>
+                {uncertain(c.state)
+                  ? "We’re checking whether this went through. Do not send it again."
+                  : label(c.state)}
+              </p>
+              {!c.details_withheld && c.state === "COMMITTED" && (
+                <>
+                  {(c.result as { state?: string } | null)?.state ===
+                    "RECOMMENDATION_RECORDED" && (
+                    <p>
+                      The recommendation was recorded. The owner must make the
+                      sale decision.
+                    </p>
+                  )}
+                  {c.action === "ACCESS_KEY_TRANSFER" && (
+                    <p>
+                      Owner approval recorded. Return to Key custody to confirm
+                      physical transfer.
+                    </p>
+                  )}
+                  {c.action === "ACCESS_ISSUE" && (
+                    <p>Awaiting owner approval. Access has not been issued.</p>
+                  )}
+                  {c.action === "INSURANCE_INCIDENT" && (
+                    <p>
+                      Incident recorded. The owner must contact the insurer
+                      separately.
+                    </p>
+                  )}
+                </>
+              )}
+              <p>{c.message}</p>
+              <p>
+                Reference {c.id} · {date(c.created_at)}
+              </p>
+              <button onClick={ctx.refresh}>Check progress</button>
+              {!uncertain(c.state) && (
+                <button
+                  onClick={async () => {
+                    await acknowledge(ctx.me.id, c);
+                    ctx.go("inbox");
+                  }}
+                >
+                  Return to inbox
+                </button>
+              )}
+            </>
+          )
+        }
       </Panel>
     );
   return (
     <>
       {(!filter || filter === "pending") && (
-        <Panel ctx={ctx} title="Command outcomes" op="P058">
-          {(d) => (
-            <Rows items={d.items.filter((c) => !filter || uncertain(c.state))}>
-              {(c) => (
-                <Row
-                  key={c.id}
-                  title={label(c.action)}
-                  sub={date(c.created_at)}
-                  state={uncertain(c.state) ? "Checking outcome" : c.state}
-                  open={() => ctx.go("inbox/" + c.id)}
-                />
-              )}
-            </Rows>
-          )}
-        </Panel>
+        <CommandHistory
+          key={ctx.workspace + "." + filter}
+          ctx={ctx}
+          pending={filter === "pending"}
+        />
       )}
       {(!filter || filter === "approvals") && (
         <Panel ctx={ctx} op="P018" title="Pending approvals">

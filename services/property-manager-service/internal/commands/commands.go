@@ -83,7 +83,7 @@ func (m *Module) Routes() []api.Route {
 		a(g, "/warranties", 200, nil, m.listSupply(domainkit.ManagedReturn), "My return and warranty requests under a current mandate.", api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
 		a(g, "/delegated-actions", 200, nil, m.listActions, "The typed delegated-action registry: firm and source capabilities, required fields, MFA, approval and amount rules per action. Supply both mandate selectors for current scoped actions.", api.Param{Name: "mandate_source"}, api.Param{Name: "mandate_id"}),
 		a(p, "/delegated-commands", 201, commandInput{}, m.create, "Perform a typed action under a mandate. PM checks the actor, firm staff scope, mandate state and capability; the source re-authorizes and commits or rejects. Header Idempotency-Key = command key."),
-		a(g, "/delegated-commands", 200, nil, m.list, "The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history. Supply key_id with the OWNER mandate for custody decisions.", api.Param{Name: "key_id"}, api.Param{Name: "command_key"}, api.Param{Name: "mandate_source"}, api.Param{Name: "mandate_id"}),
+		a(g, "/delegated-commands", 200, nil, m.list, "The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history. Supply key_id with the OWNER mandate for custody decisions. Use workspace PERSONAL or firm_id. SUMMARY excludes details. Details are redacted when authority lapses.", api.Param{Name: "workspace"}, api.Param{Name: "firm_id"}, api.Param{Name: "outcome"}, api.Param{Name: "action"}, api.Param{Name: "view"}, api.Param{Name: "limit"}, api.Param{Name: "offset"}, api.Param{Name: "key_id"}, api.Param{Name: "command_key"}, api.Param{Name: "mandate_source"}, api.Param{Name: "mandate_id"}),
 		a(g, "/delegated-commands/{command_id}", 200, nil, m.get, "One command; an unknown outcome is read back from the source first."),
 		a(p, "/approval-requests", 201, approvalInput{}, m.createApproval, "Ask the source owner/organisation to approve an exact action (digest-bound); later commands cite it."),
 		a(g, "/approval-requests", 200, nil, m.listApprovals, "The actor's approval requests with their last known source state (the single read refreshes it live).",
@@ -297,6 +297,7 @@ func check(a Action, md Mandate, payload map[string]any) error {
 
 // Command is a delegated command.
 type Command struct {
+	DetailsWithheld    bool            `json:"details_withheld,omitempty"`
 	ID                 ids.ID          `json:"id"`
 	CommandKey         string          `json:"command_key"`
 	ActorAccountID     ids.ID          `json:"actor_account_id"`
@@ -395,6 +396,9 @@ func (m *Module) submit(w http.ResponseWriter, r *http.Request, in commandInput)
 				domainkit.Fail(w, r, e)
 				return
 			}
+		}
+		if !m.mayReadDetails(ctx, existing, receiptScopes{}) {
+			existing = summaryReceipt(existing)
 		}
 		domainkit.Data(w, http.StatusOK, existing)
 		return
@@ -622,6 +626,40 @@ func (m *Module) own(ctx context.Context, id ids.ID) (Command, error) {
 	return scanCommand(m.rt.Pool.QueryRow(ctx, `SELECT `+cmdCols+` FROM delegated_commands WHERE id=$1 AND actor_account_id=$2`, id, domainkit.ActorID(ctx)))
 }
 
+// A former assignee still needs an outcome to avoid repeating an operation.
+// The original payload and source response require current property authority.
+type receiptScope struct {
+	source, capability string
+	mandate            ids.ID
+}
+type receiptScopes map[receiptScope]Mandate
+
+func (m *Module) mayReadDetails(ctx context.Context, c Command, cache receiptScopes) bool {
+	action, ok := Lookup(c.Action)
+	if !ok || c.ActorAccountID != domainkit.ActorID(ctx) {
+		return false
+	}
+	k := receiptScope{c.MandateSource, action.FirmCapability, c.MandateID}
+	md, ok := cache[k]
+	if !ok {
+		var err error
+		md, err = m.resolve(ctx, m.rt.Pool, k.source, k.mandate, k.capability)
+		if err != nil {
+			md = Mandate{}
+		}
+		cache[k] = md
+	}
+	return md.Live && m.rt.Now().Sub(md.SyncedAt) <= FreshFor && md.AssignmentID == c.SourceAssignmentID && md.PropertyID == c.PropertyID && md.ManagerAccountID == c.ManagerAccountID &&
+		(md.FirmID == nil && c.FirmID == nil || md.FirmID != nil && c.FirmID != nil && *md.FirmID == *c.FirmID) &&
+		action.SourceCapability(md.Source) == c.SourceCapability && slices.Contains(md.Capabilities, c.SourceCapability)
+}
+
+func summaryReceipt(c Command) Command {
+	c.Payload, c.Result, c.Message = nil, nil, nil
+	c.DetailsWithheld = true
+	return c
+}
+
 func (m *Module) get(w http.ResponseWriter, r *http.Request) {
 	id, err := ids.ParseV7(chi.URLParam(r, "command_id"))
 	if err != nil {
@@ -629,7 +667,9 @@ func (m *Module) get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c, err := m.own(r.Context(), id)
-	if err == nil && c.State == "UNKNOWN_PENDING_READBACK" {
+	if err == nil && !m.mayReadDetails(r.Context(), c, receiptScopes{}) {
+		c = summaryReceipt(c)
+	} else if err == nil && c.State == "UNKNOWN_PENDING_READBACK" {
 		c, err = m.readback(r.Context(), c)
 	}
 	if err != nil {
@@ -641,6 +681,39 @@ func (m *Module) get(w http.ResponseWriter, r *http.Request) {
 
 func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
+	limit, offset, err := api.PageBounds(q, 200)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	invalid := func() {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a valid workspace, action, view and outcome."))
+	}
+	for _, field := range []string{"view", "firm_id", "workspace", "action", "outcome", "command_key", "mandate_source", "mandate_id", "key_id"} {
+		if q.Has(field) && (len(q[field]) != 1 || q.Get(field) == "") {
+			invalid()
+			return
+		}
+	}
+	var firm *ids.ID
+	if q.Has("firm_id") {
+		id, e := ids.ParseV7(q.Get("firm_id"))
+		if e != nil || q.Has("workspace") {
+			invalid()
+			return
+		}
+		firm = &id
+	}
+	action, outcome := q.Get("action"), q.Get("outcome")
+	if _, ok := Lookup(action); action != "" && !ok {
+		invalid()
+		return
+	}
+	if q.Has("workspace") && q.Get("workspace") != "PERSONAL" || q.Has("view") && q.Get("view") != "SUMMARY" ||
+		!slices.Contains([]string{"", "UNCERTAIN", "COMMITTED", "DENIED", "CONFLICT"}, outcome) {
+		invalid()
+		return
+	}
 	key := q.Get("command_key")
 	if q.Has("command_key") && (key == "" || len(key) > 128) {
 		domainkit.Fail(w, r, apperrors.InvalidRequest("A bounded command key is required."))
@@ -669,7 +742,11 @@ func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 		}
 		keyID = &id
 	}
-	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+cmdCols+` FROM delegated_commands WHERE actor_account_id=$1 AND ($2::text='' OR command_key=$2) AND ($3::uuid IS NULL OR (mandate_id=$3 AND mandate_source=$4)) AND ($5::uuid IS NULL OR (action='ACCESS_KEY_TRANSFER' AND payload->>'key_id'=$5::uuid::text)) ORDER BY created_at DESC,id DESC LIMIT 200`, domainkit.ActorID(r.Context()), key, mandate, source, keyID)
+	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+cmdCols+` FROM delegated_commands WHERE actor_account_id=$1 AND ($2::text='' OR command_key=$2) AND ($3::uuid IS NULL OR (mandate_id=$3 AND mandate_source=$4)) AND ($5::uuid IS NULL OR (action='ACCESS_KEY_TRANSFER' AND payload->>'key_id'=$5::uuid::text))
+    AND ($6::uuid IS NULL OR firm_id=$6) AND (NOT $7::boolean OR firm_id IS NULL)
+    AND ($8::text='' OR action=$8)
+    AND ($9::text='' OR state=$9 OR ($9='UNCERTAIN' AND state IN ('RECEIVED','SENT','UNKNOWN_PENDING_READBACK')))
+    ORDER BY created_at DESC,id DESC LIMIT $10 OFFSET $11`, domainkit.ActorID(r.Context()), key, mandate, source, keyID, firm, q.Has("workspace"), action, outcome, limit+1, offset)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
@@ -688,7 +765,17 @@ func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+	more := len(out) > limit
+	if more {
+		out = out[:limit]
+	}
+	cache := receiptScopes{}
+	for i, c := range out {
+		if q.Get("view") == "SUMMARY" || !m.mayReadDetails(r.Context(), c, cache) {
+			out[i] = summaryReceipt(c)
+		}
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out, "has_more": more})
 }
 
 // Sweep reads back commands whose outcome is unknown (worker).

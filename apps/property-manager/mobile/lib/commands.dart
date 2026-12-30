@@ -1552,3 +1552,165 @@ Json? roomAssignment(Json room, String reservation, int version) {
       k: room[k],
   };
 }
+
+/// Check the original command without creating a replacement command key.
+class ReceiptHistory extends StatefulWidget {
+  const ReceiptHistory(
+    this.sdk,
+    this.actor,
+    this.firm,
+    this.pending, {
+    super.key,
+  });
+  final ManagerClient sdk;
+  final String actor;
+  final String? firm;
+  final bool pending;
+  @override
+  State<ReceiptHistory> createState() => _ReceiptHistoryState();
+}
+
+class _ReceiptHistoryState extends State<ReceiptHistory> {
+  int page = 0;
+  late String choice = widget.pending ? 'UNCERTAIN' : '';
+  final checks = <String, P060Result>{};
+  String? reading, problem;
+  Future<void> check(P058ResultItemsItem item) async {
+    if (reading != null) return;
+    setState(() {
+      reading = item.id;
+      problem = null;
+    });
+    try {
+      final result = await widget.sdk.p060(
+        path: P060Path({'command_id': item.id}),
+      );
+      if (!mounted) return;
+      if (result.id != item.id ||
+          result.actor_account_id != widget.actor ||
+          result.firm_id != widget.firm ||
+          result.mandate_source != item.mandate_source ||
+          result.mandate_id != item.mandate_id ||
+          result.property_id != item.property_id ||
+          result.command_key != item.command_key ||
+          result.action != item.action) {
+        throw const GatewayError(403, 'WRONG_RECEIPT');
+      }
+      checks[item.id] = result;
+    } catch (e) {
+      if (mounted) problem = describe(e);
+    } finally {
+      if (mounted) setState(() => reading = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      DropdownButtonFormField<String>(
+        initialValue: choice,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'Action status'),
+        items:
+            const {
+                  '': 'All outcomes',
+                  'UNCERTAIN': 'Awaiting confirmation',
+                  'COMMITTED': 'Confirmed',
+                  'DENIED': 'Denied',
+                  'CONFLICT': 'Conflicts',
+                }.entries
+                .map(
+                  (e) => DropdownMenuItem(value: e.key, child: Text(e.value)),
+                )
+                .toList(),
+        onChanged: reading != null
+            ? null
+            : (v) => setState(() {
+                page = 0;
+                choice = v ?? '';
+                problem = null;
+              }),
+      ),
+      if (problem != null) Semantics(liveRegion: true, child: Text(problem!)),
+      Load(
+        () => widget.sdk.p058(
+          query: P058Query({
+            if (widget.firm == null)
+              'workspace': 'PERSONAL'
+            else
+              'firm_id': widget.firm,
+            'limit': 25,
+            'offset': 25 * page,
+            'view': 'SUMMARY',
+            if (choice != '') 'outcome': choice,
+          }),
+        ),
+        (p) => Column(
+          children: [
+            records(
+              p.items
+                  .where(
+                    (item) =>
+                        item.actor_account_id == widget.actor &&
+                        item.firm_id == widget.firm &&
+                        (choice.isEmpty ||
+                            (choice == 'UNCERTAIN'
+                                ? !commandFinal(item.state)
+                                : choice == item.state)),
+                  )
+                  .map((item) {
+                    final latest = checks[item.id];
+                    final state = latest?.state ?? item.state;
+                    return ExpansionTile(
+                      key: ValueKey(item.id),
+                      title: Text(title(item.action)),
+                      subtitle: Text(
+                        commandFinal(state)
+                            ? title(state)
+                            : 'Awaiting confirmation',
+                      ),
+                      children: [
+                        _fact('Action reference', item.id),
+                        _fact('Requested', when(item.created_at)),
+                        if (!commandFinal(state)) const Text(commandPending),
+                        if (latest?.details_withheld == true)
+                          const Text(
+                            'Only the outcome is available. You need current property access to see further details.',
+                          ),
+                        if (latest?.message != null) Text(latest!.message!),
+                        if (reading == item.id) const LinearProgressIndicator(),
+                        OutlinedButton(
+                          onPressed: reading == null ? () => check(item) : null,
+                          child: const Text('Check original request'),
+                        ),
+                      ],
+                    );
+                  }),
+            ),
+            if (page > 0 || p.has_more)
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TextButton(
+                    onPressed: page > 0 && reading == null
+                        ? () => setState(() => page--)
+                        : null,
+                    child: const Text('Newer actions'),
+                  ),
+                  Text('Page ${page + 1}'),
+                  TextButton(
+                    onPressed: p.has_more && reading == null
+                        ? () => setState(() => page++)
+                        : null,
+                    child: const Text('Older actions'),
+                  ),
+                ],
+              ),
+          ],
+        ),
+        key: ValueKey('$choice.$page'),
+      ),
+    ],
+  );
+}

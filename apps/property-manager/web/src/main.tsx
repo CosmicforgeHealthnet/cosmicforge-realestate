@@ -1047,7 +1047,19 @@ function Guide({
       "Request maintenance",
       "Open a live property and choose Request maintenance if authorised. Check the command receipt before trying again.",
       async () =>
-        (await call("P058")).items.some(
+        (
+          await call("P058", {
+            query: {
+              ...(workspace
+                ? { firm_id: workspace }
+                : { workspace: "PERSONAL" }),
+              action: "MAINTENANCE_CREATE",
+              outcome: "COMMITTED",
+              view: "SUMMARY",
+              limit: 1,
+            },
+          })
+        ).items.some(
           (c) =>
             (c.firm_id || "") === workspace &&
             c.actor_account_id === me.id &&
