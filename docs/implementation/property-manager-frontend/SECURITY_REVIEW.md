@@ -29,3 +29,5 @@ pm-scoped-history checked personal and firm filters, invalid selectors, paginati
 pm-viewing-receipts ran 108 Go tests and subtests with PostgreSQL and the gateway. Public visitor receipts omit codes and the short-code digest. PM retains the credential in the database on unresolved delivery for the signed retry worker. Encrypting pending payloads and cleaning historical database copies remain hardening tasks.
 
 P018, P020 and P021 now re-evaluate the live assignment, scoped capability and freshness before revealing approval terms. A signed committed command that consumes a mandatory approval also updates the local state in the same transaction. The state cannot regress to an actionable approval after a late source reply.
+
+pm-survey-go2 checked denial before directory search without professional authority. The PostgreSQL grant projection test covers an active grant, expiry, cancellation, wrong recipient, closed room and mismatched appointment. pm-survey3 separately verifies no sale access to the land survey or confidential findings.

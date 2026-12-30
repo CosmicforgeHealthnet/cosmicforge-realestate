@@ -309,10 +309,9 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
     view === "P258" ? {} : { limit: 25, ...(cursor ? { cursor } : {}) };
   const [approval, show] = useState("");
   const [revision, recheck] = useState(0);
-  const [search, findProfessional] = useState<{
-    profession?: string;
-    region?: string;
-  }>({});
+  const [search, findProfessional] = useState<
+    Pick<Operations["P227"]["query"], "profession" | "region" | "language">
+  >({});
   const [quoteFor, compare] = useState("");
   const [reservation, chooseRoom] = useState("");
   if (!list.data) return <Loading {...list} />;
@@ -595,21 +594,59 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                       e.preventDefault();
                       const f = new FormData(e.currentTarget);
                       findProfessional({
-                        profession:
-                          String(f.get("profession")).trim() || undefined,
-                        region: String(f.get("region")).trim() || undefined,
+                        profession: (String(f.get("profession")).trim() ||
+                          undefined) as Operations["P227"]["query"]["profession"],
+                        region:
+                          String(f.get("region")).trim().toUpperCase() ||
+                          undefined,
+                        language:
+                          String(f.get("language")).trim().toLowerCase() ||
+                          undefined,
                       });
                     }}
                   >
                     <label>
                       Profession
-                      <input name="profession" />
+                      <select name="profession">
+                        <option value="">All professions</option>
+                        {[
+                          "VALUER",
+                          "SURVEYOR",
+                          "LAWYER",
+                          "INSPECTOR",
+                          "ARCHITECT",
+                          "ENGINEER",
+                          "AUDITOR",
+                          "QUANTITY_SURVEYOR",
+                          "PRINCIPAL_CONTRACTOR",
+                        ].map((v) => (
+                          <option key={v} value={v}>
+                            {label(v)}
+                          </option>
+                        ))}
+                      </select>
                     </label>
                     <label>
                       Region
-                      <input name="region" />
+                      <input
+                        name="region"
+                        placeholder="NG-LA"
+                        pattern="[a-zA-Z]{2}(-[a-zA-Z0-9]{1,3})?"
+                      />
+                    </label>
+                    <label>
+                      Language code
+                      <input
+                        name="language"
+                        placeholder="en"
+                        pattern="[a-zA-Z]{2}"
+                      />
                     </label>
                     <button>Search directory</button>
+                    <small>
+                      Up to 20 verified professionals. Narrow your search by
+                      region or language.
+                    </small>
                   </form>
                   <Panel
                     ctx={ctx}

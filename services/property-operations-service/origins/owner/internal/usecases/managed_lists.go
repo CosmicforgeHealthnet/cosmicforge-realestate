@@ -366,12 +366,14 @@ var managedRecordKinds = map[string]struct {
 	sql string
 }{
 	"professional-appointments": {authz.CapProfessionals, `SELECT jsonb_build_object('id',a.id,'purpose',a.purpose,'scope',a.scope,'professional_label',a.professional_label,'status',a.status,
-        'quote_amount_minor',a.quote_amount_minor,'currency',a.currency,'due_by',a.due_by,'report_submitted_at',a.report_submitted_at,
-        'version',a.version,'created_at',a.created_at,'room_open',coalesce(d.status='OPEN',false),'access_granted',a.data_room_grant_id IS NOT NULL,
+        'quote_amount_minor',a.quote_amount_minor,'quote_valid_until',a.quote_valid_until,'currency',a.currency,'due_by',a.due_by,'report_submitted_at',a.report_submitted_at,
+        'version',a.version,'created_at',a.created_at,'room_open',coalesce(d.status='OPEN',false),'access_granted',g.id IS NOT NULL,
         'grant_expires_at',g.expires_at,'shared_categories',g.categories)
         , a.created_at,a.id FROM professional_appointments a LEFT JOIN sale_transactions s ON a.sale_id=s.id
         LEFT JOIN data_rooms d ON d.sale_id=s.id AND d.property_id=$1
         LEFT JOIN data_room_grants g ON g.id=a.data_room_grant_id AND g.data_room_id=d.id AND g.revoked_at IS NULL
+          AND d.status='OPEN' AND g.expires_at>now() AND g.grantee_domain='professional-services'
+          AND g.grantee_ref_id=a.professional_ref AND g.purpose='professional_appointment:'||a.id::text
         WHERE coalesce(a.property_id,s.property_id)=$1`},
 	"service-charge-budgets": {authz.CapServiceCharges, `SELECT jsonb_build_object('record','SERVICE_CHARGE_BUDGET','id',id,'version',version,
         'period_start',period_start,'period_end',period_end,'categories',categories,'currency',currency,

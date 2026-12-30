@@ -132,3 +132,5 @@ After 8e1059ce, pm-hotel-live and pm-hotel-browser2 passed J14. Signed counts 15
 After 615ab2a6, pm-legal passed in 109.65 s. The signed browser covers 162 distinct public operations cumulatively, Android 32 and iOS 31. See JOURNEY_CHECKPOINT.md for remaining steps including professional engagements, fee approvals and devices.
 
 After beef5377 the professional quote form and review show deliverables, expense caps and exclusions on both clients. pm-legal2 passed the live confidential request, message and decline in 154.35 s. Build, lint, nine Playwright fixture tests across three engines, Flutter analysis and 75 Flutter tests passed. Next verify owner-arranged survey report milestones and correct stale grant visibility.
+
+After bb375184 the land, fit-out and professional survey journey passed twice, most recently in 59.93 s with profession, region and language filters. Web build, lint, nine browser fixture checks, Flutter analysis, 75 tests and seven targeted Go checks passed. Cumulative observed handler counts are 164 web, 32 Android and 31 iOS. Next verify Business work order quote comparisons against multi-page estimates and continue JOURNEY_CHECKPOINT.md.

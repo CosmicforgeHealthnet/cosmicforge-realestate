@@ -18,7 +18,7 @@ This index covers the 30 requested product scenarios. Numbers refer to the produ
 |12|Tenancy|pm-tenancy3 signs in against an active lease, records move-in, drafts and issues a separately approved notice, records inspection and keys, obtains approval and confirms ended occupancy|Verify platform deposit settlement in the browser, full Business and device journeys|
 |13|Sale|pm-sales, recommendation safeguards at source|Authorised offer through closing and handover|
 |14|Artisan|pm-artisan6, signed platform quote, assignment, rework, completion and allocated payment. Service clients verified the simulated original instrument refund|Verify charge changes, refund visibility and both native clients|
-|15|Professional|pm-legal signed quote, disclosure, clarification, decline and revocation. Browser fixture for appointments and documents|Signed multi-party appointment to final report and payment readback|
+|15|Professional|pm-legal signed quote and disclosure. pm-survey signed browser, verified surveyor, owner appointment, report submission and accepted status|Platform payment, due diligence data room and native journey|
 |16|Equipment|Purchase fixture and procurement handlers|Rental, return, dispute and financial state readback|
 |17|Short stay|pm-stay2, Marketplace reservation, signed arrival and departure, restock assignment, scanned damage evidence and report read by the owner|Job completion, rate changes and native devices|
 |18|Hotel|pm-hotel-browser2, signed service request through resolution, folio advice, checkout readback, step-up and night audit. Business staff checked in and out using the gateway|Browser assignment, approved close, device workflows and exceptions|

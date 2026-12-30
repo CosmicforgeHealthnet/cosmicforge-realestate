@@ -22496,5 +22496,68 @@
     "Test": "TestPropertyManagerProfessionalBrowserRealProcess",
     "Action": "pass",
     "Elapsed": 106.47
+  },
+  {
+    "run": "pm-survey",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerSurveyBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 42.03
+  },
+  {
+    "run": "pm-survey-go2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit",
+    "Test": "TestPropertyOperationsLegacyOriginsOnOneUpstream",
+    "Action": "pass",
+    "Elapsed": 0.01
+  },
+  {
+    "run": "pm-survey-go2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestGeneratedFilesAreCurrent",
+    "Action": "pass",
+    "Elapsed": 1.4
+  },
+  {
+    "run": "pm-survey-go2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestClientDefinitions",
+    "Action": "pass",
+    "Elapsed": 0.04
+  },
+  {
+    "run": "pm-survey-go2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/usecases",
+    "Test": "TestProfessionalAppointmentAccessIsCurrentAndScoped",
+    "Action": "pass",
+    "Elapsed": 1.1
+  },
+  {
+    "run": "pm-survey-go2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestDelegatedCommandsAgainstOwnerSource",
+    "Action": "pass",
+    "Elapsed": 3.33
+  },
+  {
+    "run": "pm-survey-go2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestDelegatedCommandsAgainstBusinessSource",
+    "Action": "pass",
+    "Elapsed": 1.35
+  },
+  {
+    "run": "pm-survey-go2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestProviderDiscoveryMatchingAndQuoteComparison",
+    "Action": "pass",
+    "Elapsed": 1.47
+  },
+  {
+    "run": "pm-survey3",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerSurveyBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 33.08
   }
 ]

@@ -12347,6 +12347,26 @@ class P183Query {
   String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
   int? get limit => data['limit'] == null ? null : data['limit'] as int;
 }
+class P183ResultItemsItem {
+  final Json data;
+  const P183ResultItemsItem(this.data);
+  bool get access_granted => data['access_granted'] as bool;
+  String get created_at => data['created_at'] as String;
+  String get currency => data['currency'] as String;
+  String? get due_by => data['due_by'] == null ? null : data['due_by'] as String;
+  String? get grant_expires_at => data['grant_expires_at'] == null ? null : data['grant_expires_at'] as String;
+  String get id => data['id'] as String;
+  String get professional_label => data['professional_label'] as String;
+  String get purpose => data['purpose'] as String;
+  int? get quote_amount_minor => data['quote_amount_minor'] == null ? null : data['quote_amount_minor'] as int;
+  String? get quote_valid_until => data['quote_valid_until'] == null ? null : data['quote_valid_until'] as String;
+  String? get report_submitted_at => data['report_submitted_at'] == null ? null : data['report_submitted_at'] as String;
+  bool get room_open => data['room_open'] as bool;
+  String get scope => data['scope'] as String;
+  List<String>? get shared_categories => data['shared_categories'] == null ? null : (data['shared_categories'] as List).map<String>((item) => item as String).toList();
+  String get status => data['status'] as String;
+  int get version => data['version'] as int;
+}
 class P183ResultPage {
   final Json data;
   const P183ResultPage(this.data);
@@ -12356,12 +12376,11 @@ class P183ResultPage {
 class P183Result {
   final Json data;
   const P183Result(this.data);
-  List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
+  List<P183ResultItemsItem> get items => (data['items'] as List).map<P183ResultItemsItem>((item) => P183ResultItemsItem(item as Json)).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
-  P183ResultPage? get page => data['page'] == null ? null : P183ResultPage(data['page'] as Json);
+  P183ResultPage get page => P183ResultPage(data['page'] as Json);
   String get property_id => data['property_id'] as String;
-  String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
 }
 class P184Path {
@@ -14335,10 +14354,23 @@ class P227Query {
   String? get region => data['region'] == null ? null : data['region'] as String;
   String? get language => data['language'] == null ? null : data['language'] as String;
 }
+class P227ResultItemsItem {
+  final Json data;
+  const P227ResultItemsItem(this.data);
+  String get account_id => data['account_id'] as String;
+  int get completed_appointments => data['completed_appointments'] as int;
+  String get display_name => data['display_name'] as String;
+  String? get fee_currency => data['fee_currency'] == null ? null : data['fee_currency'] as String;
+  int? get fee_from_minor => data['fee_from_minor'] == null ? null : data['fee_from_minor'] as int;
+  List<String>? get languages => data['languages'] == null ? null : (data['languages'] as List).map<String>((item) => item as String).toList();
+  String get profession => data['profession'] as String;
+  List<String> get regions => (data['regions'] as List).map<String>((item) => item as String).toList();
+  bool get verified => data['verified'] as bool;
+}
 class P227Result {
   final Json data;
   const P227Result(this.data);
-  List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
+  List<P227ResultItemsItem> get items => (data['items'] as List).map<P227ResultItemsItem>((item) => P227ResultItemsItem(item as Json)).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get source => data['source'] as String;
 }

@@ -30,7 +30,20 @@ import (
 
 type schema = map[string]any
 
+func providerProfession() schema {
+	return api.Enum("VALUER", "SURVEYOR", "LAWYER", "INSPECTOR", "ARCHITECT", "ENGINEER", "AUDITOR", "QUANTITY_SURVEYOR", "PRINCIPAL_CONTRACTOR")
+}
 func parameterSchema(name, path string) schema {
+	if path == "/professionals" {
+		switch name {
+		case "profession":
+			return providerProfession()
+		case "region":
+			return schema{"type": "string", "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$"}
+		case "language":
+			return schema{"type": "string", "pattern": "^[a-z]{2}$"}
+		}
+	}
 	if path == "/delegated-commands" {
 		switch name {
 		case "workspace":
@@ -567,13 +580,28 @@ func success(rt api.Route) schema {
 		return obj(schema{"items": array(obj(schema{"id": id, "task_id": nullable(id), "reason_code": str, "payload": schema{"type": "object"}, "state": str, "resolution": nullable(str), "created_at": timestamp, "resolved_at": nullable(timestamp)}))})
 	case "/vendors", "/supply-offers":
 		return obj(schema{"mandate_id": id, "source": str, "source_version": n, "kind": api.Enum("GOODS", "SERVICE", "RENTAL", "VENDORS"), "items": array(schema{"type": "object"})})
-	case "/artisans", "/professionals":
+	case "/professionals":
+		item := obj(schema{"account_id": id, "profession": providerProfession(), "display_name": str,
+			"regions": array(str), "languages": nullable(array(str)), "fee_from_minor": nullable(schema{"type": "integer", "format": "int64", "minimum": 1}),
+			"fee_currency": nullable(schema{"type": "string", "pattern": "^[A-Z]{3}$"}), "verified": boolean, "completed_appointments": schema{"type": "integer", "minimum": 0}})
+		return obj(schema{"mandate_id": id, "source": api.Enum("professional-services-service"), "items": array(item)})
+	case "/artisans":
 		return obj(schema{"mandate_id": id, "source": str, "items": array(schema{"type": "object"})})
 	case "/applications", "/viewings", "/tenancies", "/maintenance":
 		return rentalRecords(path)
 	case "/reservations", "/guest-requests", "/night-audits":
 		return stayRecords(path)
-	case "/commercial", "/deposit-obligations", "/housekeeping-tasks", "/land", "/listings", "/professional-appointments", "/rent-obligations", "/supply-handovers":
+	case "/professional-appointments":
+		item := obj(schema{
+			"id": id, "purpose": api.Enum("VALUATION", "SURVEY", "LEGAL_DUE_DILIGENCE", "TITLE_SEARCH", "INSPECTION", "TAX_ADVICE", "CONVEYANCING", "OTHER"),
+			"scope": str, "professional_label": str, "version": n, "created_at": timestamp,
+			"status":             api.Enum("REQUESTED", "QUOTING", "APPOINTED", "IN_PROGRESS", "REPORT_SUBMITTED", "ACCEPTED", "DISPUTED", "CANCELLED"),
+			"quote_amount_minor": nullable(schema{"type": "integer", "format": "int64", "minimum": 1}), "quote_valid_until": nullable(timestamp),
+			"currency": schema{"type": "string", "pattern": "^[A-Z]{3}$"}, "due_by": nullable(schema{"type": "string", "format": "date"}), "report_submitted_at": nullable(timestamp),
+			"room_open": boolean, "access_granted": boolean, "grant_expires_at": nullable(timestamp), "shared_categories": nullable(array(api.Enum("TITLE", "SURVEY", "PLANNING", "VALUATION", "INSPECTION", "TAX", "LEGAL", "FINANCIAL", "OTHER"))),
+		})
+		return obj(schema{"mandate_id": id, "mandate_source": api.Enum("OWNER"), "property_id": id, "source": api.Enum("individual-owner-service"), "items": array(item), "page": recordPage()})
+	case "/commercial", "/deposit-obligations", "/housekeeping-tasks", "/land", "/listings", "/rent-obligations", "/supply-handovers":
 		s := obj(schema{"mandate_id": id, "mandate_source": api.Enum("OWNER", "BUSINESS"), "property_id": id, "source": str, "items": array(schema{"type": "object"})})
 		s["properties"].(schema)["read_at"] = timestamp
 		if path != "/supply-handovers" {

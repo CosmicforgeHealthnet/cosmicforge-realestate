@@ -1,6 +1,6 @@
 import { scannedMedia, type MediaTicket } from "./evidence";
 import { useState, useRef, type ReactNode } from "react";
-import { Problem, label, money } from "./api";
+import { Problem, date, label, money } from "./api";
 import type { Result } from "./models";
 type Data = Record<string, unknown>;
 type Values = Record<string, string>;
@@ -276,16 +276,28 @@ export function propertyTools({ edit, x, owner }: Form, actions: string[]) {
     </>
   );
 }
-export function practitioner(edit: Edit, r: Data) {
+export function practitioner(edit: Edit, r: Result<"P227">["items"][number]) {
   const professional_ref = str(r.account_id),
     professional_label = str(r.display_name);
-  if (!professional_ref || !professional_label) return null;
+  if (!professional_ref || !professional_label || r.verified !== true)
+    return null;
   return (
     <article key={professional_ref}>
       <strong>{professional_label}</strong>
       <p>
-        {label(str(r.profession))} {r.verified === true ? "· Verified" : ""}
+        {label(r.profession)} · Verified · {r.completed_appointments} completed
+        appointments
       </p>
+      <p>
+        {r.regions.join(", ")}
+        {r.languages?.length ? " · " + r.languages.join(", ") : ""}
+      </p>
+      {r.fee_from_minor != null && r.fee_currency && (
+        <p>
+          From {money(r.fee_from_minor, r.fee_currency)}. Confirm the full quote
+          with the owner.
+        </p>
+      )}
       {edit(
         "PROFESSIONAL_REQUEST",
         "Request a visit",
@@ -566,8 +578,28 @@ export function recordTools(
         version !== undefined && (
           <>
             <p>
-              {str(r.professional_label)} · {str(r.scope)}
+              {label(str(r.purpose))} · {str(r.professional_label)} ·{" "}
+              {str(r.scope)}
             </p>
+            {typeof r.due_by === "string" && <p>Due by {r.due_by}</p>}
+            {typeof r.quote_valid_until === "string" && (
+              <p>Quote expiry · {date(r.quote_valid_until)}</p>
+            )}
+            {state === "REQUESTED" && (
+              <p>Waiting for the professional to quote.</p>
+            )}
+            {state === "QUOTING" && (
+              <p>
+                The owner must review the quote and appoint the professional.
+              </p>
+            )}
+            {typeof r.report_submitted_at === "string" && (
+              <p>Report submitted · {date(r.report_submitted_at)}</p>
+            )}
+            {state === "REPORT_SUBMITTED" && (
+              <p>The owner must review the report.</p>
+            )}
+            {state === "ACCEPTED" && <p>The owner accepted the report.</p>}
             {r.access_granted === true && (
               <p>
                 Current grant ·{" "}

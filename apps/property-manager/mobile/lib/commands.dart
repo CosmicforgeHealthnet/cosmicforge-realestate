@@ -209,6 +209,8 @@ class _PropertyWorkState extends State<PropertyWork> {
   P059Result? last;
   int refresh = 0;
   String section = '';
+  Json filters = {};
+  String occupation = '', region = '', language = '';
   final positions = <String>[];
   bool get owner => widget.x.mandate_source == 'OWNER';
   Future<Json> read(String s) async {
@@ -416,6 +418,7 @@ class _PropertyWorkState extends State<PropertyWork> {
                   'paid_minor',
                   'refunded_minor',
                   'asking_price_minor',
+                  'quote_amount_minor',
                 ])
                   if (r[k] is int && r['currency'] is String)
                     ListTile(
@@ -1032,6 +1035,24 @@ class _PropertyWorkState extends State<PropertyWork> {
                         ),
                     ],
                   ],
+                  if (section == 'Visits') ...[
+                    _fact('Type of work', title(r['purpose'] ?? '')),
+                    _fact('Due by', r['due_by']),
+                    if (r['quote_valid_until'] is String)
+                      _fact('Quote expiry', when(r['quote_valid_until'])),
+                    if (state == 'REQUESTED')
+                      const Text('Waiting for the professional to quote.'),
+                    if (state == 'QUOTING')
+                      const Text(
+                        'The owner must review the quote and appoint the professional.',
+                      ),
+                    if (r['report_submitted_at'] is String)
+                      _fact('Report submitted', when(r['report_submitted_at'])),
+                    if (state == 'REPORT_SUBMITTED')
+                      const Text('The owner must review the report.'),
+                    if (state == 'ACCEPTED')
+                      const Text('The owner accepted the report.'),
+                  ],
                   if (section == 'Visits' &&
                       version is int &&
                       r['room_open'] == true &&
@@ -1327,44 +1348,122 @@ class _PropertyWorkState extends State<PropertyWork> {
                 ExpansionTile(
                   title: const Text("Find a professional for a visit"),
                   children: [
+                    DropdownButtonFormField<String>(
+                      initialValue: occupation,
+                      decoration: const InputDecoration(
+                        labelText: 'Profession',
+                      ),
+                      items: [
+                        const DropdownMenuItem(
+                          value: '',
+                          child: Text('All professions'),
+                        ),
+                        for (final value in [
+                          'VALUER',
+                          'SURVEYOR',
+                          'LAWYER',
+                          'INSPECTOR',
+                          'ARCHITECT',
+                          'ENGINEER',
+                          'AUDITOR',
+                          'QUANTITY_SURVEYOR',
+                          'PRINCIPAL_CONTRACTOR',
+                        ])
+                          DropdownMenuItem(
+                            value: value,
+                            child: Text(title(value)),
+                          ),
+                      ],
+                      isExpanded: true,
+                      onChanged: (v) => occupation = v ?? '',
+                    ),
+                    TextField(
+                      decoration: const InputDecoration(
+                        labelText: 'Region',
+                        hintText: 'NG-LA',
+                      ),
+                      onChanged: (v) => region = v.trim().toUpperCase(),
+                    ),
+                    TextField(
+                      decoration: const InputDecoration(
+                        labelText: 'Language code',
+                        hintText: 'en',
+                      ),
+                      maxLength: 2,
+                      onChanged: (v) => language = v.trim().toLowerCase(),
+                    ),
+                    OutlinedButton(
+                      onPressed: () => setState(
+                        () => filters = {
+                          if (occupation.isNotEmpty) 'profession': occupation,
+                          if (region.isNotEmpty) 'region': region,
+                          if (language.isNotEmpty) 'language': language,
+                        },
+                      ),
+                      child: const Text('Search directory'),
+                    ),
+                    const Text(
+                      'Up to 20 verified professionals. Narrow your search by region or language.',
+                    ),
                     Load(
-                      () => sdk.p227(query: P227Query(log.scope)),
+                      () => sdk.p227(
+                        query: P227Query({...log.scope, ...filters}),
+                      ),
                       (result) => result.mandate_id != widget.x.mandate_id
                           ? const Text('Check this mandate.')
                           : records(
                               result.items
-                                  .where(
-                                    (item) =>
-                                        item['account_id'] is String &&
-                                        item['display_name'] is String,
-                                  )
+                                  .where((item) => item.verified)
                                   .map(
-                                    (item) => action(
-                                      'PROFESSIONAL_REQUEST',
-                                      "Request a visit · ${item['display_name']}",
-                                      {
-                                        'professional_ref': item['account_id'],
-                                        'professional_label':
-                                            item['display_name'],
-                                        if (item['fee_currency'] is String)
-                                          'currency': item['fee_currency'],
-                                      },
-                                      fields: ['scope'],
-                                      picks: {
-                                        'purpose': [
-                                          'VALUATION',
-                                          'SURVEY',
-                                          'LEGAL_DUE_DILIGENCE',
-                                          'TITLE_SEARCH',
-                                          'INSPECTION',
-                                          'TAX_ADVICE',
-                                          'CONVEYANCING',
-                                          'OTHER',
-                                        ],
-                                      },
+                                    (item) => Column(
+                                      key: ValueKey(item.account_id),
+                                      children: [
+                                        ListTile(
+                                          title: Text(item.display_name),
+                                          subtitle: Text(
+                                            '${title(item.profession)} · Verified · ${item.completed_appointments} completed appointments',
+                                          ),
+                                        ),
+                                        Text(
+                                          [
+                                            ...item.regions,
+                                            ...?item.languages,
+                                          ].join(', '),
+                                        ),
+                                        if (item.fee_currency != null &&
+                                            item.fee_from_minor != null)
+                                          Text(
+                                            'From ${minorAmount(item.fee_from_minor!, item.fee_currency!)}. Confirm the full quote with the owner.',
+                                          ),
+                                        action(
+                                          'PROFESSIONAL_REQUEST',
+                                          'Request a visit · ${item.display_name}',
+                                          {
+                                            'professional_ref': item.account_id,
+                                            'professional_label':
+                                                item.display_name,
+                                            if (item.fee_currency != null)
+                                              'currency': item.fee_currency,
+                                          },
+                                          fields: ['scope'],
+                                          picks: {
+                                            'purpose': [
+                                              'VALUATION',
+                                              'SURVEY',
+                                              'LEGAL_DUE_DILIGENCE',
+                                              'TITLE_SEARCH',
+                                              'INSPECTION',
+                                              'TAX_ADVICE',
+                                              'CONVEYANCING',
+                                              'OTHER',
+                                            ],
+                                          },
+                                        ),
+                                      ],
                                     ),
                                   ),
                             ),
+                      key: ValueKey(filters),
                     ),
                   ],
                 ),

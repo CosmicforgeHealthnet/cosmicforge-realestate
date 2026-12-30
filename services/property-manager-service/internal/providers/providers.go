@@ -58,7 +58,7 @@ func (m *Module) Routes() []api.Route {
 		a(http.MethodGet, "/supply-offers", 200, nil, m.supplyOffers(false), "Live goods, service or equipment offers available to this mandate.", append(mandate, api.Param{Name: "kind"}, api.Param{Name: "q"}, api.Param{Name: "region"}, api.Param{Name: "cursor"})...),
 		a(http.MethodGet, "/artisans", 200, nil, m.searchArtisans, "Verified, listed, available artisans for a live mandate, searched at artisan-service (trade, region, skill, availability); no contact details.",
 			append(mandate, api.Param{Name: "trade"}, api.Param{Name: "region"}, api.Param{Name: "skill"}, api.Param{Name: "availability"})...),
-		a(http.MethodGet, "/professionals", 200, nil, m.searchProfessionals, "Verified, listed professionals for a live mandate, searched at professional-services-service (profession, region, language).",
+		a(http.MethodGet, "/professionals", 200, nil, m.searchProfessionals, "Up to 20 verified, listed professionals under a live mandate with professionals.appoint. Filter by profession, region or language at professional-services-service.",
 			append(mandate, api.Param{Name: "profession"}, api.Param{Name: "region"}, api.Param{Name: "language"})...),
 		a(http.MethodPost, "/provider-matches", 200, matchInput{}, m.match, "Explainable artisan suggestions for a job: deterministic scored factors (trade, region, skill, availability, completed work, rework, fee within budget) or a configured model with deterministic fallback; suggestions never commit work, spend or access."),
 		a(http.MethodGet, "/maintenance-quotes", 200, nil, m.compareQuotes, "The source's quotes for a maintenance request (owner) or work order (Business) side by side: amount per currency, warranty, start and validity; cheapest, longest warranty and earliest start flagged per currency. Amounts are the source's; nothing is converted or combined.",
@@ -130,6 +130,10 @@ func (m *Module) searchProfessionals(w http.ResponseWriter, r *http.Request) {
 	md, err := m.liveMandate(r.Context(), r)
 	var items []map[string]any
 	if err == nil {
+		if !slices.Contains(md.Capabilities, appointCapability) {
+			domainkit.Fail(w, r, apperrors.PermissionDenied("This mandate does not let you work with professionals."))
+			return
+		}
 		items, err = m.search(r.Context(), m.professionals, "/internal/v1/professionals/search", filters(r.URL.Query(), "profession", "region", "language"))
 	}
 	if err != nil {

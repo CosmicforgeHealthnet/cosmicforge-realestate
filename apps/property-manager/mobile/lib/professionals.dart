@@ -179,15 +179,19 @@ class _ProfessionalState extends State<ProfessionalPanel> {
                 ? const Text('Check the assignment.')
                 : records(
                     d.items
-                        .where((x) => x['display_name'] is String)
+                        .where((x) => x.verified)
                         .map(
                           (x) => ListTile(
-                            title: Text(x['display_name']),
+                            title: Text(x.display_name),
                             subtitle: Text(
                               [
-                                if (x['profession'] is String)
-                                  title(x['profession']),
-                                if (x['verified'] == true) 'Verified',
+                                title(x.profession),
+                                'Verified',
+                                ...x.regions,
+                                ...?x.languages,
+                                if (x.fee_from_minor != null &&
+                                    x.fee_currency != null)
+                                  'From ${minorAmount(x.fee_from_minor!, x.fee_currency!)}',
                               ].join(' · '),
                             ),
                           ),
