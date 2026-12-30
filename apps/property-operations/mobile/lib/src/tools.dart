@@ -99,7 +99,7 @@ enum WorkspaceTool {
   authority(
     "My authority",
     "Company access, limits and approvals",
-    "role grants approval requests pending decisions submit cancel",
+    "role grants approval requests pending decisions submit cancel policies thresholds limits",
     "business",
   ),
   team(

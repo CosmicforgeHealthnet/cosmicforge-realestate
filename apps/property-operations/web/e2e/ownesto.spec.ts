@@ -1828,3 +1828,55 @@ for(const variant of ["personal","company","limited company","over budget","frac
   expect(calls).toEqual(["select"]);
  });
 }
+
+for(const write of [true,false]){
+ test("approval policies protect company revisions "+(write?"with permission":"without permission"),async({page},run)=>{
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  if(write){
+    await page.goto("/");
+    await page.getByLabel("Email or phone number").fill("approver@example.test");
+    await button("Send sign-in code").click();
+  }else await enter(page);
+  await confirm(page);
+  await page.getByRole("button",{name:/^Iroko Estates Company/}).click();
+  await button("My authority").click();
+  await button("Approval policies").click();
+  await expect(page.getByText("No visible policies on this page.")).toBeVisible();
+  if(!write){
+   await expect(button("New policy")).toHaveCount(0);return;
+  }
+  await button("New policy").click();
+  await page.getByLabel("Threshold in minor units").fill("1450000");
+  await page.getByLabel("Currency code",{exact:true}).fill("NGN");
+  await button("Add approval level").click();
+  await page.getByLabel("Approver permission").last().fill("maintenance:approve");
+  const check=page.getByLabel(/I reviewed the scope and requirements/);
+  await check.check();
+  await page.getByLabel("Approver permission").first().fill("finance:write");
+  await expect(check).not.toBeChecked();
+  await check.check();
+  await button("Save and activate policy").click();
+  await expect(page.getByText(/Include an independent finance:approve/)).toBeVisible();
+  await page.getByLabel("Approver permission").first().fill("finance:approve");
+  await check.check();
+  await button("Save and activate policy").click();
+  await expect(page.getByText(/Level 2 · maintenance:approve/)).toBeVisible();
+  await button("Refresh policy").click();
+  await button("Revise policy").click();
+  await page.getByLabel("Approvers required",{exact:true}).first().fill("2");
+  await check.check();
+  await button("Activate new revision").click();
+  await expect(page.getByText(/2 required · Recent MFA/)).toBeVisible();
+  await expect(page.getByRole("heading",{name:/Revision 2/})).toBeVisible();
+  await button("Deactivate policy").click();
+  await page.getByLabel(/I reviewed this version/).check();
+  await button("Confirm policy change").click();
+  await expect(button("Activate policy")).toBeVisible();
+  await expect(page.getByText("NGN 14,500.00",{exact:true})).toBeVisible();
+  await capture(page,run.project.name+"-policies");
+  await button("All policies").click();
+  await expect(button("View policy")).toHaveCount(2);
+  await button("Back to my authority").click();
+  await expect(page.getByRole("heading",{name:"Approval queue"})).toBeVisible();
+ });
+}

@@ -116,7 +116,7 @@ export const tools = [
     "key": "authority",
     "title": "My authority",
     "detail": "Company access, limits and approvals",
-    "keywords": "role grants approval requests pending decisions submit cancel",
+    "keywords": "role grants approval requests pending decisions submit cancel policies thresholds limits",
     "scope": "business"
   },
   {

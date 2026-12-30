@@ -133,3 +133,5 @@ Orders and suppliers → choose property → Order history or Find suppliers. Ma
 Orders and suppliers → order detail → manager handover or Manage visit → access, evidence and work decisions → case and review history on web and Flutter.
 
 Orders and suppliers → Requests for quotes. Web and Flutter support composing up to ten lines for ten supplier workspaces, asset replacement, region and closing dates, optional brand and grade constraints, company budget lines, reference lookup and company pagination. An authorised user can confirm publication, check offers and select one for a pending purchase.
+
+My authority → Approval policies on web and Flutter. Open a version, inspect the scope, effective period, channel, requester role, threshold and required approvers. Create a policy, issue a new revision or change activation status. The list is server filtered and paginated.

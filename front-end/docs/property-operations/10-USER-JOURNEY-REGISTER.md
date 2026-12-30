@@ -108,3 +108,5 @@ J13–J15 use supply.tsx, supply-data.ts, supply.dart and supply_gateway.dart. C
 J11 grant or end permission for the current manager. J13 issue or revoke entry, record a missed appointment, review submitted work and accept or request rework. J23 submit a complaint or eligible appeal. Completing work does not authorise a charge.
 
 J14 begins in the selected property. Save the reference, review the proposal, authorise publication and reconcile. Review each offer against the requested line and committed budget. Proposing the purchase does not approve the order. Re-read the order before a separate decision.
+
+J21 checks current grants and company identity at each action. Authoring a high-risk rule requires MFA at every approval level. A new revision activates immediately and supersedes earlier versions. Activation is an explicit decision followed by a fresh read.

@@ -1514,6 +1514,35 @@ try {
   await throughGateway("My authority","my-authority");
   await wait(heading("Approval queue"));
   await wait(page.getByText("No visible requests on this page."));
+  {
+    const policies=(await throughGateway("Approval policies","policy-list")).data;
+    assert.equal(policies.offset,0);
+    await button("New policy").click();
+    await page.getByLabel("Threshold in minor units").fill("1450000");
+    await page.getByLabel("Currency code",{exact:true}).fill("NGN");
+    await page.getByLabel(/I reviewed the scope and requirements/).check();
+    const created=(await throughGateway("Save and activate policy","policy-save")).data;
+    assert.equal(created.policy.version,1);
+    assert.equal(created.policy.action,"COMMERCIAL_EXPENSE_APPROVAL");
+    assert.equal(created.policy.threshold_minor,1450000);
+    assert.equal(created.policy.levels[0].require_mfa,true);
+    const checked=(await throughGateway("Refresh policy","policy-detail")).data;
+    assert.equal(checked.policy.id,created.policy.id);
+    await button("Revise policy").click();
+    await page.getByLabel("Approvers required",{exact:true}).fill("2");
+    await page.getByLabel(/I reviewed the scope and requirements/).check();
+    const revised=(await throughGateway("Activate new revision","policy-save")).data;
+    assert.equal(revised.policy.version,2);
+    assert.equal(revised.policy_key,created.policy_key);
+    assert.equal(revised.policy.levels[0].count,2);
+    await button("Deactivate policy").click();
+    await page.getByLabel(/I reviewed this version/).check();
+    const inactive=(await throughGateway("Confirm policy change","policy-status")).data;
+    assert.equal(inactive.policy.id,revised.policy.id);
+    assert.equal(inactive.policy.active,false);
+    await button("All policies").click();
+    await button("Back to my authority").click();
+  }
   await throughGateway("Company structure","company-units");
   const levels=["region","branch","department","team"];
   for(const [index,level] of levels.entries()){

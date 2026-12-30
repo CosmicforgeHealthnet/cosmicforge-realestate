@@ -97,3 +97,5 @@ Orders and suppliers needs actual stocked vendor, approved artisan and equipment
 Site entry, delegated manager changes and private review decisions still need signed positive and denial cases across accounts and native devices. Origin SQL suites and UI fixtures cannot certify these journeys.
 
 No personal quote history route was found. Keep the saved reference to reopen a request. Supplier workspace and product type identifiers must be available to the buyer. A catalogue vendor digest is not a workspace ID. Device and positive signed company publication, award and paid delivery evidence remain open.
+
+Business policy tests still need signed secondary scope changes, native device verification and all supported commercial workflows. Direct record references are required for scopes outside the company. Page offsets count underlying records before server permission filtering.

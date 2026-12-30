@@ -665,7 +665,7 @@ export const fixture=createServer(async (req, res) => {
       if(auth==="Bearer fixture-lagoon")return output(200,{account_id:uuid(390),role_name:"Guest services",status:"ACTIVE",grants:[]});
       assert.equal(auth,"Bearer fixture-company-token");
       return output(200,{staff_id:uuid(37),account_id:uuid(380),role_name:"Company representative",status:"ACTIVE",grants:
-        ["property:read","maintenance:read","maintenance:write","finance:read","finance:write","professional:read","approvals:read","approvals:decide","approvals:create","finance:approve","hierarchy:read","hierarchy:write","staff:read","staff:write"].map(capability=>({
+        ["property:read","maintenance:read","maintenance:write","finance:read","finance:write","professional:read","policies:read",...(state.approver?["policies:write"]:[]),"approvals:read","approvals:decide","approvals:create","finance:approve","hierarchy:read","hierarchy:write","staff:read","staff:write"].map(capability=>({
           capability,scope_id:uuid(101),scope_kind:"COMPANY",inherit:true,deny:false,require_mfa:true,effective_at:"2025-01-01T00:00:00Z",
           ...(capability==="finance:approve"&&!state.approver?{amount_limit_minor:5000000,currency:"NGN"}:{})
         }))});
@@ -937,6 +937,33 @@ export const fixture=createServer(async (req, res) => {
       else proposal.state=proposal.state==="ACCEPTED"?"WITHDRAWN":"REJECTED";
       proposal.version++;
       return output(200,proposal);
+    }
+    const policyRoot=root+"/business/approval-policies";
+    if(path.startsWith(policyRoot)){
+      assert.equal(auth,"Bearer scope-"+companyA);
+      const records=chatState.policies??=[];
+      const current=records.find(r=>path.startsWith(policyRoot+"/"+r.policy.id));
+      if(req.method==="GET"){
+        if(current)return output(200,current);
+        const offset=Number(url.searchParams.get("offset"));
+        assert.equal(url.searchParams.get("limit"),"25");
+        return output(200,{items:records.slice(offset,offset+25),offset,limit:25});
+      }
+      assert.ok(req.headers["idempotency-key"]);
+      assert.ok(state.approver);
+      if(current)assert.equal(current.policy.version,input.version);
+      if(path.endsWith("/activation")){
+        current.policy.active=input.active;
+        return output(200,{active:input.active,policy_id:current.policy.id});
+      }
+      assert.equal(input.scope_kind,"COMPANY");assert.equal(input.scope_id,uuid(101));
+      assert.ok(input.levels.every(l=>l.require_mfa));
+      assert.ok(input.levels.some(l=>l.capability==="finance:approve"));
+      if(current){assert.equal(req.method,"PATCH");current.policy.active=false;}
+      const p={policy_key:uuid(933),policy:{...input,organisation_id:uuid(101),id:uuid(933+records.length),active:true,
+       scope:{organisation_id:uuid(101),kind:"COMPANY",id:uuid(101)},version:records.length+1,distinct_across_levels:true,separation_of_duties:true,effective_at:new Date().toISOString()}};
+      records.unshift(p);
+      return output(201,p);
     }
     const grantRoot=root+"/business/approvals";
     const proposal={professional_charge_id:uuid(341),decision:"APPROVE_PROFESSIONAL_CHARGE",digest:"c".repeat(64)};

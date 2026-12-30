@@ -9,3 +9,5 @@ Flutter uses Dio and the existing scoped session controller. The app persists th
 The API matrix is regenerated from all current public OpenAPI declarations. A change to an operation or its local schema dependencies changes the checked-in inventory. Request and response types are validated at implemented boundaries.
 
 [Remaining work](21-REMAINING-GAPS.md)
+
+Run `python scripts/operations/property_operations/frontend_policies.py --check` to compare policy options with the business service. The generator extracts governed actions and required commercial capabilities and omits the out-of-scope AI feature. Company, branch, department and team writes use the canonical policy routes. For other scopes, use the company origin ID with the verified business bearer. The canonical adapter only accepts the four organisational kinds and canonical property IDs while policy history returns source IDs.

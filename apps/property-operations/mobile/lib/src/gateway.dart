@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import 'approval_actions.dart';
 import 'canonical_models.dart';
 import 'models.dart';
 
@@ -30,6 +31,7 @@ part 'project_billing.dart';
 part 'site_gateway.dart';
 part 'passport_gateway.dart';
 part 'authority_gateway.dart';
+part 'policy_gateway.dart';
 part 'hierarchy_gateway.dart';
 part 'staff_transition_gateway.dart';
 part 'professional_gateway.dart';

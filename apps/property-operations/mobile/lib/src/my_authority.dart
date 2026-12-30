@@ -2,11 +2,14 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'gateway.dart';
+import 'approval_actions.dart';
+import 'security_proof.dart';
 import 'models.dart';
 import 'portfolio_home.dart';
 import 'session_controller.dart';
 
 part 'company_structure.dart';
+part 'policies.dart';
 part 'staff_transition.dart';
 
 class MyAuthority extends StatefulWidget {
@@ -28,6 +31,7 @@ String _time(DateTime time) =>
     DateFormat.yMMMd().add_jm().format(time.toLocal());
 
 class _MyAuthorityState extends State<MyAuthority> {
+  bool policies = false;
   bool people = false;
   bool structure = false;
   MemberAuthority? member;
@@ -207,6 +211,12 @@ class _MyAuthorityState extends State<MyAuthority> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).textTheme, me = member, r = item;
+    if (policies && me != null && me.readPolicies) {
+      return _Policies(widget, me, () {
+        setState(() => policies = false);
+        load(start: offset);
+      });
+    }
     if (people && me != null && me.readStaff) {
       return _StaffTransitions(widget, () {
         setState(() => people = false);
@@ -232,6 +242,11 @@ class _MyAuthorityState extends State<MyAuthority> {
           Text(widget.workspace.title),
           if (busy) const LinearProgressIndicator(),
           if (me != null) ...[
+            if (me.readPolicies && r == null)
+              OutlinedButton(
+                onPressed: busy ? null : () => setState(() => policies = true),
+                child: const Text("Approval policies"),
+              ),
             if (me.structureRead && r == null)
               OutlinedButton(
                 onPressed: busy ? null : () => setState(() => structure = true),

@@ -1,10 +1,11 @@
+import {policyOps,policyData} from "./policy-data";
 import {employeeActions,employeeData} from "./staff-transition";
 import {structureActions,structureData} from "./structure-data";
 import {z} from "zod";
 import {id,workspaceSource,type Workspace} from "./contracts";
 import {checked,gateway,GatewayError,prefix} from "./gateway";
 
-export const governanceActions=new Set([...employeeActions,...structureActions,"my-authority","approval-page","approval-detail","approval-update"]);
+export const governanceActions=new Set([...policyOps,...employeeActions,...structureActions,"my-authority","approval-page","approval-detail","approval-update"]);
 const stamp=z.iso.datetime({offset:true}), positive=z.number().int().positive(), natural=z.number().int().nonnegative();
 const currency=z.string().regex(/^[A-Z]{3}$/);
 const base=z.strictObject({workspaceId:id});
@@ -66,6 +67,7 @@ export async function governance(operation:string,value:unknown,scope:{workspace
  const grants=record.grants.filter(g=>Date.parse(g.effective_at)<=now&&(!g.expires_at||Date.parse(g.expires_at)>now));
  const member={...record,org,grants,read:grants.some(g=>!g.deny&&g.capability==="approvals:read")};
  if(operation==="my-authority"){base.parse(value);return member;}
+ if(policyOps.has(operation))return policyData(operation,value,member,scope.access_token,proof.access_token);
  if(employeeActions.has(operation))return employeeData(operation,value,member,proof.access_token);
  if(structureActions.has(operation))return structureData(operation,value,member,proof.access_token);
  if(!member.read)throw deny();
