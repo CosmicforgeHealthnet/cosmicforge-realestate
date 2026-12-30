@@ -56,3 +56,13 @@ func TestClientDefinitions(t *testing.T) {
 		t.Fatal("request authority must be server-bound")
 	}
 }
+
+func TestAgreementClientTerms(t *testing.T) {
+	for _, path := range []string{"/agreements/{agreement_id}", "/agreements/{agreement_id}/amendments/{amendment_id}"} {
+		data := success(api.Route{Path: path, Method: "GET"})["properties"].(schema)
+		terms := data["terms"].(schema)["properties"].(schema)
+		if terms["price"].(schema)["properties"].(schema)["total_minor"].(schema)["format"] != "int64" || terms["amendment"].(schema)["properties"].(schema)["proration"] == nil {
+			t.Fatal("missing agreement money or amendment terms", path)
+		}
+	}
+}

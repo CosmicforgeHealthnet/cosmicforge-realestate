@@ -52,7 +52,8 @@ const nav = {
 } as const;
 export type Area = keyof typeof nav;
 export type Go = (route: string) => void;
-const current = () => location.pathname.split("/").slice(2).join("/") || "home";
+const current = () =>
+  (location.pathname.split("/").slice(2).join("/") || "home") + location.search;
 class Boundary extends Component<{ children: ReactNode }, { error: boolean }> {
   state = { error: false };
   static getDerivedStateFromError() {

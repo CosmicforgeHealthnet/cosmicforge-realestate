@@ -14,21 +14,27 @@ export class Problem extends Error {
     readonly code: string,
   ) {
     super(
-      code === "VERSION_CONFLICT"
-        ? "This record changed. Reload and review it before continuing."
-        : status === 401
-          ? "Your session has ended. Sign in again."
-          : status === 403
-            ? "You don’t have access in this workspace."
-            : status === 404
-              ? "This record is unavailable."
-              : status === 429
-                ? "Too many attempts. Please wait before trying again."
-                : status === 409
-                  ? "The record has changed. Check its current status."
-                  : status === 400 || status === 422
-                    ? "Check your entries and try again."
-                    : "Unable to confirm the result. Check your connection and refresh.",
+      code === "KEYS_IN_CUSTODY"
+        ? "Return or account for all keys before finishing this item."
+        : code === "BALANCES_OPEN"
+          ? "Payment still shows unsettled fees. Check Finance before continuing."
+          : code === "OPEN_TASKS_REMAIN"
+            ? "Close or cancel outstanding field tasks first."
+            : code === "VERSION_CONFLICT"
+              ? "This record changed. Reload and review it before continuing."
+              : status === 401
+                ? "Your session has ended. Sign in again."
+                : status === 403
+                  ? "You don’t have access in this workspace."
+                  : status === 404
+                    ? "This record is unavailable."
+                    : status === 429
+                      ? "Too many attempts. Please wait before trying again."
+                      : status === 409
+                        ? "The record has changed. Check its current status."
+                        : status === 400 || status === 422
+                          ? "Check your entries and try again."
+                          : "Unable to confirm the result. Check your connection and refresh.",
     );
   }
 }

@@ -615,6 +615,474 @@ function Work({
     </Panel>
   );
 }
+function Handover({ ctx, id }: { ctx: Context; id: string }) {
+  const path = { case_id: id };
+  return (
+    <Panel ctx={ctx} op="P109" args={{ path }} title="Handover checklist">
+      {(h) => (
+        <>
+          <Row title={h.reason} sub={"Due " + date(h.due_at)} state={h.state} />
+          <button
+            onClick={() => ctx.go("contracts/agreement/" + h.agreement_id)}
+          >
+            Review agreement
+          </button>
+          {h.residual_until && (
+            <p>Limited handover work until {date(h.residual_until)}</p>
+          )}
+          {h.items.map((item) => (
+            <div key={item.kind}>
+              <Row
+                title={label(item.kind)}
+                sub={item.description}
+                state={item.state}
+              />
+              {h.state === "OPEN" && item.state === "PENDING" && (
+                <details>
+                  <summary>Resolve {label(item.kind).toLowerCase()}</summary>
+                  <Action
+                    name="Record decision"
+                    confirm
+                    done={ctx.refresh}
+                    run={(v, key) =>
+                      call("P111", {
+                        path,
+                        key,
+                        body: {
+                          item: item.kind,
+                          state:
+                            v.result === "DONE" ? "DONE" : "NOT_APPLICABLE",
+                          note: v.note,
+                        },
+                      })
+                    }
+                  >
+                    <label>
+                      Outcome
+                      <select required name="result" defaultValue="">
+                        <option value="" disabled>
+                          Choose an outcome
+                        </option>
+                        <option value="DONE">Completed</option>
+                        <option value="NOT_APPLICABLE">Does not apply</option>
+                      </select>
+                    </label>
+                    <label>
+                      Handover note
+                      <textarea name="note" maxLength={1000} required />
+                    </label>
+                  </Action>
+                </details>
+              )}
+            </div>
+          ))}
+          {h.state === "OPEN" && (
+            <>
+              <details>
+                <summary>Allow time for remaining work</summary>
+                <p>
+                  Limited to handover work for up to 14 days. This does not
+                  restore management authority.
+                </p>
+                <Action
+                  name="Allow residual work"
+                  confirm
+                  done={ctx.refresh}
+                  run={(v, key) =>
+                    call("P112", {
+                      key,
+                      path,
+                      body: {
+                        until: new Date(v.until).toISOString(),
+                        reason: v.reason,
+                      },
+                    })
+                  }
+                >
+                  <label>
+                    Until (local time)
+                    <input type="datetime-local" name="until" required />
+                  </label>
+                  <label>
+                    Reason
+                    <textarea name="reason" maxLength={500} required />
+                  </label>
+                </Action>
+              </details>
+              {h.items.length === 4 &&
+                h.items.every((i) => i.state !== "PENDING") && (
+                  <Action
+                    name="Complete handover"
+                    confirm
+                    done={ctx.refresh}
+                    run={(_, key) => call("P110", { path, key })}
+                  />
+                )}
+            </>
+          )}
+          <h3>History</h3>
+          <Rows items={h.events || []}>
+            {(e) => (
+              <Row
+                key={e.created_at + e.kind}
+                title={label(e.kind) + (e.item ? " · " + label(e.item) : "")}
+                sub={date(e.created_at) + (e.note ? " · " + e.note : "")}
+              />
+            )}
+          </Rows>
+        </>
+      )}
+    </Panel>
+  );
+}
+function ReviewTerms({ terms: t }: { terms: Result<"P003">["terms"] }) {
+  if (t?.schema !== "pm-management-agreement-v1")
+    return <p role="alert">This version needs a newer agreement reader.</p>;
+  const p = t.price,
+    am = t.amendment;
+  return (
+    <>
+      <Row
+        title={t.service.name}
+        sub={
+          t.term.starts_on +
+          " – " +
+          t.term.ends_on +
+          " · " +
+          t.term.months +
+          " months"
+        }
+        state={t.service.property_category}
+      />
+      <p>{t.service.description}</p>
+      <p>
+        {label(t.parties.source)} · {t.parties.source_party_id}
+      </p>
+      <p>Manager · {t.parties.manager.owner_id}</p>
+      {am && (
+        <>
+          <h3>Changes from {am.effective_on}</h3>
+          <p>{am.reason}</p>
+          <p>{am.changes?.map(label).join(" · ")}</p>
+          {am.removed_property_ids?.map((id) => (
+            <p key={id}>Removing {id}</p>
+          ))}
+          {am.added_property_ids?.map((id) => (
+            <p key={id}>Adding {id}</p>
+          ))}
+          <Row
+            title={
+              "Credit " +
+              money(am.proration.credit_minor, am.proration.currency)
+            }
+            sub={am.proration.outgoing.remaining_days + " days remaining"}
+          />
+          <Row
+            title={
+              "Charge " +
+              money(am.proration.charge_minor, am.proration.currency)
+            }
+            sub={am.proration.incoming.remaining_days + " days remaining"}
+          />
+          <Row
+            title={
+              "Net adjustment " +
+              money(am.proration.adjustment_minor, am.proration.currency)
+            }
+            sub={label(am.proration.method)}
+          />
+        </>
+      )}
+      <h3>Property scope</h3>
+      {t.scope.items?.map((i) => (
+        <Row
+          key={i.property_id}
+          title={label(i.property_category) + " · " + i.region_code}
+          sub={[i.property_id, ...(i.unit_ids || [])].join(" · ")}
+        />
+      ))}
+      <h3>
+        {p.estimated ? "Estimated fees" : "Fees"} · {label(p.interval)}
+      </h3>
+      {p.lines?.map((l, i) => (
+        <Row
+          key={i}
+          title={l.description || label(l.kind)}
+          sub={
+            l.quantity +
+            " × " +
+            money(l.unit_amount_minor, p.currency) +
+            " · " +
+            money(l.amount_minor, p.currency)
+          }
+        />
+      ))}
+      <Row
+        title={"Total " + money(p.total_minor, p.currency)}
+        sub={
+          "Gross " +
+          money(p.gross_minor, p.currency) +
+          " · Tax " +
+          money(p.tax_minor, p.currency)
+        }
+      />
+      <p>{p.formula}</p>
+      <p>{p.addons?.map(label).join(", ")}</p>
+      <p>
+        {t.fees} {t.cancellation}
+      </p>
+      <h3>Responsibilities</h3>
+      <p>{t.obligations.manager}</p>
+      <p>{t.obligations.owner}</p>
+      {t.service.inclusions?.length ? (
+        <p>Includes {t.service.inclusions.join(", ")}</p>
+      ) : null}
+      {t.service.exclusions?.length ? (
+        <p>Excludes {t.service.exclusions.join(", ")}</p>
+      ) : null}
+      <p>{t.service.terms}</p>
+      <p>
+        Requested access ·{" "}
+        {t.permissions.requested_capabilities?.map(label).join(", ")}
+      </p>
+      <p>Granted by {t.permissions.granted_by}</p>
+      <p>Renewal · {label(t.term.renewal)}</p>
+      <p>
+        Termination · {t.termination.notice_days} days’ notice.{" "}
+        {t.termination.handover}
+      </p>
+      <p>{t.signature}</p>
+    </>
+  );
+}
+function Agreement({
+  ctx,
+  id,
+  amendment,
+}: {
+  ctx: Context;
+  id: string;
+  amendment?: string;
+}) {
+  const path = { agreement_id: id },
+    amPath = { ...path, amendment_id: amendment || "" };
+  const current = "contracts/agreement/" + id;
+  const reason = (
+    <label>
+      Reason
+      <textarea name="reason" required minLength={3} maxLength={500} />
+    </label>
+  );
+  const consent = (
+    <label>
+      <input
+        style={{ width: 22, verticalAlign: "middle" }}
+        type="checkbox"
+        required
+      />{" "}
+      I have reviewed these terms and accept this exact version.
+    </label>
+  );
+  return (
+    <Panel ctx={ctx} op="P003" args={{ path }} title="Management agreement">
+      {(g) => {
+        if ((g.firm_id || "") !== ctx.workspace)
+          return <p>Switch to this agreement’s workspace to review it.</p>;
+        const active = g.state === "ACTIVE" && !g.termination_effective_on;
+        if (amendment)
+          return (
+            <Panel
+              ctx={ctx}
+              op="P007"
+              args={{ path: amPath }}
+              title="Amendment"
+            >
+              {(a) => {
+                const pending =
+                  active &&
+                  a.state === "QUOTED" &&
+                  a.id === g.open_amendment_id &&
+                  a.base_version_id === g.current_version_id &&
+                  Date.parse(a.expires_at) > Date.now();
+                return (
+                  <>
+                    <button onClick={() => ctx.go(current)}>
+                      Current terms
+                    </button>
+                    <Row
+                      title={"Amendment " + a.number}
+                      sub={"Expires " + date(a.expires_at)}
+                      state={a.state}
+                    />
+                    <ReviewTerms terms={a.terms} />
+                    <p>Version reference · {a.digest}</p>
+                    {pending && (
+                      <>
+                        {!a.acceptances?.some((v) => v.party === "MANAGER") &&
+                          a.terms?.schema === "pm-management-agreement-v1" && (
+                            <Action
+                              name="Accept amendment"
+                              confirm
+                              done={ctx.refresh}
+                              run={(_, key) =>
+                                call("P008", {
+                                  key,
+                                  path: amPath,
+                                  body: { digest: a.digest },
+                                })
+                              }
+                            >
+                              {consent}
+                            </Action>
+                          )}
+                        <Action
+                          name="Reject amendment"
+                          confirm
+                          done={ctx.refresh}
+                          run={(v, key) =>
+                            call("P009", {
+                              key,
+                              path: amPath,
+                              body: { reason: v.reason },
+                            })
+                          }
+                        >
+                          {reason}
+                        </Action>
+                      </>
+                    )}
+                  </>
+                );
+              }}
+            </Panel>
+          );
+        return (
+          <>
+            <Row
+              title={"Version " + g.version_number}
+              sub={
+                g.termination_effective_on
+                  ? "Termination on " + g.termination_effective_on
+                  : g.starts_on + " – " + g.ends_on
+              }
+              state={g.state}
+            />
+            <ReviewTerms terms={g.terms} />
+            <p>Version reference · {g.digest}</p>
+            {g.acceptances?.map((a) => (
+              <Row
+                key={a.party + a.digest}
+                title={label(a.party) + " accepted"}
+                sub={date(a.accepted_at)}
+              />
+            ))}
+            {g.state === "PENDING_SIGNATURES" &&
+              g.terms?.schema === "pm-management-agreement-v1" &&
+              !g.acceptances?.some((a) => a.party === "MANAGER") && (
+                <Action
+                  name="Accept agreement"
+                  confirm
+                  done={ctx.refresh}
+                  run={(_, key) =>
+                    call("P004", { key, path, body: { digest: g.digest } })
+                  }
+                >
+                  {consent}
+                </Action>
+              )}
+            <Panel op="P006" ctx={ctx} title="Amendments" args={{ path }}>
+              {(d) => (
+                <Rows items={d.items}>
+                  {(a) => (
+                    <Row
+                      key={a.id}
+                      title={a.reason}
+                      sub={a.effective_on}
+                      state={a.state}
+                      open={() => ctx.go(current + "/" + a.id)}
+                    />
+                  )}
+                </Rows>
+              )}
+            </Panel>
+            {active && !g.open_amendment_id && (
+              <details>
+                <summary>Propose a new term</summary>
+                <Action
+                  name="Request amendment"
+                  confirm
+                  done={ctx.refresh}
+                  run={(v, key) =>
+                    call("P005", {
+                      key,
+                      path,
+                      body: {
+                        term_months: Number(v.months),
+                        effective_on: v.day,
+                        reason: v.reason,
+                      },
+                    })
+                  }
+                >
+                  <label>
+                    Total months from the original start
+                    <input
+                      required
+                      type="number"
+                      min={1}
+                      max={120}
+                      name="months"
+                    />
+                  </label>
+                  <label>
+                    Effective date
+                    <input required type="date" name="day" />
+                  </label>
+                  {reason}
+                </Action>
+              </details>
+            )}
+            <Panel ctx={ctx} op="P011" args={{ path }} title="Version history">
+              {(d) => (
+                <Rows items={d.items}>
+                  {(v) => (
+                    <details key={v.id}>
+                      <summary>
+                        Version {v.number} · {date(v.created_at)}
+                      </summary>
+                      <ReviewTerms terms={v.terms} />
+                      <p>{v.digest}</p>
+                    </details>
+                  )}
+                </Rows>
+              )}
+            </Panel>
+            {(active ||
+              (g.state === "SUSPENDED" && !g.termination_effective_on)) && (
+              <details>
+                <summary>Give termination notice</summary>
+                <p>
+                  Notice starts the handover process. Check the effective date
+                  after submitting.
+                </p>
+                <Action
+                  name="Give termination notice"
+                  confirm
+                  done={ctx.refresh}
+                  run={(v, key) =>
+                    call("P010", { key, path, body: { reason: v.reason } })
+                  }
+                >
+                  {reason}
+                </Action>
+              </details>
+            )}
+          </>
+        );
+      }}
+    </Panel>
+  );
+}
 function Appointment({ ctx, id }: { ctx: Context; id: string }) {
   const path = { appointment_id: id };
   return (
@@ -938,7 +1406,17 @@ export function Desk(ctx: Context) {
       {area === "account" && <Account ctx={ctx} />}
       {area === "contracts" &&
         (id ? (
-          <Appointment {...{ ctx, id }} />
+          id.startsWith("handover/") ? (
+            <Handover ctx={ctx} id={id.split("/")[1]} />
+          ) : id.startsWith("agreement/") ? (
+            <Agreement
+              ctx={ctx}
+              id={id.split("/")[1]}
+              amendment={id.split("/")[2]}
+            />
+          ) : (
+            <Appointment {...{ ctx, id }} />
+          )
         ) : (
           <>
             <Panel op="P013" ctx={ctx} title="Appointment requests">
@@ -956,15 +1434,39 @@ export function Desk(ctx: Context) {
                 </Rows>
               )}
             </Panel>
-            <Panel op="P002" ctx={ctx} title="Management agreements">
+            <Panel
+              op="P108"
+              ctx={ctx}
+              title="Handovers across your authorised workspaces"
+            >
               {(d) => (
                 <Rows items={d.items}>
+                  {(h) => (
+                    <Row
+                      key={h.id}
+                      title={label(h.source) + " · " + h.reason}
+                      sub={"Due " + date(h.due_at)}
+                      state={h.state}
+                      open={() => ctx.go("contracts/handover/" + h.id)}
+                    />
+                  )}
+                </Rows>
+              )}
+            </Panel>
+            <Panel op="P002" ctx={ctx} title="Management agreements">
+              {(d) => (
+                <Rows
+                  items={d.items.filter(
+                    (g) => (g.firm_id || "") === ctx.workspace,
+                  )}
+                >
                   {(g) => (
                     <Row
                       key={g.id}
                       title={label(g.source) + " · " + short(g.id)}
                       sub={g.starts_on + " – " + g.ends_on}
                       state={g.state}
+                      open={() => ctx.go("contracts/agreement/" + g.id)}
                     />
                   )}
                 </Rows>

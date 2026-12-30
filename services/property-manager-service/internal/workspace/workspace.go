@@ -104,11 +104,15 @@ func (m *Module) managerParty(ctx context.Context, q commands.Querier, ownerType
 		}
 		return nil
 	}
-	if _, err := firms.LiveMember(ctx, q, ownerID, actor, m.rt.Now()); err != nil {
+	member, err := firms.LiveMember(ctx, q, ownerID, actor, m.rt.Now())
+	if err != nil {
 		if errors.Is(err, firms.ErrNotMember) {
 			return apperrors.NotFound("NOT_FOUND", "Not found.")
 		}
 		return err
+	}
+	if member.FirmState != "ACTIVE" || !member.Has(firms.CapMandateRespond) {
+		return apperrors.NotFound("NOT_FOUND", "Not found.")
 	}
 	return nil
 }
@@ -168,7 +172,9 @@ func (m *Module) loadHandover(ctx context.Context, q commands.Querier, id ids.ID
 func (m *Module) listHandovers(w http.ResponseWriter, r *http.Request) {
 	actor := domainkit.ActorID(r.Context())
 	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+handoverCols+` FROM handover_cases WHERE (manager_owner_type='ACCOUNT' AND manager_owner_id=$1)
-		OR (manager_owner_type='FIRM' AND manager_owner_id IN (SELECT firm_id FROM staff_memberships WHERE account_id=$1 AND state='ACTIVE')) ORDER BY created_at DESC LIMIT 200`, actor)
+		OR (manager_owner_type='FIRM' AND manager_owner_id IN (SELECT s.firm_id FROM staff_memberships s JOIN firm_roles ro ON ro.id=s.role_id JOIN manager_firms f ON f.id=s.firm_id
+ WHERE s.account_id=$1 AND s.state='ACTIVE' AND f.state='ACTIVE' AND $2=ANY(ro.capabilities)
+ AND s.effective_from<=$3 AND (s.effective_to IS NULL OR s.effective_to>$3))) ORDER BY created_at DESC LIMIT 200`, actor, firms.CapMandateRespond, m.rt.Now())
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
@@ -242,18 +248,6 @@ func (m *Module) resolveItem(w http.ResponseWriter, r *http.Request) {
 		if err = m.rt.VerifyEvidence(ctx, domainkit.ActorID(ctx), in.EvidenceMedia); err != nil {
 			return domainkit.Change{}, err
 		}
-		// Open tasks are done only when none remains open on the agreement.
-		if in.Item == "OPEN_TASKS" && in.State == "DONE" {
-			var open int
-			if err = tx.QueryRow(ctx, `SELECT count(*) FROM field_tasks t JOIN management_agreements g ON g.id=$1 WHERE t.state NOT IN ('COMPLETED','CANCELLED')
-				AND ((t.mandate_source='OWNER' AND t.mandate_id IN (SELECT id FROM owner_mandates WHERE agreement_id=g.id)) OR (t.mandate_source='BUSINESS' AND t.mandate_id IN (SELECT id FROM mandates WHERE agreement_id=g.id)))`,
-				h.AgreementID).Scan(&open); err != nil {
-				return domainkit.Change{}, err
-			}
-			if open > 0 {
-				return domainkit.Change{}, apperrors.Conflict("OPEN_TASKS_REMAIN", "Close or cancel the remaining field tasks first.")
-			}
-		}
 		raw, _ := json.Marshal(items)
 		kind := "ITEM_DONE"
 		if in.State == "NOT_APPLICABLE" {
@@ -283,6 +277,14 @@ const agreementMandates = `SELECT 'OWNER', id FROM owner_mandates WHERE agreemen
 // unsettled: Payment settles, PM never waves a balance through.
 func (m *Module) handoverItemReady(ctx context.Context, tx pgx.Tx, agreementID ids.ID, item string) error {
 	switch item {
+	case "OPEN_TASKS":
+		var open bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM field_tasks WHERE state NOT IN ('COMPLETED','CANCELLED') AND (mandate_source,mandate_id) IN (`+agreementMandates+`))`, agreementID).Scan(&open); err != nil {
+			return err
+		}
+		if open {
+			return apperrors.Conflict("OPEN_TASKS_REMAIN", "Close or cancel the remaining field tasks first.")
+		}
 	case "KEYS":
 		var held int
 		if err := tx.QueryRow(ctx, `SELECT count(*) FROM key_references WHERE state='IN_CUSTODY' AND (mandate_source, mandate_id) IN (`+agreementMandates+`)`, agreementID).Scan(&held); err != nil {
@@ -355,16 +357,32 @@ func (m *Module) completeHandover(w http.ResponseWriter, r *http.Request) {
 		if h.State != "OPEN" {
 			return domainkit.Change{}, apperrors.Conflict("HANDOVER_CLOSED", "The handover is "+h.State+".")
 		}
-		var items []map[string]any
-		_ = json.Unmarshal(h.Items, &items)
-		var pending []string
+		var items []struct {
+			Kind  string
+			State string
+		}
+		if err = json.Unmarshal(h.Items, &items); err != nil {
+			return domainkit.Change{}, err
+		}
+		resolved := map[string]bool{}
 		for _, it := range items {
-			if s, _ := it["state"].(string); s != "DONE" && s != "NOT_APPLICABLE" {
-				pending = append(pending, it["kind"].(string))
+			resolved[it.Kind] = it.State == "DONE" || it.State == "NOT_APPLICABLE"
+		}
+		var pending []string
+		required := []string{"KEYS", "DOCUMENTS", "OPEN_TASKS", "BALANCES"}
+		for _, kind := range required {
+			if !resolved[kind] {
+				pending = append(pending, kind)
 			}
 		}
 		if len(pending) > 0 {
 			return domainkit.Change{}, apperrors.Conflict("HANDOVER_ITEMS_PENDING", "Resolve the remaining items first: "+strings.Join(pending, ", ")+".")
+		}
+		// A fee, key or task may have changed since the checklist was saved.
+		for _, kind := range required {
+			if err = m.handoverItemReady(ctx, tx, h.AgreementID, kind); err != nil {
+				return domainkit.Change{}, err
+			}
 		}
 		if _, err = tx.Exec(ctx, `UPDATE handover_cases SET state='COMPLETED',completed_at=now(),residual_until=NULL,version=version+1,updated_at=now() WHERE id=$1`, id); err != nil {
 			return domainkit.Change{}, err

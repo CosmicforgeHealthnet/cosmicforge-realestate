@@ -17,6 +17,39 @@ const account = {
   timezone: "Africa/Lagos",
   locale: "en-NG",
 };
+let acceptKey = "",
+  signed = "";
+const agreement = {
+  id: randomUUID(),
+  source: "OWNER",
+  state: "PENDING_SIGNATURES",
+  version_number: 1,
+  digest: "signed-fixture-v1",
+  starts_on: "2027-01-01",
+  ends_on: "2028-01-01",
+  terms: {
+    schema: "pm-management-agreement-v1",
+    term: {
+      months: 12,
+      renewal: "BY_CONSENT",
+      starts_on: "2027-01-01",
+      ends_on: "2028-01-01",
+    },
+    service: { name: "Lettings support", property_category: "RESIDENTIAL" },
+    parties: { source: "OWNER", manager: { owner_id: user } },
+    scope: { items: [] },
+    price: {
+      currency: "NGN",
+      interval: "MONTHLY",
+      total_minor: 250099,
+      tax_minor: 99,
+      gross_minor: 250000,
+    },
+    obligations: { manager: "Report monthly" },
+    permissions: {},
+    termination: { notice_days: 30 },
+  },
+};
 const tasks = [
   "Check the roof at Palm Close",
   "Inspect the water meter",
@@ -85,6 +118,14 @@ test.beforeAll(async () => {
       });
     if (req.headers.authorization !== "Bearer fixture-access")
       return send({}, 401);
+    if (path === "agreements") return send({ items: [agreement] });
+    if (path === "agreements/" + agreement.id) return send(agreement);
+    if (path === "agreements/" + agreement.id + "/accept") {
+      acceptKey = String(req.headers["idempotency-key"] || "");
+      signed = JSON.parse(body).digest;
+      agreement.state = "SIGNED";
+      return send(agreement);
+    }
     if (path === "guide-progress" && req.method === "PUT") {
       guide = { ...JSON.parse(body), revision: ++check };
     }
@@ -175,6 +216,21 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await page.getByText(tasks[0].title).click();
   await expect(page.getByText("Start work")).toBeVisible();
   await shot("task");
+  await page.getByRole("button", { name: "Appointments", exact: true }).click();
+  await page
+    .getByText("Owner · " + agreement.id.slice(-8).toUpperCase())
+    .click();
+  await expect(page.getByText("Lettings support")).toBeVisible();
+  await expect(page.getByText(/Total NGN.2,500.99/)).toBeVisible();
+  const accept = page.getByRole("button", { name: "Accept agreement" });
+  await accept.click();
+  expect(signed).toBe("");
+  await page.getByRole("checkbox").check();
+  page.once("dialog", (dialog) => dialog.accept());
+  await accept.click();
+  await expect(page.getByText("Signed", { exact: true })).toBeVisible();
+  expect(signed).toBe(agreement.digest);
+  expect(acceptKey).not.toBe("");
   await page.getByText("Sign out", { exact: true }).click();
   await expect(page.getByText("Welcome back")).toBeVisible();
   expect(errors).toEqual([]);

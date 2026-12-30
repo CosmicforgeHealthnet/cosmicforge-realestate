@@ -784,3 +784,15 @@ meter::-moz-meter-bar {
 .week span {
   font-size: 0.85rem;
 }
+
+summary {
+  cursor: pointer;
+  padding: 14px 0;
+  font-weight: 700;
+}
+details[open] {
+  padding-bottom: 18px;
+}
+details + details {
+  border-top: 1px solid var(--border);
+}
