@@ -233,7 +233,16 @@ class _ReviewValues extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       for (final pair in data.entries)
-        if (pair.value is String || pair.value is int || pair.value is bool)
+        if (['conditions', 'reason_codes'].contains(pair.key) &&
+            pair.value is List)
+          for (final item in (pair.value as List).whereType<String>())
+            _fact(
+              title(pair.key),
+              pair.key == 'reason_codes' ? title(item) : item,
+            )
+        else if (pair.value is String ||
+            pair.value is int ||
+            pair.value is bool)
           _fact(
             title(
               pair.key.replaceAll('_minor', '').replaceAll('_id', ' reference'),
@@ -259,7 +268,16 @@ bool approvedTerms(P020Result a, P167ResultItemsItem x, DateTime now) {
     return false;
   }
   if (p.isEmpty ||
-      p.values.any((v) => v is! String && v is! int && v is! bool)) {
+      p.entries.any((e) {
+        final v = e.value;
+        if (a.action == 'APPLICATION_DECIDE' &&
+            ['reason_codes', 'conditions'].contains(e.key) &&
+            v is List) {
+          return v.isEmpty ||
+              v.any((item) => item is! String || item.trim().isEmpty);
+        }
+        return v is! String && v is! int && v is! bool;
+      })) {
     return false;
   }
   if (p.keys.any((k) => k.endsWith('_minor')) &&

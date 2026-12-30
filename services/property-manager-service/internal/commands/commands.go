@@ -384,6 +384,14 @@ func (m *Module) submit(w http.ResponseWriter, r *http.Request, in commandInput)
 	if in.Payload == nil {
 		in.Payload = map[string]any{}
 	}
+	if in.Action == "VIEWING_ATTEND" {
+		for field := range in.Payload {
+			if field != "viewing_id" && field != "access_code" && field != "version" {
+				domainkit.Fail(w, r, apperrors.InvalidRequest("Check the viewing and visitor code."))
+				return
+			}
+		}
+	}
 	actor := domainkit.ActorID(ctx)
 	if existing, err := scanCommand(m.rt.Pool.QueryRow(ctx, `SELECT `+cmdCols+` FROM delegated_commands WHERE actor_account_id=$1 AND command_key=$2`, actor, key)); err == nil {
 		digest := Digest(existing.Action, existing.SourceAssignmentID, in.Payload)
@@ -400,7 +408,7 @@ func (m *Module) submit(w http.ResponseWriter, r *http.Request, in commandInput)
 		if !m.mayReadDetails(ctx, existing, receiptScopes{}) {
 			existing = summaryReceipt(existing)
 		}
-		domainkit.Data(w, http.StatusOK, existing)
+		domainkit.Data(w, http.StatusOK, clientReceipt(existing))
 		return
 	}
 	if domainkit.ManagedAction(in.Action) {
@@ -476,7 +484,7 @@ func (m *Module) submit(w http.ResponseWriter, r *http.Request, in commandInput)
 			m.rt.Log.Warn("Supply dispatch awaits retry", "command_id", c.ID, "error", e)
 		}
 	}
-	domainkit.Data(w, http.StatusCreated, c)
+	domainkit.Data(w, http.StatusCreated, clientReceipt(c))
 }
 
 // envelope is the signed command body sent to the source.
@@ -543,6 +551,9 @@ func (m *Module) settle(ctx context.Context, c Command, kind string, rc sourceRe
 		state, code, msg = "UNKNOWN_PENDING_READBACK", "SOURCE_RECEIPT_MISMATCH", "The source receipt does not identify this command."
 	case callErr == nil && rc.State == "COMMITTED":
 		result = rc.Result
+		if strings.HasPrefix(c.Action, "VIEWING_") {
+			result = withoutVisitorCode(result)
+		}
 	case callErr == nil:
 		state, code, msg = "UNKNOWN_PENDING_READBACK", "SOURCE_RECEIPT_"+rc.State, "The source has not settled the command yet."
 	case errors.As(callErr, &ae) && ae.Status == http.StatusConflict && ae.Code == apperrors.CodeIdempotencyInProgress:
@@ -570,7 +581,8 @@ func (m *Module) settle(ctx context.Context, c Command, kind string, rc sourceRe
 			t := m.rt.Now()
 			settled = &t
 		}
-		if _, err := tx.Exec(ctx, `UPDATE delegated_commands SET state=$2,reason_code=$3,message=$4,result=coalesce($5,result),attempts=attempts+1,next_readback_at=$6,settled_at=$7,updated_at=now() WHERE id=$1`,
+		if _, err := tx.Exec(ctx, `UPDATE delegated_commands SET state=$2,reason_code=$3,message=$4,result=coalesce($5,result),
+             payload=CASE WHEN action='VIEWING_ATTEND' AND $7::timestamptz IS NOT NULL THEN payload-'access_code' ELSE payload END,attempts=attempts+1,next_readback_at=$6,settled_at=$7,updated_at=now() WHERE id=$1`,
 			c.ID, state, codeRef, msgRef, nullJSON(result), next, settled); err != nil {
 			return err
 		}
@@ -654,6 +666,36 @@ func (m *Module) mayReadDetails(ctx context.Context, c Command, cache receiptSco
 		action.SourceCapability(md.Source) == c.SourceCapability && slices.Contains(md.Capabilities, c.SourceCapability)
 }
 
+// Viewing credentials belong to the visitor. Do not expose them (or the
+// digest of a short code) in a receipt, including historical records.
+func clientReceipt(c Command) Command {
+	if strings.HasPrefix(c.Action, "VIEWING_") {
+		c.Payload = withoutVisitorCode(c.Payload)
+		c.Result = withoutVisitorCode(c.Result)
+		if c.Action == "VIEWING_ATTEND" {
+			c.Digest = ""
+		}
+	}
+	return c
+}
+
+func withoutVisitorCode(raw json.RawMessage) json.RawMessage {
+	if len(raw) == 0 {
+		return raw
+	}
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(raw, &fields) != nil {
+		return nil
+	}
+	for k := range fields {
+		if strings.EqualFold(k, "access_code") {
+			delete(fields, k)
+		}
+	}
+	safe, _ := json.Marshal(fields)
+	return safe
+}
+
 func summaryReceipt(c Command) Command {
 	c.Payload, c.Result, c.Message = nil, nil, nil
 	c.DetailsWithheld = true
@@ -676,7 +718,7 @@ func (m *Module) get(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	domainkit.Data(w, http.StatusOK, c)
+	domainkit.Data(w, http.StatusOK, clientReceipt(c))
 }
 
 func (m *Module) list(w http.ResponseWriter, r *http.Request) {
@@ -774,6 +816,7 @@ func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 		if q.Get("view") == "SUMMARY" || !m.mayReadDetails(r.Context(), c, cache) {
 			out[i] = summaryReceipt(c)
 		}
+		out[i] = clientReceipt(out[i])
 	}
 	domainkit.Data(w, http.StatusOK, map[string]any{"items": out, "has_more": more})
 }
@@ -868,6 +911,10 @@ func (m *Module) createApproval(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	a, ok := Lookup(in.Action)
 	summary := strings.TrimSpace(in.Summary)
+	if in.Action == "VIEWING_ATTEND" {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Check in the visitor directly. Visitor codes cannot be sent for approval."))
+		return
+	}
 	if domainkit.ManagedAction(in.Action) {
 		terms, valid := domainkit.ParseManagedTerms(in.Action, in.Payload, m.rt.Now())
 		if !valid || in.AmountMinor == nil || *in.AmountMinor != terms.Amount || in.Currency != terms.Currency {

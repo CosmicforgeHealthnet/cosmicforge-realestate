@@ -12,6 +12,7 @@ import { Templates, Conversations } from "./coordination";
 import { Custody, Trust, TaskActions, Reconcile } from "./custody";
 import { SourceOffers, QuoteDetail } from "./mandates";
 import {
+  applicationTools,
   ListingSummary,
   publication,
   propertyTools,
@@ -229,6 +230,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
   const list = useRead("P057", { query }, ctx.epoch);
   const [view, choose] = useState("");
   const [approval, show] = useState("");
+  const [revision, recheck] = useState(0);
   const [search, findProfessional] = useState<{
     profession?: string;
     region?: string;
@@ -962,7 +964,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                 edit(
                                   "VIEWING_CONFIRM",
                                   "Confirm viewing",
-                                  () => ({ viewing_id: id }),
+                                  () => ({ viewing_id: id, ...version }),
                                 )}
                               {["REQUESTED", "CONFIRMED"].includes(state) && (
                                 <>
@@ -971,6 +973,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                     "Cancel viewing",
                                     (v) => ({
                                       viewing_id: id,
+                                      ...version,
                                       reason: owner
                                         ? label(v.reason_code)
                                         : v.reason,
@@ -1012,6 +1015,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                     "Reschedule visit",
                                     (v) => ({
                                       viewing_id: id,
+                                      ...version,
                                       ends_at: new Date(
                                         new Date(v.start).getTime() + 3600000,
                                       ).toISOString(),
@@ -1036,12 +1040,16 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                   "Check in visitor",
                                   (v) => ({
                                     viewing_id: id,
+                                    ...version,
                                     ...(v.code ? { access_code: v.code } : {}),
                                   }),
                                   <label>
-                                    Visitor code if issued
+                                    {r.access_code_issued === true
+                                      ? "Visitor code"
+                                      : "Visitor code if issued"}
                                     <input
                                       name="code"
+                                      required={r.access_code_issued === true}
                                       type="password"
                                       inputMode="numeric"
                                       pattern="[0-9]{6}"
@@ -1055,72 +1063,14 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                   "Record completed visit",
                                   () => ({
                                     viewing_id: id,
+                                    ...version,
                                     outcome: "COMPLETED",
                                   }),
                                 )}
                             </>
                           )}
-                          {target === "P012" && (
-                            <>
-                              {edit(
-                                "APPLICATION_REVIEW",
-                                "Start review",
-                                () => ({ application_id: id }),
-                              )}
-                              {edit(
-                                "APPLICATION_RECOMMEND",
-                                "Record a recommendation",
-                                (v) => ({
-                                  application_id: id,
-                                  criterion: v.criterion,
-                                  outcome: v.outcome,
-                                }),
-                                <>
-                                  <label>
-                                    Screening criterion
-                                    <input name="criterion" required />
-                                  </label>
-                                  <label>
-                                    Outcome
-                                    <select name="outcome">
-                                      <option value={owner ? "MET" : "MEETS"}>
-                                        Meets the criterion
-                                      </option>
-                                      <option
-                                        value={
-                                          owner ? "NOT_MET" : "DOES_NOT_MEET"
-                                        }
-                                      >
-                                        Does not meet the criterion
-                                      </option>
-                                    </select>
-                                  </label>
-                                </>,
-                              )}
-                              {edit(
-                                "APPLICATION_DECIDE",
-                                "Recommend a decision",
-                                (v) => ({
-                                  application_id: id,
-                                  decision: v.decision,
-                                }),
-                                <label>
-                                  Decision
-                                  <select
-                                    name="decision"
-                                    required
-                                    defaultValue=""
-                                  >
-                                    <option value="" disabled>
-                                      Choose decision
-                                    </option>
-                                    <option value="APPROVED">Approve</option>
-                                    <option value="REJECTED">Reject</option>
-                                  </select>
-                                </label>,
-                              )}
-                            </>
-                          )}
+                          {target === "P012" &&
+                            applicationTools(tools, r, id, state)}
                           {target === "P260" &&
                             edit("TENANCY_MOVE_IN", "Record move-in", () => ({
                               tenancy_id: id,
@@ -1349,7 +1299,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
           ) && (
             <Panel
               ctx={ctx}
-              key={approvalId}
+              key={approvalId + ":" + revision}
               op="P018"
               title="Owner decisions"
               args={{ query: { mandate_id: x.mandate_id } }}
@@ -1376,7 +1326,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
           {approvalId && (
             <Panel
               ctx={ctx}
-              key={approvalId}
+              key={approvalId + ":" + revision}
               op="P020"
               title="Latest approval"
               args={{ path: { approval_request_id: approvalId } }}
@@ -1427,7 +1377,9 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                           }
                         />,
                       )}
-                    <button onClick={ctx.refresh}>Check decision</button>
+                    <button onClick={() => recheck((n) => n + 1)}>
+                      Check decision
+                    </button>
                   </>
                 );
               }}

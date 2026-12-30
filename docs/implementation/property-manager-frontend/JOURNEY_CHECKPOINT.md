@@ -14,7 +14,7 @@ This index covers the 30 requested product scenarios. Numbers refer to the produ
 |8|Disconnected inspection|pm-offline-confirm, offline note and single receipt through live services. Fixture covers dropped reply and reconciliation|Prove preservation of photos, repeated sync and a resolved conflict|
 |9|Maintenance|pm-controls-live, committed work request and source row|Assign approved provider and confirm completion|
 |10|Listing|pm-listing3 creates, edits and publishes a draft after the owner supplies price and media, then confirms availability|Repeat through native clients and complete Business publishing|
-|11|Viewing and application|Source and form coverage only|Complete viewing, decision and applicant readback|
+|11|Viewing and application|pm-viewing3 confirms a visit, checks in and completes, reviews the signed customer application, requests approval and submits after step-up. Business test rejects same-person approval|Repeat across native clients and exercise Business review in browsers|
 |12|Tenancy|Renewal fixture|Start tenancy, issue notice, settle and move out|
 |13|Sale|pm-sales, recommendation safeguards at source|Authorised offer through closing and handover|
 |14|Artisan|Procurement and request controls|Provider quote, approval, fulfilment and verified outcome|

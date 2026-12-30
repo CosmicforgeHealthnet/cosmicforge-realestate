@@ -266,6 +266,12 @@ func (s *Service) ReceiveDelegatedCommand(ctx context.Context, subj authz.Subjec
 		if err != nil {
 			return err
 		}
+		// The visitor retrieves admission privately with their own identity.
+		// Never archive an issued code on a delegated command receipt.
+		if viewing, ok := result.(ViewingView); ok {
+			viewing.AccessCode = nil
+			result = viewing
+		}
 		if grant, ok := result.(GrantView); ok {
 			result = map[string]any{"id": grant.ID, "property_id": grant.PropertyID, "device_id": grant.DeviceID, "status": grant.Status, "version": grant.Version, "starts_at": grant.StartsAt, "ends_at": grant.EndsAt}
 		}
@@ -424,7 +430,7 @@ func checkCommandTarget(ctx context.Context, in DelegatedCommandInput, property 
 	if !belongs {
 		return notFound("command_target")
 	}
-	if table == "access_grants" || table == "insurance_policies" || table == "listings" && strings.HasPrefix(in.Action, "LISTING_") {
+	if table == "viewing_requests" || table == "rental_applications" || table == "access_grants" || table == "insurance_policies" || table == "listings" && strings.HasPrefix(in.Action, "LISTING_") {
 		if _, ok := in.Payload["version"]; ok {
 			var expected struct {
 				Version int64 `json:"version"`
@@ -438,6 +444,25 @@ func checkCommandTarget(ctx context.Context, in DelegatedCommandInput, property 
 			}
 			if expected.Version != current {
 				return conflict("VERSION_CONFLICT", "The record changed. Review it again.")
+			}
+		}
+	}
+	// A screening entry can be appended without changing the state machine
+	// version. Bind the reviewed history under the same application lock.
+	if table == "rental_applications" {
+		if _, present := in.Payload["screening_count"]; present {
+			var expected struct {
+				Count *int64 `json:"screening_count"`
+			}
+			if decodePayload(in.Payload, &expected) != nil || expected.Count == nil || *expected.Count < 0 || in.Payload["version"] == nil {
+				return apperrors.InvalidRequest("Choose a current application and screening history.")
+			}
+			var count int64
+			if err := mustTx(ctx).QueryRow(ctx, "SELECT count(*) FROM screening_results WHERE application_id=$1", id).Scan(&count); err != nil {
+				return err
+			}
+			if count != *expected.Count {
+				return conflict("VERSION_CONFLICT", "The screening history changed. Review the application again.")
 			}
 		}
 	}
@@ -683,6 +708,15 @@ func (s *Service) dispatchLifecycle(ctx context.Context, subj authz.Subject, in 
 				return nil, err
 			}
 			recommendationResults(p, &v)
+			var state string
+			if err := mustTx(ctx).QueryRow(ctx, "SELECT status FROM rental_applications WHERE id=$1 FOR UPDATE", id).Scan(&state); err != nil {
+				return nil, err
+			}
+			switch state {
+			case "SUBMITTED", "RECEIVED", "UNDER_REVIEW", "HUMAN_REVIEW":
+			default:
+				return nil, conflict("INVALID_TRANSITION", "This application is no longer available for screening.")
+			}
 			return s.RecordScreening(ctx, subj, id, v)
 		})
 	case "APPLICATION_DECIDE":
