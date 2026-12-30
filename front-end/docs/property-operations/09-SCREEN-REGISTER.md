@@ -23,3 +23,5 @@ Web currently uses a single route with in-page navigation. Full deep-link and sc
 ## Evidence review
 
 The workspace chooser and settings open identity review on Flutter. Personal property details on both clients open ownership evidence and case history. File transfer and media completion are separate actions from identity submission or attachment. An attached property document needs a separate claim submission. The service supplies status and correction reasons.
+
+Settings on both clients now includes Previous company identity. The flow requests current proof, company email verification, explicit consent and the methods returned for company MFA. Personal home includes a layout editor and a guided first draft.

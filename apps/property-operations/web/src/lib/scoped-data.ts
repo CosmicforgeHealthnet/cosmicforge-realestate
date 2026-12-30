@@ -8,7 +8,7 @@ import { professionalActions, professionalData } from "./professional-data";
 import { tenancyActions, tenancyData } from "./tenancy-data";
 import { checked, gateway, GatewayError, prefix } from "./gateway";
 import {
-  businessDashboard, listing, listingStatus, personalDashboard, personalProperty, propertyDetail, propertyDraft, propertyStatus,
+  businessDashboard, dashboardPrefs, listing, listingStatus, personalDashboard, personalProperty, propertyDetail, propertyDraft, propertyStatus,
 } from "./portfolio-contracts";
 
 const scoped = z.object({ workspace, access_token: z.string().min(1) });
@@ -18,7 +18,7 @@ const companySource = z.object({ organisation_id: id, workspace_id: id.optional(
 const cursor = z.string().max(512).optional();
 export const portfolioActions = new Set([
   ...ownershipActions, ...tenancyActions, ...professionalActions, ...operationsActions, ...reportActions,
-  "owner-dashboard", "owner-properties", "owner-property", "owner-create-property", "owner-listings",
+  "dashboard-layout", "owner-dashboard", "owner-properties", "owner-property", "owner-create-property", "owner-listings",
   "business-dashboard", "owner-listing", "owner-create-listing", "owner-edit-listing",
   "listing-pricing", "listing-set-price", "listing-preview", "listing-transition",
 ]);
@@ -66,6 +66,14 @@ export async function scopedData(action: string, payload: unknown, accountCall: 
   if (reportActions.has(action)) return reportData(action, payload, access_token);
   if (operationsActions.has(action)) return operationsData(action, payload, access_token);
   if (tenancyActions.has(action)) return tenancyData(action, payload, access_token);
+  if (action === "dashboard-layout") {
+    const { intent, preferences } = z.strictObject({
+      workspaceId: id, intent: id, preferences: dashboardPrefs,
+    }).parse(payload);
+    if (new Set(preferences.widgets).size !== preferences.widgets.length) throw new GatewayError(400, "INVALID_LAYOUT");
+    return checked(dashboardPrefs, await gateway(owner + "/dashboard/preferences", "PUT", preferences, access_token,
+      { idempotencyKey: intent }));
+  }
   if (action === "owner-dashboard") {
     return checked(personalDashboard, await gateway(owner + "/dashboard", "GET", undefined, access_token));
   }

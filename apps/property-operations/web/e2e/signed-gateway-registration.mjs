@@ -124,9 +124,15 @@ try {
   await wait(heading("Overview"));
   assert.equal((await dashboard).status(), 200, "The personal overview did not load from the gateway");
   await wait(heading("Properties by status"));
-  await button("Maybe later").click();
-  await page.getByRole("navigation", { name: "Workspace" }).getByRole("button", { name: "Portfolio" }).click();
+  await button("Customise dashboard").click();
+  await button("Remove Calendar").click();
+  await button("Save layout").click();
+  await wait(button("Customise dashboard"));
+  assert.equal(await heading("Next 14 days").count(), 0);
+  await button("Start my first task").click();
+  await wait(heading("Start a property draft"));
   await button("Add property").click();
+  await wait(heading("Complete the draft"));
   await page.getByLabel("Property name").fill("Ownesto Browser Test Apartment");
   await page.getByLabel("Property type").fill("Apartment");
   await page.getByLabel("Street address").fill("12 Fixture Road");

@@ -15,3 +15,10 @@
 | Cancellation and no-show rates | Same business aggregate | Server Annex H cohorts. Insufficient input yields unavailable. | Summary only |
 
 The company endpoint can return a single currency label for an aggregate across reservations. Currency-sensitive business metrics are withheld pending evidence that the underlying scope is single currency or returns grouped values. Personal monetary figures never combine currencies.
+
+| Metric | Permission and source | Calculation and scope | Destination |
+|---|---|---|---|
+| Authority reviews | Owner dashboard read | Server property_verification counts per review state at read time | Summary |
+| Pipeline and operations | Owner dashboard read | Distinct server categories in portfolio.pipeline and portfolio.operations. Counts can overlap and are never summed. | Summary |
+| Short-let revenue | Owner dashboard read | shortlet_revenue_30d in reported minor units over the backend 30-day window, separately by currency | Summary |
+| Upcoming | Owner dashboard read | Individual returned calendar events for the next 14 days | Summary |

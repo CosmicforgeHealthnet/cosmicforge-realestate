@@ -12,6 +12,7 @@ import 'evidence_review.dart';
 import 'models.dart';
 import 'ownesto_theme.dart';
 import 'owner_portfolio.dart';
+import 'portfolio_home.dart';
 import 'passwordless_entry.dart';
 import 'session_controller.dart';
 import 'workspaces.dart';
@@ -44,6 +45,13 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   late bool _reducedMotion;
   bool _review = false, _picking = false, _pickerCovered = false;
   OwnerRecord? _property;
+  String? _filter;
+
+  void _openPortfolio(String? status) {
+    if (_session.busy) return;
+    _filter = status;
+    unawaited(_session.open(Area.properties));
+  }
 
   void _startReview([OwnerRecord? record]) => setState(() {
     _review = true;
@@ -108,6 +116,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   }
 
   void _sessionChanged() {
+    if (_session.current == null) _filter = null;
     if (_hadSession && !_session.signedIn) {
       _hadSession = false;
       _review = false;
@@ -272,6 +281,9 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
       builder: (context, _) {
         if (_covered || _signingOut) return const Scaffold();
         final current = _session.current;
+        final guide = _session.scope == null
+            ? null
+            : WorkspaceGuide(widget.preferences, _session.scope!);
         final inner =
             _review ||
             _settings ||
@@ -358,9 +370,21 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                 done: () =>
                                     unawaited(_session.chooseWorkspace()),
                               )
+                            : current != null && _session.area == Area.dashboard
+                            ? PortfolioHome(
+                                key: ValueKey(_session.scope),
+                                session: _session,
+                                api: widget.gateway,
+                                guide: guide!,
+                                open: _openPortfolio,
+                                settings: () =>
+                                    setState(() => _settings = true),
+                              )
                             : current?.kind == WorkspaceKind.individual &&
                                   _session.area == Area.properties
                             ? OwnerPortfolio(
+                                guide: guide,
+                                status: _filter,
                                 onReview: _startReview,
                                 key: ValueKey(_session.scope),
                                 session: _session,

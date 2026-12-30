@@ -366,7 +366,7 @@ class _EvidenceReviewState extends State<EvidenceReview> {
                 subtitle: item.expires == null
                     ? null
                     : Text(
-                        'Expires ${MaterialLocalizations.of(context).formatMediumDate(item.expires!.toLocal())}',
+                        'Expires ${MaterialLocalizations.of(context).formatFullDate(item.expires!.toLocal())}',
                       ),
                 trailing: TextButton(
                   onPressed: disabled ? null : () => run(() => sync(item)),

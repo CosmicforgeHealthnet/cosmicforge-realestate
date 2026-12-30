@@ -74,7 +74,7 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 		attempts := 0
 		eventually(t, 35*time.Second, "Android Ownesto control "+description, func() bool {
 			attempts++
-			if attempts == 3 && (description == "Submit evidence for review" || description == "Check file status" || description == "I’ve saved my codes") {
+			if attempts == 3 && (description == "Submit evidence for review" || description == "Check file status" || description == "Attach ownership documents" || description == "Save property draft" || description == "I’ve saved my codes") {
 				adb("shell", "input", "swipe", "500", "1450", "500", "500", "350")
 			}
 			// Stream directly into this process. Never put recovery material on shared storage.
@@ -108,7 +108,7 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 						candidate.Bounds = attr.Value
 					}
 				}
-				if description == "ownesto-proof.pdf" && strings.HasSuffix(candidate.Package, "documentsui") && candidate.Text == description {
+				if (description == "ownesto-proof.pdf" || description == "ownesto-title.pdf") && strings.HasSuffix(candidate.Package, "documentsui") && candidate.Text == description {
 					result = candidate
 					return true
 				}
@@ -131,7 +131,7 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 				if input {
 					index++
 				}
-				field := map[string]int{"field:Email address": 2, "field:Phone number": 3}[description]
+				field := map[string]int{"field:Email address": 2, "field:Phone number": 3, "type": 2, "street": 3, "city": 4, "region": 5}[description]
 				if edit && input && (field == 0 || index == field) ||
 					!edit && (strings.HasPrefix(candidate.Description, description+"\n") || candidate.Description == description || candidate.Text == description) {
 					result = candidate
@@ -159,6 +159,17 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 		tap(find(label, true))
 		adb("shell", "input", "text", strings.ReplaceAll(text, " ", "%s"))
 		adb("shell", "input", "keyevent", "KEYCODE_BACK")
+	}
+	capture := func(name string) {
+		if dir := os.Getenv("OWNESTO_SCREENSHOTS"); dir != "" {
+			image, err := exec.Command("adb", "-s", serial, "exec-out", "screencap", "-p").Output()
+			if err != nil || len(image) < 1000 {
+				t.Fatal("cannot capture review screen")
+			}
+			if err := os.WriteFile(filepath.Join(dir, "android-"+name+".png"), image, 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
 	find("Sign in to Ownesto", false)
 	tap(find("Create an account", false))
@@ -213,10 +224,48 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 	tap(find("Check file status", false))
 	tap(find("Submit evidence for review", false))
 	tap(find("Check status", false))
-	tap(find("Return to workspaces", false))
+	back := find("Return to workspaces", false)
+	capture("identity-reviewed")
+	tap(back)
 	tap(find("Ownesto Android Test", false))
 	find("My portfolio", false)
 	t.Log("Native document picker, signed upload, review and personal workspace entry passed")
+	find("Welcome to Ownesto", false)
+	find("Properties by status", false)
+	capture("personal-overview")
+	tap(find("Start my first task", false))
+	tap(find("Add property", false))
+	find("New property draft", false)
+	capture("draft-guide")
+	fill("title", "Ownesto Test Apartment")
+	fill("type", "Apartment")
+	fill("street", "12 Fixture Road")
+	fill("city", "Ikeja")
+	fill("region", "Lagos")
+	tap(find("Save property draft", false))
+	tap(find("Review ownership evidence", false))
+	t.Log("Native dashboard, first task and personal property draft passed")
+	const titleRemote = "/sdcard/Download/ownesto-title.pdf"
+	if err := os.WriteFile(proof, []byte("%PDF-1.7\n"+strings.Repeat("Synthetic certificate of occupancy ", 120)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	adb("push", proof, titleRemote)
+	t.Cleanup(func() { adb("shell", "rm", "-f", titleRemote) })
+	adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file://"+titleRemote)
+	tap(find("Certificate of occupancy", false))
+	tap(find("ownesto-title.pdf", false))
+	tap(find("Check file status", false))
+	tap(find("Attach ownership documents", false))
+	adb("shell", "input", "swipe", "500", "650", "500", "1550", "350")
+	tap(find("Submit ownership claim", false))
+	tap(find("Check status", false))
+	find("Verified", false)
+	capture("authority-reviewed")
+	adb("shell", "input", "keyevent", "KEYCODE_BACK")
+	find("My properties", false)
+	adb("shell", "input", "keyevent", "KEYCODE_BACK")
+	find("Replay walkthrough", false)
+	t.Log("Native authority claim submission, decision and guide completion passed")
 	tap(find("Switch workspace", false))
 	tap(find("Create a company", false))
 	fill("company name", "Ownesto Android Test Company")

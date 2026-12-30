@@ -2,17 +2,22 @@ import 'package:flutter/material.dart';
 
 import 'gateway.dart';
 import 'models.dart';
+import 'portfolio_home.dart';
 import 'session_controller.dart';
 
 class OwnerPortfolio extends StatefulWidget {
   const OwnerPortfolio({
     super.key,
     this.onReview,
+    this.guide,
+    this.status,
     required this.session,
     required this.gateway,
   });
 
   final ValueChanged<OwnerRecord>? onReview;
+  final WorkspaceGuide? guide;
+  final String? status;
   final SessionController session;
   final Gateway gateway;
 
@@ -25,6 +30,13 @@ class _OwnerPortfolioState extends State<OwnerPortfolio> {
   String? _cursor;
   final _previous = <String?>[];
   OwnerRecord? _created;
+  late String? status = widget.status;
+  late bool guiding = widget.guide?.step == 'draft';
+
+  void finishGuide(String value) {
+    setState(() => guiding = false);
+    widget.guide?.save(value);
+  }
 
   @override
   void initState() {
@@ -38,7 +50,11 @@ class _OwnerPortfolioState extends State<OwnerPortfolio> {
     await widget.session.waitUntilIdle();
     if (!mounted) return null;
     return widget.session.workspaceRequest(
-      (scope) => widget.gateway.ownerProperties(scope, cursor: _cursor),
+      (scope) => widget.gateway.ownerProperties(
+        scope,
+        cursor: _cursor,
+        status: status,
+      ),
     );
   }
 
@@ -57,6 +73,7 @@ class _OwnerPortfolioState extends State<OwnerPortfolio> {
       useSafeArea: true,
       isScrollControlled: true,
       builder: (context) => _NewProperty(
+        guiding: guiding,
         session: widget.session,
         gateway: widget.gateway,
         workspace: workspace,
@@ -67,7 +84,9 @@ class _OwnerPortfolioState extends State<OwnerPortfolio> {
         widget.session.current?.id != workspace.id) {
       return;
     }
+    if (guiding) finishGuide('complete');
     setState(() {
+      status = null;
       _created = result;
       _cursor = null;
       _previous.clear();
@@ -88,7 +107,52 @@ class _OwnerPortfolioState extends State<OwnerPortfolio> {
         const SizedBox(height: 8),
         Text(widget.session.current?.title ?? 'Personal workspace'),
         const SizedBox(height: 16),
+        if (guiding)
+          GuidePanel(
+            title: '3 · Add a property',
+            text:
+                'Choose Add property. Enter the address exactly as it appears on the supporting documents. You can leave before saving.',
+            controls: [
+              TextButton(
+                onPressed: () {
+                  finishGuide('portfolio');
+                  widget.session.open(Area.dashboard);
+                },
+                child: const Text('Back'),
+              ),
+              TextButton(
+                onPressed: () => finishGuide('paused:draft'),
+                child: const Text('Pause'),
+              ),
+              TextButton(
+                onPressed: () => finishGuide('skipped'),
+                child: const Text('Skip'),
+              ),
+            ],
+          ),
+        if (status != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: InputChip(
+              label: Text(_words(status!)),
+              onDeleted: widget.session.busy
+                  ? null
+                  : () {
+                      status = null;
+                      _previous.clear();
+                      _selectPage(null);
+                    },
+            ),
+          ),
         FilledButton.icon(
+          style: guiding
+              ? FilledButton.styleFrom(
+                  side: BorderSide(
+                    color: Theme.of(context).colorScheme.secondary,
+                    width: 4,
+                  ),
+                )
+              : null,
           onPressed: widget.session.busy ? null : _addProperty,
           icon: const Icon(Icons.add),
           label: const Text('Add property'),
@@ -100,6 +164,14 @@ class _OwnerPortfolioState extends State<OwnerPortfolio> {
               liveRegion: true,
               child: Text('Draft saved for ${record.title}.'),
             ),
+          ),
+        if (_created != null && widget.onReview != null)
+          OutlinedButton.icon(
+            onPressed: widget.session.busy
+                ? null
+                : () => widget.onReview!(_created!),
+            icon: const Icon(Icons.verified_user_outlined),
+            label: const Text('Review ownership evidence'),
           ),
         if (snapshot.connectionState == ConnectionState.waiting)
           const Text('Loading properties…'),
@@ -175,11 +247,13 @@ class _NewProperty extends StatefulWidget {
     required this.session,
     required this.gateway,
     required this.workspace,
+    required this.guiding,
   });
 
   final SessionController session;
   final Gateway gateway;
   final Workspace workspace;
+  final bool guiding;
 
   @override
   State<_NewProperty> createState() => _NewPropertyState();
@@ -271,58 +345,65 @@ class _NewPropertyState extends State<_NewProperty> {
   Widget build(BuildContext context) {
     final inset = MediaQuery.viewInsetsOf(context).bottom;
     final pattern = RegExp(r'^[A-Za-z][A-Za-z0-9_]{1,39}$');
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(24, 24, 24, inset + 24),
-      child: Form(
-        key: _form,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'New property draft',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            Text(widget.workspace.title),
-            if (widget.session.problem case final problem?)
-              Semantics(liveRegion: true, child: Text(problem.message)),
-            for (final field in [
-              _field('Property name', _title, 160, minimum: 3),
-              DropdownButtonFormField<String>(
-                initialValue: _category,
-                decoration: const InputDecoration(labelText: 'Category'),
-                items: _categories
-                    .map(
-                      (category) => DropdownMenuItem(
-                        value: category,
-                        child: Text(_words(category)),
-                      ),
-                    )
-                    .toList(),
-                onChanged: _sending
-                    ? null
-                    : (value) {
-                        if (value != null) setState(() => _category = value);
-                      },
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(24, 24, 24, inset + 24),
+        child: Form(
+          key: _form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'New property draft',
+                style: Theme.of(context).textTheme.headlineMedium,
               ),
-              _field('Property type', _type, 40, pattern: pattern),
-              _field('Street address', _street, 200),
-              _field('City or town', _city, 100),
-              _field('State or region', _region, 100),
-              _field(
-                'Country code',
-                _country,
-                2,
-                pattern: RegExp(r'^[A-Za-z]{2}$'),
+              Text(widget.workspace.title),
+              if (widget.guiding)
+                const Text(
+                  '4 · Save your draft to finish this walkthrough. Uploading evidence and submitting your claim are separate steps.',
+                ),
+              if (widget.session.problem case final problem?)
+                Semantics(liveRegion: true, child: Text(problem.message)),
+              for (final field in [
+                _field('Property name', _title, 160, minimum: 3),
+                DropdownButtonFormField<String>(
+                  initialValue: _category,
+                  decoration: const InputDecoration(labelText: 'Category'),
+                  items: _categories
+                      .map(
+                        (category) => DropdownMenuItem(
+                          value: category,
+                          child: Text(_words(category)),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: _sending
+                      ? null
+                      : (value) {
+                          if (value != null) setState(() => _category = value);
+                        },
+                ),
+                _field('Property type', _type, 40, pattern: pattern),
+                _field('Street address', _street, 200),
+                _field('City or town', _city, 100),
+                _field('State or region', _region, 100),
+                _field(
+                  'Country code',
+                  _country,
+                  2,
+                  pattern: RegExp(r'^[A-Za-z]{2}$'),
+                ),
+              ])
+                Padding(padding: const EdgeInsets.only(top: 12), child: field),
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: _sending ? null : _save,
+                child: Text(_sending ? 'Saving…' : 'Save property draft'),
               ),
-            ])
-              Padding(padding: const EdgeInsets.only(top: 12), child: field),
-            const SizedBox(height: 20),
-            FilledButton(
-              onPressed: _sending ? null : _save,
-              child: Text(_sending ? 'Saving…' : 'Save property draft'),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

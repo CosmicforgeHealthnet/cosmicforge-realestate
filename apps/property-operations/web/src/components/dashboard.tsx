@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Eye, EyeOff, House, ShieldCheck } from "lucide-react";
 import { call } from "@/lib/browser-api";
 import type { Property, Workspace } from "@/lib/contracts";
-import { listingStatus, propertyStatus, type BusinessDashboard, type PersonalDashboard } from "@/lib/portfolio-contracts";
+import { dashboardWidget, type DashboardWidget, type DashboardPrefs, listingStatus, propertyStatus, type BusinessDashboard, type PersonalDashboard } from "@/lib/portfolio-contracts";
 import { Button, Field, Problem } from "./ui";
 
 const actionLabels: Record<string, string> = {
@@ -51,42 +51,21 @@ function PersonalOverview({ accountId, workspace, open }: {
   </section>;
   const data = overview.data;
   const attention = Object.entries(data.action_items).filter(([, value]) => value > 0).sort((a, b) => b[1] - a[1]);
-  return (
-    <div className="stack">
-      <section className="overview-glance" aria-label="Portfolio snapshot">
-        <button className="panel stack metric-link" onClick={() => open("portfolio")}>
-          <span className="split"><span>Properties</span><ArrowUpRight size={17} aria-hidden /></span>
-          <strong>{data.properties.toLocaleString("en-NG")}</strong>
-        </button>
-        <div className="panel stack"><p>Active tenancies</p><strong>{data.active_tenancies.toLocaleString("en-NG")}</strong></div>
-        <div className="panel stack">
-          <p>Identity verification</p>
-          <p className="cluster font-bold"><ShieldCheck size={18} aria-hidden /> {words(data.portfolio.identity_verification)}</p>
-        </div>
-      </section>
-      <div className="two-columns">
-        <section className="panel stack">
+  const visible = selectedWidgets(data.preferences.widgets);
+  const panels = {
+    PORTFOLIO: <section className="panel stack">
           <h2>Properties by status</h2>
           <p className="caption muted">Current records in your personal portfolio</p>
           <Breakdown values={data.portfolio.properties_by_status} choose={(status) => {
             if (propertyStatus.safeParse(status).success) return () => open("portfolio", status);
           }} />
-          <div className="separator" />
-          <h2>Listings by status</h2>
+          <h3>Authority reviews</h3><Breakdown values={data.portfolio.property_verification} choose={() => undefined} /></section>,
+    INSIGHTS: <section className="panel stack">          <h2>Listings by status</h2>
           <Breakdown values={data.listings_by_status} choose={(status) => {
             if (listingStatus.safeParse(status).success) return () => open("listings", status);
           }} />
-        </section>
-        <section className="panel stack">
-          <h2>Needs attention</h2>
-          {attention.length === 0 ? <p className="muted">No items are awaiting your attention in this summary.</p> :
-            <ul className="section-list">{attention.map(([key, value]) => (
-              <li className="split" key={key}><span>{actionLabels[key] ?? words(key)}</span><strong>{value}</strong></li>
-            ))}</ul>}
-        </section>
-      </div>
-      <div className="two-columns">
-        <section className="panel stack">
+        </section>,
+    RENT: <section className="panel stack">
           <div className="split">
             <h2>Rent and deposits</h2>
             <Button variant="ghost" aria-pressed={mask} onClick={() => setMask(!mask)}>
@@ -101,14 +80,48 @@ function PersonalOverview({ accountId, workspace, open }: {
             <MoneyRow title="Deposits held" values={data.deposits_held} mask={mask} />
           </ul>
           <p className="caption muted">{data.money_basis}</p>
-        </section>
-        <section className="panel stack">
+        </section>,
+    CALENDAR: <section className="panel stack">
           <h2>Next 14 days</h2>
           {data.upcoming.length ? <ul className="section-list">{data.upcoming.map((event) => (
             <li key={event.ref_id + event.date + event.kind}><strong>{event.title}</strong><br />
               <span className="caption muted">{event.date} · {words(event.kind)}</span></li>
           ))}</ul> : <p className="muted">Your portfolio has no upcoming events in this period.</p>}
+        </section>,
+    LEADS: <section className="panel stack"><h2>Sales and rental pipeline</h2>
+      <Breakdown values={data.portfolio.pipeline} choose={() => undefined} /></section>,
+    MAINTENANCE: <section className="panel stack"><h2>Operations</h2>
+      <Breakdown values={data.portfolio.operations} choose={() => undefined} /></section>,
+    SHORTLET: <section className="panel stack"><h2>Short lets</h2>
+      <ul><MoneyRow title="Revenue less refunds · last 30 days" values={data.shortlet_revenue_30d} mask={mask} /></ul>
+      <Button variant="ghost" onClick={() => setMask(!mask)}>{mask ? "Show amounts" : "Hide amounts"}</Button>
+    </section>,
+  };
+  return (
+    <div className="stack">
+      <section className="overview-glance" aria-label="Portfolio snapshot">
+        <button className="panel stack metric-link" onClick={() => open("portfolio")}>
+          <span className="split"><span>Properties</span><ArrowUpRight size={17} aria-hidden /></span>
+          <strong>{data.properties.toLocaleString("en-NG")}</strong>
+        </button>
+        <div className="panel stack"><p>Active tenancies</p><strong>{data.active_tenancies.toLocaleString("en-NG")}</strong></div>
+        <div className="panel stack">
+          <p>Identity verification</p>
+          <p className="cluster font-bold"><ShieldCheck size={18} aria-hidden /> {words(data.portfolio.identity_verification)}</p>
+        </div>
+      </section>
+      <LayoutEditor workspaceId={workspace.id} current={data.preferences} refresh={async () => {
+        if ((await overview.refetch()).error) throw new Error("Layout readback failed");
+      }} />
+      <section className="panel stack">
+          <h2>Needs attention</h2>
+          {attention.length === 0 ? <p className="muted">No items are awaiting your attention in this summary.</p> :
+            <ul className="section-list">{attention.map(([key, value]) => (
+              <li className="split" key={key}><span>{actionLabels[key] ?? words(key)}</span><strong>{value}</strong></li>
+            ))}</ul>}
         </section>
+      <div className="dashboard-widgets">
+        {visible.map((key) => <div key={key}>{panels[key]}</div>)}
       </div>
     </div>
   );
@@ -217,4 +230,54 @@ function CompanyOverview({ accountId, workspace, open }: { accountId: string; wo
       </section>
     </div>
   );
+}
+
+
+const layoutTitles = {
+  PORTFOLIO: "Portfolio", RENT: "Rent and deposits", INSIGHTS: "Listings",
+  CALENDAR: "Calendar", LEADS: "Sales and rental pipeline", MAINTENANCE: "Operations", SHORTLET: "Short lets",
+};
+type OptionalWidget = keyof typeof layoutTitles;
+const defaultWidgets: OptionalWidget[] = ["PORTFOLIO", "RENT", "INSIGHTS", "CALENDAR", "LEADS", "MAINTENANCE", "SHORTLET"];
+function selectedWidgets(input: DashboardWidget[]): OptionalWidget[] {
+  return input.length ? Array.from(new Set(input.filter((entry): entry is OptionalWidget => entry !== "ACTION_ITEMS"))) : defaultWidgets;
+}
+
+function LayoutEditor({ workspaceId, current, refresh }: {
+  workspaceId: string; current: DashboardPrefs; refresh: () => Promise<void>;
+}) {
+  const [widgets, setWidgets] = useState<OptionalWidget[]>();
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState<unknown>();
+  const key = useRef("");
+  if (!widgets) return <div><Button variant="secondary" onClick={() => setWidgets(selectedWidgets(current.widgets))}>Customise dashboard</Button></div>;
+  const edit = (value: OptionalWidget[]) => { key.current = ""; setWidgets(value); };
+  return <section className="panel stack">
+    <h2>Choose your dashboard</h2>
+    <p className="muted">Items needing attention always stay visible. Your personal layout follows your account.</p>
+    <Problem value={error} />
+    <ul className="section-list">{widgets.map((item, index) => <li key={item} className="split">
+      <strong>{layoutTitles[item]}</strong>
+      <div className="cluster">
+        <Button variant="ghost" disabled={working || index === 0} aria-label={"Move up " + layoutTitles[item]} onClick={() => {
+          const order = widgets.slice(); order.splice(index, 1); order.splice(index - 1, 0, item); edit(order);
+        }}>Move up</Button>
+        <Button variant="ghost" disabled={working} aria-label={"Remove " + layoutTitles[item]} onClick={() => edit(widgets.filter((key) => key !== item))}>Remove</Button>
+      </div>
+    </li>)}</ul>
+    <div className="cluster">{dashboardWidget.options.map((item) => item !== "ACTION_ITEMS" && !widgets.includes(item) &&
+      <Button key={item} variant="secondary" disabled={working} onClick={() => edit([...widgets, item])}>Add {layoutTitles[item]}</Button>)}</div>
+    <div className="cluster">
+      <Button disabled={working} onClick={async () => {
+        setWorking(true); setError(undefined);
+        key.current ||= crypto.randomUUID();
+        try {
+          await call("dashboard-layout", { workspaceId, intent: key.current, preferences: { ...current, widgets: ["ACTION_ITEMS", ...widgets] } });
+          await refresh(); key.current = ""; setWidgets(undefined);
+        } catch (issue) { setError(issue); } finally { setWorking(false); }
+      }}>Save layout</Button>
+      <Button variant="secondary" disabled={working} onClick={() => edit(defaultWidgets)}>Restore defaults</Button>
+      <Button variant="ghost" disabled={working} onClick={() => { key.current = ""; setError(undefined); setWidgets(undefined); }}>Cancel</Button>
+    </div>
+  </section>;
 }

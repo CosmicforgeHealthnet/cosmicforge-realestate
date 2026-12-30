@@ -4,12 +4,25 @@ import { id } from "./contracts";
 const count = z.number().int().nonnegative();
 const counts = z.record(z.string(), count);
 const money = z.record(z.string().regex(/^[A-Z]{3}$/), z.number().int());
+export const dashboardWidget = z.enum(["PORTFOLIO", "ACTION_ITEMS", "CALENDAR", "RENT", "SHORTLET", "MAINTENANCE", "LEADS", "INSIGHTS"]);
+export const dashboardPrefs = z.object({
+  widgets: z.array(dashboardWidget).max(20),
+  default_property_id: id.nullish(),
+});
+export type DashboardPrefs = z.infer<typeof dashboardPrefs>;
+export type DashboardWidget = z.infer<typeof dashboardWidget>;
+
 export const personalDashboard = z.object({
   properties: count,
   active_tenancies: count,
   listings_by_status: counts,
   action_items: counts,
-  portfolio: z.object({ properties_by_status: counts, identity_verification: z.string() }),
+  portfolio: z.object({
+    properties_by_status: counts, identity_verification: z.string(), property_verification: counts,
+    pipeline: counts, operations: counts,
+  }),
+  preferences: dashboardPrefs,
+  shortlet_revenue_30d: money,
   rent_collected_30d: money,
   obligations_due_next_30d: money,
   arrears: money,

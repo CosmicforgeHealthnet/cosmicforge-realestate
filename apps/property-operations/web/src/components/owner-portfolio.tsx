@@ -17,6 +17,9 @@ export function OwnerPortfolio({ accountId, workspace, initialStatus, listings =
   accountId: string; workspace: Workspace; initialStatus?: string; listings?: boolean;
 }) {
   const queryClient = useQueryClient();
+  function guide(action: "opened" | "cancelled" | "saved") {
+    window.dispatchEvent(new CustomEvent("ownesto:property-guide", { detail: { scope: accountId + ":" + workspace.id, action } }));
+  }
   const [status, setStatus] = useState(initialStatus ?? "");
   const [pages, setPages] = useState<(string | undefined)[]>([undefined]);
   const [review, setReview] = useState(false);
@@ -48,12 +51,13 @@ export function OwnerPortfolio({ accountId, workspace, initialStatus, listings =
   }
   if (create) {
     return <section className="panel stack">
-      <div className="split"><h2>New property draft</h2><Button variant="ghost" onClick={() => setCreate(false)}>Back to portfolio</Button></div>
+      <div className="split"><h2>New property draft</h2><Button data-guide="back-to-register" variant="ghost" onClick={() => { setCreate(false); guide("cancelled"); }}>Back to portfolio</Button></div>
       <CreateProperty workspaceId={workspace.id} onCreated={(record) => {
         queryClient.setQueryData(["owner-property", accountId, workspace.id, record.id], record);
         void queryClient.invalidateQueries({ queryKey: ["owner-properties", accountId, workspace.id] });
         void queryClient.invalidateQueries({ queryKey: ["personal-overview", accountId, workspace.id] });
         setPropertyId(record.id);
+        guide("saved");
         setCreate(false);
       }} />
     </section>;
@@ -68,7 +72,7 @@ export function OwnerPortfolio({ accountId, workspace, initialStatus, listings =
   }
   if (propertyId) {
     return <section className="panel stack">
-      <div className="split"><h2>{detail.data?.title ?? "Property details"}</h2><Button variant="ghost" onClick={() => setPropertyId(undefined)}>Back to portfolio</Button></div>
+      <div className="split"><h2>{detail.data?.title ?? "Property details"}</h2><Button data-guide="back-to-register" variant="ghost" onClick={() => setPropertyId(undefined)}>Back to portfolio</Button></div>
       {detail.isPending && <p role="status">Loading property…</p>}
       <Problem value={detail.error} />
       {detail.data && <dl className="stack">
@@ -87,7 +91,7 @@ export function OwnerPortfolio({ accountId, workspace, initialStatus, listings =
     <div className="split">
       <h2>{listings ? "Property listings" : "Personal property records"}</h2>
       {listings && <Button onClick={() => setEditing("new")}><Plus size={18} aria-hidden /> Create listing</Button>}
-      {!listings && <Button data-guide="add-property" onClick={() => setCreate(true)}><Plus size={18} aria-hidden /> Add property</Button>}
+      {!listings && <Button data-guide="add-property" onClick={() => { setCreate(true); guide("opened"); }}><Plus size={18} aria-hidden /> Add property</Button>}
     </div>
     <label className="field" style={{ maxWidth: 250 }}>Status
       <select value={status} onChange={(event) => { setStatus(event.currentTarget.value); setPages([undefined]); }}>
@@ -166,6 +170,6 @@ function CreateProperty({ workspaceId, onCreated }: { workspaceId: string; onCre
       <Field name="region" label="State or region" autoComplete="address-level1" required maxLength={100} />
       <Field name="country" label="Country code" autoComplete="country" required maxLength={2} defaultValue="NG" />
     </div>
-    <div><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save property draft"}</Button></div>
+    <div><Button data-guide="save-property" type="submit" disabled={busy}>{busy ? "Saving…" : "Save property draft"}</Button></div>
   </form>;
 }

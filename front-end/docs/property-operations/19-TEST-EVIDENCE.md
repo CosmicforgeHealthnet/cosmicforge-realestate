@@ -20,3 +20,11 @@ Test fixtures remain isolated from the normal application. The signed gateway ex
 * TestOwnestoBrowserRegistrationRealProcess passed in 44.19 seconds. The production web test now also attaches a synthetic certificate to the new property, submits its claim explicitly and checks the verification decision.
 * TestAdministrationAcrossServices passed all eight scenarios with 100 PostgreSQL connections and three per pool. Local service binaries ran without race instrumentation on Windows. The hosted race job is separate.
 * The 64 Flutter tests include two new file and credential isolation tests. No authenticated iOS journey or live identity provider has been tested.
+
+## Personal home, guided first draft and previous identity
+
+Based on staging eb6a0e3324f4a22954303289732da0c387ca3ecc. Personal dashboard, status filters and interactive first-draft completion ran through the production Next.js and Android API 35 clients against the signed gateway. TestOwnestoBrowserRegistrationRealProcess passed in 41.73 seconds including dashboard preference readback. TestOwnestoAndroidSignInRealProcess passed in 287.49 seconds including identity and property evidence, claim decision, guide completion, company creation and sign-out. Android uses the canonical account to request the owner grant while requiring a current personal scope. The native layout editor and later validation and identity-link changes still need signed rehearsal. Both clients implement previous company identity attachment. Its evidence is limited to fixtures. Flutter analysis, 68 Flutter tests, web lint, production build and 22 Chromium fixture tests passed.
+
+[Hosted frontend](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52708245912) passed at eb6a0e33 including the iPhone launch. Backend job 163124800513 failed because the emulator could not find the AVD. The next revision shares ANDROID_AVD_HOME and confirms discovery before building. Rerun evidence is pending.
+
+91 provisional client mappings leave 1,792 required mappings outstanding. Continue with account recovery, browser session durability, company verification and invitation lifecycle. Verify previous identity attachment with two isolated identities. The remaining commercial modules, staff permissions, native parity, J01–J30 acceptance and deployment checks in 21-REMAINING-GAPS.md remain open.

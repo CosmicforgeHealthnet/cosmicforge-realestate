@@ -1,0 +1,596 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'gateway.dart';
+import 'models.dart';
+import 'session_controller.dart';
+
+String displayWords(String value) {
+  final text = value.replaceAll('_', ' ').toLowerCase();
+  return text.isEmpty ? 'Unknown' : text[0].toUpperCase() + text.substring(1);
+}
+
+class WorkspaceGuide {
+  WorkspaceGuide(this.store, WorkspaceScope scope)
+    : prefix =
+          'ownesto.v2.${sha256.convert(utf8.encode('${scope.accountId}/${scope.workspaceId}'))}';
+  final SharedPreferences store;
+  final String prefix;
+  String get step => store.getString('$prefix.guide') ?? 'welcome';
+  bool get hidden => store.getBool('$prefix.hideAmounts') ?? false;
+  Future<bool> save(String value) => store.setString('$prefix.guide', value);
+  Future<bool> mask(bool value) => store.setBool('$prefix.hideAmounts', value);
+}
+
+class GuidePanel extends StatelessWidget {
+  const GuidePanel({
+    super.key,
+    required this.title,
+    required this.text,
+    required this.controls,
+  });
+  final String title, text;
+  final List<Widget> controls;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: theme.colorScheme.secondary, width: 2),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              liveRegion: true,
+              header: true,
+              child: Text(title, style: theme.textTheme.titleLarge),
+            ),
+            const SizedBox(height: 8),
+            Text(text),
+            const SizedBox(height: 10),
+            Wrap(spacing: 6, runSpacing: 4, children: controls),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class PortfolioHome extends StatefulWidget {
+  const PortfolioHome({
+    super.key,
+    required this.session,
+    required this.api,
+    required this.guide,
+    required this.open,
+    required this.settings,
+  });
+  final SessionController session;
+  final Gateway api;
+  final WorkspaceGuide guide;
+  final ValueChanged<String?> open;
+  final VoidCallback settings;
+  @override
+  State<PortfolioHome> createState() => _PortfolioHomeState();
+}
+
+class _PortfolioHomeState extends State<PortfolioHome> {
+  DashboardSnapshot? data;
+  bool loading = true;
+  late bool hide = widget.guide.hidden;
+  late String step = widget.guide.step;
+  final anchor = GlobalKey();
+  String? warning;
+  bool get personal => widget.session.current?.kind == WorkspaceKind.individual;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => load());
+  }
+
+  Future<void> load() async {
+    if (!mounted || !personal) return;
+    setState(() => loading = true);
+    await widget.session.waitUntilIdle();
+    if (!mounted) return;
+    final result = await widget.session.canonicalRequest(widget.api.dashboard);
+    if (mounted) {
+      setState(() {
+        loading = false;
+        data = result;
+      });
+    }
+  }
+
+  Future<void> persist(Future<bool> action) async {
+    try {
+      if (await action) return;
+    } catch (_) {}
+    if (mounted) {
+      setState(
+        () => warning = 'This change applies until you leave this screen.',
+      );
+    }
+  }
+
+  void guide(String value) {
+    setState(() => step = value);
+    unawaited(persist(widget.guide.save(value)));
+    if (value == 'portfolio') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = anchor.currentContext;
+        if (target != null) Scrollable.ensureVisible(target, alignment: 0.42);
+      });
+    }
+  }
+
+  void open([String? status]) {
+    if (step == 'portfolio' || step == 'draft') {
+      guide(personal ? 'draft' : 'complete');
+    }
+    widget.open(status);
+  }
+
+  Widget walkthrough(Workspace w) {
+    if (step == 'welcome') {
+      return GuidePanel(
+        title: 'Welcome to Ownesto',
+        text: personal
+            ? 'Your personal workspace keeps your properties and income separate from company records.'
+            : 'You are working in ${w.title} as ${displayWords(w.role)}. Your membership determines which records you can open.',
+        controls: [
+          FilledButton(
+            onPressed: () => guide('switch'),
+            child: const Text('Show me around'),
+          ),
+          OutlinedButton(
+            onPressed: widget.session.busy
+                ? null
+                : () {
+                    guide(personal ? 'draft' : 'complete');
+                    widget.open(null);
+                  },
+            child: const Text('Start my first task'),
+          ),
+          TextButton(
+            onPressed: () => guide('skipped'),
+            child: const Text('Maybe later'),
+          ),
+        ],
+      );
+    }
+    if (step == 'switch' || step == 'portfolio') {
+      final first = step == 'switch';
+      return GuidePanel(
+        title: first ? '1 · Switch workspaces' : '2 · Open your portfolio',
+        text: first
+            ? 'Use the arrows above to return to your account’s personal and company workspaces.'
+            : 'Open the highlighted properties control below. ${personal ? 'You can save a draft before submitting evidence.' : 'Your assigned inventory is checked against your current role.'}',
+        controls: [
+          if (!first)
+            TextButton(
+              onPressed: () => guide('switch'),
+              child: const Text('Back'),
+            ),
+          if (first)
+            FilledButton(
+              onPressed: () => guide('portfolio'),
+              child: const Text('Next'),
+            ),
+          TextButton(
+            onPressed: () => guide('paused:$step'),
+            child: const Text('Pause'),
+          ),
+          TextButton(
+            onPressed: () => guide('skipped'),
+            child: const Text('Skip'),
+          ),
+        ],
+      );
+    }
+    return Wrap(
+      children: [
+        if (step.startsWith('paused:') || step == 'draft')
+          TextButton.icon(
+            icon: const Icon(Icons.play_arrow),
+            label: const Text('Resume walkthrough'),
+            onPressed: widget.session.busy
+                ? null
+                : () {
+                    final value = step.split(':').last;
+                    if (value == 'draft') {
+                      guide('draft');
+                      widget.open(null);
+                    } else {
+                      guide(value);
+                    }
+                  },
+          ),
+        TextButton.icon(
+          icon: const Icon(Icons.help_outline),
+          label: Text(
+            step == 'complete' ? 'Replay walkthrough' : 'Restart walkthrough',
+          ),
+          onPressed: () => guide('switch'),
+        ),
+      ],
+    );
+  }
+
+  Widget breakdown(
+    String title,
+    Map<String, int> values, {
+    bool drill = false,
+  }) {
+    final max = values.values.fold(0, (a, b) => a > b ? a : b);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
+        if (values.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 10),
+            child: Text('No records reported.'),
+          ),
+        for (final item in values.entries)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(displayWords(item.key)),
+            subtitle: ExcludeSemantics(
+              child: LinearProgressIndicator(
+                value: max == 0 ? 0 : item.value / max,
+              ),
+            ),
+            trailing: Text(
+              '${item.value}',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            onTap:
+                drill &&
+                    {
+                      'DRAFT',
+                      'ACTIVE',
+                      'RESTRICTED',
+                      'TRANSFER_PENDING',
+                      'ARCHIVED',
+                    }.contains(item.key)
+                ? () => open(item.key)
+                : null,
+          ),
+      ],
+    );
+  }
+
+  static const labels = {
+    'PORTFOLIO': 'Portfolio',
+    'RENT': 'Rent and deposits',
+    'INSIGHTS': 'Listings',
+    'CALENDAR': 'Calendar',
+    'LEADS': 'Sales and rental pipeline',
+    'MAINTENANCE': 'Operations',
+    'SHORTLET': 'Short lets',
+  };
+  List<String> selected(DashboardSnapshot snapshot) => snapshot.widgets.isEmpty
+      ? labels.keys.toList()
+      : snapshot.widgets.where(labels.containsKey).toSet().toList();
+
+  Future<void> customise(DashboardSnapshot snapshot) async {
+    final layout = selected(snapshot);
+    final updated = await showModalBottomSheet<List<String>>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: FractionallySizedBox(
+          heightFactor: 0.87,
+          child: StatefulBuilder(
+            builder: (context, edit) => ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Text(
+                  'Customise dashboard',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Items needing attention always stay visible. Your personal layout follows your account.',
+                ),
+                for (final key in [
+                  ...layout,
+                  ...labels.keys.where((key) => !layout.contains(key)),
+                ])
+                  CheckboxListTile(
+                    value: layout.contains(key),
+                    title: Text(labels[key]!),
+                    secondary: layout.indexOf(key) > 0
+                        ? IconButton(
+                            tooltip: 'Move up ${labels[key]}',
+                            onPressed: () => edit(() {
+                              final index = layout.indexOf(key);
+                              layout.removeAt(index);
+                              layout.insert(index - 1, key);
+                            }),
+                            icon: const Icon(Icons.arrow_upward),
+                          )
+                        : null,
+                    onChanged: (enabled) => edit(() {
+                      if (enabled == true) {
+                        layout.add(key);
+                      } else {
+                        layout.remove(key);
+                      }
+                    }),
+                  ),
+                FilledButton(
+                  onPressed: () => Navigator.of(context).pop(layout),
+                  child: const Text('Save layout'),
+                ),
+                TextButton(
+                  onPressed: () => edit(() {
+                    layout
+                      ..clear()
+                      ..addAll(labels.keys);
+                  }),
+                  child: const Text('Restore defaults'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Cancel'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (!mounted || updated == null) return;
+    final order = ['ACTION_ITEMS', ...updated];
+    final key = widget.api.newIntent();
+    final saved = await widget.session.canonicalRequest(
+      (s) => widget.api.updateLayout(s, order, snapshot.defaultProperty, key),
+    );
+    if (saved == true && mounted) await load();
+  }
+
+  Widget panel(String code, DashboardSnapshot snapshot, ThemeData theme) =>
+      switch (code) {
+        'PORTFOLIO' => Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                breakdown(
+                  'Properties by status',
+                  snapshot.propertiesByStatus,
+                  drill: true,
+                ),
+                const Divider(height: 28),
+                breakdown('Authority reviews', snapshot.verification),
+              ],
+            ),
+          ),
+        ),
+
+        'RENT' => ExpansionTile(
+          title: const Text('Rent and deposits'),
+          initiallyExpanded: true,
+          children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                icon: Icon(hide ? Icons.visibility : Icons.visibility_off),
+                label: Text(hide ? 'Show amounts' : 'Hide amounts'),
+                onPressed: () {
+                  setState(() => hide = !hide);
+                  unawaited(persist(widget.guide.mask(hide)));
+                },
+              ),
+            ),
+            for (final group in snapshot.money.entries.take(4))
+              ListTile(
+                title: Text(group.key),
+                subtitle: Text(
+                  hide
+                      ? 'Amounts hidden'
+                      : group.value.isEmpty
+                      ? 'No amount reported'
+                      : group.value.entries
+                            .map(
+                              (entry) => formatAmount(entry.key, entry.value),
+                            )
+                            .join('\n'),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(snapshot.basis, style: theme.textTheme.bodySmall),
+            ),
+          ],
+        ),
+
+        'INSIGHTS' => ExpansionTile(
+          title: const Text('Listings'),
+          childrenPadding: const EdgeInsets.all(16),
+          children: [breakdown('Listings by status', snapshot.listings)],
+        ),
+        'LEADS' => ExpansionTile(
+          title: const Text('Sales and rental pipeline'),
+          childrenPadding: const EdgeInsets.all(16),
+          children: [breakdown('Pipeline', snapshot.pipeline)],
+        ),
+        'MAINTENANCE' => ExpansionTile(
+          title: const Text('Operations'),
+          childrenPadding: const EdgeInsets.all(16),
+          children: [breakdown('Current activity', snapshot.operations)],
+        ),
+
+        'CALENDAR' => ExpansionTile(
+          title: const Text('Next 14 days'),
+          children: [
+            if (snapshot.calendar.isEmpty)
+              const ListTile(title: Text('No upcoming events in this period.')),
+            for (final event in snapshot.calendar)
+              ListTile(
+                title: Text(event.title),
+                subtitle: Text('${event.date} · ${displayWords(event.kind)}'),
+              ),
+          ],
+        ),
+
+        _ => ListTile(
+          title: const Text('Short-let revenue · last 30 days'),
+          subtitle: Text(
+            hide
+                ? 'Amounts hidden'
+                : snapshot.money.values.last.isEmpty
+                ? 'No amount reported'
+                : snapshot.money.values.last.entries
+                      .map((e) => formatAmount(e.key, e.value))
+                      .join('\n'),
+          ),
+          trailing: IconButton(
+            tooltip: hide ? 'Show amounts' : 'Hide amounts',
+            onPressed: () {
+              setState(() => hide = !hide);
+              unawaited(persist(widget.guide.mask(hide)));
+            },
+            icon: Icon(hide ? Icons.visibility : Icons.visibility_off),
+          ),
+        ),
+      };
+  @override
+  Widget build(BuildContext context) {
+    final w = widget.session.current!;
+    final theme = Theme.of(context);
+    final palette = theme.colorScheme;
+    final snapshot = data;
+    return RefreshIndicator(
+      onRefresh: personal
+          ? load
+          : () async {
+              final id = widget.session.current!.id;
+              await widget.session.chooseWorkspace();
+              if (widget.session.signedIn) await widget.session.select(id);
+            },
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
+        children: [
+          Text(
+            personal ? 'My portfolio' : 'Business operations',
+            style: theme.textTheme.displaySmall,
+          ),
+          Text(
+            '${w.title} · ${displayWords(w.role)}',
+            style: theme.textTheme.bodyLarge,
+          ),
+          const SizedBox(height: 18),
+          walkthrough(w),
+          if (warning != null) Text(warning!),
+          Container(
+            key: anchor,
+            decoration: BoxDecoration(
+              color: palette.primary,
+              borderRadius: BorderRadius.circular(14),
+              border: step == 'portfolio'
+                  ? Border.all(width: 4, color: palette.secondary)
+                  : null,
+            ),
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 18,
+                vertical: 10,
+              ),
+              textColor: palette.onPrimary,
+              iconColor: palette.onPrimary,
+              leading: const Icon(Icons.apartment_outlined),
+              title: const Text('Properties'),
+              subtitle: Text(
+                snapshot == null
+                    ? 'Open portfolio'
+                    : '${snapshot.properties} properties · ${snapshot.tenancies} active tenancies',
+              ),
+              trailing: const Icon(Icons.arrow_forward),
+              onTap: widget.session.busy ? null : () => open(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (personal && loading)
+            const LinearProgressIndicator(semanticsLabel: 'Loading overview'),
+          if (personal && !loading && snapshot == null)
+            OutlinedButton(
+              onPressed: load,
+              child: const Text('Reload overview'),
+            ),
+          if (snapshot != null) ...[
+            if (snapshot.actions.values.any((n) => n > 0)) ...[
+              Text('Needs attention', style: theme.textTheme.titleLarge),
+              for (final entry in snapshot.actions.entries.where(
+                (e) => e.value > 0,
+              ))
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(displayWords(entry.key)),
+                  trailing: Text('${entry.value}'),
+                ),
+            ],
+            for (final key in selected(snapshot))
+              KeyedSubtree(
+                key: ValueKey(key),
+                child: panel(key, snapshot, theme),
+              ),
+            OutlinedButton.icon(
+              onPressed: widget.session.busy ? null : () => customise(snapshot),
+              label: const Text('Customise dashboard'),
+              icon: const Icon(Icons.tune),
+            ),
+          ],
+          if (!personal)
+            ListTile(
+              leading: const Icon(Icons.groups_outlined),
+              title: const Text('Organisation'),
+              subtitle: const Text('Role and membership'),
+              onTap: () => widget.session.open(Area.organisation),
+            ),
+          ListTile(
+            leading: const Icon(Icons.verified_user_outlined),
+            title: Text(
+              personal ? 'Identity verification' : 'Company verification',
+            ),
+            subtitle: Text(displayWords(snapshot?.identity ?? w.verification)),
+            onTap: () => widget.session.open(Area.verification),
+          ),
+          ListTile(
+            leading: const Icon(Icons.settings_outlined),
+            title: const Text('Account and settings'),
+            onTap: widget.settings,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String formatAmount(String currency, int minor) {
+  final places = NumberFormat.currency(
+    name: currency,
+    locale: 'en_NG',
+  ).decimalDigits!;
+  final digits = minor.abs().toString().padLeft(places + 1, '0');
+  final split = digits.length - places;
+  final units = NumberFormat.decimalPattern(
+    'en_NG',
+  ).format(int.parse(digits.substring(0, split)));
+  return '${minor < 0 ? '-' : ''}$currency $units${places == 0 ? '' : '.${digits.substring(split)}'}';
+}
