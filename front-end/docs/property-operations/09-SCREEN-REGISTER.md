@@ -111,3 +111,5 @@ J12 · File handover. Choose an active successor, select documents and delivered
 J12/J23 · Professionals now has a paged complaint register and accepted mandates have service feedback. Ended work supports five scores, private comments by default, replacement reviews, withdrawal and objections.
 
 Professional appointments and Work timeline · Time confirmation, optional site access, cancellation, property/project selection and recent events by mandate.
+
+J20/J21 · My authority → Company structure. Regions, branches, departments and teams each support a paged status filter, details, creation and versioned editing. Start a child record on its active parent. Branches may also be created at company level.

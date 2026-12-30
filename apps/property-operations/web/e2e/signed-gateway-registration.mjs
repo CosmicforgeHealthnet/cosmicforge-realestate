@@ -1235,6 +1235,34 @@ try {
   await throughGateway("My authority","my-authority");
   await wait(heading("Approval queue"));
   await wait(page.getByText("No visible requests on this page."));
+  await throughGateway("Company structure","company-units");
+  const levels=["region","branch","department","team"];
+  for(const [index,level] of levels.entries()){
+    await button("Add "+level).click();
+    const label=level[0].toUpperCase()+level.slice(1)+" name";
+    const title="Lagos "+level;
+    await page.getByLabel(label).fill(title);
+    if(level==="branch"){
+      await page.getByLabel("Time zone",{exact:true}).fill("Africa/Lagos");
+      await page.getByLabel("Operating currency").fill("NGN");
+    }
+    await page.getByLabel(/I reviewed the company/).check();
+    const created=(await throughGateway("Save "+level,"company-save-unit")).data;
+    assert.equal(created.name,title);
+    assert.equal(created.version,1);
+    await button("Edit "+level).click();
+    await page.getByLabel(label).fill(title+" west");
+    await page.getByLabel(/I reviewed the company/).check();
+    const updated=(await throughGateway("Save "+level,"company-save-unit")).data;
+    assert.equal(updated.id,created.id);
+    assert.equal(updated.version,2);
+    await wait(heading(title+" west"));
+    const plural=level==="branch"?"branches":level+"s";
+    await throughGateway("Back to "+plural,"company-units");
+    assert.equal((await throughGateway("Open "+title+" west","company-unit")).data.id,created.id);
+    if(index<3)await wait(button("Add "+levels[index+1]));
+  }
+  await button("Back to my authority").click();
   await button("Overview").click();
   await button("Team and access").click();
   await wait(heading("Team and access"));

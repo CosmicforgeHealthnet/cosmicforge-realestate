@@ -1035,3 +1035,38 @@ test("professional appointments separate time from entry and the timeline separa
  await expect(page.getByText("Independent appraisals · Test valuation")).toBeVisible();
  await capture(page,run.project.name+"-timeline");
 });
+
+test("company structure keeps filtered pages and refuses a stale branch edit",async({page},run)=>{
+ const button=(name:string)=>page.getByRole("button",{name,exact:true});
+ await enter(page);await confirm(page);
+ await page.getByRole("button",{name:/^Iroko Estates Company/}).click();
+ await button("My authority").click();
+ await button("Company structure").click();
+ await expect(page.getByText("No visible regions on this page.")).toBeVisible();
+ await button("Next page").click();
+ await button("Open South West").click();
+ await button("Add branch").click();
+ await page.getByLabel("Branch name").fill("Ikeja");
+ await page.getByLabel("Time zone",{exact:true}).fill("Africa/Lagos");
+ await page.getByLabel("Operating currency").fill("NGN");
+ await expect(page.getByText(/Under South West/)).toBeVisible();
+ await page.getByLabel(/I reviewed the company/).check();
+ await button("Save branch").click();
+ await expect(page.getByText("Ikeja · Saved revision 1")).toBeVisible();
+ await capture(page,run.project.name+"-structure");
+ await button("Edit branch").click();
+ await page.getByLabel("Branch name").fill("Ikeja west");
+ await expect(page.getByLabel(/I reviewed the company/)).not.toBeChecked();
+ await page.getByLabel(/I reviewed the company/).check();
+ const conflict=page.waitForResponse(r=>r.url().endsWith("/company-save-unit"));
+ await button("Save branch").click();
+ expect((await conflict).status()).toBe(409);
+ await expect(page.getByLabel("Branch name")).toHaveValue("Ikeja west");
+ await expect(page.getByText(/Saved revision/)).toHaveCount(0);
+ await button("Switch workspace").click();
+ await page.getByRole("button",{name:/Lagoon Homes/}).click();
+ await button("My authority").click();
+ await expect(page.getByText("Your current grants do not include approval records.")).toBeVisible();
+ await expect(button("Company structure")).toHaveCount(0);
+ await expect(page.getByText("Ikeja")).toHaveCount(0);
+});

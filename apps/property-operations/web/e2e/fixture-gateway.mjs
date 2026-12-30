@@ -157,11 +157,34 @@ export const fixture=createServer(async (req, res) => {
       assert.equal(input.origin, "OWNER");
       return output(200, { access_token: "fixture-owner-token" });
     }
+    const structure="/api/v1/business/regions",branch="/api/v1/business/branches";
+    if(path===structure||path.startsWith(structure+"/")||path===branch||path.startsWith(branch+"/")){
+      assert.equal(auth,"Bearer fixture-company-token");
+      const region={id:uuid(490),organisation_id:uuid(101),status:"ACTIVE",name:"South West",version:2};
+      const west={...region,id:uuid(491),name:"Ikeja",version:1,region_id:region.id,timezone:"Africa/Lagos",currency:"NGN"};
+      if(path===structure){
+        const offset=Number(url.searchParams.get("offset"));
+        assert.equal(url.searchParams.get("limit"),"20");
+        return output(200,{items:offset===0?[]:[region],offset,limit:20,next_offset:offset===0?20:21});
+      }
+      if(path===structure+"/"+region.id)return output(200,region);
+      if(path===branch){
+        assert(req.headers["idempotency-key"]);
+        assert.deepEqual(input,{name:"Ikeja",region_id:region.id,timezone:"Africa/Lagos",currency:"NGN"});
+        return output(201,west);
+      }
+      if(path===branch+"/"+west.id){
+        if(req.method==="GET")return output(200,west);
+        assert.equal(req.method,"PATCH");
+        assert.deepEqual(input,{name:"Ikeja west",version:1,timezone:"Africa/Lagos",currency:"NGN"});
+        return output(409,"VERSION_CONFLICT");
+      }
+    }
     if(path==="/api/v1/business/staff/me"){
       if(auth==="Bearer fixture-lagoon")return output(200,{account_id:uuid(390),role_name:"Guest services",status:"ACTIVE",grants:[]});
       assert.equal(auth,"Bearer fixture-company-token");
       return output(200,{account_id:uuid(380),role_name:"Company representative",status:"ACTIVE",grants:
-        ["approvals:read","approvals:decide","approvals:create","finance:approve"].map(capability=>({
+        ["approvals:read","approvals:decide","approvals:create","finance:approve","hierarchy:read","hierarchy:write"].map(capability=>({
           capability,scope_id:uuid(101),scope_kind:"COMPANY",inherit:true,deny:false,require_mfa:true,effective_at:"2025-01-01T00:00:00Z",
           ...(capability==="finance:approve"?{amount_limit_minor:5000000,currency:"NGN"}:{})
         }))});

@@ -20,6 +20,7 @@ part 'charge_gateway.dart';
 part 'company_gateway.dart';
 part 'staff_gateway.dart';
 part 'authority_gateway.dart';
+part 'hierarchy_gateway.dart';
 part 'professional_gateway.dart';
 part 'delivered_gateway.dart';
 part 'room_gateway.dart';

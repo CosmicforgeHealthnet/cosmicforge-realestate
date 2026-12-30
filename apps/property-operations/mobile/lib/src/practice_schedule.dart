@@ -188,7 +188,7 @@ class _ScheduleState extends State<_PracticeSchedule> {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           Text(
-            'Scheduled in ${b.raw["timezone"]} · ${b.raw["reschedules"]} time changes',
+            'Scheduled in ${b.raw["timezone"]} · Time changes · ${b.raw["reschedules"]}',
           ),
           SelectableText(
             b.raw['mandate_id'] != null

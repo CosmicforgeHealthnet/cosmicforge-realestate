@@ -192,7 +192,12 @@ class AuthorityPage {
 
 extension ApprovalApi on Gateway {
   static const _queue = '${Gateway._po}/business/approvals';
-  Future<MemberAuthority> myAuthority(Session account, Workspace ws) async {
+  Future<MemberAuthority> myAuthority(Session account, Workspace ws) async =>
+      (await _authorityAccess(account, ws)).me;
+  Future<({String bearer, MemberAuthority me})> _authorityAccess(
+    Session account,
+    Workspace ws,
+  ) async {
     if (!ws.active ||
         ws.kind != WorkspaceKind.business ||
         account.workspaceId != null) {
@@ -211,13 +216,16 @@ extension ApprovalApi on Gateway {
         ?.organisationId;
     if (org == null) throw Problem.denied;
     final bearer = await _companyAccess(account, org);
-    return MemberAuthority(
-      ws.id,
-      org,
-      await _request(
-        '/api/v1/business/staff/me',
-        method: 'GET',
-        bearer: bearer,
+    return (
+      bearer: bearer,
+      me: MemberAuthority(
+        ws.id,
+        org,
+        await _request(
+          '/api/v1/business/staff/me',
+          method: 'GET',
+          bearer: bearer,
+        ),
       ),
     );
   }

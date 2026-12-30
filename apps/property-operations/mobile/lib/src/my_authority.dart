@@ -6,6 +6,8 @@ import 'models.dart';
 import 'portfolio_home.dart';
 import 'session_controller.dart';
 
+part 'company_structure.dart';
+
 class MyAuthority extends StatefulWidget {
   const MyAuthority({
     super.key,
@@ -25,6 +27,7 @@ String _time(DateTime time) =>
     DateFormat.yMMMd().add_jm().format(time.toLocal());
 
 class _MyAuthorityState extends State<MyAuthority> {
+  bool structure = false;
   MemberAuthority? member;
   AuthorityPage? page;
   AuthorityItem? item;
@@ -202,6 +205,12 @@ class _MyAuthorityState extends State<MyAuthority> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).textTheme, me = member, r = item;
+    if (structure && me != null) {
+      return _CompanyStructure(widget, me, () {
+        setState(() => structure = false);
+        load(start: offset);
+      });
+    }
     return RefreshIndicator(
       onRefresh: () async {
         if (choice == null) await load(start: offset);
@@ -215,6 +224,11 @@ class _MyAuthorityState extends State<MyAuthority> {
           Text(widget.workspace.title),
           if (busy) const LinearProgressIndicator(),
           if (me != null) ...[
+            if (me.structureRead && r == null)
+              OutlinedButton(
+                onPressed: busy ? null : () => setState(() => structure = true),
+                child: const Text("Company structure"),
+              ),
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
               title: Text(me.role),

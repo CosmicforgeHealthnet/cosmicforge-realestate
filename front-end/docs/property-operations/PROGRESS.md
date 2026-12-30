@@ -227,3 +227,7 @@ Parent `f0104104d418670841ed1313a91235f404ffa75d`. Resolve via `git log -1 --dif
 ### Milestone 7 · Professional appointments and timeline
 
 Parent `4501127397b44ec4ee42323d5ab30c189601f150`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/calendar_gateway.dart`. Signed review and complaint lifecycle, site entry, cancellation and timeline passed. See 19. 1,572 required operations unmapped. Next connect hierarchy grants, regions, branches, departments and teams in My authority. Continue device, company, personal and CI coverage. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 10 · Company structure
+
+Parent `906c909c551ed35bd36e68304fb4b02108b19e3d`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/hierarchy_gateway.dart`. See 19 for the 16 signed operations, 74 Chromium tests, 153 Flutter tests and verification boundaries. Next verify native reads and region creation through the gateway, cover staff details and handovers, remaining customer and service workflows, parity and CI. 1,556 required operations still lack mappings. INTERNAL_BLOCKER_REMAINS.

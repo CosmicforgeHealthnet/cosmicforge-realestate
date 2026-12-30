@@ -57,3 +57,5 @@ Handover requires a scoped client, a previously accepted ended mandate and a dif
 Client-scoped complaints require a matching record, mandate and version on the selected page before a decision. A proposal is required for acceptance. An unanswered complaint can escalate only after the response deadline. The service adjudicates eligibility and repeat objections.
 
 Client-scoped booking and timeline. Entry permission applies to the scheduled professional or named representative. No automatic property access on confirmation.
+
+Hierarchy reads require hierarchy:read. Mutations check direct or inherited company hierarchy:write and deny precedence. Child creation also requires a fresh active parent. Status change controls require company authority. The service enforces resource boundaries and recent authentication.

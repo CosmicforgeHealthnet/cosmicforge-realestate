@@ -45,7 +45,7 @@ export function PracticeCalendar({workspace,back}:Props){
  function details(b:Booking){
   return <>
    <div className="split"><h3>{b.title}</h3><strong className="case-state">{words(b.state)}</strong></div>
-   <p>{words(b.kind)} · {words(b.mode)} · {b.reschedules} time changes</p>
+   <p>{words(b.kind)} · {words(b.mode)} · Time changes · {b.reschedules}</p>
    <strong>{local(b.starts_at)} – {local(b.ends_at)}</strong>
    <p className="caption muted">Scheduled in {b.timezone} · {b.mandate_id?"Mandate "+b.mandate_id:"Request "+b.request_id}</p>
    {b.attendee_name&&<p>{b.attendee_name} · {b.attendee_authority}</p>}

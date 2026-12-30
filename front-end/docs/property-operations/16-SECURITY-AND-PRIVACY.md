@@ -55,3 +55,5 @@ Only eligible standard client-visible files can be selected. No automatic transf
 Case documents must come from the selected mandate and be accessible. Server responses determine whether a comment is visible. An explicit opt-in is required. No financial operation follows acceptance of a proposed remedy.
 
 Appointment commands check current version and identity, separate authority and explicit permitted areas for site access. The service grants access from 30 minutes before to 30 minutes after, and revokes on cancellation.
+
+Record and parent IDs are read back under the organisation grant. Versioned writes reject a changed parent or a stale revision. Server-provided next_offset, not visible row count, determines whether there is another page. Branch settings do not change device preferences.

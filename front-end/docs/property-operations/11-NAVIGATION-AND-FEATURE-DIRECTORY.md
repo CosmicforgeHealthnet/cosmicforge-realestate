@@ -53,3 +53,5 @@ Professionals → Mandates → ended mandate → File handover on web and Flutte
 Professionals → My complaints. Professionals → Mandates → Service feedback.
 
 Professionals → Professional appointments or Work timeline. The latter discloses its server limits and groups charges by currency.
+
+My authority → Company structure appears for active verified business memberships with a current hierarchy read grant. The list preserves the server offset even when all items on a page are hidden.
