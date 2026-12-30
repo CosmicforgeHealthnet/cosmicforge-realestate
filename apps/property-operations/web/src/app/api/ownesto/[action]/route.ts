@@ -1,3 +1,4 @@
+import { recoveryCookie, readTicket, recoveryRequest, recoverySummary } from "@/lib/recovery-server";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { accountToken, createSession, removeSession } from "@/lib/browser-session";
@@ -20,20 +21,21 @@ const token = z.string().min(1).max(2048);
 const setupToken = { setup_token: token };
 const companyId = { organisation_id: id.optional() };
 const contact = z.union([z.strictObject({ email }), z.strictObject({ phone })]);
-const recoveryToken = z.string().min(40).max(60);
+const recoveryId = z.uuid();
 const recoveryRoutes = {
+  "recovery-forget": ["",z.strictObject({recovery_id:recoveryId}),null],
   "recovery-start": ["identity-recovery", z.strictObject({ account: contact, contact }), challenge],
-  "recovery-verify": ["identity-recovery/verify", z.strictObject({ challenge_id: id, code: otp }), null],
+  "recovery-verify": ["identity-recovery/verify", z.strictObject({ challenge_id: id, code: otp, remember:z.boolean() }), null],
   "recovery-evidence": ["identity-recovery/evidence", z.strictObject({
-    recovery_token: recoveryToken, evidence_type: z.enum(["IDENTITY_DOCUMENT", "PHOTO_WITH_DOCUMENT"]),
+    recovery_id: recoveryId, evidence_type: z.enum(["IDENTITY_DOCUMENT", "PHOTO_WITH_DOCUMENT"]),
     filename: z.string().min(1).max(200), mime_type: z.enum(["application/pdf", "image/jpeg", "image/png"]),
     size_bytes: z.number().int().min(1).max(15 * 1024 * 1024), checksum_sha256: z.string().regex(/^[0-9a-f]{64}$/),
   }), null],
-  "recovery-uploaded": ["identity-recovery/evidence/complete", z.strictObject({ recovery_token: recoveryToken, media_id: id }), null],
-  "recovery-submit": ["identity-recovery/submit", z.strictObject({ recovery_token: recoveryToken, full_name: z.string().trim().min(2).max(120) }), null],
-  "recovery-status": ["identity-recovery/status", z.strictObject({ recovery_token: recoveryToken }), null],
+  "recovery-uploaded": ["identity-recovery/evidence/complete", z.strictObject({ recovery_id: recoveryId, media_id: id }), null],
+  "recovery-submit": ["identity-recovery/submit", z.strictObject({ recovery_id: recoveryId, full_name: z.string().trim().min(2).max(120) }), null],
+  "recovery-status": ["identity-recovery/status", z.strictObject({ recovery_id: recoveryId }), null],
   "recovery-cancel": ["identity-recovery/cancel", z.union([
-    z.strictObject({ recovery_token: recoveryToken }), z.strictObject({ cancel_code: z.string().trim().min(1).max(60) }),
+    z.strictObject({ recovery_id: recoveryId }), z.strictObject({ cancel_code: z.string().trim().min(1).max(60) }),
   ]), null],
 } as const;
 const publicActions = {
@@ -93,9 +95,22 @@ async function dispatch(request: NextRequest, action: string) {
       throw new GatewayError(401, "SESSION_CHANGED");
     }
   }
+  const recovery = request.cookies.get(recoveryCookie)?.value;
+  if (action === "recovery-saved") {
+    const saved=readTicket(recovery);
+    return reply({data:saved?.remember ? recoverySummary(saved) : null});
+  }
   if (Object.hasOwn(publicActions, action)) {
     const [path, schema, output] = publicActions[action as keyof typeof publicActions];
     const payload = schema.parse(await body(request));
+    if (action.startsWith("recovery-") && action !== "recovery-start") {
+      const result = await recoveryRequest(action,path,payload,recovery);
+      const response=reply({data:result.data});
+      if (result.cookie!==undefined) response.cookies.set(recoveryCookie,result.cookie,{
+        ...secure,expires:result.expires,...(!result.cookie ? {maxAge:0} : {}),
+      });
+      return response;
+    }
     const input = "identifier" in payload
       ? (payload.identifier.includes("@") ? { email: payload.identifier } : { phone: payload.identifier })
       : payload;
@@ -106,6 +121,7 @@ async function dispatch(request: NextRequest, action: string) {
     const authenticated = checked(z.object({ tokens: credentials }), result).tokens;
     const key = await createSession(authenticated, sessionKey);
     const response = reply({ data: { status: "AUTHENTICATED" } });
+    response.cookies.set(recoveryCookie,"",{...secure,maxAge:0});
     response.cookies.set(sessionCookie, key, {
       ...secure, expires: new Date(authenticated.refresh_token_expires_at),
     });
@@ -126,6 +142,7 @@ async function dispatch(request: NextRequest, action: string) {
       await removeSession(sessionKey).catch(() => undefined);
     }
     const response = reply({ data: { confirmed } });
+    response.cookies.set(recoveryCookie,"",{...secure,maxAge:0});
     response.cookies.set(sessionCookie, "", { ...secure, maxAge: 0 });
     return response;
   }

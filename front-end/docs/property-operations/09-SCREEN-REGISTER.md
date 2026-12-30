@@ -39,3 +39,5 @@ Listings opens filtered records and transaction-specific draft editing. Price an
 Personal listing editor on both clients includes scanned property photographs, captions, selection, cover, unlink and versioned save. The professional request flow includes origin property registration and canonical readback.
 
 Personal listing tools include availability dates and notes, freshness confirmation, customer cost by lease term or stay dates, published snapshots, price history and same-property draft copy. Flutter exposes these under Availability, cost and history.
+
+The recovery proof page offers an opt-in to resume. Sign-in → lost contact → Resume recovery rechecks the server status and restores acknowledged evidence types. Forget on this browser discards saved access without submitting or cancelling the case.

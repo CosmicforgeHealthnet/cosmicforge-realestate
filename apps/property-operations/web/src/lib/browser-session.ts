@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
+import { z } from "zod";
 import { Pool } from "pg";
 import { credentials, type Credentials } from "./contracts";
 import { checked, gateway, GatewayError, prefix } from "./gateway";
@@ -33,7 +34,7 @@ function store(): Store | undefined {
 }
 
 const handle = (key: string) => createHash("sha256").update(key).digest();
-function seal(tokens: Credentials, secret: Buffer, id: Buffer) {
+function seal(tokens: unknown, secret: Buffer, id: Buffer) {
   const nonce = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", secret, nonce);
   cipher.setAAD(id);
@@ -41,16 +42,30 @@ function seal(tokens: Credentials, secret: Buffer, id: Buffer) {
   return Buffer.concat([nonce, cipher.getAuthTag(), ciphertext]);
 }
 
-function open(record: Buffer, secret: Buffer, id: Buffer) {
+function open<T>(record: Buffer, secret: Buffer, id: Buffer, schema:z.ZodType<T>) {
   try {
     const cipher = createDecipheriv("aes-256-gcm", secret, record.subarray(0, 12));
     cipher.setAAD(id);
     cipher.setAuthTag(record.subarray(12, 28));
     const plaintext = Buffer.concat([cipher.update(record.subarray(28)), cipher.final()]);
-    return credentials.parse(JSON.parse(plaintext.toString("utf8")));
+    return schema.parse(JSON.parse(plaintext.toString("utf8")));
   } catch {
     throw unavailable();
   }
+}
+
+// Recovery proofs are isolated from account sessions. Use a distinct AAD
+// domain and a fresh nonce for each change. Development has no shared key.
+const recoveryDomain = Buffer.from("ownesto/browser/identity-recovery/v1");
+const localKey = randomBytes(32);
+export function sealRecovery(value: unknown): string {
+  return seal(value, store()?.secret ?? localKey, recoveryDomain).toString("base64url");
+}
+export function openRecovery(cookie: string):unknown {
+  if (!/^[a-zA-Z0-9_-]{64,3000}$/.test(cookie)) return null;
+  const secret=store()?.secret ?? localKey;
+  try {return open(Buffer.from(cookie,"base64url"), secret, recoveryDomain,z.unknown());}
+  catch {return null;}
 }
 
 export async function createSession(tokens: Credentials, previous?: string) {
@@ -91,7 +106,7 @@ export async function accountToken(key: string | undefined, rejected?: string): 
       await delay(Math.min(500, 60 * (attempt + 1)));
       continue;
     }
-    const existing = open(row.sealed, secret, id);
+    const existing = open(row.sealed, secret, id, credentials);
     if (Date.parse(existing.refresh_token_expires_at) <= Date.now()) throw expired();
     if (!row.due && existing.access_token !== rejected && Date.parse(existing.access_token_expires_at) > Date.now() + 15_000) {
       return existing;

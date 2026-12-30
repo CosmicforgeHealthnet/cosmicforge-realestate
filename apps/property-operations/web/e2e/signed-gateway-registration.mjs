@@ -325,6 +325,13 @@ try {
   if (Math.floor(Date.now() / 30_000) === enrollmentWindow) await delay(30_500 - Date.now() % 30_000);
   if (Date.now() % 30_000 > 26_000) await delay(4300);
   await page.getByLabel("One-time code").fill(authenticatorCode(secret.trim()));
+  let lastFactorWindow = Math.floor(Date.now()/30_000);
+  async function freshFactor() {
+    if (Math.floor(Date.now()/30_000) === lastFactorWindow) await delay(30_500 - Date.now() % 30_000);
+    if (Date.now() % 30_000 > 26_000) await delay(4300);
+    lastFactorWindow = Math.floor(Date.now()/30_000);
+    await enterCode(authenticatorCode(secret.trim()));
+  }
   await button("Confirm security code").click();
   await wait(page.getByText(/Security check confirmed/));
   await button("Set up initial team").click();
@@ -385,24 +392,68 @@ try {
   await button("Send staff invitation").click();
   assert.equal((await denied).status(), 403, "Staff changes after activation require an independent approval");
   await button("Cancel").click();
+  await button("Settings").click();
+  await button("Change phone number").click();
+  await page.getByLabel("New phone number").fill(phone);
+  await button("Send confirmation code").click();
+  await wait(page.getByText(/Enter the code sent to your new phone number/).or(page.getByLabel("Security method")));
+  if (await page.getByLabel("Security method").isVisible()) {
+    await freshFactor();
+    await wait(page.getByText(/Enter the code sent to your new phone number/));
+  }
+  const telephoneCode = await newCode("", "phone");
+  await enterCode(telephoneCode);
+  await wait(page.getByText("Your phone number was confirmed."));
   const signOut = page.waitForResponse((response) =>
     new URL(response.url()).pathname === "/api/ownesto/logout");
   await button("Sign out").click();
   assert.ok((await (await signOut).json()).data?.confirmed === true,
     "The gateway did not confirm session revocation");
   await wait(heading("Sign in to Ownesto"));
+  await page.getByLabel("Email or phone number").fill(phone);
+  await button("Send sign-in code").click();
+  await enterCode(await newCode(telephoneCode, "phone"));
+  await page.getByLabel("Security method").selectOption("TOTP");
+  await freshFactor();
+  await wait(heading("Your workspaces"));
+  await wait(personal);
+  await button("Sign out").click();
+  await wait(heading("Sign in to Ownesto"));
   await button("I can’t access my email or phone").click();
   await page.getByLabel("Previous email or phone number").fill(email);
   await page.getByLabel("Email or phone you can access").fill("recovered-" + email);
   await button("Send verification code").click();
+  await page.getByLabel("Allow recovery to resume on this private device").check();
   await page.getByLabel("One-time code").fill(await newCode("", "recover"));
+  const proofResponse = page.waitForResponse(r => new URL(r.url()).pathname === "/api/ownesto/recovery-verify");
   await button("Verify code").click();
+  {
+  const verified = await proofResponse;
+  assert.equal(verified.status(),200);
+  const proof=(await verified.json()).data;
+  assert.ok(proof.recovery_id && !("recovery_token" in proof),"Page must receive only an opaque request reference");
+  const checkRecoveryCookie=async()=> (await page.context().cookies(origin)).find(c=>c.name==="ownesto-recovery");
+  const saved=await checkRecoveryCookie();
+  assert.ok(saved && saved.httpOnly && saved.sameSite==="Strict" && saved.expires>Date.now()/1000);
+  const resume=async()=>{
+    await page.reload();
+    await button("I can’t access my email or phone").click();
+    await button("Resume recovery").click();
+  };
+  const stale=await page.request.post(origin+"/api/ownesto/recovery-status",{
+    headers:{origin,"X-Ownesto-Request":"1"},data:{recovery_id:"4d534b18-9b67-45ae-861f-69c59818cdd3"},
+  });
+  assert.equal(stale.status(),409,"Stale tab must not read the active recovery");
   for (const [index, kind] of ["Identity document", "Photo with your identity document"].entries()) {
     await page.getByLabel(kind, { exact: true }).setInputFiles({
       name: "test-recovery-" + index + ".pdf", mimeType: "application/pdf",
       buffer: Buffer.from("%PDF-1.7\n" + ("Synthetic recovery " + kind + " ").repeat(120)),
     });
     await wait(page.getByText("Uploaded for scanning", { exact: true }).nth(index));
+    if(index===0){
+      await resume();
+      await wait(page.getByText("Uploaded for scanning", {exact:true}));
+    }
   }
   await page.getByLabel("Full name on your identity document").fill("Ownesto Browser Test");
   for (let attempt = 0; attempt < 20; attempt++) {
@@ -414,12 +465,16 @@ try {
     await delay(800);
   }
   await wait(page.getByText("Under review", { exact: true }));
+  await resume();
+  await wait(button("Check status"));
   const readback = page.waitForResponse(r => new URL(r.url()).pathname === "/api/ownesto/recovery-status");
   await button("Check status").click();
   assert.ok(["IN_REVIEW", "APPROVED"].includes((await (await readback).json()).data.status));
   await button("Cancel recovery request").click();
   await button("Confirm cancellation").click();
   await wait(page.getByText("Recovery cancellation confirmed.", { exact: true }));
+  assert.ok(!(await checkRecoveryCookie()),"Recovery access must be dropped on cancellation");
+  }
 } finally {
   await browser.close();
 }

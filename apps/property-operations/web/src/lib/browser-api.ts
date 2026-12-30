@@ -11,6 +11,7 @@ export class ApiProblem extends Error {
 
   get hint() {
     if (this.code === "GATEWAY_NOT_CONFIGURED") return "This preview needs a configured API gateway before you can sign in.";
+    if (this.code === "RECOVERY_CHANGED") return "This recovery request changed or expired. Return to sign-in and open recovery again.";
     if (this.code === "EVIDENCE_NOT_READY") return "The files are still being checked. Wait before submitting again.";
     if (this.code === "RECOVERY_FILE_INVALID") return "Choose a PDF, JPEG or PNG file no larger than 15 MB.";
     if (this.code === "COMPANY_IDENTITY_ATTACHED") return "This account already has a company identity. Check your workspace list.";

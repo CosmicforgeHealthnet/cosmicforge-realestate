@@ -204,3 +204,38 @@ test("links a previous identity only with consent and the requested company fact
   await page.getByRole("button", { name: "Finish linking" }).click();
   await expect(page.getByText(/Identity linked/)).toBeVisible();
 });
+
+test("requires explicit recovery persistence and clears private browser access", async ({page})=>{
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  const recovery=async()=>{
+    await page.goto("/");
+    await button("I can’t access my email or phone").click();
+  };
+  const cookie=async()=> (await page.context().cookies()).find(c=>c.name==="ownesto-recovery");
+  for(const remember of [false,true]){
+    await recovery();
+    await page.getByLabel("Previous email or phone number").fill("old@example.test");
+    await page.getByLabel("Email or phone you can access").fill("new@example.test");
+    await button("Send verification code").click();
+    const optIn=page.getByLabel("Allow recovery to resume on this private device");
+    await expect(optIn).not.toBeChecked();
+    if(remember)await optIn.check();
+    await page.getByLabel("One-time code").fill("123456");
+    const result=page.waitForResponse(r=>r.url().endsWith("/recovery-verify"));
+    await button("Verify code").click();
+    expect((await (await result).json()).data).not.toHaveProperty("recovery_token");
+    await expect(page.getByLabel("Identity document",{exact:true})).toBeVisible();
+    const issued=await cookie();
+    expect(issued?.httpOnly).toBe(true);
+    expect(issued?.sameSite).toBe("Strict");
+    expect(issued!.expires>0).toBe(remember);
+    expect(issued!.value).not.toContain("fixture-only");
+  }
+  await recovery();
+  await button("Resume recovery").click();
+  await expect(page.getByLabel("Identity document",{exact:true})).toBeVisible();
+  await recovery();
+  await button("Forget on this browser").click();
+  await expect(page.getByLabel("Previous email or phone number")).toBeVisible();
+  expect(await cookie()).toBeUndefined();
+});
