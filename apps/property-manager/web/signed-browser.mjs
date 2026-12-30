@@ -126,7 +126,18 @@ try {
     await guideRead;
     await expect(phone.getByText("Skip tour")).toHaveCount(0);
     await press("Interactive guide");
-    await press("Next");
+    await press("Help centre");
+    const help = phone.getByRole("dialog", { name: "Help centre" });
+    await help.getByRole("button", { name: "What's new" }).click();
+    await help.getByLabel("Search help").fill("link ownesto");
+    await expect(help.getByRole("status")).toHaveText("1 topic");
+    await help.getByText("Link two Ownesto accounts").click();
+    if (process.env.PM_REVIEW_DIR)
+      await phone.screenshot({
+        path: process.env.PM_REVIEW_DIR + "/pm-help-phone.png",
+        animations: "disabled",
+      });
+    await press("Open guide · Review your sign-in details");
     await phone
       .getByRole("heading", { name: "Review your sign-in details" })
       .waitFor();

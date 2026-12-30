@@ -10,6 +10,8 @@ import 'field_views.dart';
 
 part 'links.dart';
 part 'guide.dart';
+part 'help_articles.dart';
+part 'help.dart';
 part 'commands.dart';
 part 'applicants.dart';
 part 'tenants.dart';

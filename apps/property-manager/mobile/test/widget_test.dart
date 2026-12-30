@@ -9,6 +9,53 @@ import 'package:property_manager/gateway.dart';
 import 'package:property_manager/generated.dart';
 
 void main() {
+  testWidgets(
+    'Help searches only available lessons and returns a lesson without verifying it',
+    (tester) async {
+      final steps = guideLessons('STAFF', null);
+      String? selected;
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () async {
+                  selected = await Navigator.push<String>(
+                    context,
+                    MaterialPageRoute(builder: (_) => GuideHelp(steps, 0)),
+                  );
+                },
+                child: const Text('Open help'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open help'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'bank payout');
+      await tester.pumpAndSettle();
+      expect(find.text('0 topics'), findsOneWidget);
+      await tester.tap(find.text('Clear filters'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text("What's new"));
+      await tester.enterText(find.byType(TextField), 'unknown retry');
+      await tester.pumpAndSettle();
+      expect(find.text('1 topic'), findsOneWidget);
+      await tester.tap(find.text('An action has no confirmed outcome'));
+      await tester.pumpAndSettle();
+      final open = find.text('Open guide · Check outcomes');
+      await tester.ensureVisible(open);
+      await tester.pumpAndSettle();
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      expect(selected, 'inbox');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   test(
     'pending and failed report files give different recovery instructions',
     () {

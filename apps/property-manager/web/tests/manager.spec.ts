@@ -1425,6 +1425,38 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await expect(
     page.getByRole("heading", { name: "Welcome, Ada" }),
   ).toBeVisible();
+  const helpButton = page.getByRole("button", {
+    name: "Help centre",
+    exact: true,
+  });
+  const help = page.getByRole("dialog", { name: "Help centre" });
+  await helpButton.click();
+  await help.getByRole("button", { name: "This page" }).click();
+  await help.getByLabel("Search help").fill("unknown retry");
+  await expect(help.getByRole("status")).toHaveText("0 topics");
+  await help.getByRole("button", { name: "Clear filters" }).click();
+  await help.getByRole("button", { name: "What's new" }).click();
+  await help.getByLabel("Search help").fill("unknown retry");
+  await expect(help.getByRole("status")).toHaveText("1 topic");
+  await help.getByText("An action has no confirmed outcome").click();
+  await shot("help-centre");
+  await page.keyboard.press("Escape");
+  await expect(help).toBeHidden();
+  await expect(helpButton).toBeFocused();
+  await helpButton.click();
+  await help.getByLabel("Search help").fill("Link two Ownesto");
+  await help.getByText("Link two Ownesto accounts").click();
+  await help
+    .getByRole("button", { name: /Open guide · Review your sign-in details/ })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Review your sign-in details" }),
+  ).toBeVisible();
+  expect(guide.completed).toEqual(["registration"]);
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Welcome, Ada" }),
+  ).toBeVisible();
   await page.getByText("Skip tour").click();
   await expect(page.getByText("Skip tour")).toHaveCount(0);
   for (const width of [

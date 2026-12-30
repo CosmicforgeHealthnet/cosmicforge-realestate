@@ -1177,3 +1177,21 @@ section[data-guide="P126"] article + article {
   border-top: 1px solid var(--border);
   padding-top: 1rem;
 }
+
+dialog.helpCentre {
+ width:min(600px,95vw);
+ max-height:90dvh;
+ padding:0 clamp(12px,4vw,24px) 20px;
+ overscroll-behavior:contain;
+}
+.helpHead {
+ background:var(--paper);
+ padding:12px 0;
+}
+.helpHead .actions:first-child {justify-content:space-between}
+.helpHead h2 {margin:0}
+.helpHead input {width:100%}
+.helpTopic {border-top:1px solid var(--border);padding:10px 0}
+.helpTopic summary {padding-block:10px;color:var(--primary);font-weight:bold;cursor:pointer}
+.helpTopic button {white-space:normal;text-align:start}
+

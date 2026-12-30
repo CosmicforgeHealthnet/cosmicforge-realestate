@@ -6,6 +6,7 @@ import {
   verifyPortfolio,
   verifyReturn,
 } from "./tour";
+import { HelpCentre } from "./help";
 import { ActivityPanel } from "./activity";
 import { Preferences, normalize, defaults } from "./layout";
 import { VisitQueue } from "./field";
@@ -785,6 +786,7 @@ function Workspace({
               <Guide
                 key={me.id + ":" + workspace}
                 allowed={allowed}
+                can={can}
                 {...{ guide, show, me, workspace, epoch, go, area, staff }}
               />
               <Boundary key={route + epoch}>
@@ -840,6 +842,7 @@ function Workspace({
   );
 }
 function Guide({
+  can,
   allowed,
   guide,
   show,
@@ -850,6 +853,7 @@ function Guide({
   area,
   staff,
 }: {
+  can: (cap: string) => boolean;
   allowed: Area[];
   guide: boolean;
   show: (v: boolean) => void;
@@ -1102,7 +1106,21 @@ function Guide({
       () => verifyReturn(workspace),
     ],
   );
-  const steps = lessons.filter((l) => allowed.includes(l[1]));
+  const requires: Record<string, string> = {
+    team: "staff.manage",
+    kyb: "firm.manage",
+    inspection: "inspection.perform",
+    maintenance: "maintenance.coordinate",
+    payout: "firm.manage",
+    profile: "firm.manage",
+    pricing: "firm.manage",
+    services: "firm.manage",
+    publication: "firm.manage",
+  };
+  const steps = lessons.filter(
+    ([key, area]) =>
+      allowed.includes(area) && (!requires[key] || can(requires[key])),
+  );
   const [feedback, note] = useState("");
   const [checking, check] = useState(false);
   const visible =
@@ -1227,6 +1245,16 @@ function Guide({
             Show me where
           </button>
         )}
+        <HelpCentre
+          disabled={busy || checking}
+          lessons={steps.map(([key, target, title, body]) => ({
+            key,
+            title,
+            body,
+            current: target === area,
+          }))}
+          select={(n) => move(n, "ACTIVE")}
+        />
         <label className="hintPreference">
           <input
             type="checkbox"

@@ -13,3 +13,9 @@ Show me where transfers browser focus to the available control and describes it 
 pm-sharing4 verified guide persistence in a second Chromium context at 390px. A fresh OTP session saw the first skip, opened registration, checked it against the account, and saved it. The original session saw the verified count and deferred. The stale session received HTTP 409 when trying to overwrite the guide, then reloaded the deferred state. These are isolated browser sessions on one host.
 
 The maintenance check requests a single committed creation in the current workspace instead of scanning a capped activity feed. Both clients require the matching firm or personal assignment for task completion. Flutter now pages through report history to find a submitted report by the signed-in author.
+
+## Finding help during work
+
+Open Interactive guide and then Help centre. Guide lessons and 23 articles are searchable without sending the terms to any service. This page or This tab narrows results to the current module. What's new highlights changed workflows. Both apps use apps/property-manager/guide.json as the source, with the approved lessons for the active workspace as a filter. The shared content contains no authority or executable actions. Open guide saves the lesson position with P270 and opens the destination without marking it complete.
+
+In pm-help-signed, a second browser at 390px found the Ownesto linking article under What's new and opened registration. It verified the current account and the first browser saw the change. The stale browser could not overwrite a later deferral. [Phone screenshot](evidence/pm-help-phone.png). Flutter checks at 320px cover hidden finance topics for staff, empty search, clearing filters and opening an inbox guide. No per-article read tracking is collected.

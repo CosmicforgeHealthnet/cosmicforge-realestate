@@ -479,6 +479,25 @@ class _GuideState extends State<GuideCard> {
                       label: const Text('Show me where'),
                       onPressed: busy ? null : () => widget.locate!(step),
                     ),
+                  TextButton.icon(
+                    icon: const Icon(Icons.help_outline),
+                    label: const Text("Help centre"),
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            final chosen = await Navigator.push<String>(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => GuideHelp(steps, widget.tab),
+                              ),
+                            );
+                            if (!mounted || chosen == null) return;
+                            final target = steps.indexWhere(
+                              (s) => s.key == chosen,
+                            );
+                            if (target >= 0) await move(target);
+                          },
+                  ),
                   if (i > 0)
                     TextButton(
                       onPressed: () => move(i - 1),
