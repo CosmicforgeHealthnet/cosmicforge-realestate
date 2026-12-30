@@ -220,6 +220,10 @@ class _EntryState extends State<Entry> {
     });
     try {
       if (challenge != null && !resend) {
+        if (code.text.length != 6) {
+          setState(() => error = 'Enter all six digits before verifying.');
+          return;
+        }
         final t = await sdk.p035(
           body: P035Body({
             'challenge_id': challenge!.challenge_id,
@@ -380,6 +384,7 @@ class _EntryState extends State<Entry> {
                       ),
                     ],
                     TextField(
+                      key: const ValueKey('entry-contact'),
                       controller: contact,
                       decoration: InputDecoration(
                         labelText: register
@@ -392,6 +397,7 @@ class _EntryState extends State<Entry> {
                     ),
                   ] else
                     TextField(
+                      key: const ValueKey('entry-code'),
                       controller: code,
                       autofocus: true,
                       keyboardType: TextInputType.number,

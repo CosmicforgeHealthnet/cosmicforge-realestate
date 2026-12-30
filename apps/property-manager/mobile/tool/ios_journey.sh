@@ -34,3 +34,4 @@ export CF_TEST_REDIS_ADDR=127.0.0.1:56527
 export CF_E2E_PROPERTY_OPERATIONS=1 CF_REQUIRE_INTEGRATION=1 CF_E2E_DB_MAX_CONNS=3
 go test -race -tags pmdevice -count=1 -timeout 35m -v ./tests/e2e -run '^TestPropertyManagerNativeJourney$'
 test -s "$PM_REVIEW_DIR/pm-ios-dashboard.png"
+test -s "$PM_REVIEW_DIR/pm-ios-listing.png"

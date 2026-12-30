@@ -36,7 +36,10 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 	} else if runtime.GOOS != "darwin" || !regexp.MustCompile("^[A-Fa-f0-9-]{36}$").MatchString(device) {
 		t.Fatal("requires a simulator UDID")
 	}
-	p := startCrossPlatformWithOwner(t, false)
+	p := startOwnerPlatformWith(t, nil, true, true)
+	m := p.managedListing(t, "native", []string{"property.view", "listing.manage", "listing.pause"})
+	var prior atomic.Pointer[string]
+	var signed, proof atomic.Bool
 	email := "pm" + ids.New().String()[24:] + "@browser.cross"
 	var read, screen atomic.Bool
 	inbox := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -52,19 +55,42 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 				return
 			}
 			w.WriteHeader(204)
-		case "/home":
-			if !read.Load() || !screen.CompareAndSwap(false, true) {
+		case "/begin":
+			last := p.lastCode(m.mgrEmail)
+			if !screen.Load() || !prior.CompareAndSwap(nil, &last) {
+				w.WriteHeader(409)
+				return
+			}
+			w.WriteHeader(204)
+		case "/sign-in":
+			if before := prior.Load(); before != nil {
+				if code := p.lastCode(m.mgrEmail); code != "" && code != *before && signed.CompareAndSwap(false, true) {
+					fmt.Fprint(w, code)
+					return
+				}
+			}
+			w.WriteHeader(204)
+		case "/home", "/listing":
+			name := "dashboard"
+			ok := false
+			if r.URL.Path == "/listing" {
+				name = "listing"
+				ok = signed.Load() && proof.CompareAndSwap(false, true)
+			} else {
+				ok = read.Load() && screen.CompareAndSwap(false, true)
+			}
+			if !ok {
 				w.WriteHeader(409)
 				return
 			}
 			if dir := os.Getenv("PM_REVIEW_DIR"); dir != "" {
 				if android {
 					data, err := exec.Command("adb", "-s", device, "exec-out", "screencap", "-p").Output()
-					if err != nil || len(data) < 5000 || os.WriteFile(filepath.Join(dir, "pm-android-dashboard.png"), data, 0600) != nil {
+					if err != nil || len(data) < 5000 || os.WriteFile(filepath.Join(dir, "pm-android-"+name+".png"), data, 0600) != nil {
 						w.WriteHeader(500)
 						return
 					}
-				} else if exec.Command("xcrun", "simctl", "io", device, "screenshot", filepath.Join(dir, "pm-ios-dashboard.png")).Run() != nil {
+				} else if exec.Command("xcrun", "simctl", "io", device, "screenshot", filepath.Join(dir, "pm-ios-"+name+".png")).Run() != nil {
 					w.WriteHeader(500)
 					return
 				}
@@ -90,6 +116,7 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 	}
 	cmd := exec.Command("flutter", "test", "--no-pub", "-r", "expanded", "-d", device,
 		"--dart-define=PM_GATEWAY="+p.gateway, "--dart-define=TEST_INBOX="+inbox.URL,
+		"--dart-define=TEST_MANAGER="+m.mgrEmail, "--dart-define=TEST_PROPERTY="+m.propertyID.String(),
 		"--dart-define=TEST_ADDRESS="+email, "--dart-define=TEST_PHONE="+testPhone(email),
 		"integration_test/manager_test.dart")
 	cmd.Dir = "../../apps/property-manager/mobile"
@@ -97,6 +124,10 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {
 		t.Fatal(err)
+	}
+	listing := dataMap(t, p.asUser(m.tok, "GET", "/api/v1/owner/listings/"+m.listingID.String(), nil, ""), 200)
+	if !proof.Load() || listing["status"] != "PAUSED" || listing["property_id"] != m.propertyID.String() {
+		t.Fatal("missing source confirmation for the selected listing")
 	}
 	if !screen.Load() {
 		t.Fatal("missing authenticated dashboard")

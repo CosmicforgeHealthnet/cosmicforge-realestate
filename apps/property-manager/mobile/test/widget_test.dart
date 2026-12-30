@@ -187,6 +187,10 @@ void main() {
     await tester.enterText(find.byType(TextField), 'ada@example.test');
     await tester.tap(find.text('Send code'));
     await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '12345');
+    await tester.tap(find.text('Verify code'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter all six digits before verifying.'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '123456');
     await tester.tap(find.text('Verify code'));
     await tester.pumpAndSettle();

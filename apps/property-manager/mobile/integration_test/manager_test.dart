@@ -5,9 +5,10 @@ import 'package:http/http.dart' as http;
 import 'package:property_manager/main.dart' as app;
 import 'package:property_manager/gateway.dart';
 
-// Record only successful operation labels. No paths, identifiers or credentials.
+// Record operation labels and failure status only. No account data or credentials.
 class DeviceGateway extends Gateway {
   final Set<String> seen;
+  bool Function(String)? matchesDelivery;
   DeviceGateway(this.seen);
   @override
   Future<Map<String, dynamic>> send(
@@ -17,14 +18,28 @@ class DeviceGateway extends Gateway {
     Map<String, dynamic>? body,
     String? key,
   }) async {
-    final result = await super.send(
-      ref,
-      path: path,
-      query: query,
-      body: body,
-      key: key,
-    );
-    if (RegExp(r'^P[0-9]{3}$').hasMatch(ref)) seen.add(ref);
+    if (ref == 'P035' && matchesDelivery != null) {
+      final matches = matchesDelivery!(body?['code'] as String);
+      matchesDelivery = null;
+      expect(matches, isTrue, reason: 'Submitted digits changed after entry');
+    }
+    late final Map<String, dynamic> result;
+    try {
+      result = await super.send(
+        ref,
+        path: path,
+        query: query,
+        body: body,
+        key: key,
+      );
+    } on GatewayError catch (e) {
+      debugPrint('Device request failed $ref HTTP ${e.status}');
+      rethrow;
+    }
+    if (RegExp(r'^P[0-9]{3}$').hasMatch(ref)) {
+      seen.add(ref);
+      debugPrint('Device request completed $ref');
+    }
     return result;
   }
 }
@@ -38,16 +53,16 @@ void main() {
       expect(inbox.host, '127.0.0.1');
       expect(Uri.parse(Gateway.defaultUrl).host, '127.0.0.1');
       Future<void> waitFor(Finder f) async {
-        for (var i = 0; i < 120 && !f.tryEvaluate(); i++) {
+        for (var i = 0; i < 240 && !f.tryEvaluate(); i++) {
           await tester.pump(const Duration(milliseconds: 200));
         }
         expect(f, findsWidgets);
         await tester.pumpAndSettle();
       }
 
-      Future<void> tap(String label) async {
+      Future<void> tap(String label, {bool last = false}) async {
         await waitFor(find.text(label));
-        final f = find.text(label).first;
+        final f = last ? find.text(label).last : find.text(label).first;
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
         for (int attempt = 0; attempt < 10; attempt++) {
@@ -171,6 +186,59 @@ void main() {
           'P270',
         ]),
       );
+      await tester.enterText(
+        inputs.first,
+        const String.fromEnvironment('TEST_MANAGER'),
+      );
+      expect((await http.post(inbox.resolve('/begin'))).statusCode, 204);
+      await tap('Send code');
+      await waitFor(find.text('Check your messages'));
+      var delivered = false;
+      for (var i = 0; i < 80; i++) {
+        final r = await http.post(inbox.resolve('/sign-in'));
+        if (r.statusCode == 200) {
+          final entry = find.byKey(const ValueKey('entry-code'));
+          expect(r.body.length, 6);
+          restored.matchesDelivery = (value) => value == r.body;
+          await tester.enterText(entry, r.body);
+          await tester.pumpAndSettle();
+          expect(
+            tester.widget<TextField>(entry).controller!.text == r.body,
+            isTrue,
+            reason: 'Entered digits changed',
+          );
+          delivered = true;
+          break;
+        }
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(delivered, isTrue);
+      await tap('Verify code');
+      await waitFor(find.text('Portfolio'));
+      expect(find.text('Today, Nora'), findsNothing);
+      await read('Portfolio', 'P167');
+      const property = String.fromEnvironment('TEST_PROPERTY');
+      await tap('Owner · ${property.substring(28)}');
+      await read('Manage this property', 'P057');
+      await read('Listings', 'P126');
+      await tap('Published');
+      const pause = 'Pause because all viewings are full';
+      await tap(pause);
+      await tap(pause, last: true);
+      await read('Confirm', 'P059');
+      await waitFor(find.textContaining('Committed · '));
+      await waitFor(find.text('Paused'));
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Paused')),
+        alignment: 0.6,
+      );
+      await tester.pumpAndSettle();
+      expect((await http.post(inbox.resolve('/listing'))).statusCode, 200);
+      await tap('More');
+      await scroll('Sign out');
+      await tap('Sign out');
+      await waitFor(find.text('Welcome back'));
+      expect(await restored.restore(), isFalse);
       debugPrint('Device operations ${(seen.toList()..sort()).join(" ")}');
     },
   );
