@@ -1112,8 +1112,15 @@ func (m *Module) payouts(ctx context.Context) error {
 	if m.payment == nil {
 		return nil
 	}
-	rows, err := m.rt.Pool.Query(ctx, `SELECT p.`+strings.ReplaceAll(pcols, ",", ",p.")+`,b.owner_type,b.owner_id,b.wallet_id,b.payout_account_id FROM fee_payouts p JOIN fee_beneficiaries b ON b.id=p.beneficiary_id
-		WHERE p.state IN ('APPROVED','INITIATED','PENDING_READBACK') AND p.updated_at<=now() ORDER BY p.updated_at LIMIT 50`)
+	rows, err := m.rt.Pool.Query(ctx, `SELECT p.`+strings.ReplaceAll(pcols, ",", ",p.")+`,b.owner_type,b.owner_id,(a.attributes->>'wallet_id')::uuid,(a.attributes->>'payout_account_id')::uuid
+        FROM fee_payouts p JOIN fee_beneficiaries b ON b.id=p.beneficiary_id
+        JOIN admin_case_requests a ON a.kind='PAYOUT_APPROVAL' AND a.reference='fee_payout:'||p.id::text
+          AND a.amount_minor=p.amount_minor AND a.currency=p.currency
+          AND a.attributes->>'line_id'=p.line_id::text AND a.attributes->>'holder_id'=b.owner_id::text
+          AND a.attributes->>'holder_type'=b.owner_type
+        WHERE (p.state IN ('APPROVED','INITIATED','PENDING_READBACK') AND p.updated_at<=now()
+           OR p.state='PAID' AND p.payout_ref IS NOT NULL AND p.updated_at<now()-interval '6 hours')
+        ORDER BY p.state='PAID',p.updated_at,p.id LIMIT 50`)
 	if err != nil {
 		return err
 	}
@@ -1135,31 +1142,44 @@ func (m *Module) payouts(ctx context.Context) error {
 	}
 	rows.Close()
 	for _, x := range list {
-		to, reason := x.p.State, ""
-		var ref *ids.ID
-		switch {
-		case x.p.State == "APPROVED" && x.p.ApprovalID != nil && x.account != nil:
-			out, err := m.payment.Withdraw(ctx, x.h, Withdrawal{ApprovalID: *x.p.ApprovalID, LineID: x.p.LineID, WalletID: x.wallet, PayoutAccountID: *x.account, AmountMinor: x.p.AmountMinor}, "pm-payout:"+x.p.ID.String())
-			var re *httpx.RemoteError
-			switch {
-			case err == nil:
-				to, ref = payoutState(out.State), &out.ID
-			case errors.As(err, &re) && re.Status >= 400 && re.Status < 500 && re.Status != 429:
-				to, reason = "FAILED", re.Code
-			default:
-				continue // unknown: retried with the same idempotency key
-			}
-		case x.p.PayoutRef != nil:
-			out, err := m.payment.Payout(ctx, x.h, *x.p.PayoutRef)
-			if err != nil {
-				continue
-			}
-			to = payoutState(out.State)
-		default:
+		// Original case terms are immutable. Never redirect an existing request
+		// to the current beneficiary destination after an account change.
+		if x.account == nil || x.p.ApprovalID == nil {
 			continue
 		}
-		if to == x.p.State && ref == nil {
-			_, _ = m.rt.Pool.Exec(ctx, `UPDATE fee_payouts SET updated_at=now()+interval '5 minutes' WHERE id=$1`, x.p.ID)
+		var out Payout
+		var callErr error
+		if x.p.PayoutRef != nil {
+			out, callErr = m.payment.Payout(ctx, x.h, *x.p.PayoutRef)
+		} else {
+			// A lost response or a still-running request can have committed.
+			// Payment deduplicates this exact withdrawal by its original key.
+			out, callErr = m.payment.Withdraw(ctx, x.h, Withdrawal{ApprovalID: *x.p.ApprovalID, LineID: x.p.LineID, WalletID: x.wallet, PayoutAccountID: *x.account, AmountMinor: x.p.AmountMinor}, "pm-payout:"+x.p.ID.String())
+		}
+		to, reason := "PENDING_READBACK", ""
+		var ref *ids.ID
+		switch {
+		case callErr != nil:
+			reason = "PAYMENT_READBACK_REQUIRED"
+		case !out.matches(x.p, x.wallet, *x.account):
+			reason = "PAYMENT_CONTEXT_MISMATCH"
+		default:
+			to = payoutState(out.State)
+			ref = &out.ID
+		}
+		if x.p.State == "PAID" && to != "REVERSED" {
+			// A late/failed poll never downgrades a confirmed transfer.
+			_, err = m.rt.Pool.Exec(ctx, `UPDATE fee_payouts SET updated_at=now() WHERE id=$1 AND version=$2 AND state='PAID'`, x.p.ID, x.p.Version)
+			if err != nil {
+				return err
+			}
+			continue
+		}
+		if to == x.p.State && (ref == nil || x.p.PayoutRef != nil) && ((reason == "" && x.p.ReasonCode == nil) || (x.p.ReasonCode != nil && *x.p.ReasonCode == reason)) {
+			_, err = m.rt.Pool.Exec(ctx, `UPDATE fee_payouts SET updated_at=now()+interval '1 minute' WHERE id=$1 AND version=$2 AND state=$3`, x.p.ID, x.p.Version, x.p.State)
+			if err != nil {
+				return err
+			}
 			continue
 		}
 		if err := database.WithTx(ctx, m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
@@ -1167,7 +1187,10 @@ func (m *Module) payouts(ctx context.Context) error {
 			if reason != "" {
 				rc = &reason
 			}
-			p, err := scanPayout(tx.QueryRow(ctx, `UPDATE fee_payouts SET state=$2,payout_ref=coalesce($3,payout_ref),reason_code=coalesce($4,reason_code),version=version+1,updated_at=now() WHERE id=$1 RETURNING `+pcols, x.p.ID, to, ref, rc))
+			p, err := scanPayout(tx.QueryRow(ctx, `UPDATE fee_payouts SET state=$2,payout_ref=coalesce($3,payout_ref),reason_code=$4,version=version+1,updated_at=now() WHERE id=$1 AND version=$5 AND state=$6 RETURNING `+pcols, x.p.ID, to, ref, rc, x.p.Version, x.p.State))
+			if apperrors.CodeOf(err) == "PAYOUT_NOT_FOUND" {
+				return nil
+			} // a newer observation won
 			if err != nil {
 				return err
 			}
@@ -1183,18 +1206,22 @@ func (m *Module) payouts(ctx context.Context) error {
 	return nil
 }
 
+func (v Payout) matches(p PayoutView, wallet, account ids.ID) bool {
+	return !v.ID.IsZero() && (p.PayoutRef == nil || v.ID == *p.PayoutRef) && v.LineID == p.LineID && v.WalletID == wallet && v.PayoutAccountID == account && v.Currency == p.Currency && v.AmountMinor == p.AmountMinor
+}
+
 func payoutState(s string) string {
 	switch s {
-	case "PAID", "CONFIRMED", "SUCCEEDED", "PAID_OUT":
+	case "CONFIRMED_PAID", "PAID", "CONFIRMED", "SUCCEEDED", "PAID_OUT":
 		return "PAID"
-	case "FAILED", "REJECTED":
+	case "CONFIRMED_FAILED", "FAILED", "REJECTED":
 		return "FAILED"
 	case "REVERSED":
 		return "REVERSED"
-	case "":
-		return "PENDING_READBACK"
+	case "RESERVED", "SUBMITTING", "PROCESSING", "OTP_REQUIRED", "REVIEW_REQUIRED", "INITIATED":
+		return "INITIATED"
 	}
-	return "INITIATED"
+	return "PENDING_READBACK"
 }
 
 // ---- percentage fees from verified outcomes ----

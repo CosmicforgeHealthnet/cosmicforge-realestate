@@ -410,7 +410,29 @@ class _ContractsState extends State<ContractsPanel> {
           ),
           if (g.state == 'ACTIVE' &&
               g.termination_effective_on == null &&
-              g.open_amendment_id == null)
+              g.open_amendment_id == null) ...[
+            const Text(
+              'A new quote uses the latest published price. Review the calculation and any credit before signing. Both parties must accept the same version.',
+            ),
+            _CommandForm(
+              'Request updated pricing with the same term',
+              const ['effective_date_yyyy_mm_dd', 'reason'],
+              const {},
+              (v, key) async {
+                final day = DateFormat(
+                  'yyyy-MM-dd',
+                ).parseStrict(v['effective_date_yyyy_mm_dd']);
+                await sdk.p005(
+                  path: P005Path(path),
+                  key: key,
+                  body: P005Body({
+                    'reason': v['reason'],
+                    'effective_on': DateFormat('yyyy-MM-dd').format(day),
+                  }),
+                );
+              },
+              widget.refresh,
+            ),
             _CommandForm(
               'Propose a new term',
               const ['total_months', 'effective_date_yyyy_mm_dd', 'reason'],
@@ -435,6 +457,7 @@ class _ContractsState extends State<ContractsPanel> {
               },
               widget.refresh,
             ),
+          ],
           if (['ACTIVE', 'SUSPENDED'].contains(g.state) &&
               g.termination_effective_on == null)
             _Reason(

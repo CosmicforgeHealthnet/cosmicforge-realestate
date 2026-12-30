@@ -342,11 +342,16 @@ func (m *Module) propose(ctx context.Context, tx pgx.Tx, g Agreement, partyName,
 	if c.TermMonths != cur.TermMonths {
 		changes = append(changes, "TERM")
 	}
-	if q.PackageID != cur.PackageID || q.PriceBookID != cur.PriceBookID {
+	if q.PackageID != cur.PackageID || q.PackageVersionID != cur.PackageVersionID || q.PriceBookID != cur.PriceBookID {
 		changes = append(changes, "PACKAGE")
 	}
+	// A published revision can change the charge without replacing
+	// either book. Keep both versions bound to their own signed quotes.
+	if q.PriceBookVersionID != cur.PriceBookVersionID {
+		changes = append(changes, "PRICE")
+	}
 	if len(changes) == 0 {
-		return Amendment{}, nil, apperrors.Unprocessable("NO_CHANGE", "The requested scope, coverage, term and package are those already agreed.")
+		return Amendment{}, nil, apperrors.Unprocessable("NO_CHANGE", "The requested scope, coverage, term, package and price are those already agreed.")
 	}
 	before, after := map[ids.ID]bool{}, map[ids.ID]bool{}
 	for _, it := range cur.Scope {

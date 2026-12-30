@@ -1,5 +1,27 @@
 part of 'main.dart';
 
+String payoutUpdate(P164ResultItemsItem item) {
+  const notes = <String, String>{
+    'PENDING_APPROVAL':
+        'Awaiting independent review. No transfer has been approved.',
+    'APPROVED': 'Approved for transfer. Check back for payment confirmation.',
+    'INITIATED':
+        'Transfer in progress. Refresh for an update without submitting again.',
+    'PENDING_READBACK':
+        'Transfer unconfirmed. Refresh this request and do not submit again.',
+    'PAID': 'Payment confirmed by the payment service.',
+    'REVERSED':
+        'Payment reversed. Contact support with this reference before taking further action.',
+    'FAILED': 'The transfer failed. Contact support with this reference.',
+    'REJECTED':
+        'Request declined. Review the decision with support before taking further action.',
+  };
+  final note = item.reason_code == 'PAYMENT_CONTEXT_MISMATCH'
+      ? 'Transfer details need review. Contact support with this reference. Do not submit again.'
+      : (notes[item.state] ?? notes['PENDING_READBACK']!);
+  return '$note Reference ${item.id}';
+}
+
 Json statementDates(DateTimeRange selected) {
   DateTime utc(DateTime d) => DateTime.utc(d.year, d.month, d.day);
   return {
@@ -345,7 +367,7 @@ class _FinanceState extends State<FinancePanel> {
                     (x) => ListTile(
                       title: Text(minorAmount(x.amount_minor, x.currency)),
                       subtitle: Text(
-                        '${title(x.state)} · ${when(x.created_at)}\n${x.reason_code == null ? '' : title(x.reason_code!)}',
+                        '${title(x.state)} · ${when(x.created_at)}\n${payoutUpdate(x)}',
                       ),
                     ),
                   ),
@@ -428,10 +450,7 @@ class _FinanceState extends State<FinancePanel> {
             title: Text(title(event.to_state)),
             subtitle: Text(when(event.created_at)),
           ),
-        if (widget.manage &&
-            f.state == 'SETTLED' &&
-            available != null &&
-            available > 0)
+        if (widget.manage)
           Load(
             () => sdk.p164(query: P164Query({...scope, 'obligation_id': f.id})),
             (p) {
@@ -439,7 +458,13 @@ class _FinanceState extends State<FinancePanel> {
                   .where((x) => x.obligation_id == f.id)
                   .firstOrNull;
               if (current != null) {
-                return Text('Payout · ${title(current.state)}');
+                return ListTile(
+                  title: Text('Payout · ${title(current.state)}'),
+                  subtitle: SelectableText(payoutUpdate(current)),
+                );
+              }
+              if (f.state != 'SETTLED' || available == null || available <= 0) {
+                return const SizedBox.shrink();
               }
               return Load(() => sdk.p162(query: P162Query(scope)), (w) {
                 final account = w.items

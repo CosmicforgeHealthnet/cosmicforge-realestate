@@ -105,6 +105,23 @@ try {
   await click("All fees");
   await click("Payouts");
   await page.getByText("Pending approval", { exact: true }).waitFor();
+  step = "confirm payment after independent review";
+  const review = await fetch(delivery + "/review", {
+    method: "POST",
+    headers: { "X-PM-Test": "approve" },
+  });
+  expect(review.status).toBe(204);
+  await click("Refresh");
+  await click("Payouts");
+  await page.getByText("Paid", { exact: true }).first().waitFor();
+  await expect(page.getByText("Pending approval", { exact: true })).toHaveCount(
+    0,
+  );
+  if (process.env.PM_REVIEW_DIR)
+    await page.screenshot({
+      path: process.env.PM_REVIEW_DIR + "/pm-transfer-confirmed.png",
+      fullPage: true,
+    });
   step = "revoked agreement";
   await click("Appointments");
   await page

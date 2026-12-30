@@ -43,3 +43,5 @@ pm-sup-web passed all nine cases on Chromium, Firefox and WebKit including an em
 pm-auth-sup-web2 passed all 9 Chromium, Firefox and WebKit fixtures against the production build. The purchase fixture deliberately uses Owner event revision 3 and spending revision 8. The earlier mismatch in the fixture and a mixed-version browser process both failed closed.
 
 Signed J16 complaint and rating review, appeal and fresh publication consent passed in Chromium with the Admin and Business service processes. [Inbox after correction](evidence/pm-appeal-overturned.png).
+
+The payout and pricing revision passed TypeScript, production build, ESLint and nine Playwright checks across Chromium, Firefox and WebKit. Fixture cases distinguish a mismatch from a confirmation and reversal. The [signed browser result](evidence/pm-transfer-confirmed.png) used simulated funds.

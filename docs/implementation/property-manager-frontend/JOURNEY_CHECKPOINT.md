@@ -23,7 +23,7 @@ This index covers the 30 requested product scenarios. Numbers refer to the produ
 |17|Short stay|pm-stay2, Marketplace reservation, signed arrival and departure, restock assignment, scanned damage evidence and report read by the owner|Job completion, rate changes and native devices|
 |18|Hotel|pm-hotel-browser2, signed service request through resolution, folio advice, checkout readback, step-up and night audit. Business staff checked in and out using the gateway|Browser assignment, approved close, device workflows and exceptions|
 |19|Management fees|pm-finance-real, signed browser statement and fee allocation after owner settlement|Verify wallet creation before payment, disputes, refunds and native reconciliation|
-|20|Payout|pm-finance-real, eligible payout with matching net read back pending approval after reload|Approval followed by test Payment transfer and final readback on all clients|
+|20|Payout|pm-paid-live3, confirmed after separate finance review, one simulated provider transfer, exact amount and beneficiary matched by Payment and read back as paid|Verify both native clients, failed and reversed transfers in browser|
 |21|Complaint|pm-appeal-real, Business complaint, service restriction and browser appeal. Admin overturned, verified paused, manager explicitly republished|Native role coverage and appeal upheld path|
 |22|Handover|pm-finance-real, signed Owner revocation and four live checklist items through completed handover|Verify denied writes and outstanding blockers on device and web|
 |23|Account linking|pm-sharing4, signed Marketplace requester and PM browser approved, confirmed and revoked sharing. Verified both histories|Replay on native devices and verify notice delivery, expiry and privilege boundaries|

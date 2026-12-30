@@ -326,3 +326,36 @@ func TestSourceTerminationCancelsOpenAmendment(t *testing.T) {
 		t.Fatalf("no amendment of an ended agreement: %d", r.Status)
 	}
 }
+
+func TestPriceOnlyAmendment(t *testing.T) {
+	k, fake := firmKit(t)
+	mgr, profile, book, _ := publishedManager(t, k, fake, "revise@pm.test")
+	agID, _, _ := activeAgreement(t, k, mgr, ids.New(), profile, book, "reprice", scopedProperty{ids.New(), units(2)})
+	path := "/agreements/" + agID
+	before := k.Actor(mgr, "GET", path, "", nil).Data()
+	propose := func(key string) domaintest.Response {
+		return k.Actor(mgr, "POST", path+"/amendment-request", key, map[string]any{"effective_on": time.Now().UTC().Format("2006-01-02"), "reason": "Use published price"})
+	}
+	revise := k.Actor(mgr, "POST", "/price-books/"+book+"/versions", "new-rule", map[string]any{"rule": map[string]any{"model": "FIXED_PER_UNIT", "currency": "NGN", "interval": "MONTHLY", "unit_amount_minor": 9_000_000}})
+	if revise.Status != 201 {
+		t.Fatalf("revision %d %s", revise.Status, revise.Raw)
+	}
+	if r := propose("draft"); r.Status != 422 || errCode(r) != "NO_CHANGE" {
+		t.Fatal("draft price affected agreement", r.Status)
+	}
+	if r := k.Actor(mgr, "POST", "/price-books/"+book+"/publish", "new-publication", nil); r.Status != 200 {
+		t.Fatal("publication", r.Status)
+	}
+	r := propose("published")
+	if r.Status != 201 {
+		t.Fatalf("proposal %d %s", r.Status, r.Raw)
+	}
+	x := r.Data()
+	changes := x["changes"].([]any)
+	if len(changes) != 1 || changes[0] != "PRICE" || x["state"] != "QUOTED" || x["digest"] == before["digest"] || x["quote"].(map[string]any)["total_minor"] != float64(18_000_000) {
+		t.Fatal("incorrect price revision", changes, x["state"], x["quote"].(map[string]any)["total_minor"])
+	}
+	if k.Actor(mgr, "GET", path, "", nil).Data()["digest"] != before["digest"] {
+		t.Fatal("proposal changed active terms")
+	}
+}

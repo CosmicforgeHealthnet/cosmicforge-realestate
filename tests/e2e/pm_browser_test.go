@@ -279,13 +279,16 @@ func TestPropertyManagerFinanceBrowserRealProcess(t *testing.T) {
 	managerFeePaidByOwner(t, true)
 }
 
-func runManagerFinance(t *testing.T, p *platformEnv, m managedAgreement, fee, handover string, net int64) {
+func runManagerFinance(t *testing.T, full *crossEnv, m managedAgreement, fee, handover string, net int64) {
 	t.Helper()
 	email := dataMap(t, m.pm("GET", "/me", nil), 200)["email"].(string)
-	runManagerClient(t, p, email, freeAddr(t), "finance-browser.mjs", fmt.Sprintf("PM_TEST_NET=%d", net))
+	runWithCounterparties(t, full.platformEnv, email, freeAddr(t), "finance-browser.mjs", []counterparty{{"approve", func() string {
+		verifyManagerTransfer(t, full, m, fee, net)
+		return ""
+	}}}, fmt.Sprintf("PM_TEST_NET=%d", net))
 	request := firstItem(t, m.pm("GET", "/payouts", nil))
-	if request == nil || request["obligation_id"] != fee || request["state"] != "PENDING_APPROVAL" || request["currency"] != "NGN" || request["amount_minor"] != float64(net) {
-		t.Fatal("request did not match released earnings or bypassed approval")
+	if request == nil || request["obligation_id"] != fee || request["state"] != "PAID" || request["currency"] != "NGN" || request["amount_minor"] != float64(net) {
+		t.Fatal("confirmed transfer did not match released earnings")
 	}
 	if dataMap(t, m.pm("GET", "/handover-cases/"+handover, nil), 200)["state"] != "COMPLETED" {
 		t.Fatal("missing completed handover")

@@ -98,11 +98,13 @@ type Withdrawal struct {
 
 // Payout is payment-service's payout.
 type Payout struct {
-	ID          ids.ID `json:"payout_id"`
-	LineID      ids.ID `json:"line_id"`
-	WalletID    ids.ID `json:"wallet_id"`
-	AmountMinor int64  `json:"amount_minor"`
-	State       string `json:"state"`
+	PayoutAccountID ids.ID `json:"payout_account_id"`
+	Currency        string `json:"currency"`
+	ID              ids.ID `json:"payout_id"`
+	LineID          ids.ID `json:"line_id"`
+	WalletID        ids.ID `json:"wallet_id"`
+	AmountMinor     int64  `json:"amount_minor"`
+	State           string `json:"state"`
 }
 
 // Attestation is verification-service's financial attestation.
@@ -166,7 +168,7 @@ func (p *HTTPPayment) Balances(ctx context.Context, h Holder, wallet ids.ID) (js
 // Withdraw asks payment-service to pay out an approved, released line.
 func (p *HTTPPayment) Withdraw(ctx context.Context, h Holder, in Withdrawal, key string) (Payout, error) {
 	v, err := call[Payout](p.C, holderContext(ctx, h), http.MethodPost, "/withdrawals", key, in)
-	if err == nil && (v.LineID != in.LineID || v.WalletID != in.WalletID || v.AmountMinor != in.AmountMinor) {
+	if err == nil && (v.ID.IsZero() || v.LineID != in.LineID || v.WalletID != in.WalletID || v.PayoutAccountID != in.PayoutAccountID || v.AmountMinor != in.AmountMinor) {
 		err = errors.New("payment payout context mismatch")
 	}
 	return v, err

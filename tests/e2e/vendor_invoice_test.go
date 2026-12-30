@@ -87,6 +87,7 @@ func exerciseCashInvoice(t *testing.T, p *crossEnv, owner, cashier, workspace, w
 // Enabled only in TestVendorArtisanPublicRouteCompatibility. All calls are
 // serialized by the enclosing Paystack double's mutex.
 type vendorTransferDouble struct {
+	managerFee  bool
 	reference   string
 	submissions int
 	amount      int64
@@ -94,7 +95,10 @@ type vendorTransferDouble struct {
 }
 
 func (d *vendorTransferDouble) serve(r *http.Request, merchant int64, reply func(any)) bool {
-	const recipient = "RCP_vendor_test"
+	recipient, expected := "RCP_vendor_test", int64(149940)
+	if d.managerFee {
+		recipient, expected = "RCP_pm_disposable", 4500000
+	}
 	switch {
 	case r.Method == "GET" && r.URL.Path == "/transferrecipient/"+recipient:
 		reply(map[string]any{"recipient_code": recipient, "integration": merchant, "domain": "test", "currency": "NGN", "active": true})
@@ -104,7 +108,7 @@ func (d *vendorTransferDouble) serve(r *http.Request, merchant int64, reply func
 			Amount                                 int64
 		}
 		d.submissions++
-		if json.NewDecoder(r.Body).Decode(&in) != nil || in.Recipient != recipient || in.Currency != "NGN" || in.Source != "balance" || in.Amount != 149940 || !strings.HasPrefix(in.Reference, "cfp-") {
+		if json.NewDecoder(r.Body).Decode(&in) != nil || in.Recipient != recipient || in.Currency != "NGN" || in.Source != "balance" || in.Amount != expected || !strings.HasPrefix(in.Reference, "cfp-") {
 			return false
 		}
 		d.reference, d.amount = in.Reference, in.Amount

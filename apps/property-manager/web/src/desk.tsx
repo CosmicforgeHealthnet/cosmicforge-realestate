@@ -2485,7 +2485,12 @@ function Agreement({
             </Panel>
             {active && !g.open_amendment_id && (
               <details>
-                <summary>Propose a new term</summary>
+                <summary>Propose a price or term change</summary>
+                <p>
+                  Request a quote using the latest published price for this
+                  service. Review the calculation and any credit before signing.
+                  Both parties must accept the same version.
+                </p>
                 <Action
                   name="Request amendment"
                   confirm
@@ -2495,7 +2500,7 @@ function Agreement({
                       key,
                       path,
                       body: {
-                        term_months: Number(v.months),
+                        ...(v.months ? { term_months: Number(v.months) } : {}),
                         effective_on: v.day,
                         reason: v.reason,
                       },
@@ -2503,14 +2508,12 @@ function Agreement({
                   }
                 >
                   <label>
-                    Total months from the original start
-                    <input
-                      required
-                      type="number"
-                      min={1}
-                      max={120}
-                      name="months"
-                    />
+                    Total months from the original start (optional)
+                    <small>
+                      Leave blank to keep the current term and request updated
+                      pricing only.
+                    </small>
+                    <input type="number" min={1} max={120} name="months" />
                   </label>
                   <label>
                     Effective date
@@ -4320,6 +4323,34 @@ function LinkCenter({ ctx: parent }: { ctx: Context }) {
   );
 }
 
+function payoutUpdate(p: {
+  id: string;
+  created_at: string;
+  state: string;
+  reason_code?: string | null;
+}) {
+  const notes: Record<string, string> = {
+    PENDING_APPROVAL:
+      "Awaiting independent review. No transfer has been approved.",
+    APPROVED: "Approved for transfer. Check back for payment confirmation.",
+    INITIATED:
+      "Transfer in progress. Refresh for an update without submitting again.",
+    PENDING_READBACK:
+      "Transfer unconfirmed. Refresh this request and do not submit again.",
+    PAID: "Payment confirmed by the payment service.",
+    REVERSED:
+      "Payment reversed. Contact support with this reference before taking further action.",
+    FAILED: "The transfer failed. Contact support with this reference.",
+    REJECTED:
+      "Request declined. Review the decision with support before taking further action.",
+  };
+  const note =
+    p.reason_code === "PAYMENT_CONTEXT_MISMATCH"
+      ? "Transfer details need review. Contact support with this reference. Do not submit again."
+      : (notes[p.state] ?? notes.PENDING_READBACK);
+  return date(p.created_at) + " · " + note + " Reference " + p.id;
+}
+
 function Finance({
   ctx,
   id,
@@ -4463,7 +4494,7 @@ function Finance({
                     money(existing.amount_minor, existing.currency)
                   }
                   state={existing.state}
-                  sub={date(existing.created_at)}
+                  sub={payoutUpdate(existing)}
                 />
               ) : (
                 f.state === "SETTLED" &&
@@ -4781,10 +4812,7 @@ function Finance({
                 <Row
                   key={p.id}
                   title={money(p.amount_minor, p.currency)}
-                  sub={
-                    date(p.created_at) +
-                    (p.reason_code ? " · " + label(p.reason_code) : "")
-                  }
+                  sub={payoutUpdate(p)}
                   state={p.state}
                   open={() => ctx.go("finance/" + p.obligation_id)}
                 />

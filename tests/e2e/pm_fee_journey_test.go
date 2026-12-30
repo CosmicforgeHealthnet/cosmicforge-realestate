@@ -167,7 +167,14 @@ func TestPMJ15ManagerFeePaidByOwnerRealProcess(t *testing.T) {
 }
 func managerFeePaidByOwner(t *testing.T, browser bool) {
 	t.Helper()
-	p := startOwnerPlatformOpts(t, map[string]string{pmCanonicalFixture: "1"}, true, true, true)
+	var p *platformEnv
+	var full *crossEnv
+	if browser {
+		full = startManagerTransfer(t)
+		p = full.platformEnv
+	} else {
+		p = startOwnerPlatformOpts(t, map[string]string{pmCanonicalFixture: "1"}, true, true, true)
+	}
 	p.managerFeePolicy(t)
 	m := p.activeManagedAgreement(t, "j15", map[string]any{"model": "FIXED_PER_UNIT", "currency": "NGN", "interval": "MONTHLY", "unit_amount_minor": 5000000})
 
@@ -232,7 +239,7 @@ func managerFeePaidByOwner(t *testing.T, browser bool) {
 	}, "PM never opened the handover")
 	hid := handover["id"].(string)
 	if browser {
-		runManagerFinance(t, p, m, fid, hid, amount-amount/10)
+		runManagerFinance(t, full, m, fid, hid, amount-amount/10)
 		return
 	}
 	for _, it := range []string{"KEYS", "DOCUMENTS", "OPEN_TASKS"} {

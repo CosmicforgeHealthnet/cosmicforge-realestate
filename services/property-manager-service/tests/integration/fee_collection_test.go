@@ -30,6 +30,8 @@ type fakeEarnings struct {
 	wallets     map[ids.ID]fees.Wallet
 	allocations map[ids.ID]fees.Allocation
 	withdrawals []fees.Withdrawal
+	attempts    []string
+	payout      fees.Payout
 	down        bool
 }
 
@@ -61,15 +63,22 @@ func (f *fakeEarnings) Balances(context.Context, fees.Holder, ids.ID) (json.RawM
 	return json.RawMessage(`[{"kind":"AVAILABLE","amount_minor":"0"}]`), nil
 }
 
-func (f *fakeEarnings) Withdraw(_ context.Context, _ fees.Holder, in fees.Withdrawal, _ string) (fees.Payout, error) {
+func (f *fakeEarnings) Withdraw(_ context.Context, _ fees.Holder, in fees.Withdrawal, key string) (fees.Payout, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.attempts = append(f.attempts, key)
+	if len(f.attempts) == 1 {
+		return fees.Payout{}, &httpx.RemoteError{Status: 409, Code: apperrors.CodeIdempotencyInProgress}
+	}
 	f.withdrawals = append(f.withdrawals, in)
-	return fees.Payout{ID: ids.New(), LineID: in.LineID, WalletID: in.WalletID, AmountMinor: in.AmountMinor, State: "PAID"}, nil
+	f.payout = fees.Payout{ID: ids.New(), LineID: in.LineID, WalletID: in.WalletID, AmountMinor: in.AmountMinor, PayoutAccountID: in.PayoutAccountID, Currency: "NGN", State: "PROCESSING"}
+	return f.payout, nil
 }
 
 func (f *fakeEarnings) Payout(_ context.Context, _ fees.Holder, id ids.ID) (fees.Payout, error) {
-	return fees.Payout{ID: id, State: "PAID"}, nil
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.payout, nil
 }
 
 func (f *fakeEarnings) setLine(id ids.ID, state string, released int64) {
@@ -274,9 +283,40 @@ func TestFeeCollectionFromThePayer(t *testing.T) {
 	if s := admin("POST", "/fee-payouts/"+pid+"/decision", "pd-1", map[string]any{"decision": "APPROVE", "approval_id": ids.New(), "reason_code": "CHECKED"}); s != 200 {
 		t.Fatalf("admin approval %d", s)
 	}
-	sweep()
+	destination := k.scalar(`SELECT payout_account_id::text FROM fee_beneficiaries WHERE id=(SELECT beneficiary_id FROM fee_payouts WHERE id=$1)`, pid).(string)
+	state := func(want string) {
+		t.Helper()
+		if _, err := k.RT.Pool.Exec(ctx, `UPDATE fee_payouts SET updated_at=now()-interval '7 hours' WHERE id=$1`, pid); err != nil {
+			t.Fatal(err)
+		}
+		sweep()
+		if got := k.scalar(`SELECT state FROM fee_payouts WHERE id=$1`, pid); got != want {
+			t.Fatalf("expected %s, got %v", want, got)
+		}
+	}
+	state("PENDING_READBACK")
+	if _, err := k.RT.Pool.Exec(ctx, `UPDATE fee_beneficiaries SET payout_account_id=$1 WHERE id=(SELECT beneficiary_id FROM fee_payouts WHERE id=$2)`, ids.New(), pid); err != nil {
+		t.Fatal(err)
+	}
+	state("INITIATED")
+	if len(pay.attempts) != 2 || pay.attempts[0] != "pm-payout:"+pid || pay.attempts[1] != pay.attempts[0] || pay.payout.PayoutAccountID.String() != destination {
+		t.Fatal("retried with changed approval, key or destination")
+	}
+	pay.payout.State = "CONFIRMED_PAID"
+	pay.payout.AmountMinor++
+	state("PENDING_READBACK")
+	pay.payout.AmountMinor--
+	state("PAID")
 	if s := k.scalar(`SELECT state FROM fee_payouts WHERE id=$1`, pid); s != "PAID" || len(pay.withdrawals) != 1 || pay.withdrawals[0].LineID != line {
 		t.Fatalf("payout %v %+v", s, pay.withdrawals)
+	}
+
+	pay.payout.State = "PROCESSING"
+	state("PAID")
+	pay.payout.State = "REVERSED"
+	state("REVERSED")
+	if len(pay.attempts) != 2 {
+		t.Fatal("readback must never issue another withdrawal")
 	}
 
 	// An additional service: payable only once the payer approves; a failed

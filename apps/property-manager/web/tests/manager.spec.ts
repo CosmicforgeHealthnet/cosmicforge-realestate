@@ -507,7 +507,16 @@ test.beforeAll(async () => {
           });
         if (q.get("offset") === "25")
           return send({
-            items: [{ ...payout, state: "PAID" }],
+            items: [
+              { ...payout, state: "PAID" },
+              {
+                ...payout,
+                id: "review-transfer",
+                state: "PENDING_READBACK",
+                reason_code: "PAYMENT_CONTEXT_MISMATCH",
+              },
+              { ...payout, id: "reversal", state: "REVERSED" },
+            ],
             has_more: false,
           });
         return send({ items: [], has_more: q.get("limit") === "25" });
@@ -2046,6 +2055,15 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await page.getByRole("button", { name: "Payouts", exact: true }).click();
   await page.getByRole("button", { name: "Older payouts" }).click();
   await expect(page.getByText("Paid", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(/Payment confirmed by the payment service/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Do not submit again. Reference review-transfer/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Payment reversed.*Reference reversal/),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Newer payouts" }).click();
   await page.getByRole("button", { name: "Fees", exact: true }).click();
   await page.getByText(/Management · Due/).click();

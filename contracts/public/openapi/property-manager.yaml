@@ -48142,6 +48142,16 @@
                                 ]
                               },
                               "state": {
+                                "enum": [
+                                  "PENDING_APPROVAL",
+                                  "APPROVED",
+                                  "INITIATED",
+                                  "PENDING_READBACK",
+                                  "PAID",
+                                  "FAILED",
+                                  "REJECTED",
+                                  "REVERSED"
+                                ],
                                 "type": "string"
                               },
                               "version": {
@@ -48324,6 +48334,16 @@
                           ]
                         },
                         "state": {
+                          "enum": [
+                            "PENDING_APPROVAL",
+                            "APPROVED",
+                            "INITIATED",
+                            "PENDING_READBACK",
+                            "PAID",
+                            "FAILED",
+                            "REJECTED",
+                            "REVERSED"
+                          ],
                           "type": "string"
                         },
                         "version": {

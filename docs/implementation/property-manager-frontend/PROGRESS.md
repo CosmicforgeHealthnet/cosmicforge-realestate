@@ -150,3 +150,5 @@ After 30487daf, P139 and P167 distinguish current spending authority, product re
 iOS [52841018441](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52841018441/job/163574408133) on 610d50a6 passed the signed inspection and sync case with 38 distinct operation references confirmed from the device log. Updated cumulative counts 169/39/38.
 
 After 8c34a2c2 the signed J16 manager appeal passed. Chromium now has 179 successful operation IDs with real local services. Android has 39 and iOS 38. Next follow P165 through the internal Payment review path in addition to the current pending approval proof.
+
+After fcbb75eb, pm-paid-live3 completed the manager payout through independent review and one simulated transfer, followed by confirmed Payment and PM readbacks and completed handover. PM and Gateway regression passed 114 Go checks with PostgreSQL, including same-book price revisions. All nine browser fixture checks, lint, production build and 78 Flutter tests passed. Device coverage still predates the new transfer details.

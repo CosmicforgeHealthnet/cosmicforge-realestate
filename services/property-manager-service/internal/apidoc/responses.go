@@ -495,10 +495,12 @@ func success(rt api.Route) schema {
 	case "/payout-beneficiary":
 		return record(path, fees.Beneficiary{})
 	case "/payouts":
+		payout := model(fees.PayoutView{})
+		payout["properties"].(schema)["state"] = api.Enum("PENDING_APPROVAL", "APPROVED", "INITIATED", "PENDING_READBACK", "PAID", "FAILED", "REJECTED", "REVERSED")
 		if read {
-			return obj(schema{"items": array(model(fees.PayoutView{})), "has_more": boolean})
+			return obj(schema{"items": array(payout), "has_more": boolean})
 		}
-		return model(fees.PayoutView{})
+		return payout
 	case "/sales":
 		sale := obj(schema{"record": api.Enum("SALE", "OFFER"), "id": id, "version": n, "status": str, "currency": str, "created_at": timestamp})
 		extra := schema{"sale_id": id, "offer_version": n, "amount_minor": n, "financing": str, "condition_count": n, "expires_at": timestamp, "unit_id": nullable(id), "listing_id": nullable(id), "sale_kind": str, "asking_price_minor": nullable(n), "target_closing_date": nullable(schema{"type": "string", "format": "date"}), "completed_at": nullable(timestamp)}
