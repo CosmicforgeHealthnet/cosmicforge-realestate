@@ -5579,7 +5579,8 @@
           "TestPMJ11LandFitOutProfessionalRealProcess"
         ],
         "suite_files": [
-          "archive/individual-owner-service/tests/integration/sale_test.go"
+          "archive/individual-owner-service/tests/integration/sale_test.go",
+          "services/property-operations-service/origins/owner/tests/integration/sale_test.go"
         ],
         "source_owners": [
           "individual-owner-service"
@@ -5669,7 +5670,8 @@
           "TestPMJ11LandFitOutProfessionalRealProcess"
         ],
         "suite_files": [
-          "archive/individual-owner-service/tests/integration/sale_test.go"
+          "archive/individual-owner-service/tests/integration/sale_test.go",
+          "services/property-operations-service/origins/owner/tests/integration/sale_test.go"
         ],
         "source_owners": [
           "individual-owner-service"
@@ -5761,7 +5763,8 @@
         ],
         "suite_files": [
           "archive/individual-owner-service/tests/integration/sale_test.go",
-          "archive/individual-owner-service/tests/integration/sale_transfer_test.go"
+          "archive/individual-owner-service/tests/integration/sale_transfer_test.go",
+          "services/property-operations-service/origins/owner/tests/integration/sale_test.go"
         ],
         "overlay_declarations": {
           "TestCoOwnersConsentAndGuardedTransfer": {
@@ -6174,7 +6177,8 @@
         "suite_files": [
           "archive/individual-owner-service/tests/integration/maintenance_test.go",
           "archive/individual-owner-service/tests/integration/sale_test.go",
-          "services/property-operations-service/origins/owner/tests/integration/maintenance_test.go"
+          "services/property-operations-service/origins/owner/tests/integration/maintenance_test.go",
+          "services/property-operations-service/origins/owner/tests/integration/sale_test.go"
         ],
         "overlay_declarations": {
           "TestProfessionalAppointmentDueDiligence": {
