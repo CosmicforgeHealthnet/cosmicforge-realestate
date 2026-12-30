@@ -10,6 +10,10 @@ export class ApiProblem extends Error {
   }
 
   get hint() {
+    if(this.code==="PROJECT_AUTHORITY_CHANGED")return "Check the latest property authority, grant version and budget approvals before trying again.";
+    if(this.code==="PROJECT_NOT_FOUND")return "Check the project authority reference and active workspace.";
+    if(this.code==="PROJECT_PHOTO_NOT_FOUND")return "No matching photo is available. Check the phase and photo number before acceptance.";
+    if(this.code==="INVALID_PROJECT")return "Check the contractor, inspector, budget and expiry. Include both references for an optional design.";
     if(this.code==="STEP_UP_METHOD_UNAVAILABLE")return "This method is unavailable for this sign-in. Choose another security method.";
     if(this.code==="INVALID_VERIFICATION_CODE")return "Check the code or request a new one.";
     if(this.code==="SESSION_REVIEW_CHANGED")return "The session changed. Check the latest details and choose a different session if needed.";

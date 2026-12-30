@@ -281,6 +281,12 @@ abstract interface class EnrollmentApi {
 }
 
 enum Problem implements Exception {
+  projectPhoto(
+    'No matching photo is available. Check the phase and photo number before acceptance.',
+  ),
+  projectCare(
+    'No aftercare record is available for this receipt. Check the project and linked work.',
+  ),
   leaseFuture(
     'Wait for the start date in the property’s time zone before recording possession.',
   ),

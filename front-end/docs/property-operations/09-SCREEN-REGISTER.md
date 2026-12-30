@@ -123,3 +123,5 @@ Customer inbox in web and Flutter contains a paged property selector, conversati
 Property passports on web and Flutter offers a scoped property list, records, report offers and signed content, timed access and revocation, legal review with scanned evidence, and risk cases with responses and appeals. Professionals → Report consent covers the commissioning party’s separate decisions and withdrawal.
 
 Construction projects on Home and All tools supports scoped site selection, direct authority lookup, project proposal, optional design references, spending ceiling approval and revocation, inspector-reviewed schedule with variations, rental deposits, taxes and invoice requirements. Web and Flutter retain the decision key for an unchanged retry.
+
+Construction projects → Review handover, or Find handover by reference for history. Inspect the independent finding, supply reconciliation, material consumption, workmanship coverage and equipment returns. Request a before or after photograph for a trade line. Confirm acceptance separately. Open defects, report a defect, or link separate cleaning and preventive maintenance records.

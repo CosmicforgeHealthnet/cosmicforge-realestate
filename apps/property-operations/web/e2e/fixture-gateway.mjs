@@ -265,6 +265,46 @@ export const fixture=createServer(async (req, res) => {
       const g=chatState.project||base;
       const schedule={grant:g,boq_version:2,variation:{reason:"Replace copper with PVC",previous_digest:"c".repeat(64)},digest:"b".repeat(64),
        lines:[{id:uuid(921),kind:"MATERIAL",type_id:uuid(922),specification:"PVC drainage pipes",quantity:"6",unit:"PIECE",ceiling_minor:18200000,invoice_required:true}]};
+      if(path.startsWith(reference+"/handover")){
+        const route=reference+"/handover",stamp="2026-03-05T13:30:00Z";
+        const handover={id:uuid(928),contractor_account_id:g.contractor_account_id,inspector_account_id:g.inspector_account_id,
+          version:3,digest:"f".repeat(64),state:"APPROVED",summary:"Drainage and inspection chambers installed",finding:"Runoff test passed",
+          outcome:{digest:"e".repeat(64),currency:"NGN",supply_total_minor:17700000,grant_id:g.id,contract_id:g.contract_id,schedule_digest:schedule.digest,
+          lines:[{line_id:uuid(921),request_id:uuid(923),amount_minor:15700000,evidence_digest:"1".repeat(64),received_orders:1,consumed:"6",waste:"0",loss:"0",returned:"0"},
+            {line_id:uuid(925),request_id:uuid(926),amount_minor:2000000,evidence_digest:"2".repeat(64),booking_id:uuid(927),
+             workmanship:{warranty_id:uuid(929),booking_id:uuid(927),terms:"Pipe joints covered for a year",starts_at:stamp,ends_at:"2027-03-05T13:30:00Z"}}]}};
+        if(req.method==="POST"&&path!==route+"/evidence")assert.ok(req.headers["idempotency-key"]);
+        if(path===route){
+          if(req.method==="POST"){
+           assert.equal(input.version,3);assert.equal(input.digest,handover.digest);assert.ok(input.reason);
+           chatState.receipt={acceptance_id:uuid(930),accepted_at:stamp};
+          }
+          return output(200,{handover,...chatState.receipt});
+        }
+        if(path===route+"/evidence"){
+          assert.equal(chatState.receipt,undefined);
+          assert.deepEqual(input,{request_id:uuid(926),booking_id:uuid(927),phase:"AFTER",index:1,report_digest:"2".repeat(64)});
+          return output(200,{url:"https://files.example.test/drainage",expires_at:"2035-09-10T08:30:00Z"});
+        }
+        assert.ok(chatState.receipt);
+        if(path===route+"/defects"){
+          const scope={grant_id:g.id,contract_id:g.contract_id,grant_digest:g.digest,schedule_digest:schedule.digest,acceptance_id:uuid(930),handover_digest:handover.digest};
+          if(req.method==="POST"){
+           assert.equal(input.handover_digest,handover.digest);assert.equal(input.acceptance_id,uuid(930));
+           chatState.defect={report:input,version:1,digest:"a".repeat(64),state:"REPORTED"};
+          }
+          return output(200,{scope,items:chatState.defect?[chatState.defect]:[]});
+        }
+        if(path===route+"/aftercare"){
+          if(req.method==="POST"){
+            assert.equal(input.digest,handover.digest);assert.equal(input.acceptance_id,uuid(930));
+            chatState.aftercare=input;
+          }
+          assert.ok(chatState.aftercare);
+          return output(req.method==="POST"?201:200,{property_id:g.property_id,project_authorization_id:g.id,work:chatState.aftercare,linked_at:stamp,
+            schedule_state:"ACTIVE",cleaning_state:"ASSIGNED",interval_days:30,next_due_on:"2026-04-04"});
+        }
+      }
       if(req.method==="GET"){
         if(path===reference)return output(200,g);
         if(path===reference+"/schedule")return output(200,schedule);

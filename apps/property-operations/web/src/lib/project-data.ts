@@ -1,3 +1,4 @@
+import {handoverActions,handoverData} from "./site-handover";
 import {z} from "zod";
 import {id,type Workspace} from "./contracts";
 import {checked,gateway,GatewayError,prefix} from "./gateway";
@@ -22,9 +23,9 @@ const create=place.extend({intent:id,proposal:proposal.strict().extend({design_r
 const decide=read.extend({intent:id,version:revision,digest,reason:z.string().trim().min(3).refine(t=>Buffer.byteLength(t)<=1000),approval_id:id.optional()});
 export type ProjectGrant=z.infer<typeof grant>;
 export type Schedule=z.infer<typeof schedule>;
-export type ProjectPlace={name?:string;source_property_id:string;property_id?:string;create:boolean;decide:boolean};
+export type ProjectPlace={name?:string;source_property_id:string;property_id?:string;create:boolean;decide:boolean;care:boolean;link:boolean;report:boolean};
 export type ProjectPage={items:ProjectPlace[];next_cursor?:string};
-export const projectActions=new Set(["project-places","project-propose","project-read","project-approve","project-revoke","project-schedule","project-accept-schedule"]);
+export const projectActions=new Set([...handoverActions,"project-places","project-propose","project-read","project-approve","project-revoke","project-schedule","project-accept-schedule"]);
 export async function projectData(action:string,value:unknown,scope:{workspace:Workspace;access_token:string},
  account:(path:string,method:string,data?:unknown)=>Promise<unknown>){
  const w=scope.workspace,token=scope.access_token;
@@ -37,18 +38,25 @@ export async function projectData(action:string,value:unknown,scope:{workspace:W
  };
  if(!finance("read")||!permits(member,"projects:read"))throw deny();
  const write=(source:string,right:string)=>finance(right)&&permits(member,"projects:write",source);
+ const care=(source:string,right:string)=>["projects","housekeeping","maintenance"].every(area=>permits(member,area+":"+right,source));
  if(action==="project-places"){
    const {after}=base.extend({after:id.optional()}).parse(value);
    const item=z.object({origin:z.literal(member?"BUSINESS":"OWNER"),name:z.string().optional(),property_id:id.optional(),source_property_id:id});
    const page=checked(z.object({items:z.array(item).max(50),next_cursor:id.optional()}).refine(p=>!p.next_cursor||p.next_cursor!==after&&p.next_cursor===p.items.at(-1)?.source_property_id),
     await gateway(prefix+"/workspaces/"+w.id+"/properties/origins"+(after?"?after="+after:""),"GET",undefined,token));
    return {...page,items:page.items.filter(p=>permits(member,"projects:read",p.source_property_id)).map(p=>({...p,
-    name:w.role==="STAFF"?undefined:p.name,create:write(p.source_property_id,"write"),decide:write(p.source_property_id,"approve")}))};
+    name:w.role==="STAFF"?undefined:p.name,create:write(p.source_property_id,"write"),decide:write(p.source_property_id,"approve"),
+    report:permits(member,"projects:write",p.source_property_id),care:care(p.source_property_id,"read"),link:care(p.source_property_id,"read")&&care(p.source_property_id,"write")}))};
  }
  const {propertyId,sourceId}=place.strip().parse(value);
  if(!permits(member,"projects:read",sourceId))throw deny();
  const url=prefix+(member?"/business":"/personal")+"/project-authorizations";
  const request=(suffix:string,data?:object,intent?:string)=>gateway(url+suffix,data?"POST":"GET",data,token,{canonicalProperty:propertyId,idempotencyKey:intent});
+ if(handoverActions.has(action)){
+  if(action==="project-close"&&!write(sourceId,"approve")||action==="project-defect"&&!permits(member,"projects:write",sourceId)||
+    (action==="project-care"||action==="project-link")&&!care(sourceId,"read")||action==="project-link"&&!care(sourceId,"write"))throw deny();
+  return handoverData(action,value,!!member,request);
+ }
  const bound=(g:ProjectGrant)=>g.property_id===sourceId&&g.source_domain===(member?"business-operations":"individual-owner")&&
    g.contractor_account_id!==g.inspector_account_id&&!!g.design_appointment_id===!!g.design_digest;
  if(action==="project-propose"){

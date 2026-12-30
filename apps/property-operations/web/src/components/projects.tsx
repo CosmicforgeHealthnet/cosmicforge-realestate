@@ -2,6 +2,7 @@
 
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {useQuery} from "@tanstack/react-query";
+import {SiteHandover} from "./site-handover";
 import {HardHat} from "lucide-react";
 import {v7} from "uuid";
 import {call,ApiProblem} from "@/lib/browser-api";
@@ -41,6 +42,7 @@ export function Projects({workspace:w}:{workspace:Workspace}){
  </section>;
 }
 function ProjectDesk({place:p,w,back}:{place:ProjectPlace;w:Workspace;back:()=>void}){
+ const [site,open]=useState<{workspaceId:string;propertyId:string;sourceId:string;reference:string}>();
  const [g,show]=useState<ProjectGrant>(),[s,review]=useState<Schedule>(),[task,choose]=useState<Task>();
  const [error,fail]=useState<unknown>(),[note,tell]=useState(""),[busy,work]=useState(false),[accepted,record]=useState("");
  const company=w.kind==="BUSINESS",pending=useRef<AbortController|null>(null),intent=useRef({key:"",id:""});
@@ -89,13 +91,17 @@ function ProjectDesk({place:p,w,back}:{place:ProjectPlace;w:Workspace;back:()=>v
  const [now,tick]=useState(Date.now);
  useEffect(()=>{const timer=setInterval(()=>tick(Date.now()),15000);return ()=>clearInterval(timer);},[]);
  const active=g&&Date.parse(g.expires_at)>now;
+ const handover=(reference:string)=>{start();show(undefined);review(undefined);record("");open({workspaceId:w.id,propertyId:p.property_id!,sourceId:p.source_property_id,reference});};
+ if(site)return <section className="panel stack customer"><p className="caption muted">{w.name} · {label(p)}</p><SiteHandover target={site} company={company} place={p} back={()=>open(undefined)}/></section>;
  return <section className="panel stack customer">
   <p className="caption muted">{w.name} · Construction projects</p>
   <div className="split"><h2>{label(p)}</h2><Button disabled={busy} variant="ghost" onClick={back}>Change site</Button></div>
   {!g&&!task&&<>
-   <form className="stack" onSubmit={e=>{e.preventDefault();run("read",{reference:new FormData(e.currentTarget).get("reference")});}}>
+   <form className="stack" onSubmit={e=>{e.preventDefault();const reference=String(new FormData(e.currentTarget).get("reference"));
+     if((e.nativeEvent as SubmitEvent).submitter?.getAttribute("name")==="receipt")handover(reference);else run("read",{reference});}}>
     {idField("reference","Project authority reference")}
     <Button disabled={busy} variant="secondary" type="submit">Open project</Button>
+    <Button disabled={busy} name="receipt" variant="ghost" type="submit">Find handover by reference</Button>
    </form>
    {p.create&&<Button disabled={busy} onClick={()=>start("propose")}>New project</Button>}
   </>}
@@ -111,6 +117,7 @@ function ProjectDesk({place:p,w,back}:{place:ProjectPlace;w:Workspace;back:()=>v
    {!task&&<div className="cluster">
     {p.decide&&g.state==="PENDING"&&active&&<Button disabled={busy} onClick={()=>start("approve")}>Review ceiling</Button>}
     {g.state==="APPROVED"&&active&&<Button disabled={busy} onClick={()=>run("schedule",{reference:g.id})}>Review bill of quantities</Button>}
+    {g.state==="APPROVED"&&<Button disabled={busy} variant="secondary" onClick={()=>handover(g.id)}>Review handover</Button>}
     {p.decide&&g.state!=="REVOKED"&&<Button disabled={busy} variant="secondary" onClick={()=>start("revoke")}>Revoke authority</Button>}
     <Button variant="ghost" disabled={busy} onClick={()=>run("read",{reference:g.id})}>Refresh project</Button>
     <Button variant="ghost" disabled={busy} onClick={()=>{start();show(undefined);review(undefined);record("");}}>Other project</Button>

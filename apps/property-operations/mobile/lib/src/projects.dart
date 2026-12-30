@@ -1,10 +1,14 @@
 import 'dart:convert';
+import 'dart:typed_data';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'gateway.dart';
 import 'models.dart';
 import 'session_controller.dart';
 import 'security_proof.dart';
+
+part 'site_handover.dart';
 
 class Projects extends StatefulWidget {
   const Projects({
@@ -26,6 +30,16 @@ String _when(String v) =>
     DateFormat.yMMMd().add_jm().format(DateTime.parse(v).toLocal());
 
 class _ProjectsState extends State<Projects> {
+  String? reference;
+  InboxRow? receipt, care, defects, photoLine;
+  Uint8List? preview;
+  String phase = 'BEFORE';
+  int number = 1;
+  bool linkMilestone = false;
+  SiteAction? step;
+  final history = <String>[];
+  CancelToken? transfer;
+  void update(VoidCallback fn) => setState(fn);
   InboxAccess? access;
   InboxPage? page;
   InboxProperty? selected;
@@ -52,6 +66,7 @@ class _ProjectsState extends State<Projects> {
 
   @override
   void dispose() {
+    transfer?.cancel();
     scroll.dispose();
     for (final c in fields.values) {
       c.dispose();
@@ -111,10 +126,11 @@ class _ProjectsState extends State<Projects> {
         edit();
         selected = null;
         page = null;
+        clearReceipt();
         grant = schedule = null;
         access = null;
       }
-      if (e == Problem.stepUp && task != null) proof = true;
+      if (e == Problem.stepUp && (task != null || step != null)) proof = true;
       error = e is Problem
           ? e.message
           : 'Unable to check this project. Refresh before trying again.';
@@ -412,6 +428,8 @@ class _ProjectsState extends State<Projects> {
             'Revoke authority',
             () => setState(() => edit(ProjectAction.revoke)),
           ),
+        if (g['state'] == 'APPROVED')
+          button('Review handover', () => handover(g['id'])),
         button('Refresh project', () => submit(ProjectAction.read)),
         button(
           'Other project',
@@ -460,7 +478,7 @@ class _ProjectsState extends State<Projects> {
     final list = page, place = selected;
     return RefreshIndicator(
       onRefresh: () async {
-        if (busy || task != null) return;
+        if (busy || task != null || reference != null) return;
         if (grant != null) {
           await submit(ProjectAction.read);
         } else {
@@ -528,7 +546,9 @@ class _ProjectsState extends State<Projects> {
                           load(list.next);
                         }),
                     ],
-                  ] else ...[
+                  ] else if (reference != null)
+                    ...handoverDetails()
+                  else ...[
                     button('Change site', () => load(after)),
                     if (grant != null) ...details(grant!),
                     if (task != null)
@@ -536,6 +556,10 @@ class _ProjectsState extends State<Projects> {
                     else if (grant == null) ...[
                       field('reference', 'Project authority reference'),
                       button('Open project', () => submit(ProjectAction.read)),
+                      button(
+                        'Find handover by reference',
+                        () => handover(v('reference')),
+                      ),
                       if (site.can(ProjectAction.propose))
                         button(
                           'New project',

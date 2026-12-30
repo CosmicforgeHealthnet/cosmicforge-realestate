@@ -51,7 +51,7 @@ const works=z.object({
 }).refine(r=>r.state!=="GRANTED"||!!r.until);
 export type WorksRequest=z.infer<typeof works>;
 
-function safeAttachment(value:unknown){
+export function safeAttachment(value:unknown){
   const link=checked(z.object({url:z.url(),method:z.literal("GET"),expires_at:time}),value);
   const url=new URL(link.url);
   const loop=(s:string)=>["localhost","127.0.0.1","[::1]"].includes(s);

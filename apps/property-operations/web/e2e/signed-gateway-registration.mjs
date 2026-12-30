@@ -455,6 +455,15 @@ try {
     const approved=(await throughGateway("Approve ceiling","project-approve")).data;
     assert.equal(approved.id,proposal.id);
     assert.equal(approved.state,"APPROVED");
+    const noReceipt=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/project-handover");
+    await button("Review handover").click();
+    const missing=await noReceipt;
+    assert.equal(missing.status(),409);
+    assert.equal((await missing.json()).error.code,"SUPPLY_CHANGED");
+    assert.equal(await button("Review acceptance").count(),0);
+    await button("Back to projects").click();
+    await page.getByLabel("Project authority reference").fill(proposal.id);
+    assert.equal((await throughGateway("Open project","project-read")).data.digest,approved.digest);
     await button("Revoke authority").click();
     await page.getByLabel("Decision reason").fill("Project cancelled before procurement");
     await check.check();

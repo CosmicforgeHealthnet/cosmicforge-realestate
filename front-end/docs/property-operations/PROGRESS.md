@@ -263,3 +263,7 @@ Parent afe5ce0c49a0380f0597619d4b40c4abffa36ce5 on staging after 67d92f5a. Find 
 ### Construction projects and isolated browser sessions
 
 Parent 26ecb5935492cc89985468b8df0dda8b0f8ba96d. Resolve delivery with `git log -1 --diff-filter=A --format=%H -- apps/property-operations/web/src/lib/project-data.ts`. Reconciled manager contract and 12 new J16 integrations. Signed personal browser 163.10 s, six Go integration tests, 100 browser fixtures and 177 Flutter tests passed. Fixed the concurrent quiet-hours reset from staging run 52841122358 in the fixture, preserving CI concurrency. Next implement J16 handover review, private evidence, defects and aftercare, then J17 payment review. Continue outstanding rows in 12 and blockers in 21. INTERNAL_BLOCKER_REMAINS.
+
+### Construction handover and aftercare
+
+Parent 30487dafd3acd744e6acab40bfd59e5a0909ad84. Resolve delivery with `git log -1 --diff-filter=A --format=%H -- apps/property-operations/web/src/lib/site-handover.ts`. Fourteen new mappings. Signed browser 174.80 s including handover refusal, four web fixtures, four Flutter tests and analysis passed. 12, 19, 21 and 22 record remaining gaps. Next J17 scoped payables, preview, separate authorisation, status, checkout, external references, allocations, release and refunds, then remaining company and personal workflows. INTERNAL_BLOCKER_REMAINS.

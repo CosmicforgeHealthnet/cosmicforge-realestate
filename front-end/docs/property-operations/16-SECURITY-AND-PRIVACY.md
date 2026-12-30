@@ -67,3 +67,5 @@ Media attachment regression · The signed test returned 422 when an origin servi
 Passport dispatch allows exact registered methods and paths only. Validate the canonical response property and returned origin references. Report access checks the manifest, signature and digest. A time-limited share needs an explicit recipient, purpose and deadline. Updating the commissioning party’s consent does not grant passport access.
 
 Project proposals require a verified source property, distinct principals, idempotency and separate versioned decisions. Validate the response’s canonical property, source, grant, version and state. Accept only bills for the displayed grant digest with distinct lines within budget. No automatic charge or checkout.
+
+The handover receipt must match the requested project and reconcile each supply line. Only request a photo for a booking before acceptance. The web link expires after at most five minutes or earlier on service expiry, change of action or navigation. Mobile uses a private, bounded download and an in-memory preview. Acceptance never starts payment.

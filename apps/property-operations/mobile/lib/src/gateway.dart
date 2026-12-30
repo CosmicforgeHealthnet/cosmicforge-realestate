@@ -23,6 +23,7 @@ part 'security_gateway.dart';
 part 'staff_gateway.dart';
 part 'customer_gateway.dart';
 part 'project_gateway.dart';
+part 'site_gateway.dart';
 part 'passport_gateway.dart';
 part 'authority_gateway.dart';
 part 'hierarchy_gateway.dart';
@@ -208,6 +209,15 @@ class Gateway
             path == '/api/v1/business/organisation/verification' &&
             method == 'GET') {
           return {};
+        }
+        if (status == 404 && code == 'PROJECT_PHOTO_NOT_FOUND') {
+          throw Problem.projectPhoto;
+        }
+        if (status == 404 &&
+            method == 'GET' &&
+            path.endsWith('/handover/aftercare') &&
+            (code == 'PROJECT_NOT_FOUND' || code == 'RESOURCE_NOT_FOUND')) {
+          throw Problem.projectCare;
         }
         if (code == 'AGREEMENT_NOT_STARTED') throw Problem.leaseFuture;
         if (code == 'INITIAL_RENT_UNPAID') throw Problem.firstRent;

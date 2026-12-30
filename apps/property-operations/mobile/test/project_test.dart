@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cosmicforge_property_operations/src/gateway.dart';
 import 'package:cosmicforge_property_operations/src/models.dart';
@@ -72,6 +73,188 @@ final bill = <String, dynamic>{
   'lines': [line],
 };
 void main() {
+  test(
+    'Site receipts require matching totals and cannot grant photo access after acceptance',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final client = Gateway('http://127.0.0.1:${server.port}');
+      addTearDown(client.close);
+      addTearDown(() => server.close(force: true));
+      final line = {
+        'request_id': id,
+        'line_id': mapped,
+        'booking_id': source,
+        'amount_minor': 12400,
+        'evidence_digest': 'b' * 64,
+      };
+      final outcome = {
+        'currency': 'NGN',
+        'grant_id': record,
+        'contract_id': id,
+        'supply_total_minor': 12400,
+        'lines': [line],
+      };
+      final handover = {
+        'id': source,
+        'summary': 'Repaired roof',
+        'finding': 'Dry interior',
+        'state': 'APPROVED',
+        'version': 2,
+        'inspector_account_id': id,
+        'contractor_account_id': record,
+        'outcome': outcome,
+        'digest': 'a' * 64,
+      };
+      final receipt = {'handover': handover};
+      final accepted = {
+        ...receipt,
+        'acceptance_id': source,
+        'accepted_at': '2026-03-03T11:00:00Z',
+      };
+      expect(
+        () => site.validateReceipt({
+          'handover': {
+            ...handover,
+            'outcome': {...outcome, 'supply_total_minor': 12399},
+          },
+        }, record),
+        throwsA(Problem.contract),
+      );
+      expect(
+        () => site.validateReceipt(receipt, id),
+        throwsA(Problem.contract),
+      );
+      var count = 0;
+      server.listen((req) async {
+        count++;
+        req.response.headers.contentType = ContentType.json;
+        req.response.headers.set('X-Canonical-Property-ID', mapped);
+        final path = req.uri.path;
+        dynamic data = receipt;
+        if (req.method == 'POST') {
+          final body = jsonDecode(await utf8.decoder.bind(req).join());
+          expect(req.headers.value('Idempotency-Key'), isNotNull);
+          if (path.endsWith('/aftercare')) {
+            expect(body['digest'], handover['digest']);
+            expect(body['acceptance_id'], source);
+            data = {
+              'project_authorization_id': record,
+              'property_id': source,
+              'work': body,
+              'cleaning_state': 'OPEN',
+              'schedule_state': 'ACTIVE',
+              'interval_days': 30,
+              'next_due_on': '2026-04-04',
+            };
+          } else if (path.endsWith('/defects')) {
+            expect(body['handover_digest'], handover['digest']);
+            expect(body['acceptance_id'], source);
+            data = {
+              'scope': {
+                'grant_id': record,
+                'handover_digest': handover['digest'],
+                'acceptance_id': source,
+              },
+              'items': [
+                {'version': 1, 'report': body, 'state': 'REPORTED'},
+              ],
+            };
+          } else {
+            expect(body['digest'], handover['digest']);
+            expect(body['version'], 2);
+            data = accepted;
+          }
+        }
+        req.response.write(jsonEncode({'data': data}));
+        await req.response.close();
+      });
+      final first = await client.siteHandover(
+        session,
+        site,
+        record,
+        SiteAction.receipt,
+      );
+      await expectLater(
+        client.siteHandover(
+          session,
+          site,
+          record,
+          SiteAction.report,
+          receipt: first,
+          intent: mapped,
+          values: {'issue': 'Leaks'},
+        ),
+        throwsA(Problem.conflict),
+      );
+      final saved = await client.siteHandover(
+        session,
+        site,
+        record,
+        SiteAction.accept,
+        receipt: first,
+        intent: id,
+        values: {'reason': 'Checked roof'},
+      );
+      await expectLater(
+        client.sitePhoto(
+          session,
+          site,
+          record,
+          saved,
+          line,
+          'BEFORE',
+          0,
+          CancelToken(),
+        ),
+        throwsA(Problem.denied),
+      );
+      await expectLater(
+        client.siteHandover(
+          session,
+          site,
+          record,
+          SiteAction.accept,
+          receipt: saved,
+          intent: record,
+        ),
+        throwsA(Problem.conflict),
+      );
+      final result = await client.siteHandover(
+        session,
+        site,
+        record,
+        SiteAction.report,
+        receipt: saved,
+        intent: mapped,
+        values: {'issue': 'Loose tile'},
+      );
+      expect(result['items'].single['report']['issue'], 'Loose tile');
+      await expectLater(
+        client.siteHandover(
+          session,
+          site,
+          record,
+          SiteAction.link,
+          receipt: saved,
+          intent: source,
+          values: {'cleaning_id': source, 'schedule_id': source},
+        ),
+        throwsA(Problem.invalid),
+      );
+      final care = await client.siteHandover(
+        session,
+        site,
+        record,
+        SiteAction.link,
+        receipt: saved,
+        intent: source,
+        values: {'cleaning_id': source, 'schedule_id': record},
+      );
+      expect(care['interval_days'], 30);
+      expect(count, 4);
+    },
+  );
+
   test(
     'Project schedules enforce distinct lines, grant revision and total ceiling',
     () {
