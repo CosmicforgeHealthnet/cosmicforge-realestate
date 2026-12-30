@@ -418,7 +418,8 @@ const routes = {
     "keyed": false,
     "query": [
       "from",
-      "to"
+      "to",
+      "firm_id"
     ]
   },
   "P057": {
@@ -1288,6 +1289,7 @@ const routes = {
       "limit",
       "offset",
       "freshness",
+      "q",
       "firm_id",
       "source",
       "property_id",
@@ -5943,6 +5945,7 @@ class P056Query {
   const P056Query(this.data);
   String? get from => data['from'] == null ? null : data['from'] as String;
   String? get to => data['to'] == null ? null : data['to'] as String;
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
 }
 class P056ResultApprovals {
   final Json data;
@@ -10545,6 +10548,7 @@ class P167Query {
   int? get limit => data['limit'] == null ? null : data['limit'] as int;
   int? get offset => data['offset'] == null ? null : data['offset'] as int;
   String? get freshness => data['freshness'] == null ? null : data['freshness'] as String;
+  String? get q => data['q'] == null ? null : data['q'] as String;
   String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
   String? get source => data['source'] == null ? null : data['source'] as String;
   String? get property_id => data['property_id'] == null ? null : data['property_id'] as String;

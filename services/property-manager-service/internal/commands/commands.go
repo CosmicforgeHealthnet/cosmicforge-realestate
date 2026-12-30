@@ -151,7 +151,7 @@ func (m *Module) listActions(w http.ResponseWriter, r *http.Request) {
 	out := []Action{}
 	for _, a := range Registry {
 		cap := a.SourceCapability(source)
-		if cap == "" || !a.directCommand(source) {
+		if cap == "" || !a.DirectCommand(source) {
 			continue
 		}
 		md, seen := allowed[a.FirmCapability]

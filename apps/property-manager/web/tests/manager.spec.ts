@@ -2,6 +2,8 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createServer, type Server } from "node:http";
 import { randomUUID } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+let volume = 0;
 let server: Server;
 const user = randomUUID(),
   task = randomUUID(),
@@ -705,6 +707,32 @@ test.beforeAll(async () => {
     if (path === "guide-progress" && req.method === "PUT") {
       guide = { ...JSON.parse(body), revision: ++check };
     }
+    if (volume && path === "portfolio") {
+      const params = new URL(req.url!, "http://local").searchParams,
+        term = params.get("q") || "";
+      const all = Array.from({ length: volume }, (_, n) => ({
+        property_id:
+          "01900000-0000-7000-9000-" + String(n + 1).padStart(12, "0"),
+        mandate_id:
+          "01900000-0000-7000-8000-" + String(n + 1).padStart(12, "0"),
+        mandate_source: "OWNER",
+        source_state: "ACTIVE",
+        freshness: "FRESH",
+        capabilities: [],
+        open_tasks: 0,
+        last_synced_at: now,
+      })).filter(
+        (row) =>
+          row.property_id.includes(term) || row.mandate_id.includes(term),
+      );
+      const offset = Number(params.get("offset")),
+        limit = Number(params.get("limit") || 500);
+      return send({
+        items: all.slice(offset, offset + limit),
+        has_more: offset + limit < all.length,
+        total: all.length,
+      });
+    }
     const replies = {
       me: account,
       "me/ownesto-id": {
@@ -1239,4 +1267,93 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await page.getByText("Sign out", { exact: true }).click();
   await expect(page.getByText("Welcome back")).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("searches all visible property references and paginates large portfolios", async ({
+  page,
+  browserName,
+  browser,
+}) => {
+  const measure = browserName === "chromium" && process.env.PM_MEASURE === "1";
+  const samples: Record<string, number | string>[] = [];
+  const observed: Record<string, number> = {};
+  if (measure) {
+    const lib = readFileSync(
+      "node_modules/web-vitals/dist/web-vitals.iife.js",
+      "utf8",
+    );
+    await page.addInitScript({
+      content:
+        lib +
+        "\n" +
+        `
+      for(const name of ["LCP","INP","CLS"]) webVitals["on"+name](metric=>{
+        console.debug("PM_METRIC "+metric.name+" "+metric.value)
+      },{reportAllChanges:true});
+    `,
+    });
+    page.on("console", (msg) => {
+      const [tag, name, value] = msg.text().split(" ");
+      if (tag === "PM_METRIC") observed[name] = Number(value);
+    });
+  }
+  guide = { ...guide, status: "DEFERRED" };
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("/manager/home");
+  await page.getByLabel("Email or verified phone").fill(account.email);
+  await page.getByText("Send code").click();
+  await page.getByLabel("Verification code").fill("123456");
+  await page.getByText("Verify code").click();
+  await expect(page.getByRole("heading", { name: "Today, Ada" })).toBeVisible();
+  for (const size of [100, 1000]) {
+    volume = size;
+    for (let i = 0; i < (measure ? 5 : 1); i++) {
+      await page.goto("about:blank");
+      for (const key in observed) delete observed[key];
+      const start = Date.now();
+      await page.goto("/manager/portfolio");
+      await expect(
+        page.getByText(size + " mandates · Page 1", { exact: true }),
+      ).toBeVisible();
+      const elapsed = Date.now() - start;
+      await page
+        .getByRole("button", { name: "Next page", exact: true })
+        .click();
+      await expect(
+        page.getByText(size + " mandates · Page 2", { exact: true }),
+      ).toBeVisible();
+      await page
+        .getByLabel("Property or mandate reference")
+        .fill(String(size).padStart(12, "0"));
+      await page.getByRole("button", { name: "Search", exact: true }).click();
+      await expect(
+        page.getByText(/1 mandate · Page 1 · Matching/),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Next page", exact: true }),
+      ).toHaveCount(0);
+      await page.getByRole("button", { name: "Clear search" }).click();
+      await expect(
+        page.getByText(size + " mandates · Page 1", { exact: true }),
+      ).toBeVisible();
+      if (measure) {
+        await page.goto("about:blank");
+        await expect.poll(() => Object.keys(observed).length).toBe(3);
+        samples.push({ size, run: i + 1, visibleMs: elapsed, ...observed });
+        writeFileSync(
+          "test-results/portfolio-metrics.json",
+          JSON.stringify(
+            {
+              browser: browser.version(),
+              viewport: page.viewportSize(),
+              samples,
+            },
+            null,
+            2,
+          ) + "\n",
+        );
+      }
+    }
+  }
+  volume = 0;
 });

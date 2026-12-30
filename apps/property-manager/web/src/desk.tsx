@@ -222,6 +222,7 @@ function Portfolio({
   id: string;
 }) {
   const [q, set] = useState(""),
+    [term, search] = useState(""),
     [page, move] = useState(0),
     [source, choose] = useState("");
   const { workspace, go } = ctx;
@@ -229,6 +230,7 @@ function Portfolio({
     query: {
       firm_id: workspace || undefined,
       freshness: filter,
+      q: term || undefined,
       source: source as "OWNER" | "BUSINESS",
       offset: page * 50,
       limit: 50,
@@ -260,14 +262,38 @@ function Portfolio({
     <>
       {!workspace && <SourceOffers ctx={ctx} />}
       <section className="actions">
-        <label>
-          Property reference
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => set(e.target.value)}
-          />
-        </label>
+        <form
+          role="search"
+          className="actions"
+          onSubmit={(e) => {
+            e.preventDefault();
+            search(q.trim());
+            move(0);
+          }}
+        >
+          <label>
+            Property or mandate reference
+            <input
+              type="search"
+              maxLength={36}
+              value={q}
+              onChange={(e) => set(e.target.value)}
+            />
+          </label>
+          <button type="submit">Search</button>
+          {term && (
+            <button
+              type="button"
+              onClick={() => {
+                set("");
+                search("");
+                move(0);
+              }}
+            >
+              Clear search
+            </button>
+          )}
+        </form>
         <label>
           Source
           <select
@@ -304,13 +330,11 @@ function Portfolio({
         {(d) => (
           <>
             <p>
-              {d.total} mandates · Search within page {page + 1}
+              {d.total} {d.total === 1 ? "mandate" : "mandates"} · Page{" "}
+              {page + 1}
+              {term && " · Matching " + term}
             </p>
-            <Rows
-              items={d.items.filter((x) =>
-                x.property_id.includes(q.trim().toLowerCase()),
-              )}
-            >
+            <Rows items={d.items}>
               {(x) => (
                 <Row
                   key={x.mandate_source + x.mandate_id}

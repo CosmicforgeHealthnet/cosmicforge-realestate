@@ -12,7 +12,7 @@ func TestScopedDirectCommands(t *testing.T) {
 		{"MAINTENANCE_CREATE", true, true}, {"HOTEL_ROOM_STATUS", false, true}, {"PROFESSIONAL_REQUEST", true, false},
 	} {
 		a, ok := Lookup(tc.key)
-		if !ok || a.directCommand("OWNER") != tc.owner || a.directCommand("BUSINESS") != tc.business {
+		if !ok || a.DirectCommand("OWNER") != tc.owner || a.DirectCommand("BUSINESS") != tc.business {
 			t.Errorf("scoped availability for %s", tc.key)
 		}
 	}

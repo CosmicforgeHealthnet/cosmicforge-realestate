@@ -1,0 +1,89 @@
+{
+  "browser": "156.0.8078.4",
+  "viewport": {
+    "width": 1366,
+    "height": 900
+  },
+  "samples": [
+    {
+      "size": 100,
+      "run": 1,
+      "visibleMs": 95,
+      "CLS": 0,
+      "LCP": 112,
+      "INP": 16
+    },
+    {
+      "size": 100,
+      "run": 2,
+      "visibleMs": 109,
+      "CLS": 0,
+      "LCP": 76,
+      "INP": 16
+    },
+    {
+      "size": 100,
+      "run": 3,
+      "visibleMs": 103,
+      "LCP": 96,
+      "CLS": 0,
+      "INP": 16
+    },
+    {
+      "size": 100,
+      "run": 4,
+      "visibleMs": 95,
+      "LCP": 80,
+      "CLS": 0,
+      "INP": 16
+    },
+    {
+      "size": 100,
+      "run": 5,
+      "visibleMs": 110,
+      "LCP": 84,
+      "CLS": 0,
+      "INP": 16
+    },
+    {
+      "size": 1000,
+      "run": 1,
+      "visibleMs": 107,
+      "CLS": 0,
+      "LCP": 72,
+      "INP": 16
+    },
+    {
+      "size": 1000,
+      "run": 2,
+      "visibleMs": 131,
+      "CLS": 0,
+      "LCP": 68,
+      "INP": 16
+    },
+    {
+      "size": 1000,
+      "run": 3,
+      "visibleMs": 102,
+      "CLS": 0,
+      "LCP": 68,
+      "INP": 16
+    },
+    {
+      "size": 1000,
+      "run": 4,
+      "visibleMs": 91,
+      "CLS": 0,
+      "LCP": 76,
+      "INP": 16
+    },
+    {
+      "size": 1000,
+      "run": 5,
+      "visibleMs": 103,
+      "LCP": 68,
+      "CLS": 0,
+      "INP": 16
+    }
+  ]
+}

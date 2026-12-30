@@ -172,6 +172,19 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 	if len(pf) != 1 || pf[0].(map[string]any)["freshness"] != "FRESH" || pf[0].(map[string]any)["source_version"].(float64) != 1 {
 		t.Fatalf("portfolio %v", pf)
 	}
+	if wrong := k.Actor(admin, "GET", "/dashboard?firm_id="+ids.New().String(), "", nil); wrong.Status != 200 || wrong.Data()["mandates"].(map[string]any)["total"] != float64(0) || len(wrong.Data()["tasks"].(map[string]any)["by_state"].(map[string]any)) != 0 {
+		t.Fatal("cross-firm summary")
+	}
+	if bad := k.Actor(admin, "GET", "/dashboard?firm_id=invalid", "", nil); bad.Status != 400 {
+		t.Fatal("invalid firm")
+	}
+	staff := k.Actor(ada, "GET", "/dashboard?firm_id="+firm, "", nil).Data()
+	for _, raw := range staff["quick_actions"].([]any)[0].(map[string]any)["actions"].([]any) {
+		a := raw.(map[string]any)
+		if a["action"] == "MAINTENANCE_CREATE" && (a["allowed"] != false || a["reason"] != "STAFF_SCOPE_REQUIRED") {
+			t.Fatal("staff scope ignored", a)
+		}
+	}
 	db := k.Actor(admin, "GET", "/dashboard", "", nil).Data()
 	actions := map[string]string{}
 	for _, a := range db["quick_actions"].([]any)[0].(map[string]any)["actions"].([]any) {

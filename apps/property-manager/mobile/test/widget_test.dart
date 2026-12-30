@@ -130,7 +130,7 @@ void main() {
           },
           'dashboard' => {
             'commands': {'unknown_outcome': 1},
-            'mandates': {'total': 8},
+            'mandates': {'total': 8, 'fresh': 5, 'stale': 2, 'not_live': 1},
             'approvals': {'pending': 2},
             'reconciliation': {'open': 0},
             'tasks': {'overdue': 0},
@@ -152,6 +152,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Today, Ada'), findsOneWidget);
     expect(find.text('1 awaiting confirmation'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Mandate health'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mandate health'));
+    await tester.pumpAndSettle();
+    expect(find.text('Stale'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNWidgets(3));
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(

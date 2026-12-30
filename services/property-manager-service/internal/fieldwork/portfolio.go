@@ -46,7 +46,7 @@ type PortfolioItem struct {
 
 // portfolioSQL lists the mandates the actor works on: named on them, or a
 // live member of the holding firm with a firm-wide role or a scope grant.
-const portfolioSQL = `WITH firms_of AS (SELECT s.id AS membership_id,s.firm_id,r.all_mandates FROM staff_memberships s JOIN firm_roles r ON r.id=s.role_id WHERE s.account_id=$1 AND s.state='ACTIVE' AND s.effective_from<=now() AND (s.effective_to IS NULL OR s.effective_to>now()) AND EXISTS(SELECT 1 FROM manager_firms mf WHERE mf.id=s.firm_id AND mf.state='ACTIVE')),
+const portfolioSQL = `WITH firms_of AS (SELECT s.id AS membership_id,s.firm_id,r.all_mandates,r.capabilities FROM staff_memberships s JOIN firm_roles r ON r.id=s.role_id WHERE s.account_id=$1 AND s.state='ACTIVE' AND s.effective_from<=now() AND (s.effective_to IS NULL OR s.effective_to>now()) AND EXISTS(SELECT 1 FROM manager_firms mf WHERE mf.id=s.firm_id AND mf.state='ACTIVE')),
 p AS (
  SELECT 'OWNER' AS src,m.id,m.owner_assignment_id AS assignment_id,NULL::uuid AS organisation_id,m.property_id,m.owner_status AS state,m.owner_version AS sv,m.capabilities,m.ends_at,m.agreement_id,m.firm_id,
    greatest(m.updated_at,coalesce(m.last_verified_at,m.updated_at)) AS synced,(m.owner_status IN ('ACTIVE','EXPIRING') AND m.starts_at<=now() AND m.ends_at>now()) AS live,m.manager_account_id
@@ -55,39 +55,71 @@ p AS (
  SELECT 'BUSINESS',m.id,m.business_assignment_id,m.organisation_id,m.property_id,m.business_state,m.business_version,m.capabilities,m.ends_at,m.agreement_id,m.firm_id,
    greatest(m.updated_at,coalesce(m.last_verified_at,m.updated_at)),(m.state='ACTIVE' AND m.business_state IN ('ACTIVE','EXPIRING') AND (m.ends_at IS NULL OR m.ends_at>now())),m.manager_account_id
  FROM mandates m)
-SELECT p.src,p.id,p.assignment_id,p.organisation_id,p.property_id,p.state,p.sv,p.capabilities,p.ends_at,p.agreement_id,p.firm_id,p.synced,p.live,
- (SELECT count(*) FROM field_tasks t WHERE t.mandate_source=p.src AND t.mandate_id=p.id AND t.state NOT IN ('COMPLETED','CANCELLED'))
-FROM p WHERE (p.manager_account_id=$1 AND p.firm_id IS NULL)
- OR p.firm_id IN (SELECT firm_id FROM firms_of WHERE all_mandates)
- OR EXISTS(SELECT 1 FROM staff_scope_grants g JOIN firms_of f ON f.membership_id=g.membership_id WHERE g.mandate_source=p.src AND g.mandate_id=p.id AND g.state='ACTIVE'
-   AND g.effective_from<=now() AND (g.effective_to IS NULL OR g.effective_to>now()))`
+ ,visible AS (
+ SELECT p.*, CASE WHEN NOT p.live THEN 'NOT_LIVE' WHEN p.synced<$2 THEN 'STALE' ELSE 'FRESH' END AS freshness
+ FROM p WHERE (p.manager_account_id=$1 AND p.firm_id IS NULL)
+ OR EXISTS(SELECT 1 FROM firms_of f WHERE f.firm_id=p.firm_id AND (f.all_mandates OR
+   EXISTS(SELECT 1 FROM staff_scope_grants g WHERE g.membership_id=f.membership_id AND g.mandate_source=p.src AND g.mandate_id=p.id
+   AND g.state='ACTIVE' AND g.effective_from<=now() AND (g.effective_to IS NULL OR g.effective_to>now()))))
+)`
 
-func (m *Module) loadPortfolio(ctx context.Context, actor ids.ID) ([]PortfolioItem, error) {
-	rows, err := m.rt.Pool.Query(ctx, portfolioSQL+` ORDER BY p.synced DESC,p.src,p.id`, actor)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []PortfolioItem{}
-	now := m.rt.Now()
-	for rows.Next() {
-		var it PortfolioItem
-		var live bool
-		if err = rows.Scan(&it.MandateSource, &it.MandateID, &it.SourceAssignmentID, &it.OrganisationID, &it.PropertyID, &it.SourceState, &it.SourceVersion, &it.Capabilities,
-			&it.EndsAt, &it.AgreementID, &it.FirmID, &it.LastSyncedAt, &live, &it.OpenTasks); err != nil {
-			return nil, err
+// Count and page from a single snapshot, even for offsets beyond the last
+// record. Only expand task counts and staff permissions on the selected page.
+const portfolioPageSQL = portfolioSQL + `, matches AS MATERIALIZED (
+ SELECT * FROM visible p WHERE ($3::uuid IS NULL OR p.firm_id=$3)
+ AND ($4='' OR p.src=$4) AND ($5::uuid IS NULL OR p.property_id=$5)
+ AND ($6='' OR p.state=$6) AND ($7='' OR p.freshness=$7)
+ AND ($8='' OR strpos(p.property_id::text,$8)>0 OR strpos(p.id::text,$8)>0)
+), page AS (
+ SELECT * FROM matches ORDER BY synced DESC,src,id LIMIT $9 OFFSET $10
+), details AS (
+ SELECT p.src AS mandate_source,p.id AS mandate_id,p.assignment_id AS source_assignment_id,p.organisation_id,p.property_id,
+ p.state AS source_state,p.sv AS source_version,p.capabilities,p.ends_at,p.agreement_id,p.firm_id,p.synced AS last_synced_at,p.freshness,
+ CASE WHEN $11 THEN 0 ELSE (SELECT count(*) FROM field_tasks t WHERE t.mandate_source=p.src AND t.mandate_id=p.id
+ AND t.state NOT IN ('COMPLETED','CANCELLED') AND ` + taskVisibility + `) END AS open_tasks,
+ CASE WHEN $11 AND p.firm_id IS NOT NULL THEN ARRAY(
+ SELECT DISTINCT c FROM firms_of f CROSS JOIN LATERAL unnest(f.capabilities) c WHERE f.firm_id=p.firm_id AND
+ (f.all_mandates OR EXISTS(SELECT 1 FROM staff_scope_grants g WHERE g.membership_id=f.membership_id AND g.mandate_source=p.src
+ AND g.mandate_id=p.id AND g.state='ACTIVE' AND g.effective_from<=now() AND (g.effective_to IS NULL OR g.effective_to>now())
+ AND c=ANY(g.capabilities)))) END AS staff
+ FROM page p
+)
+SELECT count(*), count(*) FILTER(WHERE freshness='FRESH'),count(*) FILTER(WHERE freshness='STALE'),
+ (SELECT coalesce(jsonb_agg(d ORDER BY d.last_synced_at DESC,d.mandate_source,d.mandate_id),'[]'::jsonb) FROM details d)
+ FROM matches`
+
+type visibleMandate struct {
+	PortfolioItem
+	Staff []string `json:"staff"`
+}
+type portfolioPage struct {
+	Items               []visibleMandate
+	Total, Fresh, Stale int
+}
+
+func (m *Module) loadPortfolio(ctx context.Context, actor ids.ID, q url.Values, limit, offset int, dashboard bool) (portfolioPage, error) {
+	var out portfolioPage
+	var filters [2]*ids.ID
+	for i, k := range []string{"firm_id", "property_id"} {
+		if v := q.Get(k); v != "" {
+			id, err := ids.ParseV7(v)
+			if err != nil {
+				return out, apperrors.InvalidRequest(k + " must be a canonical id.")
+			}
+			filters[i] = &id
 		}
-		switch {
-		case !live:
-			it.Freshness = "NOT_LIVE"
-		case now.Sub(it.LastSyncedAt) > FreshFor:
-			it.Freshness = "STALE"
-		default:
-			it.Freshness = "FRESH"
-		}
-		out = append(out, it)
 	}
-	return out, rows.Err()
+	source := q.Get("source")
+	if source != "" && source != "OWNER" && source != "BUSINESS" {
+		return out, apperrors.InvalidRequest("Choose OWNER or BUSINESS.")
+	}
+	search := strings.ToLower(strings.TrimSpace(q.Get("q")))
+	if len(search) > 36 {
+		return out, apperrors.InvalidRequest("Enter up to 36 characters of a property or mandate reference.")
+	}
+	err := m.rt.Pool.QueryRow(ctx, portfolioPageSQL, actor, m.rt.Now().Add(-FreshFor), filters[0], source, filters[1], q.Get("state"), q.Get("freshness"), search, limit, offset, dashboard).
+		Scan(&out.Total, &out.Fresh, &out.Stale, &out.Items)
+	return out, err
 }
 
 func pageBounds(q url.Values) (int, int, error) {
@@ -105,38 +137,22 @@ func pageBounds(q url.Values) (int, int, error) {
 }
 
 func (m *Module) portfolio(w http.ResponseWriter, r *http.Request) {
-	items, err := m.loadPortfolio(r.Context(), domainkit.ActorID(r.Context()))
-	if err != nil {
-		domainkit.Fail(w, r, err)
-		return
-	}
 	q := r.URL.Query()
 	limit, offset, err := pageBounds(q)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	out := []PortfolioItem{}
-	for _, it := range items {
-		if s := q.Get("source"); s != "" && s != it.MandateSource {
-			continue
-		}
-		if s := q.Get("property_id"); s != "" && s != it.PropertyID.String() {
-			continue
-		}
-		if s := q.Get("state"); s != "" && s != it.SourceState {
-			continue
-		}
-		if f := q.Get("firm_id"); f != "" && (it.FirmID == nil || it.FirmID.String() != f) {
-			continue
-		}
-		if value := q.Get("freshness"); value != "" && it.Freshness != value {
-			continue
-		}
-		out = append(out, it)
+	page, err := m.loadPortfolio(r.Context(), domainkit.ActorID(r.Context()), q, limit, offset, false)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
 	}
-	end := min(len(out), offset+limit)
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out[min(offset, end):end], "fresh_for_seconds": int(FreshFor.Seconds()), "total": len(out), "has_more": end < len(out)})
+	out := make([]PortfolioItem, len(page.Items))
+	for i, x := range page.Items {
+		out[i] = x.PortfolioItem
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out, "fresh_for_seconds": int(FreshFor.Seconds()), "total": page.Total, "has_more": offset+len(out) < page.Total})
 }
 
 // refresh verifies a mandate live at its source. A live answer records the
@@ -218,14 +234,20 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a calendar window of up to 92 days."))
 		return
 	}
-	items, err := m.loadPortfolio(ctx, actor)
+	firm := r.URL.Query().Get("firm_id")
+	page, err := m.loadPortfolio(ctx, actor, url.Values{"firm_id": {firm}}, 50, 0, true)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	visible := taskVisibility
+	var firmID *ids.ID
+	if firm != "" {
+		id, _ := ids.ParseV7(firm)
+		firmID = &id
+	}
+	visible := taskVisibility + ` AND ($2::uuid IS NULL OR (t.manager_owner_type='FIRM' AND t.manager_owner_id=$2))`
 	byState := map[string]int{}
-	rows, err := m.rt.Pool.Query(ctx, `SELECT t.state,count(*) FROM field_tasks t WHERE `+visible+` GROUP BY t.state`, actor)
+	rows, err := m.rt.Pool.Query(ctx, `SELECT t.state,count(*) FROM field_tasks t WHERE `+visible+` GROUP BY t.state`, actor, firmID)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
@@ -246,10 +268,13 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 	}
 	rows.Close()
 	var overdue, pendingApprovals, unknownCommands, openReconciliation int
-	if err = m.rt.Pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM field_tasks t WHERE `+visible+` AND t.due_at<now() AND t.state NOT IN ('COMPLETED','CANCELLED')),
-		(SELECT count(*) FROM source_approval_refs WHERE actor_account_id=$1 AND state IN ('REQUESTED','PENDING')),
-		(SELECT count(*) FROM delegated_commands WHERE actor_account_id=$1 AND state='UNKNOWN_PENDING_READBACK'),
-		(SELECT count(*) FROM reconciliation_tasks WHERE actor_id=$1 AND state='OPEN')`, actor).Scan(&overdue, &pendingApprovals, &unknownCommands, &openReconciliation); err != nil {
+	if err = m.rt.Pool.QueryRow(ctx, portfolioSQL+` SELECT (SELECT count(*) FROM field_tasks t WHERE `+strings.ReplaceAll(visible, "$2", "$3")+` AND t.due_at<now() AND t.state NOT IN ('COMPLETED','CANCELLED')),
+		(SELECT count(*) FROM source_approval_refs a WHERE actor_account_id=$1 AND state IN ('REQUESTED','PENDING')
+  AND ($3::uuid IS NULL OR EXISTS (SELECT 1 FROM visible v WHERE v.firm_id=$3 AND v.src=a.mandate_source AND v.id=a.mandate_id))),
+		(SELECT count(*) FROM delegated_commands c WHERE actor_account_id=$1 AND state='UNKNOWN_PENDING_READBACK'
+  AND ($3 IS NULL OR EXISTS (SELECT 1 FROM visible v WHERE v.firm_id=$3 AND v.src=c.mandate_source AND v.id=c.mandate_id))),
+		(SELECT count(*) FROM reconciliation_tasks r WHERE actor_id=$1 AND state='OPEN'
+  AND ($3 IS NULL OR EXISTS (SELECT 1 FROM field_tasks t WHERE t.id=r.task_id AND `+strings.ReplaceAll(visible, "$2", "$3")+`)))`, actor, now.Add(-FreshFor), firmID).Scan(&overdue, &pendingApprovals, &unknownCommands, &openReconciliation); err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
@@ -266,7 +291,7 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 	}
 	calendar := []calendarItem{}
 	rows, err = m.rt.Pool.Query(ctx, `SELECT t.id,t.title,t.kind,t.state,t.assignee_id,t.scheduled_start,t.duration_minutes,t.timezone,t.due_at FROM field_tasks t WHERE `+visible+`
-		AND t.scheduled_start>=$2 AND t.scheduled_start<$3 AND t.state NOT IN ('CANCELLED') ORDER BY t.scheduled_start LIMIT 500`, actor, from, to)
+		AND t.scheduled_start>=$3 AND t.scheduled_start<$4 AND t.state NOT IN ('CANCELLED') ORDER BY t.scheduled_start LIMIT 500`, actor, firmID, from, to)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
@@ -286,7 +311,7 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 	}
 	rows.Close()
 	workload := map[string]int{}
-	rows, err = m.rt.Pool.Query(ctx, `SELECT t.assignee_id::text,count(*) FROM field_tasks t WHERE `+visible+` AND t.assignee_id IS NOT NULL AND t.state NOT IN ('COMPLETED','CANCELLED') GROUP BY t.assignee_id`, actor)
+	rows, err = m.rt.Pool.Query(ctx, `SELECT t.assignee_id::text,count(*) FROM field_tasks t WHERE `+visible+` AND t.assignee_id IS NOT NULL AND t.state NOT IN ('COMPLETED','CANCELLED') GROUP BY t.assignee_id`, actor, firmID)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
@@ -313,23 +338,11 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 		Actions       []QuickAction `json:"actions"`
 	}
 	quick := []mandateActions{}
-	fresh, stale, notLive := 0, 0, 0
-	for i, it := range items {
-		switch it.Freshness {
-		case "FRESH":
-			fresh++
-		case "STALE":
-			stale++
-		default:
-			notLive++
-		}
-		if i >= 50 {
-			continue
-		}
+	for _, it := range page.Items {
 		ma := mandateActions{MandateSource: it.MandateSource, MandateID: it.MandateID, Freshness: it.Freshness, Actions: []QuickAction{}}
 		for _, a := range commands.Registry {
 			capability := a.SourceCapability(it.MandateSource)
-			if capability == "" {
+			if capability == "" || !a.DirectCommand(it.MandateSource) {
 				continue // the source category cannot delegate it at all
 			}
 			qa := QuickAction{Action: a.Key, Reason: "OK"}
@@ -338,6 +351,8 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 				qa.Reason = "MANDATE_NOT_LIVE"
 			case !slices.Contains(it.Capabilities, capability):
 				qa.Reason = "CAPABILITY_NOT_GRANTED"
+			case it.FirmID != nil && !slices.Contains(it.Staff, a.FirmCapability):
+				qa.Reason = "STAFF_SCOPE_REQUIRED"
 			case it.Freshness == "STALE":
 				qa.Reason = "MANDATE_STALE"
 			case a.Approval == "ALWAYS":
@@ -353,7 +368,7 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 	}
 	domainkit.Data(w, http.StatusOK, map[string]any{
 		"window":          map[string]any{"from": from, "to": to},
-		"mandates":        map[string]any{"total": len(items), "fresh": fresh, "stale": stale, "not_live": notLive},
+		"mandates":        map[string]any{"total": page.Total, "fresh": page.Fresh, "stale": page.Stale, "not_live": page.Total - page.Fresh - page.Stale},
 		"tasks":           map[string]any{"by_state": byState, "overdue": overdue},
 		"approvals":       map[string]any{"pending": pendingApprovals},
 		"commands":        map[string]any{"unknown_outcome": unknownCommands},

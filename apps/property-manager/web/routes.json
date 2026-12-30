@@ -414,7 +414,8 @@
     "keyed": false,
     "query": [
       "from",
-      "to"
+      "to",
+      "firm_id"
     ]
   },
   "P057": {
@@ -1284,6 +1285,7 @@
       "limit",
       "offset",
       "freshness",
+      "q",
       "firm_id",
       "source",
       "property_id",

@@ -173,10 +173,10 @@ func Digest(action string, assignment ids.ID, payload map[string]any) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// directCommand distinguishes the full catalogue from the scoped menu.
+// DirectCommand distinguishes the full catalogue from the scoped menu.
 // Reports and insurance attachments have dedicated PM routes. Business
 // reserves guest settlement, tenancy activation and spend changes to staff.
-func (a Action) directCommand(source string) bool {
+func (a Action) DirectCommand(source string) bool {
 	switch a.Key {
 	case "REPORT_SUBMIT", "INSURANCE_CLAIM_EVIDENCE":
 		return false

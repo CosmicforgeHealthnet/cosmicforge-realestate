@@ -484,6 +484,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   String? firm;
   int tab = 0;
   int portfolioPage = 0;
+  String propertySearch = '';
   int epoch = 0;
   String filter = '';
   bool replay = false;
@@ -523,6 +524,10 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   void go(int v, [String value = '']) => setState(() {
     tab = v;
     filter = value;
+    if (v == 1) {
+      portfolioPage = 0;
+      propertySearch = '';
+    }
   });
   Future<void> logout() async {
     try {
@@ -567,6 +572,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
 
   void switchFirm(String? id) => setState(() {
     firm = id;
+    propertySearch = '';
     portfolioPage = 0;
     epoch++;
     tab = 0;
@@ -659,7 +665,9 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                           fontFamily: 'Fraunces',
                         ),
                       ),
-                      const Text('All visible work'),
+                      Text(
+                        firm == null ? 'All visible work' : 'Company workspace',
+                      ),
                       const SizedBox(height: 18),
                       GuideCard(
                         sdk,
@@ -671,7 +679,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                         (v) => setState(() => replay = v),
                       ),
                       Load(
-                        () => sdk.p056(),
+                        () => sdk.p056(query: P056Query({'firm_id': ?firm})),
                         (a) => Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -706,6 +714,41 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                     ).textTheme.headlineSmall,
                                   ),
                                   onTap: () => go(metric.$3, metric.$4),
+                                ),
+                              ),
+                            if (a.mandates.total > 0)
+                              Card(
+                                child: ExpansionTile(
+                                  title: const Text('Mandate health'),
+                                  children: [
+                                    const Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                      ),
+                                      child: Text(
+                                        'Freshness reflects the last source check. Opening a record checks your current authority.',
+                                      ),
+                                    ),
+                                    for (final item in [
+                                      ('Fresh', a.mandates.fresh, 'FRESH'),
+                                      ('Stale', a.mandates.stale, 'STALE'),
+                                      (
+                                        'Not live',
+                                        a.mandates.not_live,
+                                        'NOT_LIVE',
+                                      ),
+                                    ])
+                                      ListTile(
+                                        title: Text(item.$1),
+                                        subtitle: LinearProgressIndicator(
+                                          value: item.$2 / a.mandates.total,
+                                          semanticsLabel:
+                                              '${item.$1}, ${item.$2} of ${a.mandates.total}',
+                                        ),
+                                        trailing: Text('${item.$2}'),
+                                        onTap: () => go(1, item.$3),
+                                      ),
+                                  ],
                                 ),
                               ),
                             Text(
@@ -748,14 +791,58 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                         key: ValueKey('agreements.$firm.$epoch'),
                       ),
                     if (tab == 1 && firm == null) SourceOffers(sdk, reload),
+                    if (tab == 1) ...[
+                      TextFormField(
+                        key: ValueKey('query.$firm.$propertySearch'),
+                        initialValue: propertySearch,
+                        maxLength: 36,
+                        decoration: InputDecoration(
+                          labelText: 'Property or mandate reference',
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: propertySearch.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: 'Clear search',
+                                  onPressed: () => setState(() {
+                                    propertySearch = '';
+                                    portfolioPage = 0;
+                                  }),
+                                  icon: const Icon(Icons.close),
+                                ),
+                        ),
+                        textInputAction: TextInputAction.search,
+                        onFieldSubmitted: (v) => setState(() {
+                          propertySearch = v.trim();
+                          portfolioPage = 0;
+                        }),
+                      ),
+                      Wrap(
+                        spacing: 6,
+                        children: [
+                          for (final v in ['', 'FRESH', 'STALE', 'NOT_LIVE'])
+                            ChoiceChip(
+                              label: Text(v.isEmpty ? 'All' : title(v)),
+                              selected: filter == v,
+                              onSelected: (_) => setState(() {
+                                filter = v;
+                                portfolioPage = 0;
+                              }),
+                            ),
+                        ],
+                      ),
+                    ],
                     if (tab == 1)
                       Load(
-                        key: ValueKey('portfolio.$firm.$portfolioPage.$epoch'),
+                        key: ValueKey(
+                          'portfolio.$firm.$filter.$propertySearch.$portfolioPage.$epoch',
+                        ),
                         () => sdk.p167(
                           query: P167Query({
                             'firm_id': ?firm,
                             'limit': 20,
                             'offset': portfolioPage * 20,
+                            if (filter.isNotEmpty) 'freshness': filter,
+                            if (propertySearch.isNotEmpty) 'q': propertySearch,
                           }),
                         ),
                         (p) => Column(

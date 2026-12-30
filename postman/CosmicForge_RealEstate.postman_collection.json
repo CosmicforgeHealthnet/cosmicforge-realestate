@@ -733888,7 +733888,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/dashboard?from={{from}}&to={{to}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/dashboard?from={{from}}&to={{to}}&firm_id={{firm_id}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -733906,6 +733906,10 @@
                     {
                       "key": "to",
                       "value": "{{to}}"
+                    },
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
                     }
                   ]
                 },
@@ -733938,7 +733942,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/portfolio?limit={{limit}}&offset={{offset}}&freshness={{freshness}}&firm_id={{firm_id}}&source={{source}}&property_id={{property_id}}&state={{state}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/portfolio?limit={{limit}}&offset={{offset}}&freshness={{freshness}}&q={{q}}&firm_id={{firm_id}}&source={{source}}&property_id={{property_id}}&state={{state}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -733960,6 +733964,10 @@
                     {
                       "key": "freshness",
                       "value": "{{freshness}}"
+                    },
+                    {
+                      "key": "q",
+                      "value": "{{q}}"
                     },
                     {
                       "key": "firm_id",

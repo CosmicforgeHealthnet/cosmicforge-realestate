@@ -1191,10 +1191,16 @@ function Home({
   end.setDate(end.getDate() + (view === "Day" ? 1 : 7));
   const d = useRead(
     "P056",
-    { query: { from: start.toISOString(), to: end.toISOString() } },
+    {
+      query: {
+        firm_id: workspace || undefined,
+        from: start.toISOString(),
+        to: end.toISOString(),
+      },
+    },
     epoch,
   );
-  const portfolio = useRead("P167", { query: { limit: 1 } }, epoch);
+
   const [days, range] = useState(30),
     [compare, comparison] = useState(false);
   const [windowEnd, stamp] = useState(Date.now);
@@ -1254,7 +1260,7 @@ function Home({
     <>
       <div className="heading">
         <div>
-          <small>All visible work</small>
+          <small>{workspace ? "Company workspace" : "All visible work"}</small>
           <h1>Today, {me.display_name.split(" ")[0]}</h1>
         </div>
         <span>Updated {date(a.generated_at)}</span>
@@ -1377,18 +1383,14 @@ function Home({
             <Building2 />
             Mandate health
           </h2>
-          {portfolio.error ? (
-            <Loading {...portfolio} />
-          ) : (
-            <Bars
-              items={{
-                Fresh: a.mandates.fresh,
-                Stale: a.mandates.stale,
-                "Not live": a.mandates.not_live,
-              }}
-              go={(s) => go("portfolio?" + s.toUpperCase().replace(" ", "_"))}
-            />
-          )}
+          <Bars
+            items={{
+              Fresh: a.mandates.fresh,
+              Stale: a.mandates.stale,
+              "Not live": a.mandates.not_live,
+            }}
+            go={(s) => go("portfolio?" + s.toUpperCase().replace(" ", "_"))}
+          />
           <p>
             Freshness reflects the last source check. Permission is checked
             again for each action.

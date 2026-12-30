@@ -1,6 +1,7 @@
 node_modules/
 dist/
 test-results/
+metrics-work/
 playwright-report/
 .env*
 !.env.example

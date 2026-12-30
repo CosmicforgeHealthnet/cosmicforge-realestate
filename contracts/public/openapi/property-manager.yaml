@@ -18227,6 +18227,15 @@
               "format": "date-time",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "firm_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -45970,6 +45979,15 @@
           {
             "in": "query",
             "name": "freshness",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Partial property or mandate reference, up to 36 characters.",
+            "in": "query",
+            "name": "q",
             "required": false,
             "schema": {
               "type": "string"
