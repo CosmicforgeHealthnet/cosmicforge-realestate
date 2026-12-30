@@ -1,0 +1,188 @@
+import { chromium, expect } from "@playwright/test";
+const {
+  PM_TEST_ORIGIN: origin,
+  PM_TEST_OTP: delivery,
+  PM_TEST_EMAIL: email,
+  PM_TEST_PROPERTY: property,
+} = process.env;
+for (const target of [origin, delivery])
+  if (new URL(target).hostname !== "127.0.0.1")
+    throw Error("Loopback fixture only");
+const business = process.env.PM_TEST_SOURCE === "BUSINESS";
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1366, height: 960 } });
+page.setDefaultTimeout(18000);
+const seen = [];
+let step = "sign in";
+page.on("response", (response) => {
+  if (response.url().includes("/session/"))
+    seen.push([response.url().split("/").pop(), response.status()]);
+});
+const button = (name) => page.getByRole("button", { name, exact: true });
+const click = (name) => button(name).click();
+const confirm = async (name) => {
+  await click(name);
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Confirm", exact: true })
+    .click();
+};
+async function submit(op, name, review = false) {
+  step = name;
+  const done = page.waitForResponse((r) => r.url().endsWith("/session/" + op));
+  if (review) await confirm(name);
+  else await click(name);
+  const r = await done;
+  if (!r.ok()) throw Error(op);
+}
+try {
+  await page.goto(origin + "/manager/home");
+  await page.getByLabel("Email or verified phone").fill(email);
+  await click("Send code");
+  await page.getByLabel("Verification code").waitFor();
+  let code = "";
+  await expect
+    .poll(
+      async () => {
+        code = await (await fetch(delivery + "/otp")).text();
+        return /^\d{6}$/.test(code);
+      },
+      { timeout: 45000 },
+    )
+    .toBe(true);
+  await page.getByLabel("Verification code").fill(code);
+  await click("Verify code");
+  await click("Skip tour");
+  await expect(button("Skip tour")).toHaveCount(0);
+  step = "review mandate";
+  await click("Portfolio");
+  await click(business ? "Business mandates" : "Owner mandates");
+  await page
+    .getByText(business ? "Delegated management" : "Full management", {
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.getByText("Property " + property, { exact: true }),
+  ).toBeVisible();
+  await submit(business ? "P131" : "P151", "Accept mandate", true);
+  step = "checklist";
+  await click("Work");
+  await click("Manage checklists");
+  await page.getByText("New checklist", { exact: true }).click();
+  await page.getByLabel("Checklist name").fill("Arrival inspection");
+  await page.getByLabel("What should be checked?").fill("Check entry lighting");
+  await submit("P115", "Create checklist", true);
+  step = "active property";
+  await click("Portfolio");
+  const row = page.getByText("Property · " + property.slice(-8).toUpperCase(), {
+    exact: true,
+  });
+  await expect
+    .poll(
+      async () => {
+        await page.reload();
+        await page
+          .getByRole("heading", { name: "Managed properties" })
+          .waitFor();
+        return row.locator("xpath=ancestor::button").count();
+      },
+      { timeout: 60000, intervals: [1200, 2400] },
+    )
+    .toBe(1);
+  await row.click();
+  await page.getByRole("heading", { name: "Manage this property" }).waitFor();
+  step = "source listings";
+  const listings = page.waitForResponse((r) =>
+    r.url().endsWith("/session/P126"),
+  );
+  await click("Listings");
+  if (!(await listings).ok()) throw Error("listings");
+  step = "schedule inspection";
+  await page.getByLabel("Task title").fill("Inspect the entry");
+  await page.getByLabel("Visit type").selectOption("INSPECTION");
+  await page
+    .getByLabel("Inspection template")
+    .selectOption({ label: "Arrival inspection" });
+  const next = new Date(Date.now() + 3600000);
+  await page
+    .getByLabel("Starts in your local time")
+    .fill(
+      new Date(+next - next.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16),
+    );
+  await submit("P075", "Create task");
+  await page.getByText("Inspect the entry", { exact: true }).first().click();
+  await submit("P086", "Start work");
+  await submit("P081", "Open inspection");
+  await page
+    .locator("summary")
+    .filter({ hasText: "Check entry lighting" })
+    .click();
+  await page.getByRole("combobox", { name: "Result" }).selectOption("PASS");
+  await page
+    .getByLabel("Notes", { exact: true })
+    .fill("Entry light and timer working");
+  await submit("P083", "Save observation");
+  await submit("P082", "Finish inspection", true);
+  await submit("P087", "Submit for review", true);
+  await expect(
+    page.getByText("Evidence submitted", { exact: true }).first(),
+  ).toBeVisible();
+  if (process.env.PM_REVIEW_DIR)
+    await page.screenshot({
+      path:
+        process.env.PM_REVIEW_DIR +
+        (business
+          ? "/pm-business-inspection.png"
+          : "/pm-inspection-signed.png"),
+      fullPage: true,
+    });
+  step = "work order";
+  await click("Portfolio");
+  await row.click();
+  await page
+    .locator("summary")
+    .filter({ hasText: "Request maintenance" })
+    .click();
+  await page.getByLabel("Issue", { exact: true }).fill("Kitchen leak");
+  await page
+    .getByLabel("Describe the problem")
+    .fill("Water is collecting below the kitchen sink");
+  await submit("P059", "Request maintenance", true);
+  await page.getByRole("heading", { name: "Command receipt" }).waitFor();
+  await expect
+    .poll(
+      async () => {
+        if (await page.getByText("Committed", { exact: true }).count())
+          return true;
+        await click("Check progress");
+        return false;
+      },
+      { timeout: 45000, intervals: [1200, 2500] },
+    )
+    .toBe(true);
+  await click("Return to inbox");
+  await click("Portfolio");
+  await row.click();
+  await click("Maintenance");
+  await expect(
+    page.getByText("Kitchen leak", { exact: true }).first(),
+  ).toBeVisible();
+  await click("Sign out");
+  await page.getByText("Welcome back").waitFor();
+  console.log(JSON.stringify(seen));
+} catch (error) {
+  console.error(JSON.stringify(seen));
+  throw Error(
+    "Mandate journey failed at " +
+      step +
+      " (" +
+      error.name +
+      ") " +
+      error.stack?.split("owner-browser.mjs:").pop()?.split(")")[0].slice(0, 8),
+  );
+} finally {
+  await browser.close();
+}

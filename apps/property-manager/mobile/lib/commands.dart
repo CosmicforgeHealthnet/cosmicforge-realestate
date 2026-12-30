@@ -127,6 +127,26 @@ class CommandJournal {
   }
 }
 
+Json viewingWindow(Json v, {required bool owner, bool reschedule = false}) {
+  final start = DateTime.parse(v['scheduled_for']).toUtc();
+  if (!start.isAfter(DateTime.now())) {
+    throw const GatewayError(422, 'FUTURE_TIME_REQUIRED');
+  }
+  final places = int.tryParse(v['capacity']?.toString() ?? '');
+  if (owner && !reschedule && (places == null || places < 1 || places > 20)) {
+    throw const GatewayError(422, 'CAPACITY_REQUIRED');
+  }
+  return {
+    'starts_at': start.toIso8601String(),
+    'ends_at': start.add(const Duration(hours: 1)).toIso8601String(),
+    if (!reschedule && owner) ...{'capacity': places, 'mode': 'PHYSICAL'},
+    if (!reschedule && !owner) ...{
+      'kind': v['kind'],
+      'prospect_reference': v['prospect_reference'],
+    },
+  };
+}
+
 class PropertyWork extends StatefulWidget {
   const PropertyWork(this.g, this.user, this.x, {super.key});
   final Gateway g;
@@ -233,6 +253,8 @@ class _PropertyWorkState extends State<PropertyWork> {
             Json base, {
             List<String> fields = const [],
             Map<String, List<String>> picks = const {},
+            bool schedule = false,
+            Json Function(Json)? encode,
           }) {
             final rule = actions[code];
             if (rule == null || rule.approval == 'ALWAYS') {
@@ -243,10 +265,14 @@ class _PropertyWorkState extends State<PropertyWork> {
               fields,
               picks,
               (values, key) async {
-                last = await log.perform(code, {...base, ...values}, key);
+                last = await log.perform(code, {
+                  ...base,
+                  ...(encode?.call(values) ?? values),
+                }, key);
               },
               updated,
-              key: ValueKey('$code.${base.values.join(".")}.$refresh'),
+              scheduled: schedule,
+              key: ValueKey('$code.$name.${base.values.join(".")}.$refresh'),
             );
           }
 
@@ -294,6 +320,22 @@ class _PropertyWorkState extends State<PropertyWork> {
                       subtitle: Text(minorAmount(r[k], r['currency'])),
                     ),
                 if (id is String) ...[
+                  if (section == 'Applications') ...[
+                    action('APPLICATION_REVIEW', 'Start review', {
+                      'application_id': id,
+                    }),
+                    action(
+                      'APPLICATION_RECOMMEND',
+                      'Record a recommendation',
+                      {'application_id': id},
+                      fields: ['criterion'],
+                      picks: {
+                        'outcome': owner
+                            ? ['MET', 'NOT_MET']
+                            : ['MEETS', 'DOES_NOT_MEET'],
+                      },
+                    ),
+                  ],
                   if (section == 'Applications' &&
                       actions.containsKey('APPLICATION_DECIDE'))
                     _Proposal(
@@ -411,6 +453,24 @@ class _PropertyWorkState extends State<PropertyWork> {
                     }),
                   ],
                   if (section == 'Listings') ...[
+                    if (state == 'PUBLISHED' || !owner)
+                      action(
+                        'VIEWING_CREATE',
+                        owner
+                            ? 'Offer a one-hour visit'
+                            : 'Arrange a one-hour visit',
+                        {'listing_id': id},
+                        schedule: true,
+                        fields: [if (!owner) 'prospect_reference'],
+                        picks: {
+                          if (owner)
+                            'capacity': [for (int i = 1; i <= 20; i++) '$i']
+                          else
+                            'kind': ['IN_PERSON', 'VIRTUAL'],
+                        },
+                        encode: (v) => viewingWindow(v, owner: owner),
+                      ),
+
                     if (state == 'PUBLISHED')
                       action(
                         'LISTING_PAUSE',
@@ -443,9 +503,94 @@ class _PropertyWorkState extends State<PropertyWork> {
                         'VIEWING_CANCEL',
                         'Cancel visit',
                         {'viewing_id': id},
-                        fields: ['reason'],
+                        fields: [if (!owner) 'reason'],
+                        picks: {
+                          if (owner)
+                            'reason_code': [
+                              'OWNER_UNAVAILABLE',
+                              'PROPERTY_UNAVAILABLE',
+                              'SAFETY_CONCERN',
+                              'CUSTOMER_REQUEST',
+                              'DUPLICATE',
+                              'OTHER',
+                            ],
+                        },
+                        encode: (v) => {
+                          ...v,
+                          if (owner) 'reason': title(v['reason_code']),
+                        },
                       ),
+                    if (['CONFIRMED', 'REQUESTED'].contains(state))
+                      action(
+                        'VIEWING_RESCHEDULE',
+                        'Reschedule one-hour visit',
+                        {'viewing_id': id},
+                        schedule: true,
+                        encode: (v) =>
+                            viewingWindow(v, owner: owner, reschedule: true),
+                      ),
+                    if (state == 'CONFIRMED') ...[
+                      action('VIEWING_ATTEND', 'Check in visitor', {
+                        'viewing_id': id,
+                      }),
+                      if (owner)
+                        action(
+                          'VIEWING_ATTEND',
+                          'Check in with a visitor code',
+                          {'viewing_id': id},
+                          fields: ['access_code'],
+                        ),
+                    ],
+                    if (['CHECKED_IN', 'ATTENDED'].contains(state))
+                      action('VIEWING_COMPLETE', 'Record completed visit', {
+                        'viewing_id': id,
+                        'outcome': 'COMPLETED',
+                      }),
                   ],
+                  if (section == 'Night audits' &&
+                      state == 'VALIDATED' &&
+                      r['snapshot_digest'] is String &&
+                      r['business_date'] is String)
+                    action('HOTEL_NIGHT_AUDIT_ACTION', 'Close validated day', {
+                      'audit_id': id,
+                      'business_date': r['business_date'],
+                      'step': 'CLOSE',
+                      'snapshot_digest': r['snapshot_digest'],
+                    }),
+                  if (section == 'Tenancies' && owner) ...[
+                    action(
+                      'TENANCY_MOVE_OUT',
+                      'Start move-out',
+                      {'tenancy_id': id, 'action': 'START'},
+                      schedule: true,
+                      encode: (v) => {
+                        'move_out_date': DateFormat(
+                          'yyyy-MM-dd',
+                        ).format(DateTime.parse(v['scheduled_for']).toLocal()),
+                      },
+                    ),
+                    action(
+                      'TENANCY_MOVE_OUT',
+                      'Schedule move-out inspection',
+                      {'tenancy_id': id, 'action': 'SCHEDULE_INSPECTION'},
+                      schedule: true,
+                      encode: (v) => {'inspection_at': v['scheduled_for']},
+                    ),
+                    for (final step in [
+                      'COMPLETE_INSPECTION',
+                      'KEYS_RETURNED',
+                      'COMPLETE',
+                    ])
+                      action('TENANCY_MOVE_OUT', title(step), {
+                        'tenancy_id': id,
+                        'action': step,
+                      }),
+                  ],
+                  if (section == 'Tenancies' && !owner && version is int)
+                    action('TENANCY_MOVE_OUT', 'End tenancy', {
+                      'tenancy_id': id,
+                      'version': version,
+                    }),
                   if (section == 'Tenancies' && owner)
                     action('TENANCY_MOVE_IN', 'Record move-in', {
                       'tenancy_id': id,
@@ -639,11 +784,35 @@ class _PropertyWorkState extends State<PropertyWork> {
                   updated,
                   key: ValueKey('supplier.$refresh'),
                 ),
+              if (actions.keys.any((k) => k != 'OWNER_APPROVAL_REQUEST'))
+                action(
+                  'OWNER_APPROVAL_REQUEST',
+                  'Ask the principal a question',
+                  {},
+                  fields: ['summary'],
+                  picks: {
+                    'requested_action': actions.keys
+                        .where((v) => v != 'OWNER_APPROVAL_REQUEST')
+                        .toList(),
+                  },
+                ),
+              if (!owner)
+                action(
+                  'HOTEL_NIGHT_AUDIT_ACTION',
+                  'Validate a trading day',
+                  {'step': 'VALIDATE'},
+                  schedule: true,
+                  encode: (v) => {
+                    'business_date': DateFormat(
+                      'yyyy-MM-dd',
+                    ).format(DateTime.parse(v['scheduled_for']).toLocal()),
+                  },
+                ),
               action(
                 'MAINTENANCE_CREATE',
                 'Request maintenance',
-                {if (!owner) 'kind': 'REACTIVE'},
-                fields: ['title', 'description'],
+                {},
+                fields: ['title', owner ? 'description' : 'reason'],
                 picks: {
                   if (owner)
                     'category': [
@@ -653,7 +822,16 @@ class _PropertyWorkState extends State<PropertyWork> {
                       'CARPENTRY',
                       'PAINTING',
                     ],
-                  'priority': ['NORMAL', 'LOW', 'HIGH', 'EMERGENCY'],
+                  if (owner)
+                    'priority': ['NORMAL', 'LOW', 'HIGH', 'EMERGENCY']
+                  else
+                    'kind': [
+                      'CORRECTIVE',
+                      'INSPECTION_FINDING',
+                      'SAFETY',
+                      'GUEST_REQUEST',
+                      'QUALITY_ISSUE',
+                    ],
                 },
               ),
               action(
@@ -753,9 +931,24 @@ class _CommandFormState extends State<_CommandForm> {
         ),
       for (final k in widget.fields)
         TextField(
-          decoration: InputDecoration(labelText: title(k)),
-          maxLength: k == 'title' ? 160 : 1000,
-          maxLines: k == 'title' ? 1 : 3,
+          decoration: InputDecoration(
+            labelText: title(k),
+            helperText: k == 'prospect_reference'
+                ? 'Use the lead reference. Omit personal details.'
+                : null,
+            helperMaxLines: 2,
+          ),
+          obscureText: k == 'access_code',
+          enableSuggestions: k != 'access_code',
+          autocorrect: k != 'access_code',
+          maxLength: k == 'access_code'
+              ? 6
+              : k == 'summary'
+              ? 500
+              : k == 'title'
+              ? 160
+              : 1000,
+          maxLines: k == 'title' || k == 'access_code' ? 1 : 3,
           onChanged: (v) => values[k] = v.trim(),
         ),
       for (final e in widget.choices.entries)

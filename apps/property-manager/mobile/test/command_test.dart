@@ -8,6 +8,28 @@ import 'package:property_manager/gateway.dart';
 import 'package:property_manager/generated.dart';
 
 void main() {
+  test('viewings use UTC and require an end for owner reschedules', () {
+    final v = {
+      'scheduled_for': '2099-01-02T10:00:00+01:00',
+      'capacity': '2',
+      'prospect_reference': 'ref-01',
+      'kind': 'VIRTUAL',
+    };
+    final owner = viewingWindow(v, owner: true);
+    expect(owner['starts_at'], '2099-01-02T09:00:00.000Z');
+    expect(owner['capacity'], 2);
+    expect(owner.containsKey('prospect_reference'), isFalse);
+    expect(viewingWindow(v, owner: true, reschedule: true), {
+      'starts_at': owner['starts_at'],
+      'ends_at': '2099-01-02T10:00:00.000Z',
+    });
+    expect(viewingWindow(v, owner: false)['prospect_reference'], 'ref-01');
+    expect(
+      () => viewingWindow({...v, 'capacity': '0'}, owner: true),
+      throwsA(isA<GatewayError>()),
+    );
+  });
+
   const x = P167ResultItemsItem({
     'mandate_id': 'abc',
     'mandate_source': 'OWNER',

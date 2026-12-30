@@ -38,6 +38,11 @@ func (p *platformEnv) managedListingOf(t *testing.T, tag, transaction string, ca
 // A candidate journey can adopt the very same owner and title later using
 // the second, unused recovery code. Other journeys discard the closure.
 func (p *platformEnv) managedListingIdentity(t *testing.T, tag, transaction string, capabilities []string, spendLimit int64) (managedListing, func() personalAlias) {
+	return p.listingWithOffer(t, tag, transaction, capabilities, spendLimit, true)
+}
+
+// A browser scenario must make its own decision on the offer.
+func (p *platformEnv) listingWithOffer(t *testing.T, tag, transaction string, capabilities []string, spendLimit int64, accept bool) (managedListing, func() personalAlias) {
 	t.Helper()
 	tok, ownerID := p.activeOwner(t)
 	pdf := func(s string) []byte { return append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(s), 200)...) }
@@ -66,13 +71,16 @@ func (p *platformEnv) managedListingIdentity(t *testing.T, tag, transaction stri
 	}
 	propertyID, listingID := p.primaryListing(tok, category, kind, transaction, details, pricing, photos, deed)
 	recovery := p.secureOwnerFixture(tok)
-	return p.acceptOwnerAssignment(t, managedListing{tok: tok, mgrTok: mgrTok, mgrEmail: mgrEmail, propertyID: propertyID, listingID: listingID}, mgrID, capabilities, spendLimit), func() personalAlias {
+	return p.ownerOffer(t, managedListing{tok: tok, mgrTok: mgrTok, mgrEmail: mgrEmail, propertyID: propertyID, listingID: listingID}, mgrID, capabilities, spendLimit, accept), func() personalAlias {
 		return p.verifyPersonalWorkspace(tok, recovery, ownerID, propertyID)
 	}
 }
 
 // A fresh manager can receive a separate mandate on the same real listing.
 func (p *platformEnv) acceptOwnerAssignment(t *testing.T, m managedListing, mgrID ids.ID, capabilities []string, spendLimit int64) managedListing {
+	return p.ownerOffer(t, m, mgrID, capabilities, spendLimit, true)
+}
+func (p *platformEnv) ownerOffer(t *testing.T, m managedListing, mgrID ids.ID, capabilities []string, spendLimit int64, accept bool) managedListing {
 	t.Helper()
 	tok, mgrTok, propertyID := m.tok, m.mgrTok, m.propertyID
 	prop := dataMap(t, p.asUser(tok, "POST", "/api/v1/owner/manager-proposals", map[string]any{"property_id": propertyID, "manager_domain": "property-manager",
@@ -88,12 +96,15 @@ func (p *platformEnv) acceptOwnerAssignment(t *testing.T, m managedListing, mgrI
 		return mandate != nil && mandate["owner_assignment_id"] == assignmentID
 	}, "owner mandate never reached property-manager-service")
 	mid := mandate["id"].(string)
+	m.assignmentID, m.mandateID = assignmentID, mid
+	if !accept {
+		return m
+	}
 	dataMap(t, p.asUser(mgrTok, "POST", "/api/v1/property-manager/owner-mandates/"+mid+"/accept", map[string]any{"version": mandate["version"]}, ids.New().String()), 200)
 	testkit.Eventually(t, 45*time.Second, func() bool {
 		m := dataMap(t, p.asUser(mgrTok, "GET", "/api/v1/property-manager/owner-mandates/"+mid, nil, ""), 200)["mandate"].(map[string]any)
 		return m["owner_status"] == "ACTIVE"
 	}, "ACTIVE never projected to the manager")
-	m.assignmentID, m.mandateID = assignmentID, mid
 	return m
 }
 

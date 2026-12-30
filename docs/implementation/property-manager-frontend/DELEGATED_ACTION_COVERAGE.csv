@@ -8,22 +8,22 @@ C06,LISTING_EDIT,LISTING,CapListing,listing.manage,content:write,listing_id,list
 C07,LISTING_PUBLISH,LISTING,CapListing,listing.publish,content:write,listing_id,listing_id,Business,none,false,partial editor,partial editor,partial editor,UI unverified
 C08,LISTING_PAUSE,LISTING,CapListing,listing.pause,content:write,listing_id,listing_id,Business,none,false,partial editor,partial editor,partial editor,UI unverified
 C09,LISTING_AVAILABILITY_CONFIRM,LISTING,CapListing,availability.manage,content:write,listing_id,listing_id,no,none,false,partial editor,partial editor,partial editor,UI unverified
-C10,VIEWING_CREATE,VIEWING,CapViewing,viewings.manage,leads:write,"listing_id, starts_at",listing_id,no,none,false,partial editor,open,open,UI unverified
+C10,VIEWING_CREATE,VIEWING,CapViewing,viewings.manage,leads:write,"listing_id, starts_at",listing_id,no,none,false,partial editor,partial editor,partial editor,UI unverified
 C11,VIEWING_CONFIRM,VIEWING,CapViewing,viewings.manage,leads:write,viewing_id,viewing_id,no,none,false,partial editor,partial editor,partial editor,UI unverified
-C12,VIEWING_RESCHEDULE,VIEWING,CapViewing,viewings.manage,leads:write,"viewing_id, starts_at",viewing_id,no,none,false,partial editor,open,open,UI unverified
+C12,VIEWING_RESCHEDULE,VIEWING,CapViewing,viewings.manage,leads:write,"viewing_id, starts_at",viewing_id,no,none,false,partial editor,partial editor,partial editor,UI unverified
 C13,VIEWING_CANCEL,VIEWING,CapViewing,viewings.manage,leads:write,"viewing_id, reason",viewing_id,no,none,false,partial editor,partial editor,partial editor,UI unverified
-C14,VIEWING_ATTEND,VIEWING,CapViewing,viewings.manage,leads:write,viewing_id,viewing_id,no,none,false,partial editor,open,open,UI unverified
-C15,VIEWING_COMPLETE,VIEWING,CapViewing,viewings.manage,leads:write,viewing_id,viewing_id,no,none,false,partial editor,open,open,UI unverified
-C16,APPLICATION_REVIEW,APPLICATION,CapTenancy,applications.review,residential:write,application_id,application_id,no,none,false,partial editor,open,open,UI unverified
-C17,APPLICATION_RECOMMEND,APPLICATION,CapTenancy,applications.review,residential:write,"application_id, criterion, outcome",application_id,no,none,false,partial editor,open,open,UI unverified
+C14,VIEWING_ATTEND,VIEWING,CapViewing,viewings.manage,leads:write,viewing_id,viewing_id,no,none,false,partial editor,partial editor,partial editor,UI unverified
+C15,VIEWING_COMPLETE,VIEWING,CapViewing,viewings.manage,leads:write,viewing_id,viewing_id,no,none,false,partial editor,partial editor,partial editor,UI unverified
+C16,APPLICATION_REVIEW,APPLICATION,CapTenancy,applications.review,residential:write,application_id,application_id,no,none,false,partial editor,partial editor,partial editor,UI unverified
+C17,APPLICATION_RECOMMEND,APPLICATION,CapTenancy,applications.review,residential:write,"application_id, criterion, outcome",application_id,no,none,false,partial editor,partial editor,partial editor,UI unverified
 C18,APPLICATION_DECIDE,APPLICATION,CapTenancy,applications.decide,residential:write,"application_id, decision",application_id,yes,always,false,partial editor,partial editor,partial editor,"UI unverified, native approval unverified"
 C19,AGREEMENT_PREPARE,AGREEMENT,CapTenancy,agreements.manage,residential:write,agreement_kind,,no,none,false,partial editor,open,open,UI unverified
 C20,AGREEMENT_SIGN,AGREEMENT,CapTenancy,agreements.manage,residential:write,agreement_id,agreement_id,yes,always,false,partial editor,partial editor,partial editor,"UI unverified, native approval unverified"
 C21,TENANCY_MOVE_IN,TENANCY,CapTenancy,tenancy.manage,residential:write,tenancy_id,tenancy_id,no,none,false,partial editor,partial editor,partial editor,UI unverified
 C22,TENANCY_RENEW,TENANCY,CapTenancy,tenancy.manage,residential:write,tenancy_id,tenancy_id,yes,always,true,partial editor,partial editor,partial editor,"browser fixture approval, no commitment, native approval unverified"
 C23,TENANCY_NOTICE,TENANCY,CapTenancy,notices.issue,residential:write,"tenancy_id, notice_type",tenancy_id,yes,always,false,partial editor,partial editor,partial editor,"UI unverified, native approval unverified"
-C24,TENANCY_MOVE_OUT,TENANCY,CapTenancy,tenancy.manage,residential:write,tenancy_id,tenancy_id,no,none,false,partial editor,open,open,UI unverified
-C25,MAINTENANCE_CREATE,MAINTENANCE,CapMaintenance,maintenance.request,maintenance:write,title,,no,none,false,partial editor,partial editor,partial editor,browser lost reply fixture
+C24,TENANCY_MOVE_OUT,TENANCY,CapTenancy,tenancy.manage,residential:write,tenancy_id,tenancy_id,no,none,false,partial editor,partial editor,partial editor,UI unverified
+C25,MAINTENANCE_CREATE,MAINTENANCE,CapMaintenance,maintenance.request,maintenance:write,title,,no,none,false,partial editor,partial editor,partial editor,signed OWNER and BUSINESS web committed and source readback - pm-visits and pm-businessvisit
 C26,MAINTENANCE_QUOTE_REQUEST,MAINTENANCE,CapMaintenance,maintenance.request,maintenance:write,request_id,request_id,no,none,false,partial editor,partial editor,partial editor,UI unverified
 C27,MAINTENANCE_QUOTE_RECOMMEND,MAINTENANCE,CapMaintenance,maintenance.request,maintenance:write,"request_id, quote_id",request_id,no,none,false,partial editor,open,open,UI unverified
 C28,MAINTENANCE_APPROVE,MAINTENANCE,CapMaintenance,maintenance.approve,maintenance:write,request_id,request_id,no,aboveLimit,true,open,open,open,unverified
@@ -52,11 +52,11 @@ C50,HOTEL_ROOM_ASSIGN,HOTEL,CapShortlet,,pms:write,"reservation_id, reservation_
 C51,HOTEL_ROOM_STATUS,HOTEL,CapShortlet,,housekeeping:write,"room_id, status, expected_version",room_id,VACANT_CLEAN or INSPECTED,none,false,open,open,open,unverified
 C52,HOTEL_GUEST_REQUEST,HOTEL,CapShortlet,,inbox:reply,"reservation_id, request",reservation_id,no,none,false,partial editor,partial editor,partial editor,UI unverified
 C53,HOTEL_FOLIO_RECOMMEND,HOTEL,CapShortlet,,pms:read,"folio_id, recommendation",folio_id,no,none,false,partial editor,partial editor,partial editor,UI unverified
-C54,HOTEL_NIGHT_AUDIT_ACTION,HOTEL,CapShortlet,,pms:write,"business_date, step",,yes,aboveLimit,false,partial editor,open,open,UI unverified
+C54,HOTEL_NIGHT_AUDIT_ACTION,HOTEL,CapShortlet,,pms:write,"business_date, step",,yes,aboveLimit,false,partial editor,partial editor,partial editor,UI unverified
 C55,ACCESS_ISSUE,ACCESS,CapInspection,access.grant,,"device_id, relation_type, relation_id, starts_at, ends_at",device_id,no,none,false,open,open,open,unverified
 C56,ACCESS_REVOKE,ACCESS,CapInspection,access.revoke,,"grant_id, reason_code",grant_id,yes,none,false,open,open,open,unverified
 C57,ACCESS_KEY_TRANSFER,ACCESS,CapInspection,access.grant,,"key_id, to",key_id,yes,always,false,open,open,open,unverified
 C58,INSURANCE_INCIDENT,INSURANCE,CapInspection,property.edit,,"incident_type, occurred_at",,no,none,false,open,open,open,unverified
 C59,INSURANCE_CLAIM_EVIDENCE,INSURANCE,CapInspection,disputes.manage,,"incident_id, evidence_refs",incident_id,no,none,false,incident P119,incident P119,incident P119,"dedicated API, UI unverified"
-C60,OWNER_APPROVAL_REQUEST,APPROVAL,CapReport,property.view,listings:read,"requested_action, summary",,no,none,false,partial editor,open,open,UI unverified
+C60,OWNER_APPROVAL_REQUEST,APPROVAL,CapReport,property.view,listings:read,"requested_action, summary",,no,none,false,partial editor,partial editor,partial editor,UI unverified
 C61,REPORT_SUBMIT,REPORT,CapReport,property.view,listings:read,"period, summary",,no,none,false,reports P245,reports P245,reports P245,"dedicated API, browser fixture"

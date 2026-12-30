@@ -12052,5 +12052,33 @@
     "Test": "TestPropertyManagerBrowserRealProcess",
     "Action": "pass",
     "Elapsed": 139.47
+  },
+  {
+    "run": "pm-ownervisit",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerOwnerBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 39.89
+  },
+  {
+    "run": "pm-visits",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerOwnerBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 37.64
+  },
+  {
+    "run": "pm-visits",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerBusinessBrowserRealProcess",
+    "Action": "fail",
+    "Elapsed": 29.66
+  },
+  {
+    "run": "pm-businessvisit",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerBusinessBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 87.89
   }
 ]

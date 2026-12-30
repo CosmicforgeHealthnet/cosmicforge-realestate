@@ -576,9 +576,8 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                   }
                 : {
                     title: v.title,
-                    description: v.description,
-                    kind: "REACTIVE",
-                    priority: v.priority,
+                    reason: v.description,
+                    kind: v.kind,
                   },
             <>
               <label>
@@ -607,16 +606,35 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                   </select>
                 </label>
               )}
-              <label>
-                Priority
-                <select name="priority">
-                  {["NORMAL", "LOW", "HIGH", "EMERGENCY"].map((k) => (
-                    <option key={k} value={k}>
-                      {label(k)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {owner ? (
+                <label>
+                  Priority
+                  <select name="priority">
+                    {["NORMAL", "LOW", "HIGH", "EMERGENCY"].map((k) => (
+                      <option key={k} value={k}>
+                        {label(k)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <label>
+                  Request type
+                  <select name="kind">
+                    {[
+                      "CORRECTIVE",
+                      "INSPECTION_FINDING",
+                      "SAFETY",
+                      "GUEST_REQUEST",
+                      "QUALITY_ISSUE",
+                    ].map((k) => (
+                      <option key={k} value={k}>
+                        {label(k)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
             </>,
           )}
           {["LAND_INSPECT", "COMMERCIAL_INSPECT"].map((a) =>
@@ -816,28 +834,37 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                 "Confirm availability",
                                 () => ({ listing_id: id }),
                               )}
-                              {owner &&
-                                edit(
-                                  "VIEWING_CREATE",
-                                  "Offer a viewing slot",
-                                  (v) => ({
-                                    listing_id: id,
-                                    starts_at: new Date(v.start).toISOString(),
-                                    ends_at: new Date(
-                                      new Date(v.start).getTime() + 3600000,
-                                    ).toISOString(),
-                                    capacity: Number(v.capacity),
-                                    mode: "PHYSICAL",
-                                  }),
-                                  <>
-                                    <label>
-                                      One-hour visit · local start
-                                      <input
-                                        type="datetime-local"
-                                        name="start"
-                                        required
-                                      />
-                                    </label>
+                              {edit(
+                                "VIEWING_CREATE",
+                                owner
+                                  ? "Offer a viewing slot"
+                                  : "Arrange a viewing",
+                                (v) => ({
+                                  listing_id: id,
+                                  starts_at: new Date(v.start).toISOString(),
+                                  ends_at: new Date(
+                                    new Date(v.start).getTime() + 3600000,
+                                  ).toISOString(),
+                                  ...(owner
+                                    ? {
+                                        capacity: Number(v.capacity),
+                                        mode: "PHYSICAL",
+                                      }
+                                    : {
+                                        prospect_reference: v.prospect.trim(),
+                                        kind: v.kind,
+                                      }),
+                                }),
+                                <>
+                                  <label>
+                                    One-hour visit · local start
+                                    <input
+                                      type="datetime-local"
+                                      name="start"
+                                      required
+                                    />
+                                  </label>
+                                  {owner ? (
                                     <label>
                                       Places
                                       <input
@@ -848,8 +875,36 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                         required
                                       />
                                     </label>
-                                  </>,
-                                )}
+                                  ) : (
+                                    <>
+                                      <label>
+                                        Lead reference
+                                        <input
+                                          required
+                                          minLength={3}
+                                          maxLength={300}
+                                          name="prospect"
+                                        />
+                                      </label>
+                                      <p>
+                                        Use the assigned reference. Omit
+                                        personal details.
+                                      </p>
+                                      <label>
+                                        Format
+                                        <select name="kind">
+                                          <option value="IN_PERSON">
+                                            In person
+                                          </option>
+                                          <option value="VIRTUAL">
+                                            Virtual
+                                          </option>
+                                        </select>
+                                      </label>
+                                    </>
+                                  )}
+                                </>,
+                              )}
                             </>
                           )}
                           {target === "P267" && (
@@ -867,21 +922,56 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                     "Cancel viewing",
                                     (v) => ({
                                       viewing_id: id,
-                                      reason: v.reason,
+                                      reason: owner
+                                        ? label(v.reason_code)
+                                        : v.reason,
+                                      ...(owner
+                                        ? { reason_code: v.reason_code }
+                                        : {}),
                                     }),
-                                    requestReason,
+                                    owner ? (
+                                      <label>
+                                        Reason for cancellation
+                                        <select
+                                          required
+                                          name="reason_code"
+                                          defaultValue=""
+                                        >
+                                          <option value="" disabled>
+                                            Choose a reason
+                                          </option>
+                                          {[
+                                            "OWNER_UNAVAILABLE",
+                                            "PROPERTY_UNAVAILABLE",
+                                            "SAFETY_CONCERN",
+                                            "CUSTOMER_REQUEST",
+                                            "DUPLICATE",
+                                            "OTHER",
+                                          ].map((v) => (
+                                            <option key={v} value={v}>
+                                              {label(v)}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </label>
+                                    ) : (
+                                      requestReason
+                                    ),
                                   )}
                                   {edit(
                                     "VIEWING_RESCHEDULE",
                                     "Reschedule visit",
                                     (v) => ({
                                       viewing_id: id,
+                                      ends_at: new Date(
+                                        new Date(v.start).getTime() + 3600000,
+                                      ).toISOString(),
                                       starts_at: new Date(
                                         v.start,
                                       ).toISOString(),
                                     }),
                                     <label>
-                                      New local start
+                                      New local start · one hour
                                       <input
                                         type="datetime-local"
                                         name="start"
@@ -901,7 +991,13 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                   }),
                                   <label>
                                     Visitor code if issued
-                                    <input name="code" autoComplete="off" />
+                                    <input
+                                      name="code"
+                                      type="password"
+                                      inputMode="numeric"
+                                      pattern="[0-9]{6}"
+                                      autoComplete="off"
+                                    />
                                   </label>,
                                 )}
                               {["CHECKED_IN", "ATTENDED"].includes(state) &&

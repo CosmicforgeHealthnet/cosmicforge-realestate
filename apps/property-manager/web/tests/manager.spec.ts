@@ -602,6 +602,13 @@ test.beforeAll(async () => {
     }
     if (path === "communication-contexts") return send({ items: [topic] });
     if (path === "communication-contexts/" + topic.id) return send(topic);
+    if (path === "viewings")
+      return send({
+        mandate_id: mandate,
+        mandate_source: "OWNER",
+        property_id: property,
+        items: [{ id: rental, status: "CONFIRMED" }],
+      });
     if (path === "reservations")
       return send({
         mandate_id: mandate,
@@ -677,6 +684,16 @@ test.beforeAll(async () => {
           {
             action: "SHORTLET_CHECK_IN",
             category: "SHORTLET",
+            approval: "NONE",
+          },
+          {
+            action: "VIEWING_CANCEL",
+            category: "VIEWING",
+            approval: "NONE",
+          },
+          {
+            action: "VIEWING_RESCHEDULE",
+            category: "VIEWING",
             approval: "NONE",
           },
           {
@@ -1111,6 +1128,18 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await professional
     .getByRole("button", { name: "Requests", exact: true })
     .click();
+  await page.getByRole("button", { name: "Viewings", exact: true }).click();
+  await page.locator("summary").filter({ hasText: "Cancel viewing" }).click();
+  await page
+    .getByLabel("Reason for cancellation")
+    .selectOption("OWNER_UNAVAILABLE");
+  await page.locator("summary").filter({ hasText: "Reschedule visit" }).click();
+  await page.getByLabel("New local start").fill("2099-04-04T10:00");
+  await page
+    .getByRole("button", { name: "Reschedule visit", exact: true })
+    .click();
+  await page.getByRole("dialog").getByText("Go back").click();
+  expect(commands).toBe(0);
   await page.getByRole("button", { name: "Reservations", exact: true }).click();
   await expect(page.getByText(/Arrival 2026-03-15/)).toBeVisible();
   await expect(

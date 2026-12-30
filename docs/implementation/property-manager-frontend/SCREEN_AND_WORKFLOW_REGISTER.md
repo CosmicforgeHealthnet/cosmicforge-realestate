@@ -43,3 +43,5 @@ Flutter Portfolio includes appointments with live quote comparison, agreement ve
 Native property actions now include approval proposals, owner review, cancellation and explicit dispatch. Material and rental totals include supplier-quoted tax and any deposit. Dispatch and supplier states are shown separately. Service complaints, review and appeal use the source receipt digest and version.
 
 Flutter Professional Services now includes invitations and conversation consent, engagement disclosure, file scanning and verified report retrieval, charge disputes, complaints and appeals. Provider calls and the full signed workflow are unverified. On both clients, owner stays use the live P246 version and state. Business front desk actions remain excluded by the source.
+
+Portfolio now has signed acceptance for both mandate types through Work and back to Repairs. Viewing edits send paired times, source-specific cancellation reasons and Business prospect references. Browser simulation covers cancellation before dispatch.

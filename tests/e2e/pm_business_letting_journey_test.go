@@ -32,6 +32,13 @@ type pmReceipt struct {
 // projects the mandate from the Business event and the manager accepts it.
 func delegateToManager(t *testing.T, p *crossEnv, b *bizEnv, email string, capabilities []string) *businessManager {
 	t.Helper()
+	m := offerToManager(t, p, b, email, capabilities)
+	mustStatus(t, p.as(m.tok, "POST", "/api/v1/property-manager/mandates/"+m.mandate.String()+"/accept", map[string]any{}), 200)
+	return m
+}
+
+func offerToManager(t *testing.T, p *crossEnv, b *bizEnv, email string, capabilities []string) *businessManager {
+	t.Helper()
 	m := &businessManager{p: p, b: b, email: email}
 	m.tok, m.id = p.domainUser(platform.DomainPropertyManager, email)
 	evidence := []ids.ID{p.upload(b.owner.access, "DOCUMENT", "mandate.pdf", "application/pdf", pdf("management agreement "+email), map[string]any{"document_type": "MANAGEMENT_AGREEMENT"})}
@@ -53,7 +60,6 @@ func delegateToManager(t *testing.T, p *crossEnv, b *bizEnv, email string, capab
 		}
 		return !m.mandate.IsZero()
 	})
-	mustStatus(t, p.as(m.tok, "POST", "/api/v1/property-manager/mandates/"+m.mandate.String()+"/accept", map[string]any{}), 200)
 	return m
 }
 
