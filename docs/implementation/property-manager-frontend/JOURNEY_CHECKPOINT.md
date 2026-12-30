@@ -4,7 +4,7 @@ This index covers the 30 requested product scenarios. Numbers refer to the produ
 
 |No.|Journey|Evidence available|Next missing proof|
 |---:|---|---|---|
-|1|Independent practice|pm-catalogue2, verification and publication|Repeat with both native clients, correction and resubmission|
+|1|Independent practice|pm-catalogue2 and pm-native12. Android registered, verified, configured services, published, checked directory and signed out|iOS parity, correction, resubmission and physical file selection|
 |2|Company|pm-company2, company application and approved workspace|Native KYB and rejection recovery|
 |3|Staff|pm-company2 and pm-staff-visit5, invitation, role restrictions, zero before grant and one authorised property afterwards|Repeat on native devices with more than one assignment and an expired grant|
 |4|Owner mandate|pm-agreement-money2, quote and signature through owner countersignature and activation. pm-controls-live covers property work|Exercise changes in consent and amendments on both native clients|

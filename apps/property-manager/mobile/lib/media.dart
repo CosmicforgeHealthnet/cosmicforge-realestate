@@ -272,7 +272,8 @@ class _AttachState extends State<AttachProof> {
                   .toList(),
           onChanged: busy ? null : (k) => setState(() => kind = k!),
         ),
-      if (busy) const LinearProgressIndicator(),
+      // A file selection or consent prompt is not a transfer.
+      if (busy && status.isNotEmpty) const LinearProgressIndicator(),
       if (status.isNotEmpty) Semantics(liveRegion: true, child: Text(status)),
       OutlinedButton(
         onPressed: busy ? null : attach,

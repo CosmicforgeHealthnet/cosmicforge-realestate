@@ -1,9 +1,44 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:property_manager/main.dart' as app;
 import 'package:property_manager/gateway.dart';
+
+// The test supplies a synthetic document in place of interacting with the
+// OS picker. The signed upload, scan, verification and readback run normally.
+final class _Evidence extends PlatformFile {
+  @override
+  Stream<Uint8List> readAsByteStream() async* {
+    final bytes = await rootBundle.load('assets/mark.png');
+    yield bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Picker extends FilePickerPlatform {
+  @override
+  Future<PlatformFile?> pickFile({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    expect(allowedExtensions, contains('png'));
+    return _Evidence();
+  }
+}
 
 // Record operation labels and failure status only. No account data or credentials.
 class DeviceGateway extends Gateway {
@@ -148,6 +183,140 @@ void main() {
         expect(seen, contains(operation), reason: name);
       }
 
+      Future<void> top() async {
+        await tester.pumpAndSettle();
+        await waitFor(find.byType(Scrollable));
+        tester
+            .state<ScrollableState>(find.byType(Scrollable).first)
+            .position
+            .jumpTo(0);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> fill(String name, String value) async {
+        final input = find.byWidgetPredicate(
+          (w) => w is TextField && w.decoration?.labelText == name,
+        );
+        await waitFor(input);
+        await Scrollable.ensureVisible(tester.element(input), alignment: 0.5);
+        await tester.enterText(input, value);
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> commit(String label, String operation) async {
+        await tap(label, last: true);
+        await read('Confirm', operation);
+        await tester.pumpAndSettle();
+        await top();
+      }
+
+      Future<void> practice([String? area]) async {
+        await top();
+        await tap('Your practice');
+        if (area != null) await tap(area);
+      }
+
+      Future<void> longLet() async {
+        await tap('Service code');
+        await tap('Long let management', last: true);
+        await tap('Property category');
+        await tap('Residential', last: true);
+      }
+
+      await scroll('Open identity verification');
+      await commit('Open identity verification', 'P263');
+      await scroll('Identity');
+      await read('Identity', 'P264');
+      final picker = FilePickerPlatform.instance;
+      try {
+        FilePickerPlatform.instance = _Picker();
+        await tap('Choose PDF or image');
+        await tap('Upload');
+        await waitFor(find.text('Evidence attached.'));
+        expect(seen, contains('P265'));
+      } finally {
+        FilePickerPlatform.instance = picker;
+      }
+      await commit('Submit verification', 'P266');
+      for (var i = 0; i < 20; i++) {
+        await scroll('Identity');
+        if (find.text('Verified').tryEvaluate()) break;
+        await tap('Identity');
+        await tester.pump(const Duration(seconds: 2));
+        await tap('Check status');
+        await top();
+      }
+      await waitFor(find.text('Verified'));
+      await practice();
+      await fill('Public name', 'Nora Management');
+      await fill('Professional introduction', 'Long term homes in Lagos.');
+      await fill('Languages, separated by commas', 'en');
+      await commit('Save profile', 'P229');
+      await practice('Service areas');
+      await tap('Add area');
+      await fill('Region code', 'NG-LA');
+      await commit('Add area', 'P251');
+      await practice('Capacity');
+      await tap('Set capacity');
+      await fill('Region code', 'NG-LA');
+      await fill('Maximum units', '20');
+      await longLet();
+      await commit('Set capacity', 'P043');
+      await practice('Packages and pricing');
+      await tap('Create package');
+      await fill('Name', 'Lagos residential');
+      await fill('Description', 'Management for long-term lets');
+      await fill('Terms', 'Monthly service with quarterly visits.');
+      await longLet();
+      await commit('Create package', 'P156');
+      Future<void> openPackage() async {
+        await practice('Packages and pricing');
+        await tap('Lagos residential');
+      }
+
+      await openPackage();
+      await commit('Publish package', 'P159');
+      await openPackage();
+      await tap('New price book');
+      await fill('Region code', 'NG-LA');
+      await fill('Fee in selected currency', '50000');
+      await commit('Save price', 'P172');
+      await openPackage();
+      await tap('NG-LA · NGN');
+      await commit('Publish price', 'P175');
+      await practice();
+      await tap(
+        'I consent to listing this profile and published services in the public directory.',
+      );
+      await commit('Publish profile', 'P231');
+      await practice();
+      await read('Public profile', 'P065');
+      await waitFor(find.text('Nora Management'));
+      await waitFor(find.text('NG-LA · 20 units'));
+      await waitFor(find.text('Lagos residential'));
+      expect(
+        seen,
+        containsAll([
+          'P042',
+          'P155',
+          'P157',
+          'P171',
+          'P173',
+          'P228',
+          'P250',
+          'P262',
+          'P066',
+          'P067',
+        ]),
+      );
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Public profile').first),
+        alignment: 0.18,
+      );
+      await tester.pumpAndSettle();
+      expect((await http.post(inbox.resolve('/practice'))).statusCode, 200);
+      await tap('Your practice');
       await scroll('Fees & earnings');
       await read('Fees & earnings', 'P070');
       await read('Earnings by currency', 'P068');

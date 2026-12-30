@@ -25205,5 +25205,12 @@
     "Test": "TestPropertyManagerRecoveryBrowserRealProcess",
     "Action": "pass",
     "Elapsed": 128.46
+  },
+  {
+    "run": "pm-native12",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerNativeJourney",
+    "Action": "pass",
+    "Elapsed": 295.54
   }
 ]

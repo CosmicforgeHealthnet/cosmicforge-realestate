@@ -180,13 +180,13 @@ func (k key) signing() jwt.SigningKey { return jwt.SigningKey{KID: k.kid, Privat
 
 // platformEnv is a running foundation platform.
 type platformEnv struct {
-	t        *testing.T
-	gateway  string
-	internal map[platform.Service]string // service -> base URL
-	signers  map[platform.Service]*serviceauth.Signer
-	users    *auth.Issuer
-	nats     *testkit.NATSServer
-	procs    []*proc
+	t                    *testing.T
+	gateway, mediaOrigin string
+	internal             map[platform.Service]string // service -> base URL
+	signers              map[platform.Service]*serviceauth.Signer
+	users                *auth.Issuer
+	nats                 *testkit.NATSServer
+	procs                []*proc
 	// captureFile receives notification-service dev-provider messages.
 	captureFile string
 	// ownerDB is individual-owner-service's database (owner platform only).

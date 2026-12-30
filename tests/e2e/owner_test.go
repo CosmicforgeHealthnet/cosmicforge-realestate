@@ -231,6 +231,7 @@ func startOwnerWithBrowser(t *testing.T, overrides map[string]string, withProduc
 		_ = s3.CreateBucket("cf-media")
 		s3srv := httptest.NewServer(allowBrowserUpload(gofakes3.New(s3).Server(), browserOrigin))
 		t.Cleanup(s3srv.Close)
+		p.mediaOrigin = s3srv.URL
 		launch(platform.MediaDocumentService, "STORAGE_ENDPOINT", s3srv.URL, "STORAGE_REGION", "us-east-1", "STORAGE_BUCKET", "cf-media",
 			"STORAGE_PATH_STYLE", "true", "STORAGE_ACCESS_KEY_ID", "e2e-access", "STORAGE_SECRET_ACCESS_KEY", "e2e-secret",
 			"MEDIA_SCANNER", "dev", "SCAN_POLL_INTERVAL", "100ms")

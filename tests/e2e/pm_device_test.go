@@ -53,7 +53,7 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 	var prior atomic.Pointer[string]
 	var signed, proof atomic.Bool
 	email := "pm" + ids.New().String()[24:] + "@browser.cross"
-	var read, screen atomic.Bool
+	var read, screen, published atomic.Bool
 	inbox := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if r.Method != "POST" {
@@ -82,10 +82,13 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 				}
 			}
 			w.WriteHeader(204)
-		case "/home", "/listing", "/field":
+		case "/home", "/listing", "/field", "/practice":
 			name := "dashboard"
 			ok := false
-			if r.URL.Path == "/field" {
+			if r.URL.Path == "/practice" {
+				name = "practice"
+				ok = screen.Load() && published.CompareAndSwap(false, true)
+			} else if r.URL.Path == "/field" {
 				name = "field"
 				ok = proof.Load() && visitScreen.CompareAndSwap(false, true)
 			} else if r.URL.Path == "/listing" {
@@ -116,7 +119,7 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 		}
 	}))
 	defer inbox.Close()
-	for _, endpoint := range []string{p.gateway, inbox.URL} {
+	for _, endpoint := range []string{p.gateway, inbox.URL, p.mediaOrigin} {
 		target, err := url.Parse(endpoint)
 		if err != nil || target.Hostname() != "127.0.0.1" || target.Port() == "" {
 			t.Fatal("requires test loopback")
@@ -160,7 +163,7 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 	if len(answers) != 2 || !observed["gate"] || !observed["light"] || inspection["finished_at"] == nil {
 		t.Fatal("expected one live and one synchronised observation")
 	}
-	if !screen.Load() {
-		t.Fatal("missing authenticated dashboard")
+	if !screen.Load() || !published.Load() {
+		t.Fatal("missing dashboard or published practice")
 	}
 }
