@@ -58,3 +58,5 @@ J09 Utilities → shared account → versioned percentage rule → meter reading
 J09 Service charges → new draft with currency, dates and unique categories → edit → confirm approval → record billed item → record signed adjustment referencing the original → confirm closure → read back. Paid and actual entries require media. Closed budgets are read-only.
 
 J13 personal maintenance. A self-sourced case continues from triage through written quote, off-platform assignment, extra work, invoicing, photo evidence, acceptance, attestation and warranty. Rejecting all quotes, disputing work and rework are separate choices. The signed journey also cancels a warranty follow-up.
+
+J13 preventive work covers equipment registration, updates, service dates, linked schedules and task generation by the service. An inspection report is informational and does not establish title or contractual terms.

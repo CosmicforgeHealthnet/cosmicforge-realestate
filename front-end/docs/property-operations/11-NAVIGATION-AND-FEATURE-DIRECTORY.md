@@ -29,3 +29,5 @@ Personal → Tenancies → Open tenancy contains Handover & term, Access invento
 All tools → Property claims is searchable for personal principals and company representatives. Staff cannot enter this flow.
 
 Personal → Maintenance → request. Available decisions depend on request and job state. Platform providers submit their own progress. Owner work history never offers provider acknowledgement.
+
+Personal → Properties → Property details → Assets and servicing. Choose Schedule service on an active asset to carry the identifier and current interval into the new schedule.

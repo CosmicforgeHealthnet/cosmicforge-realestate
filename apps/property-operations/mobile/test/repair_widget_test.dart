@@ -40,8 +40,9 @@ class _WorkSession extends Fake implements SessionController {
   @override
   Future<T?> workspaceRequest<T>(Future<T> Function(Session) action) async {
     reads++;
-    if (reads == 1)
+    if (reads == 1) {
       return (rows: <OperationRecord>[ticket], next: null as String?) as T;
+    }
     return ticket as T;
   }
 }

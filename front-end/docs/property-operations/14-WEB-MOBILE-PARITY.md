@@ -43,3 +43,5 @@ Web and Flutter implement utility setup, shared rules, meter readings including 
 Web and Flutter implement all six owner service-charge routes. Device evidence for the service-charge screens and file selection is pending.
 
 The personal maintenance controls share 15 additional operations across web and Flutter. Eleven have signed local browser evidence. The Flutter tests for acceptance restrictions use widget fixtures. No device maintenance journey has been certified.
+
+Both apps expose the same eight asset, schedule and observation operations. Retiring a schedule requires explicit confirmation. Creation uses at least one day of notice because zero maps to seven on creation. Edits can specify zero days.

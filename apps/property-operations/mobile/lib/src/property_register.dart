@@ -7,11 +7,13 @@ import 'portfolio_home.dart';
 import 'session_controller.dart';
 
 part 'utility_accounts.dart';
+part 'facilities.dart';
 
 enum _View {
   info,
   utilities,
   charges,
+  facilities,
   edit,
   units,
   add,
@@ -490,6 +492,10 @@ class _RegisterState extends State<PropertyRegisterPanel> {
                   child: const Text('Utilities'),
                 ),
                 OutlinedButton(
+                  onPressed: () => show(_View.facilities),
+                  child: const Text('Assets and servicing'),
+                ),
+                OutlinedButton(
                   onPressed: () => show(_View.charges),
                   child: const Text('Service charges'),
                 ),
@@ -504,6 +510,8 @@ class _RegisterState extends State<PropertyRegisterPanel> {
                   ),
               ] else if (view == _View.utilities)
                 _Utilities(host: this)
+              else if (view == _View.facilities)
+                _Facilities(host: this)
               else if (view == _View.charges)
                 ServiceCharges(
                   property: id,

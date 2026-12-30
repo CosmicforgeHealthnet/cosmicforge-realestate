@@ -60,3 +60,5 @@ Utility checkpoint remains INTERNAL_BLOCKER_REMAINS. 4,870 classified operations
 Service-charge checkpoint remains INTERNAL_BLOCKER_REMAINS. 4,870 classified declarations, 1,939 required operations, 233 web mappings, 234 Flutter mappings, 181 gateway evidence references and 1,705 unmapped operations. Review all incomplete statuses in 12. Fixture tests and cross-service proof are tracked separately. Native parity, full accessibility, scale, provider activation and deployment sign-off remain outstanding.
 
 Maintenance adds 15 mapped personal operations, 11 with signed browser evidence. Inventory on parent `8e526d26` contains 4,871 method and path pairs, 1,939 required, 248 web mappings, 249 Flutter mappings and 192 required operations with gateway evidence. 1,690 lack a screen or background mapping. INTERNAL_BLOCKER_REMAINS.
+
+4,871 classified. The 1,939 required operations include 256 web mappings, 257 Flutter mappings and 199 with gateway evidence. 1,682 unmapped. INTERNAL_BLOCKER_REMAINS.

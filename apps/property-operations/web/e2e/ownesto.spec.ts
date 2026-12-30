@@ -560,3 +560,30 @@ test("budget entries keep billed, paid and corrected amounts separate",async({pa
   await button("Close budget").click();
   await expect(page.getByLabel(/I reviewed the entries/)).toBeFocused();
 });
+
+test("schedules are asset-scoped and stale inspection decisions keep the selected action",async({page},run)=>{
+  await enter(page);
+  await confirm(page);
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await button("Personal Personal · owner").click();
+  await button("Maybe later").click();
+  await button("Draft").click();
+  await page.getByRole("button",{name:"Open property Test apartment"}).click();
+  await button("Assets and servicing").click();
+  await expect(page.getByText("2026-03-31",{exact:true})).toBeVisible();
+  await expect(button("Confirm archive")).toHaveCount(0);
+  await button("Schedule service").click();
+  await expect(page.getByLabel("Scheduled asset")).toHaveValue("0193bc5e-f780-7000-8000-000000000187");
+  await expect(page.getByLabel("Repeat every (days)")).toHaveValue("30");
+  await button("Cancel").click();
+  await expect(page.getByText("Inspect backup power",{exact:true})).toBeVisible();
+  await expect(button("Edit schedule")).toHaveCount(0);
+  await button("Inspection reports").click();
+  await button("Review report").click();
+  await page.getByLabel("Report decision").selectOption("ACKNOWLEDGED");
+  await page.getByRole("checkbox",{name:/I reviewed the changes to this record/}).check();
+  await button("Save decision").click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByLabel("Report decision")).toHaveValue("ACKNOWLEDGED");
+  await capture(page,run.project.name+"-inspection");
+});

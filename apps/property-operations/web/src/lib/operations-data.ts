@@ -1,4 +1,5 @@
 import { z } from "zod";
+import {facilityActions,facilityData} from "./facility-data";
 import {repairActions,repairData} from "./repair-data";
 import {repair} from "./maintenance";
 import { id } from "./contracts";
@@ -6,10 +7,11 @@ import { checked, gateway, GatewayError } from "./gateway";
 import { maintenanceInput, maintenanceRecord, maintenanceStatuses, stayRecord, stayStatuses } from "./operations-contracts";
 
 export const operationsActions = new Set([
-  ...repairActions, "owner-maintenance", "owner-maintenance-detail", "owner-create-maintenance", "owner-stays", "owner-stay",
+  ...facilityActions,...repairActions, "owner-maintenance", "owner-maintenance-detail", "owner-create-maintenance", "owner-stays", "owner-stay",
 ]);
 
 export async function operationsData(action: string, value: unknown, bearer: string) {
+  if(facilityActions.has(action))return facilityData(action,value,bearer);
   if(repairActions.has(action))return repairData(action,value,bearer);
   const maintenance = action !== "owner-stays" && action !== "owner-stay";
   const path = maintenance ? "/api/v1/owner/maintenance" : "/api/v1/owner/shortlet/bookings";

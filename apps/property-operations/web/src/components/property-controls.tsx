@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { call } from "@/lib/browser-api";
+import {Facilities} from "./facilities";
 import { ServiceCharges } from "./service-charges";
 import { Utilities } from "./utilities";
 import { unitKind, type PropertyDetail } from "@/lib/portfolio-contracts";
@@ -10,7 +11,7 @@ import type { Unit, PropertyEvent } from "@/lib/property-data";
 import { Button, Field, Problem } from "./ui";
 import { words } from "./dashboard";
 
-type Action = "charges" | "utilities" | "edit" | "archive" | "history" | "units" | "add" | "change" | "retire";
+type Action = "facilities" | "charges" | "utilities" | "edit" | "archive" | "history" | "units" | "add" | "change" | "retire";
 const sizes = ["bedrooms", "bathrooms", "floor_area_sqm"] as const;
 
 export function PropertyControls({ workspaceId, record, changed }: {
@@ -87,11 +88,13 @@ export function PropertyControls({ workspaceId, record, changed }: {
       {editable && <Button variant="secondary" disabled={busy} onClick={() => show("edit")}>Edit property</Button>}
       <Button variant="secondary" disabled={busy} onClick={() => show("units")}>Buildings and units</Button>
       <Button variant="secondary" disabled={busy} onClick={() => show("utilities")}>Utilities</Button>
+      <Button variant="secondary" disabled={busy} onClick={()=>show("facilities")}>Assets and servicing</Button>
       <Button variant="secondary" disabled={busy} onClick={()=>show("charges")}>Service charges</Button>
       <Button variant="ghost" disabled={busy} onClick={() => show("history")}>Property history</Button>
       {editable && <Button variant="ghost" disabled={busy} onClick={() => show("archive")}>Archive property</Button>}
     </div>
     <Problem value={error} />
+    {action==="facilities"&&<Facilities key={record.id} {...target} editable={editable}/>}
     {action==="charges"&&<ServiceCharges key={record.id} {...target} editable={editable}/>}
     {action==="utilities"&&<Utilities key={record.id} {...target} editable={editable}/>}
     {editable && <details className="stack">

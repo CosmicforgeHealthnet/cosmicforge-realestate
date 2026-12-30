@@ -175,3 +175,7 @@ Parent `bd17d39cbb67fb03420605ff73705479e042dfb0`. Resolve delivery with `git lo
 ### Milestone 7 · Personal maintenance decisions
 
 Parent `8e526d268f8a7d83797a1e56ec72193283e82f48`. Resolve delivery with `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/repair_controls.dart`. Web and Flutter include triage, sourcing, changes, provider records, completion, receipt and warranty. Signed browser passed 124.30s for the self-sourced path. Nine targeted backend tests and 119 Flutter tests plus two review widget tests passed. 4,871 classified, 1,690 unmapped. See 19 and 21 for evidence and outstanding authorisation and native cases. Next add property assets, preventive schedules and observations. Continue short lets and remaining modules. CI pending. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 7 · Property equipment, servicing and observations
+
+Parent `2797187fe3f0d7c30c4575f9a22cb1092a64c1f6`. Delivery SHA via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/facility_gateway.dart`. Eight new mappings. The signed gateway rerun passed in 88.78s, 123 Flutter tests passed, both browser fixtures passed. See 19 and 21 for initial 503 and outstanding device, observation and CI gaps. 1,682 unmapped operations. Next implement J19 stay decisions, extensions, turnover and damage handling, then listing inventory, rates and calendar. INTERNAL_BLOCKER_REMAINS.

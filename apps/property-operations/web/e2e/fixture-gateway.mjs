@@ -184,6 +184,29 @@ export const fixture=createServer(async (req, res) => {
       res.writeHead(200,{"Content-Type":"application/json"});
       res.end(JSON.stringify({data:rows,page:{has_more:false,next_cursor:null}}));
     };
+    const propertyPath="/api/v1/owner/properties/"+draft.id;
+    if(path===propertyPath+"/assets"){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      assert.equal(url.searchParams.get("include_retired"),"true");
+      return collection([{id:uuid(187),property_id:draft.id,name:"West wing pump",asset_type:"PUMP",version:2,status:"ACTIVE",
+       installed_on:"2025-01-01",last_serviced_on:"2026-03-01",service_interval_days:30,next_service_due:"2026-03-31"}]);
+    }
+    if(path===propertyPath+"/preventive-schedules"){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      return collection([{id:uuid(188),property_id:draft.id,title:"Inspect backup power",category:"POWER",version:4,status:"RETIRED",interval_days:90,lead_days:7,priority:"NORMAL",next_due_on:"2026-07-14"}]);
+    }
+    if(path===propertyPath+"/observations"||path.startsWith(propertyPath+"/observations/")){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      if(req.method==="POST"){
+        assert.equal(path,propertyPath+"/observations/"+uuid(189)+"/status");
+        assert.equal(req.headers["if-match"],'"5"');
+        assert.equal(input.status,"ACKNOWLEDGED");
+        return output(409,"VERSION_CONFLICT");
+      }
+      return collection([{id:uuid(189),property_id:draft.id,kind:"LAND_ISSUE",category:"DRAINAGE",version:5,
+        summary:"Blocked drainage channel",status:"REPORTED",reported_via:"MANAGER",created_at:"2026-02-01T10:00:00Z",
+        evidence_media_ids:[],note:"A site report does not establish a boundary."}]);
+    }
     if(path.endsWith("/"+draft.id+"/service-charge-budgets")||path.startsWith("/api/v1/owner/service-charge-budgets/")){
       assert.equal(auth,"Bearer fixture-owner-token");
       if(req.method!=="GET")return output(503,"PROVIDER_UNAVAILABLE");

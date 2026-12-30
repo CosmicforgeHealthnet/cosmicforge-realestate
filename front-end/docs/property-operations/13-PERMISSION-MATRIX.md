@@ -33,3 +33,5 @@ Individual property routes require owner origin access and CapUtilitiesManage (R
 Personal service charges require owner origin access with CapServiceCharges read or write. The service validates property scope. Draft modifications, approval and closure use the last read version. Append-only entries require an open approved budget. Delegated manager approvals remain independent.
 
 Maintenance detail and changes use CapMaintenanceReq reads. Triage, sourcing, self-sourced quotes and job events, cancellation and warranty use CapMaintenanceReq writes. Approvals, change proposals and decisions, completion, tenant splits and external receipts use CapMaintenanceApprove. Offering a split also requires a fresh step-up. The server checks authorisation and current terms on every request.
+
+CapAssetsManage controls register and schedule reads and writes. Reports require CapPropertyView for reading and CapPropertyEdit for decisions. Retired schedules and closed or approved reports cannot be edited.
