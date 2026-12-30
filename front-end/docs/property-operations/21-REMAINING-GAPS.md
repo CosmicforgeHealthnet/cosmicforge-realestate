@@ -43,3 +43,5 @@ Purchase claims still need end-to-end testing against populated Marketplace part
 Signed browser fee write coverage requires a controlled overdue rent fixture. Current live-process test covers the policy read. Access to the original agreement is required for a safe preview.
 
 No utility attachment, corrected meter or fixed/sub-meter split has signed end-to-end coverage yet. Native utility device journeys and independent verification of the signed contract for every outcome remain open. The server applies the then-current rule during resolution. It does not expose a caller-supplied rule version precondition.
+
+Budget actual and paid evidence upload still need signed browser and device tests. A concurrent change can affect what an authorised user sees while reviewing entries. Budget edits use If-Match, while the separate append-only item commands use idempotency keys. Do not treat recorded paid entries as settlement.

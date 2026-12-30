@@ -179,15 +179,31 @@ export const fixture=createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": "application/json" });
       return res.end(JSON.stringify({ data: [draft], page: { has_more: false, next_cursor: null } }));
     }
+    const collection=rows=>{
+      res.writeHead(200,{"Content-Type":"application/json"});
+      res.end(JSON.stringify({data:rows,page:{has_more:false,next_cursor:null}}));
+    };
+    if(path.endsWith("/"+draft.id+"/service-charge-budgets")||path.startsWith("/api/v1/owner/service-charge-budgets/")){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      if(req.method!=="GET")return output(503,"PROVIDER_UNAVAILABLE");
+      const row={id:uuid(155),property_id:draft.id,period_start:"2027-01-01",period_end:"2027-12-31",currency:"NGN",
+        status:"APPROVED",total_expected_minor:4500000,version:2,lines:[{category:"CLEANING",expected_minor:4500000,
+          billed_minor:375000,actual_minor:0,paid_minor:0,adjusted_minor:-12500}]};
+      if(path.endsWith("/items"))return collection([{id:uuid(157),category:"CLEANING",item_type:"BILLED",amount_minor:375000,
+        description:"February cleaning",incurred_on:"2027-02-01",evidence_media_ids:[],created_at:"2027-02-01T10:00:00Z"},
+        {id:uuid(158),category:"CLEANING",item_type:"ADJUSTMENT",amount_minor:-12500,adjusts_id:uuid(157),
+        description:"Cleaning credit",incurred_on:"2027-02-02",evidence_media_ids:[],created_at:"2027-02-02T10:00:00Z"}]);
+      return path.endsWith("/"+row.id)?output(200,row):collection([row]);
+    }
     if(path.endsWith("/"+draft.id+"/meter-readings")||path.endsWith("/"+draft.id+"/utility-bills")){
       assert.equal(auth,"Bearer fixture-owner-token");
       assert.equal(url.searchParams.get("utility_account_id"),uuid(150));
-      return output(200,[]);
+      return collection([]);
     }
     if(path==="/api/v1/owner/properties/"+draft.id+"/utilities"){
       assert.equal(auth,"Bearer fixture-owner-token");
       if(req.method!=="GET")return output(503,"PROVIDER_UNAVAILABLE");
-      return output(200,[{id:uuid(150),property_id:draft.id,utility_type:"WATER",provider_name:"Garden water",
+      return collection([{id:uuid(150),property_id:draft.id,utility_type:"WATER",provider_name:"Garden water",
         account_ref_last4:"4411",meter_type:"SHARED",responsibility:"SHARED",status:"ACTIVE",version:1,allocation_rule_version:0}]);
     }
     if (path === "/api/v1/owner/properties/" + draft.id) return output(200, draft);

@@ -54,3 +54,5 @@ Purchase → matching personal or company party → evidence → claim → revie
 J09 manual assessment re-reads the obligation, current tenancy, effective agreement and property policy. Owners must review and confirm the obligation. No payment is initiated.
 
 J09 Utilities → shared account → versioned percentage rule → meter reading → bill → allocate → dispute → resolve. Preserve the previous distribution during review. A bill records an obligation without moving funds.
+
+J09 Service charges → new draft with currency, dates and unique categories → edit → confirm approval → record billed item → record signed adjustment referencing the original → confirm closure → read back. Paid and actual entries require media. Closed budgets are read-only.

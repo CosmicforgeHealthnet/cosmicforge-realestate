@@ -16,6 +16,7 @@ part 'listing_market_gateway.dart';
 part 'listing_media.dart';
 part 'property_gateway.dart';
 part 'utility_gateway.dart';
+part 'charge_gateway.dart';
 part 'company_gateway.dart';
 part 'staff_gateway.dart';
 part 'professional_gateway.dart';

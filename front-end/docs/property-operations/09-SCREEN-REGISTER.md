@@ -73,3 +73,5 @@ Property claims opens My claims, Shared purchases and Sold properties. Open a cl
 Tenancies → Property policy displays the jurisdiction, source of rules, deposit response and release windows. Payment history → Review late fee checks overdue rent against effective terms and the periodic rent cap.
 
 Personal property details → Utilities lists account responsibility, masked references and allocation versions. Create or edit an account, choose the whole property or a unit, maintain rules, enter readings or corrections, and record or review bills.
+
+Property details → Service charges. List budgets, inspect lines, edit a draft, approve, record items and close. Corrections link to the original item and keep it visible. Evidence is required for actual and paid entries.

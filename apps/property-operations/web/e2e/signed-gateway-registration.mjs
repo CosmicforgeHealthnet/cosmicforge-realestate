@@ -246,6 +246,47 @@ try {
   const resolvedBill=await throughGateway("Resolve bill","utility-act");
   assert.equal(resolvedBill.data.status,"RESOLVED");
   await wait(page.getByText(/Resolved/));
+  {
+  await throughGateway("Service charges","budgets");
+  await button("New budget").click();
+  await page.getByLabel("Budget start").fill("2027-01-01");
+  await page.getByLabel("Budget end").fill("2027-12-31");
+  await page.getByLabel("Category 1").fill("Cleaning");
+  await page.getByLabel("Expected amount 1").fill("48000");
+  const plan=await throughGateway("Save draft budget","budget-create");
+  assert.equal(plan.data.total_expected_minor,4800000);
+  await button("Edit budget").click();
+  await page.getByLabel("Expected amount 1").fill("45000");
+  const editedPlan=await throughGateway("Save draft budget","budget-edit");
+  assert.equal(editedPlan.data.total_expected_minor,4500000);
+  await page.getByLabel(/I reviewed the amounts/).check();
+  await throughGateway("Approve budget","budget-approve");
+  await wait(page.getByText("No items yet.",{exact:true}));
+  const addEntry=async(description,amount,adjustment)=>{
+    await page.getByText("Record budget item",{exact:true}).click();
+    if(adjustment){
+     await page.getByLabel("Item type").selectOption("ADJUSTMENT");
+     await page.getByLabel("Original entry").selectOption(adjustment);
+    }
+    await page.getByLabel(/Item amount/).fill(amount);
+    await page.getByLabel("Date incurred").fill("2027-02-01");
+    await page.getByLabel("Item description").fill(description);
+    await page.getByLabel(/Add a permanent entry/).check();
+    return throughGateway("Record item","charge-record");
+  };
+  const entry=await addEntry("Monthly cleaning","3750");
+  await wait(page.getByText(/2027-02-01 · Monthly cleaning/));
+  const adjustment=await addEntry("Credit for missed visit","-125",entry.data.id);
+  assert.equal(adjustment.data.adjusts_id,entry.data.id);
+  await wait(page.getByText(/2027-02-01 · Credit for missed visit/));
+  await page.getByLabel(/I reviewed the entries/).check();
+  const closed=await throughGateway("Close budget","budget-close");
+  assert.equal(closed.data.status,"CLOSED");
+  assert.equal(closed.data.lines[0].adjusted_minor,-12500);
+  await throughGateway("All budgets","budgets");
+  const details=await throughGateway("Open budget","budget");
+  assert.equal(details.data.id,closed.data.id);
+  }
   await throughGateway("Property history", "property-history");
   await button("Ownership evidence").click();
   await wait(heading("Ownership evidence"));

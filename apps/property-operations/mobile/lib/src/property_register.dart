@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'gateway.dart';
-import 'owner_operations.dart' show UtilityLedger;
+import 'owner_operations.dart' show UtilityLedger, ServiceCharges;
 import 'models.dart';
 import 'portfolio_home.dart';
 import 'session_controller.dart';
@@ -11,6 +11,7 @@ part 'utility_accounts.dart';
 enum _View {
   info,
   utilities,
+  charges,
   edit,
   units,
   add,
@@ -483,6 +484,10 @@ class _RegisterState extends State<PropertyRegisterPanel> {
                   child: const Text('Utilities'),
                 ),
                 OutlinedButton(
+                  onPressed: () => show(_View.charges),
+                  child: const Text('Service charges'),
+                ),
+                OutlinedButton(
                   onPressed: () => history(),
                   child: const Text('Property history'),
                 ),
@@ -493,6 +498,15 @@ class _RegisterState extends State<PropertyRegisterPanel> {
                   ),
               ] else if (view == _View.utilities)
                 _Utilities(host: this)
+              else if (view == _View.charges)
+                ServiceCharges(
+                  property: id,
+                  api: api,
+                  run: action,
+                  editable: editable,
+                  picking: widget.picking ?? (_) {},
+                  cancel: transferChanged,
+                )
               else if (view == _View.history) ...[
                 if (events?.rows.isEmpty == true)
                   const Text('No events recorded.'),

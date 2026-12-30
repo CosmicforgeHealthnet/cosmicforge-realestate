@@ -95,7 +95,7 @@ export function Agreements({workspaceId}:{workspaceId:string}){
  </section>;
 }
 
-export function AgreementFile({workspaceId,label,onFile,kind="AGREEMENT"}:{kind?:"AGREEMENT"|"TENANCY"|"PROPERTY_CLAIM"|"METER_READING"|"UTILITY_BILL";workspaceId:string;label:string;onFile:(id?:string)=>void}){
+export function AgreementFile({workspaceId,label,onFile,kind="AGREEMENT"}:{kind?:"AGREEMENT"|"TENANCY"|"PROPERTY_CLAIM"|"METER_READING"|"UTILITY_BILL"|"SERVICE_CHARGE";workspaceId:string;label:string;onFile:(id?:string)=>void}){
  const group=kind==="PROPERTY_CLAIM"?"claim":"agreement";
  const active=useRef<AbortController|null>(null);
  const [file,setFile]=useState<EvidenceFile>();

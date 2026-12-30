@@ -56,3 +56,5 @@ INTERNAL_BLOCKER_REMAINS. Additional tenancy routes bring the provisional totals
 Claims checkpoint remains INTERNAL_BLOCKER_REMAINS. 4,870 operations classified at 34116a9c plus claims changes. Of 1,939 required operations, 216 have web mappings, 217 have Flutter mappings and 165 have a gateway evidence reference. A reference does not certify device parity or all outcomes.
 
 Utility checkpoint remains INTERNAL_BLOCKER_REMAINS. 4,870 classified operations, 1,939 required. 227 web and 228 Flutter mappings, 175 gateway evidence references. 1,711 required rows lack a mapping. The 2663a21e review artifacts predate utility changes. Full CI, hosted and device verification remain incomplete.
+
+Service-charge checkpoint remains INTERNAL_BLOCKER_REMAINS. 4,870 classified declarations, 1,939 required operations, 233 web mappings, 234 Flutter mappings, 181 gateway evidence references and 1,705 unmapped operations. Review all incomplete statuses in 12. Fixture tests and cross-service proof are tracked separately. Native parity, full accessibility, scale, provider activation and deployment sign-off remain outstanding.

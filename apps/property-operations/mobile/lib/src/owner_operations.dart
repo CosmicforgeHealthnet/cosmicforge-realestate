@@ -14,6 +14,7 @@ part 'listing_controls.dart';
 part 'rental_controls.dart';
 part 'agreement_controls.dart';
 part 'utility_ledger.dart';
+part 'service_charges.dart';
 part 'property_claims.dart';
 part 'tenancy_controls.dart';
 part 'deposit_controls.dart';

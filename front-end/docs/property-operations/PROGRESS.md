@@ -163,3 +163,7 @@ Base efe237b5 includes mandate scope checks from 87093147. Resolve the utility S
 ### Service-charge closure defect
 
 Utility delivery cfbdffad7d7b5a189ed28ab46998cc2060ccb40e. Reconciled sale-linked professional visits from d587980c. Fixed unchanged approved budget closure and added a negative regression against edits and post-close entries. The full owner integration package passed in 170.132 s. Find this commit with `git log --diff-filter=A -1 --format=%H -- services/property-operations-service/origins/owner/tests/integration/service_charge_test.go`. Budget clients and signed verification underway.
+
+### Milestone 5 · Service charges
+
+Closure fix 7d17ae5f4a22315497aee91ece3bde15f96cef8a. Source reconciliation b8b064a0 includes 16dc1cbf. Resolve current client delivery via `git log --diff-filter=A -1 --format=%H -- apps/property-operations/mobile/lib/src/service_charges.dart`. All six personal budget operations connected. Local signed gateway readback, 46 Chromium fixtures, 116 Flutter tests, signed scope regression and type checks passed within the boundaries in 19. 1,705 unmapped required rows remain. Next implement maintenance detail, quote selection and job review in both clients. Retest against isolated signed services. Continue hospitality, business parity, dashboards and remaining register. Verify Actions on each pushed revision. INTERNAL_BLOCKER_REMAINS.

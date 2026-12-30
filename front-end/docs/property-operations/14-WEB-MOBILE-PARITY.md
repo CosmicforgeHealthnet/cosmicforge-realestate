@@ -39,3 +39,5 @@ Personal deposits and notices share status guards on both clients. File selectio
 Both apps expose the ten claim routes and separate buyer and seller actions. Native device proof of claims remains open.
 
 Web and Flutter implement utility setup, shared rules, meter readings including photo requirements and correction references, bill attachments, allocations, disputes and resolution. Native utility device validation remains outstanding.
+
+Web and Flutter implement all six owner service-charge routes. Device evidence for the service-charge screens and file selection is pending.

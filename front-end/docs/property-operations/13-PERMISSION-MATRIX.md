@@ -29,3 +29,5 @@ Deposit detail requires Read(CapRentView), proposals require Do(CapTenancyManage
 Property claims use the canonical account and selected party. Match company registration against the selected verified company. Seller reads and objections require the original workspace. The service enforces party eligibility and claim ownership.
 
 Individual property routes require owner origin access and CapUtilitiesManage (Read for lists, Do for changes). Utility type and unit remain fixed after creation. Account changes and bill transitions carry If-Match. Records and readings are matched to the selected property and account.
+
+Personal service charges require owner origin access with CapServiceCharges read or write. The service validates property scope. Draft modifications, approval and closure use the last read version. Append-only entries require an open approved budget. Delegated manager approvals remain independent.

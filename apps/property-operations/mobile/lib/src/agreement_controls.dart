@@ -450,7 +450,7 @@ class _FileState extends State<_AgreementFile> {
       final media = await p.run(
         (s) => p.api.uploadProof(
           s,
-          p is UtilityLedger
+          p is UtilityLedger || p is ServiceCharges
               ? widget.kind!
               : p is _ClaimState
               ? 'PROPERTY_CLAIM'

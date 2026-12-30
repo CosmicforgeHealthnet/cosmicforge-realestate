@@ -482,6 +482,8 @@ test("utility rules require distinct recipients and a complete allocation",async
   await button("Draft").click();
   await page.getByRole("button",{name:"Open property Test apartment"}).click();
   await button("Utilities").click();
+  await expect(button("Confirm archive")).toHaveCount(0);
+  await expect(page.getByLabel("Unit name")).toHaveCount(0);
   await expect(page.getByText(/4411/)).toBeVisible();
   await button("Meter readings").click();
   await page.getByText("Record reading",{exact:true}).click();
@@ -510,4 +512,30 @@ test("utility rules require distinct recipients and a complete allocation",async
   await page.getByLabel("Party 2",{exact:true}).fill(" west ");
   await button("Save allocation rule").click();
   await expect(page.getByRole("alert").filter({hasText:"distinct parties"})).toBeVisible();
+});
+
+test("budget entries keep billed, paid and corrected amounts separate",async({page},run)=>{
+  await enter(page);
+  await confirm(page);
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await button("Personal Personal · owner").click();
+  await button("Maybe later").click();
+  await button("Draft").click();
+  await page.getByRole("button",{name:"Open property Test apartment"}).click();
+  await button("Service charges").click();
+  await button("Open budget").click();
+  await expect(button("Confirm archive")).toHaveCount(0);
+  await expect(page.getByLabel("Unit name")).toHaveCount(0);
+  await expect(page.getByText("Adjusts February cleaning")).toBeVisible();
+  await expect(page.locator("dt").filter({hasText:/^Paid$/}).locator("..")).toContainText("0.00");
+  await expect(page.locator("dt").filter({hasText:/^Billed$/}).locator("..")).toContainText("3,750.00");
+  await expect(page.locator("dt").filter({hasText:/^Adjusted$/}).locator("..")).toContainText("125.00");
+  await capture(page,run.project.name+"-budget");
+  await page.getByText("Record budget item",{exact:true}).click();
+  await page.getByLabel("Item type").selectOption("PAID");
+  await expect(button("Record item")).toBeDisabled();
+  await page.getByLabel("Item type").selectOption("ADJUSTMENT");
+  await expect(page.getByLabel("Original entry")).toHaveAttribute("required","");
+  await button("Close budget").click();
+  await expect(page.getByLabel(/I reviewed the entries/)).toBeFocused();
 });

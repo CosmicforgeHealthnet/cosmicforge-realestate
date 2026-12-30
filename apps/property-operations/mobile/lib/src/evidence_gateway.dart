@@ -225,7 +225,8 @@ extension EvidenceGateway on Gateway {
         'checksum_sha256': file.digest,
         'media_class': kind == 'METER_READING'
             ? 'IMAGE'
-            : (kind == 'UTILITY_BILL' ||
+            : (kind == 'SERVICE_CHARGE' ||
+                  kind == 'UTILITY_BILL' ||
                   kind == 'AGREEMENT' ||
                   kind == 'TENANCY' ||
                   kind == 'PROPERTY_CLAIM')
