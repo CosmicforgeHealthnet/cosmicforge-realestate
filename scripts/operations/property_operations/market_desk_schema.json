@@ -346,7 +346,8 @@
     "new": {
       "market_customer_actions": "230a4032d7ce11834d0bb928cf559f4763d7c70fd3495a5c6027a33cfbd2f788",
       "market_offer_checks": "e0ae0b9187db38bca62fc66417375bd4526f7aef0e944723820d82f9635bb711",
-      "market_offers": "f62a1addca74c0747e91d4781a3e681ac67980aa59020d28a934e4bb1b1992c3"
+      "market_offers": "f62a1addca74c0747e91d4781a3e681ac67980aa59020d28a934e4bb1b1992c3",
+      "stay_desk_requests": "044fa0dc7037b3ce42f4902e94ab9519600b88c8f658ab2332d04ed3658aac79"
     }
   },
   "OWNER": {

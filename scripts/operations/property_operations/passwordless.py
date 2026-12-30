@@ -31,7 +31,7 @@ ADDED = {
     "BUSINESS": {"business_accounts": {"person_id": "IS NULL"}, "organisations": {"platform_hold": "=''"},
                  "listings": {"platform_hold": "=false"}},
 }
-# PostgreSQL 18 catalogue delta for owner 45 and business 61, reviewed against
+# PostgreSQL 18 catalogue delta for owner 45 and business 61–62, reviewed against
 # the origin migrations on a fresh isolated database. Keep this independent
 # of the upgraded database, including index predicates and validation flags.
 MARKET = json.loads((HERE / "market_desk_schema.json").read_text(encoding="utf-8"))
@@ -74,7 +74,12 @@ def structure(origin, before, after):
     old, new = before["relation"], after["relation"]
     gone = {t for t, columns in REMOVED[origin].items() if columns is None}
     if set(old) - set(new) != gone or set(new) - set(old) != NEW[origin]:
-        raise ValueError(f"{origin}: unexpected tables were added or removed")
+        added = sorted(set(new) - set(old) - NEW[origin])
+        missing = sorted(NEW[origin] - set(new))
+        removed = sorted(set(old) - set(new) - gone)
+        retained = sorted(gone & set(new))
+        raise ValueError(f"{origin}: unexpected tables were added or removed "
+                         f"(added={added}, missing={missing}, removed={removed}, retained={retained})")
     altered = {name for name in set(old) & set(new) if old[name] != new[name]}
     allowed = {*REMOVED[origin], *ADDED[origin], *ENDED[origin]} - gone
     if origin == "OWNER":

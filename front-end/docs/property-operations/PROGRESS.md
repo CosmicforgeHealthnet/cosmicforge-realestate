@@ -239,3 +239,7 @@ Parent `35a6d024cf52e5a5d0499f733548a94828f07fe0`. Resolve via `git log -1 --dif
 ### Phase 1 follow-up · Account protection and verification history
 
 Parent `8ae26b4dadbe2e7578e9586ae90c9aa9eff92e81`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/security_gateway.dart`. See 19 for signed reads, Flutter 160, eight browser fixtures and prior CI. Next verify native history, company regions and professional registers with disposable Redis, finish PostgreSQL 18 migration checks and static analysis on staging, then quiet hours, provider registration and remaining workflows. 1,539 operations lack mappings. INTERNAL_BLOCKER_REMAINS.
+
+### CI follow-up · Property Operations migration and project lint
+
+Account settings commit `0535383d3dde83e0161778ae588cf49c6e37240f`. Locate the subsequent fix with `git log -1 --format=%H -- scripts/operations/property_operations/market_desk_schema.json`. See 19 for the two local PostgreSQL 18 import and recovery rehearsals and staticcheck. Next check CI, Android history and region flow, notification quiet hours, all other workflows and outstanding coverage. INTERNAL_BLOCKER_REMAINS.
