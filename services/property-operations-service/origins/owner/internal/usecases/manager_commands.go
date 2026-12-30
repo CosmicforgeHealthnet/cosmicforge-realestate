@@ -449,7 +449,7 @@ func checkCommandTarget(ctx context.Context, in DelegatedCommandInput, property 
 	if !belongs {
 		return notFound("command_target")
 	}
-	if table == "tenancies" || table == "viewing_requests" || table == "rental_applications" || table == "access_grants" || table == "insurance_policies" || table == "listings" && strings.HasPrefix(in.Action, "LISTING_") {
+	if table == "shortlet_bookings" || table == "tenancies" || table == "viewing_requests" || table == "rental_applications" || table == "access_grants" || table == "insurance_policies" || table == "listings" && strings.HasPrefix(in.Action, "LISTING_") {
 		if _, ok := in.Payload["version"]; ok {
 			var expected struct {
 				Version int64 `json:"version"`
@@ -932,6 +932,32 @@ func (s *Service) dispatchLifecycle(ctx context.Context, subj authz.Subject, in 
 			id, err := target("booking_id")
 			if err != nil {
 				return nil, err
+			}
+			// Scheduling a turnover never confers authority over another
+			// assignment or a job at a different property.
+			switch v.AssigneeType {
+			case "MANAGER":
+				if v.AssigneeRefID != nil && *v.AssigneeRefID != a.ID {
+					return nil, apperrors.PermissionDenied("Choose the current manager assignment.")
+				}
+				v.AssigneeRefID = &a.ID
+			case "OWNER":
+				if v.AssigneeRefID != nil {
+					return nil, apperrors.InvalidRequest("Owner assignments do not require a separate reference.")
+				}
+			case "ARTISAN":
+				if v.AssigneeRefID == nil {
+					return nil, apperrors.InvalidRequest("Choose an active job at this property.")
+				}
+				var active ids.ID
+				err := mustTx(ctx).QueryRow(ctx, `SELECT j.id FROM maintenance_jobs j JOIN maintenance_requests m ON m.id=j.request_id 
+                 WHERE j.id=$1 AND m.property_id=$2 AND j.status IN ('ASSIGNED','IN_PROGRESS','REWORK_REQUESTED') FOR SHARE OF j,m`, *v.AssigneeRefID, a.PropertyID).Scan(&active)
+				if isNoRows(err) {
+					return nil, notFound("command_target")
+				}
+				if err != nil {
+					return nil, err
+				}
 			}
 			return s.ScheduleTurnover(ctx, subj, id, v)
 		})

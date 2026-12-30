@@ -7,7 +7,8 @@ on:
       - 'services/property-manager-service/**'
       - 'docs/implementation/property-manager-frontend/**'
       - 'tests/e2e/pm_browser_test.go'
-      - 'tests/e2e/pm_maintenance_journey_test.go'
+      - 'tests/e2e/pm_*_journey_test.go'
+      - 'tests/e2e/pm_maintenance_refund_test.go'
       - 'tests/e2e/pm_device_test.go'
       - '.github/workflows/property-manager.yml'
   push:

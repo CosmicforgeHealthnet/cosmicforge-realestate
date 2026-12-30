@@ -289,22 +289,7 @@ func startCrossPlatformWithDelivery(t *testing.T, withOwner bool, browserOrigin 
 	s3 := s3mem.New()
 	_ = s3.CreateBucket("cf-media")
 	storage := gofakes3.New(s3).Server()
-	if browserOrigin != "" {
-		handler := storage
-		storage = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.Header.Get("Origin") == browserOrigin {
-				w.Header().Set("Access-Control-Allow-Origin", browserOrigin)
-				w.Header().Set("Vary", "Origin")
-				if r.Method == http.MethodOptions {
-					w.Header().Set("Access-Control-Allow-Methods", "PUT")
-					w.Header().Set("Access-Control-Allow-Headers", r.Header.Get("Access-Control-Request-Headers"))
-					w.WriteHeader(http.StatusNoContent)
-					return
-				}
-			}
-			handler.ServeHTTP(w, r)
-		})
-	}
+	storage = allowBrowserUpload(storage, browserOrigin)
 	s3srv := httptest.NewServer(storage)
 	t.Cleanup(s3srv.Close)
 	p.paystack = newPaystackDouble(t)
@@ -577,3 +562,24 @@ func TestCrossPlatformBootsEveryOwningService(t *testing.T) {
 }
 
 func serviceDelegation() serviceauth.Delegation { return serviceauth.Delegation{} }
+
+// Permit direct PUT only for the specific local browser used by this test.
+func allowBrowserUpload(storage http.Handler, browserOrigin string) http.Handler {
+	if browserOrigin != "" {
+		handler := storage
+		storage = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("Origin") == browserOrigin {
+				w.Header().Set("Access-Control-Allow-Origin", browserOrigin)
+				w.Header().Set("Vary", "Origin")
+				if r.Method == http.MethodOptions {
+					w.Header().Set("Access-Control-Allow-Methods", "PUT")
+					w.Header().Set("Access-Control-Allow-Headers", r.Header.Get("Access-Control-Request-Headers"))
+					w.WriteHeader(http.StatusNoContent)
+					return
+				}
+			}
+			handler.ServeHTTP(w, r)
+		})
+	}
+	return storage
+}

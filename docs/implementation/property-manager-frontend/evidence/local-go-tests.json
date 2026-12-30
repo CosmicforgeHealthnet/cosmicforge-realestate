@@ -21208,5 +21208,12 @@
     "Test": "TestPropertyManagerArtisanBrowserRealProcess",
     "Action": "pass",
     "Elapsed": 56.02
+  },
+  {
+    "run": "pm-stay2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerStayBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 30.96
   }
 ]

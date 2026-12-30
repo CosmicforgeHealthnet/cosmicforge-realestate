@@ -828,7 +828,7 @@ export function recordTools(
                 "SHORTLET_TURNOVER",
                 "Schedule turnover",
                 (v) => ({
-                  booking_id: id,
+                  ...booking,
                   job_type: v.job,
                   scheduled_for: new Date(v.when).toISOString(),
                   assignee_type: "MANAGER",

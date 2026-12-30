@@ -1168,6 +1168,7 @@ class _PropertyWorkState extends State<PropertyWork> {
                           }
                           last = await log.perform('SHORTLET_TURNOVER', {
                             'booking_id': id,
+                            'version': version,
                             'job_type': values['job_type'],
                             'assignee_type': 'MANAGER',
                             'assignee_ref_id': widget.x.source_assignment_id,
