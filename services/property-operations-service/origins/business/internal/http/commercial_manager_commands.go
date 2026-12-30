@@ -389,6 +389,20 @@ func (h *Handler) dispatchManagerCommand(ctx context.Context, tx pgx.Tx, org ids
 	return nil, apperrors.Unprocessable("ACTION_NOT_SUPPORTED_BY_SOURCE", in.Action+" is not available for Business properties yet.")
 }
 
+func checkDelegatedVersion(in ManagerCommandEnvelope, record OpsRecord) error {
+	if _, supplied := in.Payload["version"]; !supplied {
+		return nil
+	}
+	v, ok := hotelInt(in.Payload, "version")
+	if !ok || v < 1 {
+		return apperrors.InvalidRequest("Choose a current record version.")
+	}
+	if v != record.Version {
+		return apperrors.Conflict("VERSION_CONFLICT", "The record changed. Review it again.")
+	}
+	return nil
+}
+
 // managerTransition applies a governed transition for a delegated manager
 // with the same rules as staff (allowed states, evidence, reference,
 // separation of duties); transitions bound to a staff approval or recent MFA
@@ -405,6 +419,35 @@ func (h *Handler) managerTransition(ctx context.Context, tx pgx.Tx, org ids.ID, 
 	}
 	if rec.PropertyID == nil || *rec.PropertyID != a.ScopeID {
 		return nil, apperrors.NotFound("RESOURCE_NOT_FOUND", "Resource not found.")
+	}
+	if domain == "viewing" || domain == "rental_application" {
+		if err := checkDelegatedVersion(in, rec); err != nil {
+			return nil, err
+		}
+	}
+	if rule.Distinct {
+		// Staff foreign keys cannot identify external managers. Use the signed
+		// prior receipt, never an actor supplied in the proposed command payload.
+		actor := in.AccountID
+		if in.PerformedBy != nil {
+			actor = *in.PerformedBy
+		}
+		var fields map[string]any
+		_ = json.Unmarshal(rec.Attributes, &fields)
+		if previous, ok := fields["last_manager_command"].(string); ok {
+			id, e := ids.ParseV7(previous)
+			if e != nil {
+				return nil, apperrors.PermissionDenied("Verify the previous reviewer with the organisation.")
+			}
+			var reviewer ids.ID
+			e = tx.QueryRow(ctx, "SELECT COALESCE(performed_by,manager_account_id) FROM delegated_command_receipts WHERE organisation_id=$1 AND property_id=$2 AND command_id=$3 AND state='COMMITTED'", org, a.ScopeID, id).Scan(&reviewer)
+			if e != nil || reviewer == actor {
+				return nil, apperrors.PermissionDenied("A different authorised person must perform this action.")
+			}
+		}
+		if rec.LastActorID != nil && *rec.LastActorID == actor || rec.AssignedTo != nil && *rec.AssignedTo == actor {
+			return nil, apperrors.PermissionDenied("A different authorised person must perform this action.")
+		}
 	}
 	if !slices.Contains(rule.From, rec.State) {
 		return nil, apperrors.Conflict("INVALID_TRANSITION", action+" is not allowed from "+rec.State+".")
@@ -468,6 +511,12 @@ func (h *Handler) managerRecommendation(ctx context.Context, tx pgx.Tx, org ids.
 	}
 	if rec.PropertyID == nil || *rec.PropertyID != a.ScopeID {
 		return nil, apperrors.NotFound("RESOURCE_NOT_FOUND", "Resource not found.")
+	}
+	if err := checkDelegatedVersion(in, rec); err != nil {
+		return nil, err
+	}
+	if rec.State != "SCREENING" && rec.State != "SUBMITTED" {
+		return nil, apperrors.Conflict("INVALID_TRANSITION", "This application is no longer available for screening.")
 	}
 	outcome, _ := in.Payload["outcome"].(string)
 	criterion, _ := in.Payload["criterion"].(string)

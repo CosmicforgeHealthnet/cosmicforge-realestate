@@ -1125,6 +1125,225 @@ export function recordFacts(r: Data) {
     </dl>
   );
 }
+const applicationList = (v: unknown): Data[] =>
+  Array.isArray(v)
+    ? v.filter((x) => x && typeof x === "object" && !Array.isArray(x))
+    : [];
+const decisions = ["APPROVED", "WAITLISTED", "CONDITIONAL", "DECLINED"];
+const reasons = [
+  "INCOME_BELOW_POLICY",
+  "INCOMPLETE_APPLICATION",
+  "REFERENCES_UNSATISFACTORY",
+  "OCCUPANCY_LIMIT",
+  "MOVE_IN_DATE_MISMATCH",
+  "PROPERTY_NO_LONGER_AVAILABLE",
+  "OTHER_LAWFUL_REASON",
+];
+function DecisionFields({ choices }: { choices: string[] }) {
+  const [choice, choose] = useState(""),
+    [reason, why] = useState("");
+  return (
+    <>
+      <label>
+        Decision
+        <select
+          name="decision"
+          required
+          value={choice}
+          onChange={(e) => choose(e.target.value)}
+        >
+          <option value="" disabled>
+            Choose decision
+          </option>
+          {choices.map((v) => (
+            <option key={v} value={v}>
+              {label(v)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {choice === "CONDITIONAL" && notes("condition", "Condition for approval")}
+      {choice === "DECLINED" && (
+        <>
+          <label>
+            Reason for declining
+            <select
+              name="decline"
+              required
+              value={reason}
+              onChange={(e) => why(e.target.value)}
+            >
+              <option value="" disabled>
+                Select reason
+              </option>
+              {reasons.map((v) => (
+                <option key={v} value={v}>
+                  {label(v)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {reason === "OTHER_LAWFUL_REASON" &&
+            notes("explanation", "Explain the reason", "", 10)}
+        </>
+      )}
+    </>
+  );
+}
+export function applicationTools(
+  { owner, edit }: Form,
+  r: Data,
+  id: string,
+  state: string,
+) {
+  const policy = r.screening_policy as Data | undefined;
+  const criteria = applicationList(policy?.criteria).filter((c) => str(c.type));
+  const results = applicationList(r.screening_results);
+  const target = {
+    application_id: id,
+    ...(Number.isSafeInteger(r.version) ? { version: r.version } : {}),
+    ...(owner && Array.isArray(r.screening_results)
+      ? { screening_count: results.length }
+      : {}),
+  };
+  const ready = owner
+    ? ["UNDER_REVIEW", "HUMAN_REVIEW"].includes(state)
+    : state === "SCREENING";
+  const choices = owner
+    ? decisions.filter(
+        (v) =>
+          Array.isArray(r.allowed_next_statuses) &&
+          r.allowed_next_statuses.includes(v),
+      )
+    : state === "SCREENING"
+      ? ["APPROVE", "REJECT"]
+      : state === "SUBMITTED"
+        ? ["REJECT"]
+        : [];
+  return (
+    <>
+      {owner && (
+        <div className="listing-summary">
+          {Number.isInteger(r.term_months) && (
+            <p>Requested term · {String(r.term_months)} months</p>
+          )}
+          {Number.isInteger(r.occupants) && (
+            <p>Occupants · {String(r.occupants)}</p>
+          )}
+          {typeof r.has_pets === "boolean" && (
+            <p>Pets · {r.has_pets ? "Yes" : "No"}</p>
+          )}
+          {criteria.length > 0 && (
+            <>
+              <h4>Screening policy · Version {String(policy?.version_no)}</h4>
+              <ul>
+                {criteria.map((c) => (
+                  <li key={str(c.type)}>
+                    {label(str(c.type))} ·{" "}
+                    {typeof c.bool_value === "boolean"
+                      ? c.bool_value
+                        ? "Yes"
+                        : "No"
+                      : c.type === "MIN_INCOME_MULTIPLE"
+                        ? Number(c.int_value) / 10000 + " × monthly rent"
+                        : String(c.int_value)}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {results.length > 0 && (
+            <>
+              <h4>Review history</h4>
+              {results.map((c, i) => (
+                <p key={i}>
+                  {label(str(c.criterion))} · {label(str(c.outcome))} ·{" "}
+                  {label(str(c.source))}
+                </p>
+              ))}
+            </>
+          )}
+        </div>
+      )}
+      {(state === "SUBMITTED" ||
+        (owner && ["RECEIVED", "APPEAL"].includes(state))) &&
+        edit("APPLICATION_REVIEW", "Start review", () => ({
+          ...target,
+        }))}
+      {ready &&
+        (!owner || criteria.length > 0) &&
+        edit(
+          "APPLICATION_RECOMMEND",
+          "Record a recommendation",
+          (v) => ({
+            ...target,
+            criterion: v.criterion.trim(),
+            outcome: v.outcome,
+          }),
+          <>
+            <label>
+              Screening criterion
+              {owner ? (
+                <select name="criterion" defaultValue="" required>
+                  <option value="" disabled>
+                    Select a criterion
+                  </option>
+                  {criteria.map((c) => (
+                    <option key={str(c.type)} value={str(c.type)}>
+                      {label(str(c.type))}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  name="criterion"
+                  required
+                  minLength={2}
+                  maxLength={120}
+                />
+              )}
+            </label>
+            <label>
+              Outcome
+              <select name="outcome" defaultValue="" required>
+                <option value="" disabled>
+                  Choose outcome
+                </option>
+                {(owner
+                  ? ["MET", "NOT_MET", "UNKNOWN", "WAIVED"]
+                  : ["MEETS", "DOES_NOT_MEET"]
+                ).map((v) => (
+                  <option key={v} value={v}>
+                    {label(v)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>,
+        )}
+      {choices.length > 0 &&
+        edit(
+          "APPLICATION_DECIDE",
+          "Recommend a decision",
+          (v) => ({
+            ...target,
+            decision: v.decision,
+            ...(v.decision === "DECLINED"
+              ? {
+                  reason_codes: [v.decline],
+                  ...(v.decline === "OTHER_LAWFUL_REASON"
+                    ? { note: v.explanation.trim() }
+                    : {}),
+                }
+              : v.decision === "CONDITIONAL"
+                ? { conditions: [v.condition.trim()] }
+                : {}),
+          }),
+          <DecisionFields choices={choices} />,
+        )}
+    </>
+  );
+}
 const approved = [
   "SALE_OFFER",
   "ACCESS_KEY_TRANSFER",
@@ -1171,7 +1390,14 @@ export function review(a: Result<"P020">, p: Data, submit: ReactNode) {
   if (
     rows.some(
       ([k, v]) =>
-        !["string", "number", "boolean"].includes(typeof v) ||
+        (!["string", "number", "boolean"].includes(typeof v) &&
+          !(
+            a.action === "APPLICATION_DECIDE" &&
+            ["reason_codes", "conditions"].includes(k) &&
+            Array.isArray(v) &&
+            v.length > 0 &&
+            v.every((x) => typeof x === "string" && x.trim())
+          )) ||
         (typeof v === "number" && !Number.isSafeInteger(v)) ||
         (k.endsWith("_minor") && !code),
     )
@@ -1200,7 +1426,13 @@ export function review(a: Result<"P020">, p: Data, submit: ReactNode) {
               )}
             </dt>
             <dd style={{ overflowWrap: "anywhere" }}>
-              {k.endsWith("_minor") ? money(Number(v), code) : String(v)}
+              {k.endsWith("_minor")
+                ? money(Number(v), code)
+                : Array.isArray(v)
+                  ? v
+                      .map((x) => (k === "reason_codes" ? label(x) : x))
+                      .join(" · ")
+                  : String(v)}
             </dd>
           </div>
         ))}

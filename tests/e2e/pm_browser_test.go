@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
+	testkit "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/testing"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -344,25 +346,49 @@ func runManagerClient(t *testing.T, p *platformEnv, email, addr, script string, 
 // The separate owner account must review the draft in its own application.
 // Run the callback on the test goroutine and accept no content from the client.
 func runManagerWithReview(t *testing.T, p *platformEnv, email, addr, script string, review func(), extra ...string) {
-	request, ready := make(chan struct{}), make(chan struct{})
+	var interactions []counterparty
+	if review != nil {
+		interactions = append(interactions, counterparty{"listing", func() string { review(); return "" }})
+	}
+	runWithCounterparties(t, p, email, addr, script, interactions, extra...)
+}
+
+// Each loopback request can only advance the prescribed sequence. The browser
+// never supplies a customer id, an application id, a code or an approval.
+type counterparty struct {
+	phase string
+	run   func() string
+}
+
+func runWithCounterparties(t *testing.T, p *platformEnv, email, addr, script string, interactions []counterparty, extra ...string) {
+	type exchange struct {
+		phase string
+		done  chan string
+	}
+	request := make(chan exchange)
 	scope, cancel := context.WithCancel(context.Background())
 
 	t.Helper()
 	last := p.capturedCode(email)
 	otp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if review != nil && r.URL.Path == "/review" && r.Method == "POST" && strings.HasPrefix(r.Host, "127.0.0.1:") && r.Header.Get("X-PM-Test") == "listing" {
+		if r.URL.Path == "/review" && r.Method == "POST" && strings.HasPrefix(r.Host, "127.0.0.1:") && r.Header.Get("X-PM-Test") != "" {
+			w.Header().Set("Cache-Control", "no-store")
+			e := exchange{r.Header.Get("X-PM-Test"), make(chan string, 1)}
 			select {
-			case request <- struct{}{}:
-			case <-ready:
-				w.WriteHeader(409)
-				return
+			case request <- e:
 			case <-scope.Done():
 				w.WriteHeader(503)
 				return
 			}
 			select {
-			case <-ready:
-				w.WriteHeader(204)
+			case answer, ok := <-e.done:
+				if !ok {
+					w.WriteHeader(409)
+				} else if answer == "" {
+					w.WriteHeader(204)
+				} else {
+					fmt.Fprint(w, answer)
+				}
 			case <-scope.Done():
 				w.WriteHeader(503)
 			}
@@ -392,12 +418,22 @@ func runManagerWithReview(t *testing.T, p *platformEnv, email, addr, script stri
 	var output []byte
 	finished := make(chan struct{})
 	go func() { output, err = browser.CombinedOutput(); close(finished) }()
-	select {
-	case <-request:
-		review()
-		close(ready)
-		<-finished
-	case <-finished:
+loop:
+	for {
+		select {
+		case e := <-request:
+			if len(interactions) == 0 || e.phase != interactions[0].phase {
+				close(e.done)
+				continue
+			}
+			e.done <- interactions[0].run()
+			interactions = interactions[1:]
+		case <-finished:
+			break loop
+		}
+	}
+	if err == nil && len(interactions) > 0 {
+		t.Fatal("missing counterparty step", interactions[0].phase)
 	}
 	if err != nil {
 		t.Fatalf("%s browser: %v\n%s", script, err, output)
@@ -441,5 +477,98 @@ func TestPropertyManagerListingBrowserRealProcess(t *testing.T) {
 	}
 	if p.ownerCount(`SELECT count(*) FROM listings WHERE property_id=$1`, m.propertyID) != 2 {
 		t.Fatal("a lost response duplicated the draft")
+	}
+}
+
+func TestPropertyManagerViewingBrowserRealProcess(t *testing.T) {
+	if os.Getenv("CF_E2E_PM_BROWSER") != "1" || !consolidatePropertyOperations() {
+		t.Skip("requires built PM web, local Chromium and consolidated process fixture")
+	}
+	if only := os.Getenv("CF_E2E_PM_SUITE"); only != "" && only != "viewing-browser.mjs" {
+		t.Skip("different browser scenario")
+	}
+	p := startOwnerPlatformWith(t, nil, true, true)
+	m := p.managedListing(t, "admission", []string{"property.view", "listing.manage", "viewings.manage", "applications.review", "applications.decide"})
+	customer := serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: ids.New()}
+	signed := func(method, path string, body any, status int) map[string]any {
+		return p.checked(p.actor(platform.MarketplaceService, customer, method, path, body), status)
+	}
+	policy := map[string]any{"criteria": []map[string]any{{"type": "MAX_OCCUPANTS", "int_value": 3}}}
+	p.checked(p.asUser(m.tok, "POST", "/api/v1/owner/properties/"+m.propertyID.String()+"/screening-policies", policy, ids.New().String()), 201)
+	inquiry := idOf(signed("POST", "/inquiries", map[string]any{"listing_id": m.listingID, "customer_display_name": "Test Tenant", "external_ref": ids.New().String(), "occupants": 2}, 201))
+	p.ownerCommand(m.tok, "/inquiries/"+inquiry+"/qualify", map[string]any{"outcome": "QUALIFIED", "budget_within_range": true, "term_months": 12})
+	start := time.Now().UTC().Add(48 * time.Hour).Truncate(time.Hour)
+	slot := p.checked(p.asUser(m.tok, "POST", "/api/v1/owner/viewing-slots", map[string]any{"listing_id": m.listingID, "starts_at": start, "ends_at": start.Add(time.Hour), "mode": "PHYSICAL", "capacity": 1}, ids.New().String()), 201)
+	visit := idOf(signed("POST", "/viewings", map[string]any{"listing_id": m.listingID, "inquiry_id": inquiry, "customer_display_name": "Test Tenant", "mode": "PHYSICAL", "slot_id": idOf(slot)}, 201))
+	var application string
+	read := func(path string) map[string]any {
+		return dataMap(t, p.asUser(m.tok, "GET", "/api/v1/owner/"+path, nil, ""), 200)
+	}
+	runWithCounterparties(t, p, m.mgrEmail, freeAddr(t), "viewing-browser.mjs", []counterparty{
+		{"admission", func() string {
+			access := signed("GET", "/viewings/"+visit+"/access", nil, 200)
+			code, _ := access["access_code"].(string)
+			if len(code) != 6 || access["status"] != "CONFIRMED" {
+				t.Fatal("missing confirmed customer admission")
+			}
+			return code
+		}},
+		{"apply", func() string {
+			current := read("viewings/" + visit)
+			if current["status"] != "COMPLETED" || current["access_code_issued"] != false || current["inquiry_id"] != inquiry {
+				t.Fatal("viewing was not completed for this inquiry")
+			}
+			for _, action := range []string{"VIEWING_CONFIRM", "VIEWING_ATTEND"} {
+				c := firstItem(t, p.asUser(m.mgrTok, "GET", "/api/v1/property-manager/delegated-commands?action="+action+"&workspace=PERSONAL", nil, ""))
+				if c["state"] != "COMMITTED" || c["payload"].(map[string]any)["access_code"] != nil || c["result"].(map[string]any)["access_code"] != nil {
+					t.Fatal("invalid receipt or visitor code retained")
+				}
+			}
+			application = idOf(signed("POST", "/applications", map[string]any{"listing_id": m.listingID, "inquiry_id": inquiry, "term_months": 12, "consent": true, "occupants": 2, "participants": []map[string]any{{"role": "PRIMARY", "display_name": "Test Tenant"}}}, 201))
+			return ""
+		}},
+		{"approve", func() string {
+			a := read("applications/" + application)
+			if a["status"] != "UNDER_REVIEW" || a["inquiry_id"] != inquiry || len(a["screening_results"].([]any)) != 2 {
+				t.Fatal("missing screening review")
+			}
+			stale := p.pmCommand(t, m, "APPLICATION_RECOMMEND", map[string]any{"application_id": application, "version": a["version"], "screening_count": 1, "criterion": "MAX_OCCUPANTS", "outcome": "UNKNOWN"}, "")
+			if stale["state"] != "CONFLICT" || stale["reason_code"] != "VERSION_CONFLICT" {
+				t.Fatal("stale screening update accepted")
+			}
+			var pending map[string]any
+			testkit.Eventually(t, 30*time.Second, func() bool {
+				var list []map[string]any
+				p.asUser(m.tok, "GET", "/api/v1/owner/manager-approval-requests?property_id="+m.propertyID.String(), nil, "").data(t, &list)
+				if len(list) == 1 && list[0]["action"] == "APPLICATION_DECIDE" {
+					pending = list[0]
+				}
+				return pending != nil
+			}, "owner did not receive decision request")
+			terms := pending["payload"].(map[string]any)
+			if terms["decision"] != "APPROVED" || terms["application_id"] != application || terms["version"] != a["version"] || terms["screening_count"] != float64(2) {
+				t.Fatal("approval was not bound to the reviewed record")
+			}
+			id := idOf(pending)
+			p.checked(p.asUser(m.tok, "POST", "/api/v1/owner/manager-approval-requests/"+id+"/decision", map[string]any{"decision": "APPROVE", "version": pending["version"]}, ids.New().String()), 200)
+			testkit.Eventually(t, 30*time.Second, func() bool {
+				return dataMap(t, p.asUser(m.mgrTok, "GET", "/api/v1/property-manager/approval-requests/"+id, nil, ""), 200)["state"] == "APPROVED"
+			}, "approval readback missing")
+			if read("applications/" + application)["status"] != "UNDER_REVIEW" {
+				t.Fatal("approval executed decision")
+			}
+			return ""
+		}},
+	}, "PM_TEST_PROPERTY="+m.propertyID.String())
+	a := read("applications/" + application)
+	if a["status"] != "APPROVED" || len(a["decisions"].([]any)) != 1 {
+		t.Fatal("application decision not recorded exactly once")
+	}
+	late := p.pmCommand(t, m, "APPLICATION_RECOMMEND", map[string]any{"application_id": application, "version": a["version"], "screening_count": 2, "criterion": "MAX_OCCUPANTS", "outcome": "NOT_MET"}, "")
+	if late["state"] != "CONFLICT" || late["reason_code"] != "INVALID_TRANSITION" {
+		t.Fatal("closed application accepted screening changes")
+	}
+	if p.ownerCount("SELECT count(*) FROM delegated_command_receipts WHERE property_id=$1 AND result ? 'access_code'", m.propertyID) != 0 {
+		t.Fatal("source receipt retained a visitor code")
 	}
 }

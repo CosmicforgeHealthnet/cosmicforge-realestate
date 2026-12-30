@@ -355,6 +355,8 @@ class _PropertyWorkState extends State<PropertyWork> {
           Widget row(Json r) {
             final id = r['id'];
             final version = r['version'];
+            final criteria = applicationCriteria(r);
+            final options = applicationDecisions(r, owner);
             final next = saleNext[r['status']];
             final state = r['status'] ?? r['state'];
             return ExpansionTile(
@@ -441,33 +443,47 @@ class _PropertyWorkState extends State<PropertyWork> {
                     ),
                   ],
                   if (section == 'Applications') ...[
-                    action('APPLICATION_REVIEW', 'Start review', {
-                      'application_id': id,
-                    }),
-                    action(
-                      'APPLICATION_RECOMMEND',
-                      'Record a recommendation',
-                      {'application_id': id},
-                      fields: ['criterion'],
-                      picks: {
-                        'outcome': owner
-                            ? ['MET', 'NOT_MET']
-                            : ['MEETS', 'DOES_NOT_MEET'],
-                      },
-                    ),
+                    if (owner) ScreeningHistory(r),
+                    if (state == 'SUBMITTED' ||
+                        (owner && ['RECEIVED', 'APPEAL'].contains(state)))
+                      action('APPLICATION_REVIEW', 'Start review', {
+                        ...applicantTarget(r, owner),
+                      }),
+                    if (owner
+                        ? criteria.isNotEmpty &&
+                              ['UNDER_REVIEW', 'HUMAN_REVIEW'].contains(state)
+                        : state == 'SCREENING')
+                      action(
+                        'APPLICATION_RECOMMEND',
+                        'Record a recommendation',
+                        applicantTarget(r, owner),
+                        fields: [if (!owner) 'criterion'],
+                        picks: {
+                          if (owner) 'criterion': criteria.keys.toList(),
+                          'outcome': owner
+                              ? ['MET', 'NOT_MET', 'UNKNOWN', 'WAIVED']
+                              : ['MEETS', 'DOES_NOT_MEET'],
+                        },
+                      ),
+                    if (actions.containsKey('APPLICATION_DECIDE'))
+                      for (final decision in options)
+                        _Proposal(
+                          log,
+                          'APPLICATION_DECIDE',
+                          'Recommend · ${title(decision)}',
+                          (v) => applicationDecision(r, owner, decision, v),
+                          updated,
+                          fields: [
+                            if (decision == 'CONDITIONAL') 'condition',
+                            if (decision == 'DECLINED') 'explanation',
+                          ],
+                          picks: {
+                            if (decision == 'DECLINED')
+                              'reason': applicationReasons,
+                          },
+                          key: ValueKey('$id.$decision.$state'),
+                        ),
                   ],
-                  if (section == 'Applications' &&
-                      actions.containsKey('APPLICATION_DECIDE'))
-                    _Proposal(
-                      log,
-                      'APPLICATION_DECIDE',
-                      'Recommend a decision',
-                      (v) => {'application_id': id, 'decision': v['decision']},
-                      updated,
-                      picks: const {
-                        'decision': ['APPROVED', 'REJECTED'],
-                      },
-                    ),
                   if (section == 'Sales' || section == 'Buyer offers')
                     const Text(
                       'Only the owner can decide a buyer offer or change the sale stage. You can record a recommendation.',
@@ -780,12 +796,13 @@ class _PropertyWorkState extends State<PropertyWork> {
                     if (state == 'REQUESTED')
                       action('VIEWING_CONFIRM', 'Confirm viewing', {
                         'viewing_id': id,
+                        'version': ?version,
                       }),
                     if (['CONFIRMED', 'REQUESTED'].contains(state))
                       action(
                         'VIEWING_CANCEL',
                         'Cancel visit',
-                        {'viewing_id': id},
+                        {'viewing_id': id, 'version': ?version},
                         fields: [if (!owner) 'reason'],
                         picks: {
                           if (owner)
@@ -807,26 +824,29 @@ class _PropertyWorkState extends State<PropertyWork> {
                       action(
                         'VIEWING_RESCHEDULE',
                         'Reschedule one-hour visit',
-                        {'viewing_id': id},
+                        {'viewing_id': id, 'version': ?version},
                         schedule: true,
                         encode: (v) =>
                             viewingWindow(v, owner: owner, reschedule: true),
                       ),
                     if (state == 'CONFIRMED') ...[
-                      action('VIEWING_ATTEND', 'Check in visitor', {
-                        'viewing_id': id,
-                      }),
+                      if (r['access_code_issued'] != true)
+                        action('VIEWING_ATTEND', 'Check in visitor', {
+                          'viewing_id': id,
+                          'version': ?version,
+                        }),
                       if (owner)
                         action(
                           'VIEWING_ATTEND',
                           'Check in with a visitor code',
-                          {'viewing_id': id},
+                          {'viewing_id': id, 'version': ?version},
                           fields: ['access_code'],
                         ),
                     ],
                     if (['CHECKED_IN', 'ATTENDED'].contains(state))
                       action('VIEWING_COMPLETE', 'Record completed visit', {
                         'viewing_id': id,
+                        'version': ?version,
                         'outcome': 'COMPLETED',
                       }),
                   ],
@@ -1417,6 +1437,7 @@ class _CommandFormState extends State<_CommandForm> {
                 : null,
             helperMaxLines: 2,
           ),
+          keyboardType: k == 'access_code' ? TextInputType.number : null,
           obscureText: k == 'access_code',
           enableSuggestions: k != 'access_code',
           autocorrect: k != 'access_code',
@@ -1453,6 +1474,10 @@ class _CommandFormState extends State<_CommandForm> {
             widget.choices.entries.any(
               (e) => !e.value.contains(values[e.key]),
             )) {
+          throw const GatewayError(422, 'MISSING_FIELDS');
+        }
+        if (widget.fields.contains('access_code') &&
+            !RegExp(r'^[0-9]{6}$').hasMatch(values['access_code'] ?? '')) {
           throw const GatewayError(422, 'MISSING_FIELDS');
         }
         if (widget.scheduled && scheduled == null) {

@@ -198,6 +198,9 @@ func (h *Handler) dispatchManagerLetting(ctx context.Context, tx pgx.Tx, org ids
 		if rec.PropertyID == nil || *rec.PropertyID != a.ScopeID {
 			return nil, apperrors.NotFound("RESOURCE_NOT_FOUND", "Resource not found.")
 		}
+		if err := checkDelegatedVersion(in, rec); err != nil {
+			return nil, err
+		}
 		if rec.State != "REQUESTED" && rec.State != "CONFIRMED" {
 			return nil, apperrors.Conflict("INVALID_TRANSITION", "Only a requested or confirmed viewing can be rescheduled.")
 		}
