@@ -267,7 +267,7 @@ TABLES = [
     ]),
     ("Communications / privacy", [
         ("communication_context_refs", E, ["communication_contexts", "context_participants"], "references only; no message content"), ("notification_refs", E, ["notification_requests"], "one per reference; preference outcome and delivery state"),
-        ("preferences", E, ["account_preferences", "manager_guide_progress"], ""), ("consent_refs", E, ["account_consents"], "append-only consent register"),
+        ("preferences", E, ["account_preferences", "manager_guide_progress", "manager_dashboard_preferences"], ""), ("consent_refs", E, ["account_consents"], "append-only consent register"),
         ("offline_operation_receipts", I, ["offline_operation_receipts"], ""), ("reconciliation_tasks", I, ["reconciliation_tasks"], ""),
         ("handover_cases", I, ["handover_cases"], ""), ("handover_items", E, ["handover_cases", "handover_events"], "items column, append-only events"),
         ("retention_jobs", M, [], "retention runs as the Retention.Sweep worker without a job table"), ("legal_hold_refs", E, ["legal_holds"], "placed and released by admin-service only"),
@@ -307,6 +307,7 @@ WORKERS = [
 # Tables whose primary key is not a CHECKed UUIDv7, with the reason. Any
 # other table must declare `id uuid PRIMARY KEY CHECK (... = '7')`.
 NOT_V7 = {
+    "manager_dashboard_preferences": "one layout per account, workspace and role (composite primary key in migration 00031)",
     "manager_guide_progress": "keyed by account, workspace, role and tutorial version",
     "manager_supply_dispatch": "keyed by the delegated command id (one delivery state per command)",
     "auth_sessions": "platform baseline (domainkit)", "auth_refresh_tokens": "platform baseline (domainkit)",
@@ -402,7 +403,7 @@ def main():
     for name, rows in fams:
         md += [f"### {name} ({tally(rows)})", ""] + table(rows, "Spec family") + [""]
     md += ["### Identifiers", "", f"{len(v7)} tables enforce a UUIDv7 primary key with a CHECK constraint; the others, with the reason:", ""]
-    md += [f"- `{t}`: {NOT_V7[t]}" for t in sorted(tables - v7)] + [""]
+    md += [f"- `{t}`: {NOT_V7[t]}" for t in sorted(tables - v7) if t in NOT_V7] + [""]
     md += ["## Section 20: API catalogue A (paths under `/api/v1/property-manager`)", "", f"Tally: {tally(a)}.", ""] + table(a, "Spec route") + [""]
     md += ["## Section 21: API catalogue B", "", f"Tally: {tally(b)}.", ""] + table(b, "Spec route") + [""]
     md += ["### Internal routes (section 22, PM side)", "", f"{len(internal)} operations: " + ", ".join(f"`{r}`" for r in sorted(internal)) + ".", ""]

@@ -6,7 +6,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 
 ## Section 19: database
 
-88 tables across 30 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `account_platform_decisions`, `account_recoveries`, `admin_case_requests`, `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `fee_beneficiaries`, `idempotency_records`, `manager_supply_dispatch`, `outbox_events`, `ownesto_contact_codes`, `ownesto_profiles`, `privacy_requests`, `processed_events`, `report_documents`, `report_schedule_runs`, `staff_invitations`.
+89 tables across 31 migrations. Tables outside the spec families (platform infrastructure, or supporting tables of a mapped family): `account_platform_decisions`, `account_recoveries`, `admin_case_requests`, `audit_events`, `auth_rate_events`, `auth_refresh_tokens`, `domain_accounts`, `fee_beneficiaries`, `idempotency_records`, `manager_supply_dispatch`, `outbox_events`, `ownesto_contact_codes`, `ownesto_profiles`, `privacy_requests`, `processed_events`, `report_documents`, `report_schedule_runs`, `staff_invitations`.
 
 ### Security / identity (IMPLEMENTED 3, EQUIVALENT 3, NOT_APPLICABLE 3)
 
@@ -158,7 +158,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 |---|---|---|---|
 | `communication_context_refs` | EQUIVALENT | `communication_contexts`, `context_participants` | references only; no message content |
 | `notification_refs` | EQUIVALENT | `notification_requests` | one per reference; preference outcome and delivery state |
-| `preferences` | EQUIVALENT | `account_preferences`, `manager_guide_progress` |  |
+| `preferences` | EQUIVALENT | `account_preferences`, `manager_guide_progress`, `manager_dashboard_preferences` |  |
 | `consent_refs` | EQUIVALENT | `account_consents` | append-only consent register |
 | `offline_operation_receipts` | IMPLEMENTED | `offline_operation_receipts` |  |
 | `reconciliation_tasks` | IMPLEMENTED | `reconciliation_tasks` |  |
@@ -178,6 +178,7 @@ Decisions: IMPLEMENTED (as named), EQUIVALENT (an implemented item covers it, ma
 - `auth_refresh_tokens`: platform baseline (domainkit)
 - `auth_sessions`: platform baseline (domainkit)
 - `idempotency_records`: platform baseline (domainkit)
+- `manager_dashboard_preferences`: one layout per account, workspace and role (composite primary key in migration 00031)
 - `manager_guide_progress`: keyed by account, workspace, role and tutorial version
 - `manager_supply_dispatch`: keyed by the delegated command id (one delivery state per command)
 - `outbox_events`: platform baseline: event_id from the envelope
