@@ -22482,5 +22482,12 @@
     "Test": "TestPropertyManagerHotelBrowserRealProcess",
     "Action": "pass",
     "Elapsed": 179.48
+  },
+  {
+    "run": "pm-legal",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerProfessionalBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 79.33
   }
 ]

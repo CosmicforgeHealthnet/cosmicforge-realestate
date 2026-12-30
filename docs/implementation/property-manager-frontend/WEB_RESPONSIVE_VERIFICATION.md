@@ -31,3 +31,5 @@ pm-artisan6 at 1366 × 960 using the local gateway and Chromium. Review the [quo
 pm-page-web passed nine gateway fixture tests in Chromium, Firefox and WebKit. Each engine navigated to the older repair page and back, retained the active property filter and disabled forward paging on the last page.
 
 pm-hotel-web2 passed nine gateway fixture tests across Chromium, Firefox and WebKit. pm-hotel-browser2 verified guest service and audit exceptions in signed Chromium at 1366 × 960. The first signed attempt used an incorrect department selector. [Service update](evidence/pm-hotel-service.png) · [Unresolved audit](evidence/pm-hotel-audit.png).
+
+[Professional services](evidence/pm-professional-quote.png) at 1366 × 960 in Chromium with local service data. The principal retains approval control.

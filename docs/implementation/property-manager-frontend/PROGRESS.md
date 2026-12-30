@@ -128,3 +128,5 @@ After d9e695b1, added cursor paging to 15 PM GET routes on Owner and Business. p
 Signed iOS workflow 52827411422 on 06c98718 passed 31 distinct operations with fresh login and a correctly scoped listing pause. Fixed the line reference in Professional Services traceability on staging 8e1059ce. The subsequent paging and hotel work requires its own CI results.
 
 After 8e1059ce, pm-hotel-live and pm-hotel-browser2 passed J14. Signed counts 155 web, 32 Android and 31 iOS. The new hotel assertions passed in all three browser engines and the 73-test Flutter suite. Next, exercise signed professional quote requests, conflicts and review before principal acceptance. See JOURNEY_CHECKPOINT.md and the platform registers for the remaining work.
+
+After 615ab2a6, pm-legal passed in 109.65 s. The signed browser covers 162 distinct public operations cumulatively, Android 32 and iOS 31. See JOURNEY_CHECKPOINT.md for remaining steps including professional engagements, fee approvals and devices.
