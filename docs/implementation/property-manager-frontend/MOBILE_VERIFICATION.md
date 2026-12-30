@@ -19,3 +19,5 @@ Reviewed [52740970116](https://github.com/CosmicforgeHealthnet/cosmicforge-reale
 Reviewed [52743462877](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52743462877) at cdce778d. The actual simulator sign-in is visible in evidence/ios-simulator-login.png. No authenticated iOS verification. The local Flutter test suite now passes 20 tests, including status restoration and removal of a cancelled recovery credential from secure storage. The sign-out test scrolls until the control has been built.
 
 22 Flutter tests and analysis passed locally with the command journal. An empty 503 response now raises a typed gateway error. The restart test checks one POST across two app instances, then reads the confirmed result with the original key. No new device evidence for this increment.
+
+23 Flutter tests passed including an explicit non-clean scan result despite READY status. Keys, incident camera evidence, complaints, ratings and reconciliation controls are present in Flutter. No device claim for these flows.

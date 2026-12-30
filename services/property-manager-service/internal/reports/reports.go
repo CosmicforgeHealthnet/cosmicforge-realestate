@@ -433,7 +433,7 @@ func (m *Module) submit(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, apperrors.Conflict("VERSION_CONFLICT", "Refresh authority and regenerate the draft before submitting it.")
 		}
 		if in.DocumentMediaID != nil {
-			if err = m.rt.VerifyEvidence(ctx, domainkit.ActorID(ctx), []ids.ID{*in.DocumentMediaID}); err != nil {
+			if err = m.rt.VerifyScannedEvidence(ctx, domainkit.ActorID(ctx), []ids.ID{*in.DocumentMediaID}); err != nil {
 				return domainkit.Change{}, err
 			}
 		}

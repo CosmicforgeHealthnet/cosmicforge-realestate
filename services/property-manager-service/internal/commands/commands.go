@@ -984,7 +984,7 @@ func (m *Module) shareEvidence(ctx context.Context, source string, payload map[s
 	if len(media) == 0 {
 		return nil
 	}
-	if err := m.rt.VerifyEvidence(ctx, domainkit.ActorID(ctx), media); err != nil {
+	if err := m.rt.VerifyScannedEvidence(ctx, domainkit.ActorID(ctx), media); err != nil {
 		return err
 	}
 	to := platform.IndividualOwnerService

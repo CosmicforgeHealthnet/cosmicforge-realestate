@@ -11,6 +11,7 @@ import 'field_views.dart';
 part 'links.dart';
 part 'commands.dart';
 part 'mandates.dart';
+part 'custody.dart';
 part 'company.dart';
 part 'finance.dart';
 part 'security.dart';
@@ -813,6 +814,14 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                         x,
                                         key: ValueKey(x.mandate_id),
                                       ),
+                                    if (x.freshness == 'FRESH')
+                                      CustodyPanel(
+                                        g,
+                                        x,
+                                        widget.me.id,
+                                        reload,
+                                        key: ValueKey('safety.${x.mandate_id}'),
+                                      ),
                                     if (x.freshness != 'NOT_LIVE')
                                       TextButton(
                                         onPressed: () async {
@@ -930,6 +939,8 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                 ),
                           ),
                         ),
+                      if (filter.isEmpty && firm == null)
+                        TrustPanel(sdk, reload),
                       if (filter == 'sync' || filter.isEmpty)
                         Load(
                           () => sdk.p235(
@@ -937,9 +948,34 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                           ),
                           (p) => records(
                             p.items.map(
-                              (x) => ListTile(
+                              (x) => ExpansionTile(
                                 title: Text(title(x.reason_code)),
                                 subtitle: Text(when(x.created_at)),
+                                children: [
+                                  const Text(
+                                    'Review the task before closing this issue. This will not repeat the original work.',
+                                  ),
+                                  for (final choice in [
+                                    'RESOLVED',
+                                    'DISCARDED',
+                                  ])
+                                    _Reason(
+                                      choice == 'RESOLVED'
+                                          ? 'Mark resolved'
+                                          : 'Discard local change',
+                                      (note, key) => sdk.p236(
+                                        key: key,
+                                        path: P236Path({
+                                          'reconciliation_id': x.id,
+                                        }),
+                                        body: P236Body({
+                                          'note': note,
+                                          'resolution': choice,
+                                        }),
+                                      ),
+                                      reload,
+                                    ),
+                                ],
                               ),
                             ),
                           ),

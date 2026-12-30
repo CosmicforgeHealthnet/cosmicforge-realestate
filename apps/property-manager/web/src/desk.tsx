@@ -1,3 +1,4 @@
+import { Custody, Trust, TaskActions, Reconcile } from "./custody";
 import { SourceOffers, QuoteDetail } from "./mandates";
 import {
   propertyTools,
@@ -1181,7 +1182,12 @@ function Mandate({
         x.capabilities?.includes("professionals.appoint") && (
           <Professionals ctx={ctx} path={mandate} />
         )}
-      {x.freshness === "FRESH" && <OperationsDesk ctx={ctx} x={x} />}
+      {x.freshness === "FRESH" && (
+        <>
+          <OperationsDesk ctx={ctx} x={x} />
+          <Custody ctx={ctx} x={x} />
+        </>
+      )}
       {x.freshness === "FRESH" && (
         <section>
           <h2>Plan a visit</h2>
@@ -1451,6 +1457,7 @@ function Work({
                 {t.scheduled_start && date(t.scheduled_start)} · {t.timezone} ·{" "}
                 {label(t.priority)}
               </p>
+              <TaskActions ctx={ctx} t={t} />
               {t.blocked_reason && <p>{t.blocked_reason}</p>}{" "}
               {t.kind === "INSPECTION" && (
                 <Inspection task={t} ctx={ctx} mine={mine} />
@@ -2259,19 +2266,23 @@ function Inbox({
           {(d) => (
             <Rows items={d.items}>
               {(x) => (
-                <Row
-                  key={x.id}
-                  title={label(x.reason_code)}
-                  sub={date(x.created_at)}
-                  open={
-                    x.task_id ? () => ctx.go("work/" + x.task_id) : undefined
-                  }
-                />
+                <article key={x.id}>
+                  <Row
+                    key={x.id}
+                    title={label(x.reason_code)}
+                    sub={date(x.created_at)}
+                    open={
+                      x.task_id ? () => ctx.go("work/" + x.task_id) : undefined
+                    }
+                  />
+                  <Reconcile ctx={ctx} id={x.id} />
+                </article>
               )}
             </Rows>
           )}
         </Panel>
       )}
+      {!filter && !ctx.workspace && <Trust ctx={ctx} />}
       {!filter && (
         <Panel ctx={ctx} op="P146" title="Notification history">
           {(d) => (

@@ -28,6 +28,19 @@ const offered = {
   capabilities: ["listing.manage"],
 };
 let answered = 0;
+const accessTag = {
+  id: randomUUID(),
+  mandate_id: mandate,
+  mandate_source: "OWNER",
+  property_id: property,
+  kind: "ACCESS_CARD",
+  label: "Reception card",
+  state: "IN_CUSTODY",
+  version: 7,
+  custodian_id: user,
+  created_at: new Date().toISOString(),
+};
+let returned = 0;
 const now = new Date().toISOString();
 const account = {
   id: user,
@@ -451,6 +464,27 @@ test.beforeAll(async () => {
       });
       return send(offered);
     }
+    if (path === "keys")
+      return send({
+        items: [
+          accessTag,
+          {
+            ...accessTag,
+            id: randomUUID(),
+            property_id: randomUUID(),
+            label: "Other apartment",
+          },
+        ],
+      });
+    if (path === "keys/" + accessTag.id + "/return") {
+      returned = JSON.parse(body).version;
+      Object.assign(accessTag, {
+        version: 8,
+        state: "RETURNED",
+        custodian_id: null,
+      });
+      return send(accessTag);
+    }
     if (path === "tenancies")
       return send({
         mandate_id: mandate,
@@ -727,6 +761,27 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await page
     .getByText("Property · " + property.slice(-8).toUpperCase())
     .click();
+  await page.getByRole("button", { name: "Key custody" }).click();
+  await expect(page.getByText("Reception card", { exact: true })).toBeVisible();
+  await expect(page.getByText("Other apartment", { exact: true })).toHaveCount(
+    0,
+  );
+  const back = page
+    .locator("details")
+    .filter({
+      has: page.locator("summary").filter({ hasText: "Return to owner" }),
+    })
+    .last();
+  await back.locator("summary").click();
+  await back.getByLabel("Details").fill("Handed back at reception");
+  await back.getByRole("button", { name: "Record return" }).click();
+  await page.getByRole("dialog").getByText("Confirm", { exact: true }).click();
+  await page.getByRole("button", { name: "Key custody" }).click();
+  await expect(page.getByText("Returned", { exact: true })).toBeVisible();
+  expect(returned).toBe(7);
+  await expect(
+    page.locator("summary").filter({ hasText: "Return to owner" }),
+  ).toHaveCount(0);
   const professional = page.locator(".professionals");
   await professional.getByRole("button", { name: "Find a service" }).click();
   await professional.getByText("Condition survey").click();
