@@ -33,8 +33,23 @@ import {
 } from "lucide-react";
 import { call, useRead, label, message, date, money, Problem } from "./api";
 import type { Operations, Result } from "./models";
-import { Desk } from "./desk";
+import { Desk, Action } from "./desk";
 import "./styles.css";
+function readInvitation() {
+  const params = new URLSearchParams(location.search);
+  if (!params.has("invitation_id") && !params.has("token")) return;
+  const id = params.get("invitation_id") || "",
+    token = params.get("token") || "";
+  history.replaceState(null, "", "/manager/home");
+  if (
+    /^[a-f0-9]{8}-[a-f0-9]{4}-7[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(
+      id,
+    ) &&
+    /^[a-zA-Z0-9_-]{20,128}$/.test(token)
+  )
+    return { id, token };
+}
+let invitation = readInvitation();
 const root = createRoot(document.getElementById("root")!);
 export type Me = Result<"P142">;
 const nav = {
@@ -125,6 +140,7 @@ function App() {
     </button>
   );
   const logout = async (all = false) => {
+    invitation = undefined;
     try {
       await call(all ? "P033" : "P032");
     } catch (e) {
@@ -162,9 +178,9 @@ function App() {
   );
 }
 function Entry({ ready, toggle }: { ready: () => void; toggle: ReactNode }) {
-  const [register, mode] = useState(false),
+  const [register, mode] = useState(!!invitation),
     [type, choose] = useState<Operations["P039"]["body"]["account_type"]>(
-      "INDEPENDENT_MANAGER",
+      invitation ? "STAFF" : "INDEPENDENT_MANAGER",
     );
   const [challenge, sent] = useState<Result<"P034">>(),
     [error, fail] = useState(""),
@@ -220,7 +236,7 @@ function Entry({ ready, toggle }: { ready: () => void; toggle: ReactNode }) {
                 email: v("email"),
                 phone: v("phone"),
                 account_type: type,
-                invitation_token: v("invite") || undefined,
+                invitation_token: type === "STAFF" ? v("invite") : undefined,
               },
             })
         : () =>
@@ -309,7 +325,13 @@ function Entry({ ready, toggle }: { ready: () => void; toggle: ReactNode }) {
               {type === "STAFF" && (
                 <label>
                   Invitation token
-                  <input name="invite" required autoComplete="off" />
+                  <input
+                    name="invite"
+                    type="password"
+                    defaultValue={invitation?.token}
+                    required
+                    autoComplete="off"
+                  />
                 </label>
               )}
               <label>
@@ -460,7 +482,13 @@ function Workspace({
         reports: can("report.submit"),
         finance: can("finance.view"),
         team:
-          (!!workspace && can("staff.manage")) ||
+          (!!workspace &&
+            [
+              "staff.manage",
+              "firm.manage",
+              "shifts.manage",
+              "roles.manage",
+            ].some(can)) ||
           (me.account_type === "COMPANY_REPRESENTATIVE" && !workspace),
         setup: can("catalogue.publish"),
         account: true,
@@ -551,6 +579,39 @@ function Workspace({
           </div>
         </header>
         <main id="content" tabIndex={-1} key={workspace}>
+          {invitation && (
+            <section>
+              <h2>Join the management company</h2>
+              <p>
+                You are signed in as {me.email}. Review your invitation email
+                and accept only if you recognise the company and role.
+              </p>
+              <Action
+                name="Accept staff invitation"
+                confirm
+                run={(_, key) =>
+                  call("P257", {
+                    path: { invitation_id: invitation!.id },
+                    key,
+                    body: { token: invitation!.token },
+                  })
+                }
+                done={() => {
+                  invitation = undefined;
+                  refresh();
+                  go("home");
+                }}
+              />
+              <button
+                onClick={() => {
+                  invitation = undefined;
+                  refresh();
+                }}
+              >
+                Dismiss invitation
+              </button>
+            </section>
+          )}
           {!members.data ? (
             <Loading {...members} />
           ) : workspace && !member ? (
@@ -592,6 +653,7 @@ function Workspace({
                 ) : (
                   <Desk
                     manageFirm={can("firm.manage")}
+                    capabilities={caps}
                     {...{
                       me,
                       epoch,

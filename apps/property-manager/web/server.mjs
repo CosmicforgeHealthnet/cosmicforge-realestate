@@ -71,7 +71,7 @@ const mediaInput = z.strictObject({
     "ID_DOCUMENT_FRONT",
     "ID_DOCUMENT_BACK",
     "PHOTO_WITH_DOCUMENT",
-    "CERTIFICATE_OF_INCORPORATION",
+    "CAC_CERTIFICATE",
     "PROFESSIONAL_CERTIFICATE",
     "INSURANCE_POLICY",
   ]),
@@ -229,6 +229,38 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
         res.set("Retry-After", r.headers.get("retry-after"));
       return fail(r.status, payload.error?.code || "REQUEST_FAILED");
     }
+    if (["P196", "P217", "P198", "P201"].includes(ref)) {
+      const transfer = payload.data;
+      const download = ref === "P196" || ref === "P217";
+      const parts = ref === "P201" ? transfer : transfer.parts;
+      const tickets = parts ? (parts.next ?? []) : [transfer];
+      if (
+        !Array.isArray(tickets) ||
+        tickets.some((ticket) => {
+          const url = new URL(ticket.url);
+          const valid = storage
+            ? url.origin === storage.origin
+            : !secure &&
+              url.protocol === "http:" &&
+              url.hostname === "127.0.0.1";
+          return (
+            !valid ||
+            url.username ||
+            url.password ||
+            url.hash ||
+            ticket.method !== (download ? "GET" : "PUT")
+          );
+        })
+      )
+        return fail(502, "INVALID_TRANSFER");
+      if (
+        download &&
+        (!transfer.sha256 ||
+          !transfer.expires_at ||
+          Date.parse(transfer.expires_at) <= Date.now())
+      )
+        return fail(502, "INVALID_TRANSFER");
+    }
     if (ref === "mediaStart") {
       const { upload, media } = payload.data;
       const destination = new URL(upload.url);
@@ -244,15 +276,13 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
         destination.password
       )
         return fail(502, "INVALID_UPLOAD");
-      return res
-        .status(r.status)
-        .json({
-          data: {
-            id: media.media_id,
-            url: destination.href,
-            headers: upload.headers || {},
-          },
-        });
+      return res.status(r.status).json({
+        data: {
+          id: media.media_id,
+          url: destination.href,
+          headers: upload.headers || {},
+        },
+      });
     }
     if (ref === "mediaStatus" || ref === "mediaFinish") {
       const { media_id, status, scan_status } = payload.data;

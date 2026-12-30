@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'gateway.dart';
 import 'evidence_review.dart';
 import 'package:dio/dio.dart';
@@ -9,6 +10,8 @@ import 'session_controller.dart';
 
 part 'listing_market.dart';
 part 'listing_controls.dart';
+part 'rental_controls.dart';
+part 'viewing_controls.dart';
 part 'inquiry_controls.dart';
 part 'viewing_slots.dart';
 part 'listing_photos.dart';
@@ -62,6 +65,7 @@ class _OwnerOperationsState extends State<OwnerOperations> {
 
   @override
   void dispose() {
+    cancel?.call();
     for (final c in [title, description, category]) {
       c.dispose();
     }
@@ -282,6 +286,11 @@ class _OwnerOperationsState extends State<OwnerOperations> {
                 OwnerTenancy t =>
                   '${t.start} · ${formatAmount(t.currency, t.rent)}',
                 Inquiry i => displayWords(i.priority),
+                Viewing v =>
+                  '${MaterialLocalizations.of(context).formatMediumDate(v.start)} · ${TimeOfDay.fromDateTime(v.start).format(context)}',
+                RentalApplication r => MaterialLocalizations.of(
+                  context,
+                ).formatMediumDate(r.created),
                 OwnerListing l => displayWords(l.type),
                 Stay b => '${b.guests} guests',
                 MaintenanceTicket m => displayWords(m.priority),
@@ -407,6 +416,113 @@ class _OwnerOperationsState extends State<OwnerOperations> {
           await open(changed);
         },
         reload: () => open(lead),
+      ),
+    if (record case final RentalApplication rental)
+      _RentalControls(
+        key: ValueKey([rental.id, rental.version, rental.status].join('/')),
+        row: rental,
+        review: (action, input) async {
+          final changed = await run(
+            (s) => api.reviewRental(
+              s,
+              rental,
+              action,
+              input,
+              keyFor([rental.id, rental.version, action.name, input]),
+            ),
+          );
+          if (!mounted || changed == null) return;
+          setState(() {
+            notice = 'Application updated · ${displayWords(changed.status)}';
+            detail = changed;
+          });
+        },
+        offer: (action, offer, input) async {
+          final changed = await run(
+            (s) => api.rentalOffer(
+              s,
+              rental,
+              action,
+              offer,
+              input,
+              keyFor([
+                rental.id,
+                offer?.id,
+                offer?.version,
+                action.name,
+                input,
+              ]),
+            ),
+          );
+          if (!mounted || changed == null) return;
+          setState(() {
+            rental.offers.removeWhere((o) => o.id == changed.id);
+            rental.offers.insert(0, changed);
+            notice = 'Offer · ${displayWords(changed.status)}';
+          });
+        },
+        save: (grant) async {
+          final token = CancelToken();
+          cancel = () => token.cancel();
+          final file = await run(
+            (s) => api.applicantDocument(s, rental, grant, token),
+          );
+          if (!mounted) return;
+          setState(() => cancel = null);
+          if (file == null || token.isCancelled) return;
+          widget.picking(true);
+          try {
+            final path = await FilePicker.saveFile(
+              fileName: file.name,
+              bytes: file.bytes,
+              mimeType: file.mime,
+            );
+            if (mounted) {
+              setState(
+                () => notice = path == null
+                    ? 'Save cancelled.'
+                    : 'Saved to your selected folder.',
+              );
+            }
+          } catch (_) {
+            if (mounted) {
+              setState(
+                () => notice =
+                    'Could not save this document. Check storage access.',
+              );
+            }
+          } finally {
+            widget.picking(false);
+          }
+          if (mounted) await open(rental);
+        },
+      ),
+    if (record case final Viewing visit)
+      _ViewingControls(
+        key: ValueKey('${visit.id}/${visit.version}'),
+        row: visit,
+        send: (action, input) async {
+          final changed = await run(
+            (s) => api.updateVisit(
+              s,
+              visit,
+              action,
+              input,
+              keyFor([
+                visit.id,
+                visit.version,
+                action.name,
+                if (action != VisitAction.checkIn) input,
+              ]),
+            ),
+          );
+          if (!mounted || changed == null) return;
+          setState(() {
+            notice = 'Viewing updated · ${displayWords(changed.status)}';
+            detail = changed;
+          });
+        },
+        reload: () => open(visit),
       ),
     if (record case final OwnerTenancy lease) ...[
       metadata('Term', '${lease.start} – ${lease.end ?? "Open"}'),

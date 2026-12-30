@@ -59,7 +59,7 @@ func TestClientDefinitions(t *testing.T) {
 			proxies++
 		}
 	}
-	if sources != 44 || proxies != 43 {
+	if sources != 46 || proxies != 45 {
 		t.Fatalf("path sources %d, proxies %d", sources, proxies)
 	}
 	op := paths["/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/requests"].(schema)["post"].(schema)

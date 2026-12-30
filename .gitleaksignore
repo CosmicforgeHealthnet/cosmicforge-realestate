@@ -109,3 +109,6 @@ services/vendor-artisan-service/catalogue/provider-taxonomy-1.1.0.json:generic-a
 e66b969f531d7255f44d707064353806518403f5:front-end/docs/property-operations/12-API-INTEGRATION-MATRIX.csv:generic-api-key:4465
 e66b969f531d7255f44d707064353806518403f5:front-end/docs/property-operations/12-API-INTEGRATION-MATRIX.csv:generic-api-key:4466
 e66b969f531d7255f44d707064353806518403f5:front-end/docs/property-operations/12-API-INTEGRATION-MATRIX.csv:generic-api-key:4467
+# Historical parser-only example at manager.example, a synthetic sequence
+# used in the Flutter test. Future revisions remain subject to both scans.
+cdce778da70180af71ae9258e1249821fad5f39d:apps/property-manager/mobile/test/company_test.dart:generic-api-key:11

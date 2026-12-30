@@ -18,6 +18,122 @@ void main() {
     expiresAt: DateTime.now().add(const Duration(minutes: 10)),
   );
   const common = {'id': id, 'property_id': property, 'status': 'DRAFT'};
+  final rental = {
+    ...common,
+    'status': 'UNDER_REVIEW',
+    'listing_id': other,
+    'customer_ref_id': id,
+    'version': 1,
+    'created_at': '2026-04-04T10:00:00Z',
+    'term_months': 12,
+    'allowed_next_statuses': [
+      'APPROVED',
+      'CONDITIONAL',
+      'DECLINED',
+      'INFO_REQUESTED',
+    ],
+    'participants': [
+      {
+        'id': id,
+        'display_name': 'Applicant',
+        'role': 'PRIMARY',
+        'identity_verification_linked': true,
+      },
+    ],
+    'screening_policy': {
+      'version_no': 1,
+      'criteria': [
+        {'type': 'MAX_OCCUPANTS', 'int_value': 3},
+      ],
+    },
+    'screening_results': [],
+    'decisions': [],
+    'offers': [],
+    'evidence': [],
+  };
+  test(
+    'rental decisions require a human selection and specific reasons or conditions',
+    () {
+      final app = RentalApplication(rental);
+      expect(app.title, 'Applicant');
+      expect(app.mayDraft, isFalse);
+      expect(
+        app.allows(ReviewCommand.decision, {'decision': 'APPROVED'}),
+        isTrue,
+      );
+      expect(
+        app.allows(ReviewCommand.decision, {'decision': 'CONDITIONAL'}),
+        isFalse,
+      );
+      expect(
+        app.allows(ReviewCommand.decision, {
+          'decision': 'CONDITIONAL',
+          'conditions': ['Provide references'],
+        }),
+        isTrue,
+      );
+      expect(
+        app.allows(ReviewCommand.decision, {
+          'decision': 'DECLINED',
+          'reason_codes': ['OTHER_LAWFUL_REASON'],
+        }),
+        isFalse,
+      );
+      expect(
+        app.allows(ReviewCommand.decision, {
+          'decision': 'DECLINED',
+          'reason_codes': ['OCCUPANCY_LIMIT'],
+        }),
+        isTrue,
+      );
+      expect(
+        app.allows(ReviewCommand.decision, {'decision': 'WAITLISTED'}),
+        isFalse,
+      );
+      expect(
+        RentalApplication({
+          ...rental,
+          'status': 'APPROVED',
+          'allowed_next_statuses': [],
+        }).mayDraft,
+        isTrue,
+      );
+    },
+  );
+  test(
+    'only assess criteria on this application and request evidence from its participants',
+    () {
+      final app = RentalApplication(rental);
+      bool assess(String criterion, String source) =>
+          app.allows(ReviewCommand.screening, {
+            'results': [
+              {'criterion': criterion, 'outcome': 'MET', 'source': source},
+            ],
+          });
+      expect(assess('MAX_OCCUPANTS', 'EVIDENCE_REVIEWED'), isTrue);
+      expect(assess('PETS_ALLOWED', 'EVIDENCE_REVIEWED'), isFalse);
+      expect(assess('MAX_OCCUPANTS', 'AUTOMATED_FLAG'), isFalse);
+      bool request(String ref, int days) => app.allows(ReviewCommand.evidence, {
+        'items': [
+          {
+            'evidence_type': 'REFERENCE_LETTER',
+            'participant_id': ref,
+            'due_in_days': days,
+          },
+        ],
+      });
+      expect(request(id, 7), isTrue);
+      expect(request(other, 7), isFalse);
+      expect(request(id, 31), isFalse);
+      expect(
+        () => RentalApplication({
+          ...rental,
+          'allowed_next_statuses': ['INVALID'],
+        }),
+        throwsA(Problem.contract),
+      );
+    },
+  );
   const enquiry = {
     'id': id,
     'property_id': property,
@@ -173,6 +289,105 @@ void main() {
       expect(
         () => VisitWindow.input(start, end, 'UNSUPPORTED', 1, ''),
         throwsA(Problem.invalid),
+      );
+    },
+  );
+  test(
+    'viewings respect confirmation, visitor codes, schedule limits and attendance',
+    () {
+      final start = DateTime.now().toUtc().add(const Duration(days: 2));
+      final raw = <String, dynamic>{
+        'id': id,
+        'listing_id': other,
+        'property_id': property,
+        'customer_ref_id': other,
+        'customer_display_name': 'Visitor',
+        'version': 1,
+        'host_type': 'OWNER',
+        'status': 'REQUESTED',
+        'occupied': true,
+        'occupant_consent_recorded': false,
+        'mode': 'PHYSICAL',
+        'access_code_issued': false,
+        'video_session': 'NOT_APPLICABLE',
+        'attendance': [],
+        'starts_at': start.toIso8601String(),
+        'ends_at': start.add(const Duration(hours: 1)).toIso8601String(),
+        'allowed_next_statuses': [
+          'CONFIRMED',
+          'RESCHEDULED',
+          'NO_SHOW',
+          'CANCELLED',
+        ],
+      };
+      final visit = Viewing(raw);
+      expect(visit.allows(VisitAction.approve, {}), isTrue);
+      expect(
+        visit.allows(VisitAction.outcome, {
+          'outcome': 'NO_SHOW',
+          'safety_flag': false,
+        }),
+        isFalse,
+      );
+      expect(
+        visit.allows(VisitAction.cancel, {'reason_code': 'FREE_TEXT'}),
+        isFalse,
+      );
+      expect(
+        visit.allows(VisitAction.cancel, {'reason_code': 'SAFETY_CONCERN'}),
+        isTrue,
+      );
+      expect(visit.allows(VisitAction.host, {'host_type': 'MANAGER'}), isFalse);
+      expect(
+        visit.allows(VisitAction.host, {
+          'host_type': 'MANAGER',
+          'host_ref_id': id,
+        }),
+        isTrue,
+      );
+      expect(
+        visit.allows(VisitAction.consent, {'consent_ref': 'signed notice'}),
+        isTrue,
+      );
+      expect(
+        visit.allows(VisitAction.reschedule, {
+          'starts_at': start.toIso8601String(),
+          'ends_at': start.add(const Duration(hours: 5)).toIso8601String(),
+        }),
+        isFalse,
+      );
+      final approved = Viewing({
+        ...raw,
+        'status': 'CONFIRMED',
+        'access_code_issued': true,
+        'allowed_next_statuses': ['CHECKED_IN'],
+      });
+      expect(approved.allows(VisitAction.approve, {}), isFalse);
+      expect(approved.allows(VisitAction.checkIn, {}), isFalse);
+      expect(
+        approved.allows(VisitAction.checkIn, {'access_code': '123456'}),
+        isTrue,
+      );
+      final checkedIn = Viewing({
+        ...raw,
+        'status': 'CHECKED_IN',
+        'allowed_next_statuses': ['COMPLETED'],
+      });
+      expect(
+        checkedIn.allows(VisitAction.outcome, {
+          'outcome': 'COMPLETED',
+          'rating': 5,
+          'safety_flag': true,
+        }),
+        isTrue,
+      );
+      expect(
+        checkedIn.allows(VisitAction.outcome, {
+          'outcome': 'COMPLETED',
+          'rating': 6,
+          'safety_flag': false,
+        }),
+        isFalse,
       );
     },
   );

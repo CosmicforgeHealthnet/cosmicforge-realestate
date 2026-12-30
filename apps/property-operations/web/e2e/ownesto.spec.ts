@@ -121,6 +121,32 @@ test("enquiries respect current stages and only offer allowed decisions", async 
   await expect(page.getByLabel("Reason")).toHaveAttribute("required","");
 });
 
+test("viewing decisions require consent evidence and customer acceptance of a proposed time",async({page})=>{
+  await enter(page);
+  await confirm(page);
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await page.getByRole("button",{name:"Personal Personal"}).click();
+  await button("Viewings").click();
+  await page.getByRole("button",{name:/Appointment fixture/}).click();
+  await expect(button("Confirm no-show")).toHaveCount(0);
+  await page.getByLabel("Occupant consent reference").fill("notice-11");
+  await button("Record consent").click();
+  await expect(page.getByText("Occupant consent recorded")).toBeVisible();
+  await page.getByText("Propose a new time",{exact:true}).click();
+  await page.getByLabel("Proposed start").fill("2035-02-03T11:00");
+  await page.getByLabel("Proposed end").fill("2035-02-03T18:00");
+  await button("Send time proposal").click();
+  await expect(page.getByText(/up to four hours long/)).toBeVisible();
+  await page.getByLabel("Proposed end").fill("2035-02-03T12:00");
+  await button("Send time proposal").click();
+  await expect(page.getByText(/Awaiting customer response/)).toBeVisible();
+  await expect(button("Approve viewing")).toHaveCount(0);
+  await page.getByText("Cancel viewing",{exact:true}).click();
+  await page.getByLabel("Cancellation reason").selectOption("CUSTOMER_REQUEST");
+  await button("Confirm viewing cancellation").click();
+  await expect(page.getByText(/^Cancelled · Customer request/i)).toBeVisible();
+});
+
 test("creates a listing draft and shows a blocked publication checklist", async ({ page }) => {
   await enter(page);
   await confirm(page);
@@ -313,4 +339,38 @@ test("searches tools, keeps pins local and drops representative shortcuts in sta
   await expect(button("Pin Team and access")).toHaveCount(0);
   await query.fill("staff");
   await expect(panel.getByText("No tools match. Try another word.")).toBeVisible();
+});
+
+test("rental review separates screening, evidence and the owner's decision",async({page})=>{
+  await enter(page);
+  await confirm(page);
+  await page.getByRole("button",{name:"Personal Personal"}).click();
+  await page.getByRole("button",{name:"Maybe later"}).click();
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await button("Applications").click();
+  await page.getByRole("combobox",{name:"Status",exact:true}).selectOption("DECLINED");
+  await expect(page.getByText(/^No applications match/)).toBeVisible();
+  await page.getByRole("combobox",{name:"Status",exact:true}).selectOption("UNDER_REVIEW");
+  await page.getByRole("button",{name:/Tomi Adebayo/}).click();
+  await expect(page.getByLabel("Your decision")).toHaveValue("");
+  await expect(button("Draft rental offer")).toHaveCount(0);
+  await page.locator("summary").filter({hasText:/occupants/i}).click();
+  await page.getByLabel("Finding").selectOption("MET");
+  await page.getByLabel("Basis").selectOption("OWNER_ASSESSED");
+  await button("Record assessment").click();
+  await expect(page.getByText(/Max occupants · Met · Owner assessed/i)).toBeVisible();
+  await expect(page.getByLabel("Your decision")).toHaveValue("");
+  await page.getByLabel("Your decision").selectOption("DECLINED");
+  await page.getByLabel(/I reviewed this application/).check();
+  await button("Record decision").click();
+  await expect(page.getByText(/^Review the form/)).toBeVisible();
+  await page.getByLabel("Your decision").selectOption("");
+  await page.getByText("Request evidence",{exact:true}).click();
+  await page.getByRole("combobox",{name:"Document",exact:true}).selectOption("REFERENCE_LETTER");
+  await page.getByLabel("What do you need to verify?").fill("Confirm previous tenancy.");
+  await button("Send evidence request").click();
+  await expect(page.getByText(/Application updated · Info requested/i)).toBeVisible();
+  await expect(page.getByLabel("Your decision")).toHaveCount(0);
+  await expect(page.getByText(/Reference letter · Requested/i)).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
 });

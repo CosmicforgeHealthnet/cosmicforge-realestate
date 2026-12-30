@@ -108,3 +108,29 @@ At d6752efb sqlc 1.31.1 diff passed for all six CI targets and go test -p 2 ./in
 [Backend 52736510044](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52736510044) reported missing sqlc models and an outdated Owner Goose expectation on the second intentional interruption. The model regeneration passed sqlc v1.31.1 diff. The second interruption now requires the exact current Owner chain. Local replay also caught the outdated public table set. The audit requires all seven canonical public tables, rejects extra tables and verifies no contact codes or profile rows were created on import.
 
 PostgreSQL 18 offline.py rehearse --paid-supply passed with 818 imported and 877 restored rows, including the fixture order, invoice, checkout receipt and allocation. The --empty run passed with 371 imported and 410 restored rows. Both runs exercised both intentional failures and reported zero unresolved failures, public access, alias mismatches and unexpected effects. These are isolated rehearsals. Hosted migration, privilege, recovery and sign-in jobs need final revision evidence.
+
+## J08 · viewing appointments
+
+On the isolated local stack, TestOwnestoBrowserRegistrationRealProcess passed in 77.84 s. A Marketplace customer requested a visit. The production web client retrieved the queue and detail through the signed gateway, edited notes, assigned a host, approved, checked the visitor in and recorded completion. Occupant consent, cancellation and rescheduling have browser fixture coverage only. No live communication provider was used. All 34 Chromium fixture tests, web lint, production build, Flutter analysis and 95 Flutter tests passed. A prebuild syntax check now catches invalid signed test scripts before starting the process stack.
+
+Merged f78f2055 and reconciled Professional Services traceability to the actual boot test at line 565. The documents check and generated directory check passed. The new platform suite Android test requires the dedicated ownesto_pm_test AVD and debug APK. Revision 0e40a40a supplies those separately from the owner suite. YAML parsing, bash syntax checks for the process steps and 11 provider evidence tests passed. Hosted device execution remains pending.
+
+The signed production browser journey passed again in 98.89 s with the new market desk migrations from f78f2055 on the merged backend. Both Next workers used one isolated PostgreSQL 18 session store.
+
+## Market desk migration compatibility
+
+Hosted job 163239678137 failed on 681df955 when the pre-market schema was compared with owner migration 45. A separate clean PostgreSQL 18 installation and review of owner 45, business 61 and canonical 12 established the expected catalogue changes. The test now compares the complete changed definitions of 12 owner and 22 business tables including predicates, validity, existing indexes and the viewing constraint. It checks the three new business table definitions and two new functions, rejects other drift and verifies the new data stores are empty. Six offline tests passed including negative controls for invalidated indexes and unintended column changes.
+
+After merging cdce778d, local PostgreSQL 18 paid-supply and empty rehearsals passed. The populated run copied 818 rows and restored 880. The empty run copied 371 and restored 413. Both exercise two interrupted upgrades, import replay and rollback verification. No live payment was initiated. A new hosted run is required.
+
+## Rental applications and offers
+
+On the isolated signed process stack, TestOwnestoBrowserRegistrationRealProcess passed in 86.62 s. The separate Marketplace actor submitted an application before the listing was paused and accepted the offer after it was sent. The owner browser read the queue and detail, started review, approved, drafted and repriced the offer, sent it and read back ACCEPTED. Customer action never used owner authority. No agreement or tenancy was activated in that test.
+
+34 previously existing desktop and mobile Chromium tests passed. Two new review tests initially used an ambiguous label and result matcher. After correction both viewport runs passed in 13.1 s, including status filtering, an advisory screening result, incomplete decline denial and evidence request. A signed evidence download and withdrawal remain unverified. Flutter analysis and 97 tests passed before the new dark and light review widget tests, which then passed separately. Those renders use isolated fixture records.
+
+[Ownesto frontend 52742609766](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52742609766) passed at 681df95559cd9e445d3aba3a62dce5fd3c00a033 including Android, iOS simulator smoke, contracts and web. This build predates rental review. SHA-256 for the downloaded debug APK is 9BAB95852A01AE8B7D34E0E590E210ED2DEEDB06D85F89C7A2592C6B78773A5F. The simulator archive is 3A8E377170CCC6337EBAB479C1902C63587EEBF36907A9AC6C8FB4EA3844161B.
+
+Security job 163247161204 flagged one manager.example parser sample from cdce778d. The revised test generates the invitation field at runtime and checks its exact parsed value. Only that historical fixture fingerprint is recorded. Both parser tests passed. Gitleaks checked the staged change, the manager test directory and 47 commits from the baseline without a finding. Full hosted history scan still required.
+
+Final local rerun after merging 73dae76d and updating the navigation passed. Web lint and production build succeeded. TestOwnestoBrowserRegistrationRealProcess passed in 139.55 s and Flutter analysis and all 99 tests passed. The local browser preview showed a development hydration warning for two body attributes injected by the browser's grammar extension. The isolated browser tests did not report this. No warning suppression was added.

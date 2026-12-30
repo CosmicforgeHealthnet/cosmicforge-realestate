@@ -223,36 +223,6 @@ class _ListingMarketState extends State<_ListingMarket> {
       ),
     ],
   ];
-  List<Widget> breakdown(ListingEstimate e) {
-    String amount(int n) => formatAmount(e.currency, n);
-    return [
-      Text(
-        'Due upfront · ${amount(e.upfront)}',
-        style: Theme.of(context).textTheme.titleLarge,
-      ),
-      for (final i in e.items)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text('${i.label} · ${amount(i.amount)}'),
-          subtitle: Text(
-            '${displayWords(i.timing)} · ${displayWords(i.payee)}${i.refundable ? ' · Refundable' : ''}',
-          ),
-        ),
-      Text(
-        'Recurring per cycle · ${amount(e.recurring)} · ${displayWords(e.cycle)}',
-      ),
-      Text('Refundable · ${amount(e.refundable)}'),
-      Text('Term excluding refundable deposits · ${amount(e.total)}'),
-      for (final i in e.optional)
-        Text('Optional extra · ${i.label} · ${amount(i.amount)}'),
-      for (final text in e.assumptions) Text(text),
-      Text(
-        'Estimate only · Price reference ${e.reference}',
-        style: Theme.of(context).textTheme.bodySmall,
-      ),
-    ];
-  }
-
   List<Widget> timeline(List<MarketVersion>? rows, bool pricing) => [
     OutlinedButton(
       onPressed: () => history(pricing),
@@ -341,7 +311,7 @@ class _ListingMarketState extends State<_ListingMarket> {
           onPressed: calculate,
           child: const Text('Calculate customer cost'),
         ),
-        if (cost != null) ...breakdown(cost!),
+        if (cost != null) ..._priceBreakdown(context, cost!),
       ] else if (section == 2) ...[
         ...timeline(versions, false),
         ...timeline(prices, true),
@@ -356,4 +326,40 @@ class _ListingMarketState extends State<_ListingMarket> {
       ],
     ],
   );
+}
+
+List<Widget> _priceBreakdown(
+  BuildContext context,
+  ListingEstimate e, {
+  bool offer = false,
+}) {
+  String amount(int n) => formatAmount(e.currency, n);
+  return [
+    Text(
+      'Due upfront · ${amount(e.upfront)}',
+      style: Theme.of(context).textTheme.titleLarge,
+    ),
+    for (final i in e.items)
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text('${i.label} · ${amount(i.amount)}'),
+        subtitle: Text(
+          '${displayWords(i.timing)} · ${displayWords(i.payee)}${i.refundable ? ' · Refundable' : ''}',
+        ),
+      ),
+    Text(
+      'Recurring per cycle · ${amount(e.recurring)} · ${displayWords(e.cycle)}',
+    ),
+    Text('Refundable · ${amount(e.refundable)}'),
+    Text('Term excluding refundable deposits · ${amount(e.total)}'),
+    for (final i in e.optional)
+      Text('Optional extra · ${i.label} · ${amount(i.amount)}'),
+    for (final text in e.assumptions) Text(text),
+    Text(
+      offer
+          ? 'Offer price reference ${e.reference}'
+          : 'Estimate only · Price reference ${e.reference}',
+      style: Theme.of(context).textTheme.bodySmall,
+    ),
+  ];
 }

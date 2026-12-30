@@ -2224,5 +2224,33 @@
     "auth": true,
     "keyed": false,
     "query": []
+  },
+  "P286": {
+    "method": "GET",
+    "path": "/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/offerings",
+    "auth": true,
+    "keyed": false,
+    "query": [
+      "service",
+      "jurisdiction",
+      "focus",
+      "language",
+      "mode",
+      "currency",
+      "max_fee_minor",
+      "min_rating",
+      "verified_firm",
+      "accepting",
+      "sort",
+      "limit",
+      "cursor"
+    ]
+  },
+  "P287": {
+    "method": "GET",
+    "path": "/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/offerings/{id}",
+    "auth": true,
+    "keyed": false,
+    "query": []
   }
 }

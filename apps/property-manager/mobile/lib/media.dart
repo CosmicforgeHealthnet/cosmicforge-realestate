@@ -82,7 +82,9 @@ Future<String> uploadMedia(
       'checksum_sha256': sha256.convert(bytes).toString(),
       'media_class': kind == null ? 'IMAGE' : 'VERIFICATION_DOCUMENT',
       if (kind != null) ...{
-        'document_type': kind,
+        'document_type': kind == 'INCORPORATION_CERTIFICATE'
+            ? 'CAC_CERTIFICATE'
+            : kind,
         'access_classification': 'DOMAIN_RESTRICTED',
       },
     },
@@ -159,7 +161,9 @@ class AttachProof extends StatefulWidget {
 class _AttachState extends State<AttachProof> {
   bool busy = false;
   String status = '';
-  String kind = 'ID_DOCUMENT_FRONT';
+  late String kind = widget.record?.verification_type == 'BUSINESS'
+      ? 'INCORPORATION_CERTIFICATE'
+      : 'ID_DOCUMENT_FRONT';
   void progress(String s) {
     if (mounted) setState(() => status = s);
   }
@@ -259,7 +263,13 @@ class _AttachState extends State<AttachProof> {
           decoration: const InputDecoration(labelText: 'Evidence type'),
           initialValue: kind,
           items:
-              ['ID_DOCUMENT_FRONT', 'ID_DOCUMENT_BACK', 'PHOTO_WITH_DOCUMENT']
+              (widget.record?.verification_type == 'BUSINESS'
+                      ? ['INCORPORATION_CERTIFICATE']
+                      : [
+                          'ID_DOCUMENT_FRONT',
+                          'ID_DOCUMENT_BACK',
+                          'PHOTO_WITH_DOCUMENT',
+                        ])
                   .map(
                     (k) => DropdownMenuItem(
                       value: k,

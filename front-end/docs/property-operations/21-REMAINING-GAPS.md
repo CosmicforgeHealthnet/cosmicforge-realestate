@@ -23,3 +23,7 @@ After availability and history, 1,762 operations remain unmapped. Availability d
 J08 enquiries added six personal operations. The 1,756 unmapped provisional requirements include appointments, applications, tenancy decisions and most commercial and financial workflows. Device execution and the other gaps above remain open.
 
 J31 added fifteen consent operations to both clients. The latest inventory still has 1,753 unmapped requirements. Link reporting, rejection, restoration and native consent need signed evidence. Full application parity, security review, performance and device verification remain incomplete.
+
+After f78f2055, the personal and company market desk, new customer-facing market routes and new property case APIs also need actor review and integrations as applicable. J08 native viewing evidence, rental applications, offers, tenancy decisions and authorised company journeys remain open.
+
+J08 now reaches rental offer acceptance through the signed production browser. Open items include screening policy administration, evidence download and expiry, offer withdrawal, conditional decisions and appeals through real services, agreement creation and review, signing and activation, company transactions, plus Android and iOS device acceptance. The newest manager contract adds two actor-specific operations. The 4,733-row register still needs handler-level review.

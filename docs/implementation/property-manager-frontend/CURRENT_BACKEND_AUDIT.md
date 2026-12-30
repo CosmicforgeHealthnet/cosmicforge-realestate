@@ -26,3 +26,5 @@ Fetched origin/staging ed700c3d193c36700dd87d6d9a4df7debf3a7102. This equals the
 Worktree pm-delivery is isolated. Do not edit apps/property-operations, Marketplace or Artisan. Regenerate only the PM folder of shared Postman. Ownesto-v2 assets supply the palette, DM Sans, Fraunces and logos.
 
 992f5819 adds 15 public account link and permanent ID routes, P271 to P285, bringing the totals to 285 public, 43 internal and 30 PM migrations. The shared domainkit routes use the central verification registry. Do not fork identity.
+
+Post-audit additions through the Professional Services increment include P269–P270 for education, P271–P285 from shared identity and P286–P287 for mandate-scoped offering selection. Current public total 287, service-only 43. There are now 46 mandate source paths and 45 scoped professional proxies. Existing references in the original audit retain their numbers.

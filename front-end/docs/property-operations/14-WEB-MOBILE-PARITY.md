@@ -25,3 +25,7 @@ Enquiry lists, detail, reminders, priority, qualification, acknowledgement, clos
 Viewing slots are connected in both listing editors. The signed scheduling journey ran on production Chromium. Native slot testing covers input bounds and receipt parsing only.
 
 J31 is implemented on both clients. Chromium exercised eleven account routes with real local processes. Neither native OS has executed this journey through the signed gateway. Flutter HTTP tests validated the canonical approval payload, capability filtering and action gating.
+
+J08. Personal viewing appointments now use the same schedule, host, timing, consent, check-in and outcome operations on both clients. Native device exercise and customer rescheduling acceptance remain open.
+
+Personal rental queue, screening, evidence, decisions and rental offers have web and Flutter implementations. A private grant opens in a separate tab on web and downloads through isolated storage to a system-selected destination in Flutter. Signed native and device evidence for this workflow remains open.

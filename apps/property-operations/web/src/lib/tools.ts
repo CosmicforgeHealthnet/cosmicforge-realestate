@@ -22,6 +22,20 @@ export const tools = [
     "scope": "personal"
   },
   {
+    "key": "viewings",
+    "title": "Viewings",
+    "detail": "Arrange inspections, check in visitors and record attendance",
+    "keywords": "visits tours appointments viewing schedule access consent inspections",
+    "scope": "personal"
+  },
+  {
+    "key": "applications",
+    "title": "Applications",
+    "detail": "Review rental applicants, evidence and offers",
+    "keywords": "screening information tenancy decisions appeals rental offer",
+    "scope": "personal"
+  },
+  {
     "key": "tenancies",
     "title": "Tenancies",
     "detail": "Tenancy records and rent obligations",

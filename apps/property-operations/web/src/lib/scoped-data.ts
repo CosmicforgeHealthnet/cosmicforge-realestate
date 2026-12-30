@@ -1,4 +1,6 @@
 import { availability, availabilityChange, publications, prices, scenario, estimate } from "./listing-market";
+import { rentalActions, rentalData } from "./rental-data";
+import { visitActions, visitData } from "./visit-data";
 import { slotActions, slotData } from "./viewing-data";
 import { inquiryActions, inquiryData } from "./inquiry-data";
 import { photoActions, photoData } from "./photo-data";
@@ -23,7 +25,7 @@ const loginProof = z.object({ access_token: z.string().min(1), organisation_id: 
 const companySource = z.object({ organisation_id: id, workspace_id: id.optional() });
 const cursor = z.string().max(512).optional();
 export const portfolioActions = new Set([
-  "property-register", ...slotActions, ...inquiryActions, ...photoActions, ...propertyActions, ...staffActions, ...ownershipActions, ...tenancyActions, ...professionalActions, ...operationsActions, ...reportActions,
+  "property-register", ...rentalActions, ...visitActions, ...slotActions, ...inquiryActions, ...photoActions, ...propertyActions, ...staffActions, ...ownershipActions, ...tenancyActions, ...professionalActions, ...operationsActions, ...reportActions,
   "dashboard-layout", "owner-dashboard", "owner-properties", "owner-property", "owner-create-property", "owner-listings",
   "business-dashboard", "owner-listing", "owner-create-listing", "owner-edit-listing",
   "listing-pricing", "listing-set-price", "listing-preview", "listing-transition",
@@ -86,6 +88,8 @@ export async function scopedData(action: string, payload: unknown, accountCall: 
   if (scope.workspace.kind !== "INDIVIDUAL") throw new GatewayError(403, "PERMISSION_DENIED");
   const { access_token } = checked(loginProof, await accountCall(prefix + "/auth/origin-access", "POST", { origin: "OWNER" }));
   const owner = "/api/v1/owner";
+  if (rentalActions.has(action)) return rentalData(action, payload, access_token);
+  if (visitActions.has(action)) return visitData(action, payload, access_token);
   if (slotActions.has(action)) return slotData(action, payload, access_token);
   if (inquiryActions.has(action)) return inquiryData(action, payload, access_token);
   if (photoActions.has(action)) return photoData(action, payload, access_token);

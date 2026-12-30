@@ -1,0 +1,502 @@
+{
+  "BUSINESS": {
+    "changes": {
+      "agreements": {
+        "indexes": {
+          "added": {
+            "agreements_customer": {
+              "definition": "CREATE INDEX agreements_customer ON @local.agreements USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            },
+            "agreements_customer_subject": {
+              "definition": "CREATE INDEX agreements_customer_subject ON @local.agreements USING btree (organisation_id, subject_id) WHERE (subject_id IS NOT NULL)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "closing_milestones": {
+        "indexes": {
+          "added": {
+            "closing_milestones_customer": {
+              "definition": "CREATE INDEX closing_milestones_customer ON @local.closing_milestones USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            },
+            "closing_milestones_customer_subject": {
+              "definition": "CREATE INDEX closing_milestones_customer_subject ON @local.closing_milestones USING btree (organisation_id, subject_id) WHERE (subject_id IS NOT NULL)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "commercial_deals": {
+        "indexes": {
+          "added": {
+            "commercial_deals_customer": {
+              "definition": "CREATE INDEX commercial_deals_customer ON @local.commercial_deals USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "commercial_lois": {
+        "indexes": {
+          "added": {
+            "commercial_lois_customer": {
+              "definition": "CREATE INDEX commercial_lois_customer ON @local.commercial_lois USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            },
+            "commercial_lois_customer_parent": {
+              "definition": "CREATE INDEX commercial_lois_customer_parent ON @local.commercial_lois USING btree (organisation_id, parent_id) WHERE (parent_id IS NOT NULL)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "commercial_terms": {
+        "indexes": {
+          "added": {
+            "commercial_terms_customer": {
+              "definition": "CREATE INDEX commercial_terms_customer ON @local.commercial_terms USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            },
+            "commercial_terms_customer_parent": {
+              "definition": "CREATE INDEX commercial_terms_customer_parent ON @local.commercial_terms USING btree (organisation_id, parent_id) WHERE (parent_id IS NOT NULL)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "deposit_obligations": {
+        "indexes": {
+          "added": {
+            "deposit_obligations_customer": {
+              "definition": "CREATE INDEX deposit_obligations_customer ON @local.deposit_obligations USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            },
+            "deposit_obligations_customer_subject": {
+              "definition": "CREATE INDEX deposit_obligations_customer_subject ON @local.deposit_obligations USING btree (organisation_id, subject_id) WHERE (subject_id IS NOT NULL)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "development_allocations": {
+        "indexes": {
+          "added": {
+            "development_allocations_customer": {
+              "definition": "CREATE INDEX development_allocations_customer ON @local.development_allocations USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "disputes": {
+        "indexes": {
+          "added": {
+            "disputes_customer": {
+              "definition": "CREATE INDEX disputes_customer ON @local.disputes USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "due_diligence_items": {
+        "indexes": {
+          "added": {
+            "due_diligence_items_customer": {
+              "definition": "CREATE INDEX due_diligence_items_customer ON @local.due_diligence_items USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            },
+            "due_diligence_items_customer_subject": {
+              "definition": "CREATE INDEX due_diligence_items_customer_subject ON @local.due_diligence_items USING btree (organisation_id, subject_id) WHERE (subject_id IS NOT NULL)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "land_terms": {
+        "indexes": {
+          "added": {
+            "land_terms_customer": {
+              "definition": "CREATE INDEX land_terms_customer ON @local.land_terms USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            },
+            "land_terms_customer_parent": {
+              "definition": "CREATE INDEX land_terms_customer_parent ON @local.land_terms USING btree (organisation_id, parent_id) WHERE (parent_id IS NOT NULL)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "land_transactions": {
+        "indexes": {
+          "added": {
+            "land_transactions_customer": {
+              "definition": "CREATE INDEX land_transactions_customer ON @local.land_transactions USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "maintenance_requests": {
+        "indexes": {
+          "added": {
+            "maintenance_requests_customer": {
+              "definition": "CREATE INDEX maintenance_requests_customer ON @local.maintenance_requests USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "move_out_cases": {
+        "indexes": {
+          "added": {
+            "move_out_cases_customer": {
+              "definition": "CREATE INDEX move_out_cases_customer ON @local.move_out_cases USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            },
+            "move_out_cases_customer_subject": {
+              "definition": "CREATE INDEX move_out_cases_customer_subject ON @local.move_out_cases USING btree (organisation_id, subject_id) WHERE (subject_id IS NOT NULL)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "notices": {
+        "indexes": {
+          "added": {
+            "notices_customer": {
+              "definition": "CREATE INDEX notices_customer ON @local.notices USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            },
+            "notices_customer_subject": {
+              "definition": "CREATE INDEX notices_customer_subject ON @local.notices USING btree (organisation_id, subject_id) WHERE (subject_id IS NOT NULL)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "renewal_cases": {
+        "indexes": {
+          "added": {
+            "renewal_cases_customer": {
+              "definition": "CREATE INDEX renewal_cases_customer ON @local.renewal_cases USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            },
+            "renewal_cases_customer_subject": {
+              "definition": "CREATE INDEX renewal_cases_customer_subject ON @local.renewal_cases USING btree (organisation_id, subject_id) WHERE (subject_id IS NOT NULL)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "rent_obligations": {
+        "indexes": {
+          "added": {
+            "rent_obligations_customer": {
+              "definition": "CREATE INDEX rent_obligations_customer ON @local.rent_obligations USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            },
+            "rent_obligations_customer_subject": {
+              "definition": "CREATE INDEX rent_obligations_customer_subject ON @local.rent_obligations USING btree (organisation_id, subject_id) WHERE (subject_id IS NOT NULL)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "rental_applications": {
+        "indexes": {
+          "added": {
+            "rental_applications_customer": {
+              "definition": "CREATE INDEX rental_applications_customer ON @local.rental_applications USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "rental_offers": {
+        "indexes": {
+          "added": {
+            "rental_offers_customer": {
+              "definition": "CREATE INDEX rental_offers_customer ON @local.rental_offers USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            },
+            "rental_offers_customer_parent": {
+              "definition": "CREATE INDEX rental_offers_customer_parent ON @local.rental_offers USING btree (organisation_id, parent_id) WHERE (parent_id IS NOT NULL)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "sale_offers": {
+        "indexes": {
+          "added": {
+            "sale_offers_customer": {
+              "definition": "CREATE INDEX sale_offers_customer ON @local.sale_offers USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "snag_items": {
+        "indexes": {
+          "added": {
+            "snag_items_customer": {
+              "definition": "CREATE INDEX snag_items_customer ON @local.snag_items USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "tenancies": {
+        "indexes": {
+          "added": {
+            "tenancies_customer": {
+              "definition": "CREATE INDEX tenancies_customer ON @local.tenancies USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "viewings": {
+        "constraints": {
+          "added": {
+            "viewings_scope": {
+              "definition": "CHECK (scope_kind = 'PROPERTY'::text AND property_id = scope_id OR scope_kind = 'PARCEL'::text AND property_id IS NULL)",
+              "type": "c",
+              "valid": true
+            }
+          },
+          "removed": [
+            "viewings_check2",
+            "viewings_scope_kind_check"
+          ]
+        },
+        "indexes": {
+          "added": {
+            "viewings_customer": {
+              "definition": "CREATE INDEX viewings_customer ON @local.viewings USING btree (counterparty_reference, updated_at) WHERE (counterparty_reference ~~ 'marketplace-service:account:%'::text)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      }
+    },
+    "functions": {
+      "market_customer_actions_fixed()": "35891b2dfaef7a5318a3a351ba09d3cf286bcc025db0b7f7351e0f8afaa6a539",
+      "market_customer_records(text)": "514bb644fd77058418a680c986bf6d5295191cb43e8d594386b459e78f92eb3b"
+    },
+    "new": {
+      "market_customer_actions": "230a4032d7ce11834d0bb928cf559f4763d7c70fd3495a5c6027a33cfbd2f788",
+      "market_offer_checks": "e0ae0b9187db38bca62fc66417375bd4526f7aef0e944723820d82f9635bb711",
+      "market_offers": "f62a1addca74c0747e91d4781a3e681ac67980aa59020d28a934e4bb1b1992c3"
+    }
+  },
+  "OWNER": {
+    "changes": {
+      "agreements": {
+        "indexes": {
+          "added": {
+            "agreements_customer": {
+              "definition": "CREATE INDEX agreements_customer ON @local.agreements USING btree (customer_ref_id)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "application_participants": {
+        "indexes": {
+          "added": {
+            "application_participants_customer": {
+              "definition": "CREATE INDEX application_participants_customer ON @local.application_participants USING btree (customer_ref_id) WHERE (customer_ref_id IS NOT NULL)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "commercial_lois": {
+        "indexes": {
+          "added": {
+            "commercial_lois_customer": {
+              "definition": "CREATE INDEX commercial_lois_customer ON @local.commercial_lois USING btree (applicant_ref_id)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "damage_claims": {
+        "indexes": {
+          "added": {
+            "damage_claims_all": {
+              "definition": "CREATE INDEX damage_claims_all ON @local.damage_claims USING btree (booking_id)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "inquiries": {
+        "indexes": {
+          "added": {
+            "inquiries_customer": {
+              "definition": "CREATE INDEX inquiries_customer ON @local.inquiries USING btree (customer_ref_id)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "land_parcels": {
+        "indexes": {
+          "added": {
+            "land_parcels_reference": {
+              "definition": "CREATE INDEX land_parcels_reference ON @local.land_parcels USING btree (upper(regexp_replace(parcel_ref, '[^A-Za-z0-9]'::text, ''::text, 'g'::text))) WHERE (status = 'ACTIVE'::text)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "renewal_cases": {
+        "indexes": {
+          "added": {
+            "renewal_cases_all": {
+              "definition": "CREATE INDEX renewal_cases_all ON @local.renewal_cases USING btree (tenancy_id)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "rental_applications": {
+        "indexes": {
+          "added": {
+            "rental_applications_customer": {
+              "definition": "CREATE INDEX rental_applications_customer ON @local.rental_applications USING btree (customer_ref_id)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "rental_offers": {
+        "indexes": {
+          "added": {
+            "rental_offers_customer": {
+              "definition": "CREATE INDEX rental_offers_customer ON @local.rental_offers USING btree (customer_ref_id)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "sale_offers": {
+        "indexes": {
+          "added": {
+            "sale_offers_customer": {
+              "definition": "CREATE INDEX sale_offers_customer ON @local.sale_offers USING btree (buyer_ref_id)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "sale_transactions": {
+        "indexes": {
+          "added": {
+            "sale_transactions_customer": {
+              "definition": "CREATE INDEX sale_transactions_customer ON @local.sale_transactions USING btree (buyer_ref_id) WHERE (buyer_ref_id IS NOT NULL)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      },
+      "tenancies": {
+        "indexes": {
+          "added": {
+            "tenancies_agreement": {
+              "definition": "CREATE INDEX tenancies_agreement ON @local.tenancies USING btree (agreement_id)",
+              "ready": true,
+              "valid": true
+            }
+          },
+          "removed": []
+        }
+      }
+    },
+    "functions": {},
+    "new": {}
+  }
+}

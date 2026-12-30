@@ -166,7 +166,7 @@ func (m *Module) createGrant(w http.ResponseWriter, r *http.Request) {
 		}
 		var account, role ids.ID
 		var roleCaps []string
-		err = tx.QueryRow(ctx, `SELECT s.account_id,r.id,r.capabilities FROM staff_memberships s JOIN firm_roles r ON r.id=s.role_id WHERE s.id=$1 AND s.firm_id=$2 AND s.state='ACTIVE'`, in.MembershipID, firm).Scan(&account, &role, &roleCaps)
+		err = tx.QueryRow(ctx, `SELECT s.account_id,r.id,r.capabilities FROM staff_memberships s JOIN firm_roles r ON r.id=s.role_id WHERE s.id=$1 AND s.firm_id=$2 AND s.state='ACTIVE' AND s.effective_from<=$3 AND (s.effective_to IS NULL OR s.effective_to>$3) FOR UPDATE OF s`, in.MembershipID, firm, m.rt.Now()).Scan(&account, &role, &roleCaps)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return domainkit.Change{}, apperrors.NotFound("MEMBER_NOT_FOUND", "Member not found.")
 		}
@@ -290,6 +290,10 @@ func (m *Module) listShifts(w http.ResponseWriter, r *http.Request) {
 			*dst = t
 		}
 	}
+	if !to.After(from) {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a shift window with a later end."))
+		return
+	}
 	list(r.Context(), m, w, r, `SELECT id,firm_id,membership_id,starts_at,ends_at,kind,state FROM staff_shifts WHERE firm_id=$1 AND state='SCHEDULED' AND ends_at>$2 AND starts_at<$3 ORDER BY starts_at LIMIT 1000`,
 		func(rows pgx.Rows) (Shift, error) {
 			var s Shift
@@ -316,7 +320,7 @@ func (m *Module) createShift(w http.ResponseWriter, r *http.Request) {
 			return domainkit.Change{}, apperrors.InvalidRequest("A kind and a shift of at most 24 hours (ends_at after starts_at) are required.")
 		}
 		var state string
-		err = tx.QueryRow(ctx, `SELECT state FROM staff_memberships WHERE id=$1 AND firm_id=$2 FOR UPDATE`, in.MembershipID, in.FirmID).Scan(&state)
+		err = tx.QueryRow(ctx, `SELECT state FROM staff_memberships WHERE id=$1 AND firm_id=$2 AND effective_from<=$3 AND (effective_to IS NULL OR effective_to>=$4) FOR UPDATE`, in.MembershipID, in.FirmID, in.StartsAt, in.EndsAt).Scan(&state)
 		if errors.Is(err, pgx.ErrNoRows) || err == nil && state != "ACTIVE" {
 			return domainkit.Change{}, apperrors.NotFound("MEMBER_NOT_FOUND", "Active member not found.")
 		}

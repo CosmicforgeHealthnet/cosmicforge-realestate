@@ -833,3 +833,28 @@ input[type="checkbox"] {
   height: 20px;
   min-height: 20px;
 }
+
+.professionals nav:not(.bottom) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-block: 1rem;
+}
+.professionals nav button {
+  border-radius: 0.7rem;
+  font-size: 0.94rem;
+  padding: 0.6rem 0.8rem;
+}
+.professionals nav button[aria-pressed="true"] {
+  color: #103f32;
+  background: var(--accent);
+  font-weight: 600;
+}
+.professionals article {
+  padding-block: 1rem;
+  border-bottom: 1px solid currentColor;
+}
+.professionals p {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

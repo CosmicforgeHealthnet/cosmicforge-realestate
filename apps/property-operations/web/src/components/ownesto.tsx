@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { Enquiries } from "./enquiries";
-import { MessageSquareText, Settings, ArrowLeftRight, LogOut, LayoutDashboard, Building2, ClipboardList, CircleHelp, KeyRound, BriefcaseBusiness, Wrench, CalendarDays, FileChartColumn } from "lucide-react";
+import { Viewings } from "./viewings";
+import { Applications } from "./rental-applications";
+import { FileUser, CalendarCheck, MessageSquareText, Settings, ArrowLeftRight, LogOut, LayoutDashboard, Building2, ClipboardList, CircleHelp, KeyRound, BriefcaseBusiness, Wrench, CalendarDays, FileChartColumn } from "lucide-react";
 import { ApiProblem, bindAccount, call } from "@/lib/browser-api";
 import type { Workspace } from "@/lib/contracts";
 import { AccountEntry } from "./account-entry";
@@ -20,7 +22,7 @@ import { Team } from "./team";
 import { WorkspaceGuide } from "./workspace-guide";
 
 const logoutMarker = "ownesto:logout-pending";
-type Section = "inquiries" | "home" | "portfolio" | "listings" | "tenancies" | "professionals" | "maintenance" | "stays" | "reports" | "help" | "team";
+type Section = "applications" | "viewings" | "inquiries" | "home" | "portfolio" | "listings" | "tenancies" | "professionals" | "maintenance" | "stays" | "reports" | "help" | "team";
 import { Brand, Button, Problem } from "./ui";
 
 type Account = { id: string; state: string };
@@ -136,6 +138,11 @@ function Application() {
   function navigate(next: Section, filter?: string) {
     if(account && workspace) recordTool(account.id+":"+workspace.id,next);
     setSection(next);
+    requestAnimationFrame(()=>{
+      const active=document.querySelector<HTMLElement>(".workspace-nav [aria-current=page]");
+      if(active&&matchMedia("(max-width:760px)").matches)active.scrollIntoView({block:"nearest",inline:"center"});
+      window.scrollTo({top:0,behavior:"instant"});
+    });
     setFilter(filter);
     setSettings(false);
   }
@@ -147,7 +154,7 @@ function Application() {
       <section className="public-side">
         <header className="split">
           <Brand />
-          <Button variant="secondary" onClick={() => setSettings(!settings)}><Settings size={17} aria-hidden /> {settings ? "Back" : "Settings"}</Button>
+          <Button variant="secondary" onClick={() => setSettings(!settings)}><Settings size={17} aria-hidden /> <span className="account-label">{settings ? "Back" : "Settings"}</span></Button>
         </header>
         <main className="public-content stack" id="main">
           <Problem value={problem} />
@@ -181,9 +188,9 @@ function Application() {
                 setSettings(true);
               } else navigate(key);
             }} />}
-          {workspace && <Button data-guide="workspace-switch" variant="secondary" onClick={switchWorkspace}><ArrowLeftRight size={17} aria-hidden /> Switch workspace</Button>}
-          <Button variant="ghost" onClick={() => setSettings(!settings)}><Settings size={17} aria-hidden /> {settings ? "Back" : "Settings"}</Button>
-          <Button variant="ghost" onClick={logout}><LogOut size={17} aria-hidden /> Sign out</Button>
+          {workspace && <Button data-guide="workspace-switch" variant="secondary" onClick={switchWorkspace}><ArrowLeftRight size={17} aria-hidden /> <span className="account-label">Switch workspace</span></Button>}
+          <Button variant="ghost" onClick={() => setSettings(!settings)}><Settings size={17} aria-hidden /> <span className="account-label">{settings ? "Back" : "Settings"}</span></Button>
+          <Button variant="ghost" onClick={logout}><LogOut size={17} aria-hidden /> <span className="account-label">Sign out</span></Button>
         </nav>
       </header>
       <div className={workspace ? "workspace-grid" : ""}>
@@ -194,6 +201,8 @@ function Application() {
           <Button data-guide="portfolio" aria-current={!settings && section === "portfolio" ? "page" : undefined} variant="ghost" onClick={() => navigate("portfolio")}><Building2 size={18} aria-hidden /> Portfolio</Button>
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "listings" ? "page" : undefined} variant="ghost" onClick={() => navigate("listings")}><ClipboardList size={18} aria-hidden /> Listings</Button>}
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "inquiries" ? "page" : undefined} variant="ghost" onClick={() => navigate("inquiries")}><MessageSquareText size={18} aria-hidden /> Enquiries</Button>}
+          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "viewings" ? "page" : undefined} variant="ghost" onClick={() => navigate("viewings")}><CalendarCheck size={18} aria-hidden /> Viewings</Button>}
+          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "applications" ? "page" : undefined} variant="ghost" onClick={() => navigate("applications")}><FileUser size={18} aria-hidden /> Applications</Button>}
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "tenancies" ? "page" : undefined} variant="ghost" onClick={() => navigate("tenancies")}><KeyRound size={18} aria-hidden /> Tenancies</Button>}
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "maintenance" ? "page" : undefined} variant="ghost" onClick={() => navigate("maintenance")}><Wrench size={18} aria-hidden /> Maintenance</Button>}
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "stays" ? "page" : undefined} variant="ghost" onClick={() => navigate("stays")}><CalendarDays size={18} aria-hidden /> Short lets</Button>}
@@ -203,7 +212,7 @@ function Application() {
         </nav>}
         <main className="workspace-content stack" id="main">
           <h1>{settings ? "Settings" : !workspace ? "Your workspaces" : {
-            inquiries:"Enquiries", team:"Team and access", home: "Overview", portfolio: "Portfolio", listings: "Listings", tenancies: "Tenancies", professionals: "Professionals", maintenance: "Maintenance", stays: "Short lets", reports: "Reports", help: "Help",
+            inquiries:"Enquiries", viewings:"Viewings", applications:"Applications", team:"Team and access", home: "Overview", portfolio: "Portfolio", listings: "Listings", tenancies: "Tenancies", professionals: "Professionals", maintenance: "Maintenance", stays: "Short lets", reports: "Reports", help: "Help",
           }[section]}</h1>
           {workspace && !settings && <WorkspaceGuide
             key={"guide:" + account.id + ":" + workspace.id} scope={account.id + ":" + workspace.id}
@@ -217,6 +226,8 @@ function Application() {
             : section === "team" ? workspace.kind==="BUSINESS" && workspace.role==="REPRESENTATIVE" &&
               <Team key={workspace.id} workspace={workspace} close={()=>navigate("home")} />
             : section === "inquiries" ? workspace.kind==="INDIVIDUAL" && <Enquiries key={account.id+workspace.id} workspaceId={workspace.id}/>
+            : section === "viewings" ? workspace.kind==="INDIVIDUAL" && <Viewings key={account.id+workspace.id} workspaceId={workspace.id}/>
+            : section === "applications" ? workspace.kind==="INDIVIDUAL" && <Applications key={account.id+workspace.id} workspaceId={workspace.id}/>
             : section === "tenancies" ? <Tenancies key={"tenancies:" + workspace.id} workspaceId={workspace.id} accountId={account.id} />
             : section === "professionals" ? <Professionals key={"professionals:" + workspace.id} workspace={workspace} accountId={account.id} />
             : (section === "maintenance" || section === "stays") ? <PropertyOperations key={section + workspace.id} workspaceId={workspace.id} accountId={account.id} maintenance={section === "maintenance"} />

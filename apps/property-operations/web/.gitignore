@@ -6,4 +6,5 @@ playwright-report/
 test-results/
 .env*
 .next-e2e/
+.next-review/
 /AGENTS.md

@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
     "start": "next start --hostname 127.0.0.1",
+    "review:local": "node e2e/local-review.mjs",
+    "prebuild": "node --check e2e/signed-gateway-registration.mjs",
     "build": "next build",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",

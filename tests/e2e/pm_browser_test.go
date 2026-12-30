@@ -11,6 +11,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"strings"
 	"testing"
 	"time"
 )
@@ -30,17 +32,44 @@ func TestPropertyManagerBrowserRealProcess(t *testing.T) {
 	origin := "http://" + addr
 	p := startCrossPlatformWithStorage(t, false, origin)
 	email := "pm-" + ids.New().String() + "@browser.cross"
+	representative, employee := "rep-"+email, "staff-"+email
+	invitation := regexp.MustCompile(`invitation_id=([0-9a-f-]{36})(?:&|&amp;|\\u0026)token=([A-Za-z0-9_-]+)`)
 	buyer := p.linker(platform.DomainMarketplace, "customer-"+email)
 	otp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "GET" || r.URL.Path != "/otp" {
+		if r.Method != "GET" || !strings.HasPrefix(r.Host, "127.0.0.1:") {
 			http.NotFound(w, r)
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
-		fmt.Fprint(w, p.lastCode(email))
+		switch r.URL.Path {
+		case "/otp":
+			fmt.Fprint(w, p.lastCode(email))
+		case "/representative":
+			fmt.Fprint(w, p.lastCode(representative))
+		case "/employee":
+			fmt.Fprint(w, p.lastCode(employee))
+		case "/invite":
+			var match []string
+			if p.smtp != nil {
+				match = p.smtp.latestMatch(employee, invitation)
+			} else if data, err := os.ReadFile(p.captureFile); err == nil {
+				for _, line := range strings.Split(string(data), "\n") {
+					if strings.Contains(line, employee) {
+						if m := invitation.FindStringSubmatch(line); m != nil {
+							match = m
+						}
+					}
+				}
+			}
+			if len(match) == 3 {
+				fmt.Fprintf(w, "invitation_id=%s&token=%s", match[1], match[2])
+			}
+		default:
+			http.NotFound(w, r)
+		}
 	}))
 	defer otp.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 	_, port, _ := net.SplitHostPort(addr)
 	server := exec.CommandContext(ctx, "node", "server.mjs")
@@ -59,13 +88,20 @@ func TestPropertyManagerBrowserRealProcess(t *testing.T) {
 		r.Body.Close()
 		return r.StatusCode == 200
 	})
-	browser := exec.CommandContext(ctx, "node", "signed-browser.mjs")
-	browser.Dir = web
-	browser.Env = append(os.Environ(), "PM_TEST_ORIGIN="+origin, "PM_TEST_EMAIL="+email, "PM_TEST_PHONE="+testPhone(email), "PM_TEST_CUSTOMER="+buyer.id, "PM_TEST_OTP="+otp.URL)
-	if output, err := browser.CombinedOutput(); err != nil {
-		t.Fatalf("PM browser: %v\n%s", err, output)
+	for _, suite := range []string{"signed-browser.mjs", "company-browser.mjs"} {
+		if only := os.Getenv("CF_E2E_PM_SUITE"); only != "" && only != suite {
+			continue
+		}
+		browser := exec.CommandContext(ctx, "node", suite)
+		browser.Dir = web
+		browser.Env = append(os.Environ(), "PM_TEST_ORIGIN="+origin, "PM_TEST_EMAIL="+email, "PM_TEST_PHONE="+testPhone(email), "PM_TEST_CUSTOMER="+buyer.id, "PM_TEST_OTP="+otp.URL, "PM_REP="+representative, "PM_REP_PHONE="+testPhone(representative), "PM_STAFF="+employee, "PM_STAFF_PHONE="+testPhone(employee))
+		if output, err := browser.CombinedOutput(); err != nil {
+			t.Fatalf("PM browser: %v\n%s", err, output)
+		}
 	}
-
+	if os.Getenv("CF_E2E_PM_SUITE") == "company-browser.mjs" {
+		return
+	}
 	incoming := p.linkList(buyer, "/link-requests?direction=incoming")
 	if len(incoming) != 1 || incoming[0]["state"] != "CANCELLED" {
 		t.Fatal("customer request did not reflect cancellation")

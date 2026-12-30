@@ -75,7 +75,11 @@ func TestManagerWorksWithProfessionalsUnderMandate(t *testing.T) {
 	}
 	status("reports", k.Actor(mgr, "GET", at(mandate)+"/reports", "", nil), 200)
 	status("visit", k.Actor(mgr, "POST", at(mandate)+"/bookings/"+ids.New().String()+"/answer", "b1", map[string]any{}), 200)
+	status("offerings", k.Actor(mgr, "GET", at(mandate)+"/offerings?accepting=true", "", nil), 200)
+	status("offering readback", k.Actor(mgr, "GET", at(mandate)+"/offerings/"+ids.New().String(), "", nil), 200)
 	n := len(ps.paths)
+	status("unassigned directory", k.Actor(stranger, "GET", at(mandate)+"/offerings", "", nil), 404)
+	status("missing directory permission", k.Actor(mgr, "GET", at(bare)+"/offerings", "", nil), 403)
 	status("wrong timeline", k.Actor(mgr, "GET", at(mandate)+"/timeline?property_ref="+ids.New().String(), "", nil), 403)
 	status("foreign project", k.Actor(mgr, "POST", at(mandate)+"/requests", "q-project", map[string]any{"project_ref": ids.New()}), 403)
 	ask["property_ref"] = ids.New()
@@ -87,6 +91,7 @@ func TestManagerWorksWithProfessionalsUnderMandate(t *testing.T) {
 	}
 	give("REVOKED", 2, assignment, property, "professionals.appoint")
 	status("after revocation", k.Actor(mgr, "GET", at(mandate)+"/reports", "", nil), 403)
+	status("directory after revocation", k.Actor(mgr, "GET", at(mandate)+"/offerings", "", nil), 403)
 	if len(ps.paths) != n {
 		t.Fatalf("refused calls were sent: %v", ps.paths[n:])
 	}

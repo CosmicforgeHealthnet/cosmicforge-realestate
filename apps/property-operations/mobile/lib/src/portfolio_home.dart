@@ -163,6 +163,10 @@ class _PortfolioHomeState extends State<PortfolioHome> {
           widget.operations!(OwnerTool.listings, null),
       WorkspaceTool.inquiries: () =>
           widget.operations!(OwnerTool.inquiries, null),
+      WorkspaceTool.viewings: () =>
+          widget.operations!(OwnerTool.viewings, null),
+      WorkspaceTool.applications: () =>
+          widget.operations!(OwnerTool.applications, null),
       WorkspaceTool.tenancies: () => widget.operations!(OwnerTool.leases, null),
       WorkspaceTool.stays: () => widget.operations!(OwnerTool.stays, null),
       WorkspaceTool.maintenance: () =>
@@ -623,6 +627,8 @@ class _PortfolioHomeState extends State<PortfolioHome> {
                     avatar: Icon(switch (tool) {
                       OwnerTool.listings => Icons.campaign_outlined,
                       OwnerTool.inquiries => Icons.question_answer_outlined,
+                      OwnerTool.viewings => Icons.event_available_outlined,
+                      OwnerTool.applications => Icons.person_search_outlined,
                       OwnerTool.leases => Icons.description_outlined,
                       OwnerTool.stays => Icons.bed_outlined,
                       OwnerTool.maintenance =>
@@ -635,6 +641,9 @@ class _PortfolioHomeState extends State<PortfolioHome> {
                             recent(switch (tool) {
                               OwnerTool.listings => WorkspaceTool.listings,
                               OwnerTool.inquiries => WorkspaceTool.inquiries,
+                              OwnerTool.viewings => WorkspaceTool.viewings,
+                              OwnerTool.applications =>
+                                WorkspaceTool.applications,
                               OwnerTool.leases => WorkspaceTool.tenancies,
                               OwnerTool.stays => WorkspaceTool.stays,
                               OwnerTool.maintenance =>

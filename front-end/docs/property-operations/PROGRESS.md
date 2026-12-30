@@ -109,3 +109,19 @@ At d6752efb9ab78e4ae0fd9d6290a5d21c0abdd925 the branch contains the corrected SQ
 Outstanding work includes native and negative consent journeys, hosted acceptance, migration rehearsal, iOS authentication, dashboard and guide parity, and the remaining modules. Next continue J08 viewing approvals, check-in, outcomes and applications. Keep the 15 account APIs separate from personal, company and previous identity routes. The matrix remains provisional.
 
 At 33c524604270290f2d0c33eb35efd0ed0b9f5f5f J31 and the SQL models are pushed. Subsequent migration rehearsal corrections passed both PostgreSQL 18 paid-supply and empty local runs. Hosted acceptance remains open. Next finish J08 viewing appointments and test both clients.
+
+## Milestone 5 · viewing appointments
+
+Baseline 0e40a40a integrates staging f78f2055 and provisions the new manager Android process prerequisites. Added personal appointment review through visit completion for web and Flutter. See 19 for local gateway and fixture coverage. Inventory and drift checks passed at 4,731 declarations with 1,759 of 1,914 provisional requirements still unmapped. Current commit can be resolved with `git log -1 --format=%H -- apps/property-operations/web/src/components/viewings.tsx`.
+
+Next implement personal application review, evidence, decisions and rental offers on both clients, then complete J08 tenancy and company market desk parity. Recheck hosted CI, Android and iOS, cross-service journeys and the full outstanding list in 21. No production deployment or activation.
+
+At cdce778d, viewing appointments are pushed in 681df95559cd9e445d3aba3a62dce5fd3c00a033. PostgreSQL rehearsal caught market desk schema changes. The reviewed catalogue correction passed six tests and both local rehearsals (19). J08 applications and offers passed a local signed browser journey through acceptance and are in native implementation. Next verify native controls, responsive fixtures, coverage and hosted checks.
+
+## Milestone 5 · applications and offers
+
+The staging baseline includes 73dae76d, the migration correction a72704d5 and security fixture correction 5135e089. Web and Flutter now include personal rental review and offers. Web also includes a labelled local demo, compact navigation and a directory entry for Applications. Run `git log -1 --format=%H -- apps/property-operations/web/src/components/rental-applications.tsx` to resolve the delivery revision. Test evidence is in 19 and local preview steps are in 20. The regenerated register has 4,733 declarations and 167 mapped requirements, leaving 1,747 provisional requirements unmapped.
+
+Next continue J08 at owner/internal/http/routes_tenancy.go. Verify the automatically created draft against tests/e2e/owner_primary_journeys_test.go, then implement the agreement process through activation on web and Flutter without emulating the other party. Check each staging workflow at the pushed SHA, rerun signed device coverage and continue the Phase 1 and 2 gaps in 21. No production deployment or activation.
+
+At the rental application checkpoint, final local web lint, production build, signed gateway rerun (139.55 s), Flutter analysis and all 99 Flutter tests passed. The previous hosted frontend build 681df955 passed. Current hosted acceptance and the remaining work above are still open.

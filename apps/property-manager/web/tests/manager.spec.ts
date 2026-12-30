@@ -112,6 +112,28 @@ const dashboard = {
   calendar: tasks.map((t) => ({ ...t, task_id: t.id })),
   workload: { [user]: 3 },
 };
+const offer = {
+  id: randomUUID(),
+  title: "Condition survey",
+  provider_name: "Harbour Surveyors",
+  service: "BUILDING_INSPECTION",
+  jurisdictions: ["NG-LA"],
+  fee_basis: "FIXED",
+  currency: "NGN",
+  fee_from_minor: 2250000,
+  description: "Visual survey of the property and its services.",
+  accepting: true,
+  published_version: 1,
+};
+const enquiry = randomUUID(),
+  engagement = randomUUID(),
+  evidence = randomUUID(),
+  mediaId = randomUUID();
+let attached = false,
+  scanned = false,
+  uploadSize = 0;
+
+let professionalBody: Record<string, unknown> | undefined;
 let guide,
   check = 0;
 test.beforeAll(async () => {
@@ -135,6 +157,13 @@ test.beforeAll(async () => {
       res.writeHead(status, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ data }));
     }
+    if (path === "/fixture-put") {
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.setHeader("Access-Control-Allow-Methods", "PUT,OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+      if (req.method === "PUT") uploadSize = body.length;
+      return send({});
+    }
     if (path === "auth/otp/request")
       return send(
         {
@@ -154,6 +183,76 @@ test.beforeAll(async () => {
       });
     if (req.headers.authorization !== "Bearer fixture-access")
       return send({}, 401);
+    const ps = "professional-services/OWNER/" + mandate + "/";
+    if (path === ps + "mandates")
+      return send({
+        items: [
+          { id: engagement, service: "BUILDING_INSPECTION", state: "ACTIVE" },
+        ],
+      });
+    if (path === ps + "mandates/" + engagement)
+      return send({
+        id: engagement,
+        service: "BUILDING_INSPECTION",
+        state: "ACTIVE",
+      });
+    if (path === ps + "mandates/" + engagement + "/evidence")
+      return send({
+        items: [
+          {
+            id: evidence,
+            label: "Prior survey",
+            requested_from: "CLIENT",
+            state: attached ? "PROVIDED" : "REQUESTED",
+            media_id: attached ? mediaId : null,
+          },
+        ],
+      });
+    if (path === ps + "files")
+      return send({
+        url:
+          "http://127.0.0.1:" +
+          (Number(process.env.PM_TEST_PORT || 4312) + 1) +
+          "/fixture-put",
+        media_id: mediaId,
+        headers: {},
+        method: "PUT",
+      });
+    if (path === ps + "files/" + mediaId + "/complete")
+      return send(
+        { media_id: mediaId, status: "PROCESSING" },
+        uploadSize > 0 ? 200 : 409,
+      );
+    if (path === ps + "files/" + mediaId) {
+      scanned = true;
+      return send({ media_id: mediaId, status: "READY" });
+    }
+    if (path === ps + "evidence/" + evidence + "/file") {
+      attached = scanned && JSON.parse(body).media_id === mediaId;
+      return send({ id: evidence }, attached ? 200 : 409);
+    }
+    if (path === ps + "evidence/" + evidence + "/download")
+      return send({
+        method: "GET",
+        url: "https://unauthorized.invalid/secret",
+        sha256: "a".repeat(64),
+        expires_at: new Date(Date.now() + 60000).toISOString(),
+      });
+    if (path === ps + "offerings") return send({ items: [offer] });
+    if (path === ps + "offerings/" + offer.id) return send(offer);
+    if (path === ps + "requests" && req.method === "POST") {
+      professionalBody = JSON.parse(body);
+      return send({ id: enquiry, state: "OPEN" });
+    }
+    if (path === ps + "requests/" + enquiry)
+      return send({
+        id: enquiry,
+        state: "OPEN",
+        purpose: professionalBody?.purpose,
+        scope: professionalBody?.scope,
+        messages: [],
+        quotes: [],
+      });
     if (path === "fees") return send({ items: [fee] });
     if (path === "fees/" + fee.id)
       return send({ obligation: fee, history: [] });
@@ -265,6 +364,7 @@ test.beforeAll(async () => {
             property_id: property,
             mandate_source: "OWNER",
             source_state: "ACTIVE",
+            capabilities: ["professionals.appoint"],
             freshness: "FRESH",
             open_tasks: 3,
             last_synced_at: now,
@@ -405,6 +505,74 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await page.getByRole("button", { name: "Portfolio", exact: true }).click();
   await page
     .getByText("Property · " + property.slice(-8).toUpperCase())
+    .click();
+  const professional = page.locator(".professionals");
+  await professional.getByRole("button", { name: "Find a service" }).click();
+  await professional.getByText("Condition survey").click();
+  await professional.getByLabel("Purpose").fill("Lease condition survey");
+  await professional
+    .getByLabel("Scope of work")
+    .fill("Inspect water damage and document repairs");
+  const ask = async () => {
+    await professional.getByRole("button", { name: "Request a quote" }).click();
+    await professional
+      .getByRole("dialog")
+      .getByRole("button", { name: "Confirm", exact: true })
+      .click();
+  };
+  offer.published_version++;
+  await ask();
+  await expect(professional.getByRole("alert")).toContainText("record changed");
+  expect(professionalBody).toBeUndefined();
+  await professional.getByText("Back to find a service").click();
+  await professional.getByText("Condition survey").click();
+  await professional.getByLabel("Purpose").fill("Lease condition survey");
+  await professional
+    .getByLabel("Scope of work")
+    .fill("Inspect water damage and document repairs");
+  await ask();
+  await expect(professional.getByText("Lease condition survey")).toBeVisible();
+  expect(professionalBody?.offering_id).toBe(offer.id);
+  for (const key of [
+    "property_ref",
+    "authority_reference",
+    "origin_id",
+    "party_role",
+  ])
+    expect(professionalBody).not.toHaveProperty(key);
+  await shot("professional");
+  await professional.getByRole("button", { name: "Engagements" }).click();
+  await professional.getByText("Building inspection").click();
+  await professional.getByLabel("Engagement details").selectOption("Data room");
+  await professional
+    .locator('input[type="file"]')
+    .setInputFiles({
+      name: "survey.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.6 test file"),
+    });
+  await professional
+    .getByLabel("Where did the document come from?")
+    .fill("Owner's surveyor");
+  await professional.getByRole("button", { name: "Attach document" }).click();
+  await professional
+    .getByRole("dialog")
+    .getByRole("button", { name: "Confirm", exact: true })
+    .click();
+  await expect(
+    professional.getByText("Provided", { exact: true }),
+  ).toBeVisible();
+  expect(attached).toBe(true);
+  expect(uploadSize).toBe(18);
+  await professional.getByLabel("Purpose of access").fill("Review survey");
+  const blocked = page.waitForResponse((r) =>
+    r.url().endsWith("/session/P196"),
+  );
+  await professional.getByRole("button", { name: "Download securely" }).click();
+  expect((await blocked).status()).toBe(502);
+  await expect(professional.getByRole("alert")).toBeVisible();
+  await professional
+    .getByRole("button", { name: "Requests", exact: true })
     .click();
   await page
     .locator("summary")

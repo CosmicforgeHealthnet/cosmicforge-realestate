@@ -8,7 +8,7 @@ import { ownerStates, type Availability, type Estimate, type Prices, type Public
 import { Button, Field, Problem } from "./ui";
 import { words } from "./dashboard";
 
-function money(code:string, minor:number) {
+export function money(code:string, minor:number) {
   const format = new Intl.NumberFormat("en-NG",{style:"currency",currency:code,currencyDisplay:"code"});
   return format.format(minor / 10 ** format.resolvedOptions().maximumFractionDigits!);
 }

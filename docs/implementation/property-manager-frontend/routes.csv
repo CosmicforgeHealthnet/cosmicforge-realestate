@@ -327,3 +327,5 @@ P282,POST,/api/v1/property-manager/link-requests/{id}/cancel,property_managerPOS
 P283,POST,/api/v1/property-manager/link-requests/{id}/reject,property_managerPOST_link_requests_id_reject,Account,workflow
 P284,POST,/api/v1/property-manager/link-requests/{id}/report,property_managerPOST_link_requests_id_report,Account,workflow
 P285,GET,/api/v1/property-manager/me/ownesto-id,property_managerGET_me_ownesto_id,Account,workflow
+P286,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/offerings,property_managerGET_professional_services_mandate_source_mandate_id_offerings,Professionals,workflow
+P287,GET,/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/offerings/{id},property_managerGET_professional_services_mandate_source_mandate_id_offerings_id,Professionals,workflow

@@ -15,6 +15,11 @@ export class ApiProblem extends Error {
     if (this.code === "EVIDENCE_NOT_READY") return "The files are still being checked. Wait before submitting again.";
     if (this.code === "RECOVERY_FILE_INVALID") return "Choose a PDF, JPEG or PNG file no larger than 15 MB.";
     if (this.code === "COMPANY_IDENTITY_ATTACHED") return "This account already has a company identity. Check your workspace list.";
+    if (this.code === "OFFER_EXPIRED") return "Set a new expiry before sending the offer.";
+    if (this.code === "OFFER_PRICE_STALE") return "The listing price changed. Edit the draft and review the new price before sending.";
+    if (this.code === "DECLINE_REASON_NOT_CONFIGURED") return "This reason is unavailable under the current policy. Review your selection.";
+    if (this.code === "ACCESS_CODE_INVALID") return "The visitor code is invalid or expired. Check it with the customer and try again.";
+    if (this.code === "AWAITING_CUSTOMER") return "Wait for the customer to confirm the proposed time.";
     if (this.code === "SLOT_OVERLAP") return "This time overlaps an open slot. Refresh the schedule and choose another time.";
     if (this.code === "LISTING_NOT_LIVE") return "Check the listing status. Only published or paused listings can open viewing slots.";
     if (this.code === "STEP_UP_REQUIRED") return "Confirm your identity to continue.";

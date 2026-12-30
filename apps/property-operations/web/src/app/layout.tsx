@@ -21,7 +21,13 @@ export default function Layout({ children }: Readonly<{ children: React.ReactNod
         <link rel="stylesheet" href="/brand/Digital/ownesto.css" />
         <script dangerouslySetInnerHTML={{ __html: initialiseAppearance }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {process.env.NODE_ENV === "development" && process.env.OWNESTO_REVIEW === "local" &&
+          <aside style={{background:"#103F32",color:"#FAF7EE",padding:"8px 16px",textAlign:"center",fontSize:"0.875rem"}}>
+            Local preview · Sample data only · Sign in with ada@example.test and code 123456
+          </aside>}
+        {children}
+      </body>
     </html>
   );
 }

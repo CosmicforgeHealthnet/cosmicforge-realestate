@@ -1,0 +1,32 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:property_manager/main.dart';
+import 'package:property_manager/generated.dart';
+
+void main() {
+  test('formats minor units without floating point loss', () {
+    expect(minorAmount(1001, 'USD'), 'USD 10.01');
+    expect(minorAmount(-1, 'KWD'), 'KWD -0.001');
+    expect(minorAmount(1245, 'JPY'), 'JPY 1,245');
+    expect(minorAmount(9007199254740993, 'NGN'), 'NGN 90,071,992,547,409.93');
+  });
+  test('never offers unconfirmed, paid or already reserved funds', () {
+    final data = <String, dynamic>{
+      'line_id': 'abc',
+      'line_state': 'RELEASED',
+      'net_minor': 1080,
+      'reserved_minor': 200,
+      'paid_minor': 100,
+      'released_minor': 1000,
+    };
+    int? inspect(Json changes) =>
+        payoutAvailable(P072ResultObligationCollection({...data, ...changes}));
+    expect(inspect({}), 800);
+    for (final key in data.keys) {
+      expect(inspect({key: null}), isNull);
+    }
+    expect(inspect({'line_state': 'PAID_OUT'}), 0);
+    expect(inspect({'line_state': 'DISPUTED'}), isNull);
+    expect(inspect({'paid_minor': 250}), isNull);
+    expect(inspect({'net_minor': 900}), isNull);
+  });
+}
