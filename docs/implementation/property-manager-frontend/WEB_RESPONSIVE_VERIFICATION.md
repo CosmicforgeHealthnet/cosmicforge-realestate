@@ -59,3 +59,5 @@ pm-comms-web passed the production build, lint and all nine browser fixture test
 pm-appt-web passed the production build and lint and all 12 Playwright checks in 2.4 minutes across Chromium, Firefox and WebKit. Each engine project ran the added quote consistency test, which is a pure function test. It checks mismatch in party, pricing version, tax, quantity, total and scope. The three-decision signed journey ran separately in Chromium.
 
 The account changes passed type checking, production build, ESLint and all 12 Playwright checks across Chromium, Firefox and WebKit. [Recognised devices](evidence/pm-devices.png) shows the current browser and revoked record from the separate signed desktop test. The complete contact and closure journey was exercised in Chromium only.
+
+The access changes passed production build, ESLint and all 12 Chromium, WebKit and Firefox checks. The two-party signed staff test additionally ran on Chromium.

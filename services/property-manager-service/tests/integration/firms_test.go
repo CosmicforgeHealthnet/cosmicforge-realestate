@@ -307,6 +307,18 @@ func TestStaffScopeGrantsAndImmediateRevocation(t *testing.T) {
 	if r := k.Actor(admin, "POST", "/firms/"+firm+"/scope-grants", "g-other", map[string]any{"membership_id": membership, "mandate_source": "OWNER", "mandate_id": other, "capabilities": []string{"inspection.perform"}}); r.Status != 404 {
 		t.Fatalf("a grant needs a firm-held mandate: %d", r.Status)
 	}
+	revision := func() string {
+		rows := k.Actor(ike, "GET", "/memberships", "", nil)
+		if rows.Status != 200 || len(rows.Items()) != 1 {
+			t.Fatalf("membership revision %d", rows.Status)
+		}
+		v := rows.Items()[0].(map[string]any)["scope_revision"].(string)
+		if len(v) != 64 {
+			t.Fatal("missing scope revision")
+		}
+		return v
+	}
+	empty := revision()
 	g := k.Actor(admin, "POST", "/firms/"+firm+"/scope-grants", "g-1", map[string]any{"membership_id": membership, "mandate_source": "OWNER", "mandate_id": mandate, "capabilities": []string{"inspection.perform", "report.submit"}})
 	if g.Status != 201 {
 		t.Fatalf("grant %d %s", g.Status, g.Raw)
@@ -322,11 +334,18 @@ func TestStaffScopeGrantsAndImmediateRevocation(t *testing.T) {
 	}
 
 	// Revoking the grant, then the member, ends access immediately.
+	granted := revision()
+	if granted == empty || granted != revision() {
+		t.Fatal("grant not reflected consistently")
+	}
 	if r := k.Actor(admin, "POST", "/scope-grants/"+g.Data()["id"].(string)+"/revoke", "gr-1", nil); r.Status != 200 {
 		t.Fatalf("revoke grant %d", r.Status)
 	}
 	if d := authz(ike, "inspection.perform", mandate); d["allowed"] != false {
 		t.Fatalf("revoked grant: %v", d)
+	}
+	if revision() != empty {
+		t.Fatal("revocation not reflected")
 	}
 	k.Actor(admin, "POST", "/firms/"+firm+"/scope-grants", "g-2", map[string]any{"membership_id": membership, "mandate_source": "OWNER", "mandate_id": mandate, "capabilities": []string{"inspection.perform"}})
 	// Continuity: the departing member's open task and the key they hold

@@ -591,6 +591,7 @@ function Workspace({
           (!live ||
             live.state !== "ACTIVE" ||
             live.role_id !== member.role_id ||
+            live.scope_revision !== member.scope_revision ||
             live.version !== member.version)
         )
           refresh();
@@ -730,7 +731,11 @@ function Workspace({
             </button>
           </div>
         </header>
-        <main id="content" tabIndex={-1} key={workspace}>
+        <main
+          id="content"
+          tabIndex={-1}
+          key={workspace + ":" + (member?.scope_revision ?? "")}
+        >
           {(!workspace || !!member) && (
             <VisitQueue
               actor={me.id}

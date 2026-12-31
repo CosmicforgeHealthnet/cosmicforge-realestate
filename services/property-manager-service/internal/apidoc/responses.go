@@ -446,7 +446,9 @@ func success(rt api.Route) schema {
 		return s
 	case "/memberships":
 		s := list(firms.MemberView{})
-		s["properties"].(schema)["items"].(schema)["items"].(schema)["properties"].(schema)["firm_id"] = id
+		fields := s["properties"].(schema)["items"].(schema)["items"].(schema)["properties"].(schema)
+		fields["firm_id"] = id
+		fields["scope_revision"] = str
 		return s
 	case "/firms", "/firms/{firm_id}":
 		return record("/firms", firms.Firm{})

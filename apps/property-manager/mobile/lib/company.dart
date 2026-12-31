@@ -128,6 +128,7 @@ class _FirmWatchState extends State<FirmWatch> with WidgetsBindingObserver {
             m.id == initial.id &&
             m.firm_id == widget.scope.id &&
             m.version == initial.version &&
+            m.scope_revision == initial.scope_revision &&
             m.role_id == initial.role_id &&
             inTerm(m),
       )) {

@@ -44009,6 +44009,9 @@
                               "role_key": {
                                 "type": "string"
                               },
+                              "scope_revision": {
+                                "type": "string"
+                              },
                               "state": {
                                 "type": "string"
                               },

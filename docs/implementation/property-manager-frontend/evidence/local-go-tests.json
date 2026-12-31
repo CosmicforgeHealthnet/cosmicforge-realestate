@@ -30441,5 +30441,47 @@
     "Test": "TestPropertyManagerProfessionalBrowserRealProcess",
     "Action": "pass",
     "Elapsed": 72.97
+  },
+  {
+    "run": "pm-access-gen",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestGeneratedFilesAreCurrent",
+    "Action": "pass",
+    "Elapsed": 1.03
+  },
+  {
+    "run": "pm-access-gen",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestClientDefinitions",
+    "Action": "pass",
+    "Elapsed": 0.02
+  },
+  {
+    "run": "pm-access-gen",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestStaffScopeGrantsAndImmediateRevocation",
+    "Action": "pass",
+    "Elapsed": 1.69
+  },
+  {
+    "run": "pm-access-gen",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestSessionsDevicesRefreshReuseAndImmediateRevocation",
+    "Action": "pass",
+    "Elapsed": 1.5
+  },
+  {
+    "run": "pm-access-gen",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestStepUpAndEmailChange",
+    "Action": "pass",
+    "Elapsed": 1.28
+  },
+  {
+    "run": "pm-grant-loss",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerStaffBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 144.93
   }
 ]

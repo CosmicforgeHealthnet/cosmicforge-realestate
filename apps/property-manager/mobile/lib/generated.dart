@@ -10214,6 +10214,7 @@ class P144ResultItemsItem {
   bool get is_signatory => data['is_signatory'] as bool;
   String get role_id => data['role_id'] as String;
   String get role_key => data['role_key'] as String;
+  String? get scope_revision => data['scope_revision'] == null ? null : data['scope_revision'] as String;
   String get state => data['state'] as String;
   String? get team_id => data['team_id'] == null ? null : data['team_id'] as String;
   int get version => data['version'] as int;

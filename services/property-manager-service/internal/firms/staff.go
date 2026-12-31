@@ -393,11 +393,18 @@ func (m *Module) listMembers(w http.ResponseWriter, r *http.Request) {
 func (m *Module) listMemberships(w http.ResponseWriter, r *http.Request) {
 	type view struct {
 		MemberView
-		FirmID ids.ID `json:"firm_id"`
+		FirmID        ids.ID `json:"firm_id"`
+		ScopeRevision string `json:"scope_revision"`
 	}
-	list(r.Context(), m, w, r, `SELECT `+memberCols+`,s.firm_id`+memberFrom+`WHERE s.account_id=$1 AND s.state<>'REVOKED' ORDER BY s.created_at`, func(rows pgx.Rows) (view, error) {
+	// A grant can change or expire without a member edit. Return a change
+	// indicator for this actor only, never the underlying grant identifiers.
+	const scope = `,s.firm_id,encode(sha256(convert_to(jsonb_build_array(r.capabilities,
+      (SELECT jsonb_agg(jsonb_build_array(g.id,g.capabilities) ORDER BY g.id)
+       FROM staff_scope_grants g WHERE g.membership_id=s.id AND g.firm_id=s.firm_id AND g.state='ACTIVE'
+       AND g.effective_from<=now() AND (g.effective_to IS NULL OR g.effective_to>now())))::text,'UTF8')),'hex')`
+	list(r.Context(), m, w, r, `SELECT `+memberCols+scope+memberFrom+`WHERE s.account_id=$1 AND s.state<>'REVOKED' ORDER BY s.created_at`, func(rows pgx.Rows) (view, error) {
 		var v view
-		err := rows.Scan(&v.ID, &v.AccountID, &v.DisplayName, &v.Email, &v.RoleID, &v.RoleKey, &v.BranchID, &v.TeamID, &v.State, &v.IsSignatory, &v.EffectiveFrom, &v.EffectiveTo, &v.Version, &v.FirmID)
+		err := rows.Scan(&v.ID, &v.AccountID, &v.DisplayName, &v.Email, &v.RoleID, &v.RoleKey, &v.BranchID, &v.TeamID, &v.State, &v.IsSignatory, &v.EffectiveFrom, &v.EffectiveTo, &v.Version, &v.FirmID, &v.ScopeRevision)
 		return v, err
 	}, domainkit.ActorID(r.Context()))
 }

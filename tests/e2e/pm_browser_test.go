@@ -246,11 +246,28 @@ func checkStaffVisit(t *testing.T, p *crossEnv, addr string, m managedAgreement,
 		t.Fatalf("staff visit failed: %v\n%s", err, out)
 	}
 	t.Log(string(out))
-	visible := assigned()
-	if len(visible) != 1 || visible[0]["property_id"] != m.propertyID {
-		t.Fatal("expected only the granted assignment")
+	if len(assigned()) != 0 {
+		t.Fatal("the revoked property is still visible")
 	}
-	task := firstItem(t, m.pm("GET", "/field-tasks?firm_id="+firm, nil))
+	var tasks struct{ Items []fields }
+	mustStatus(t, m.pm("GET", "/field-tasks?firm_id="+firm, nil), 200).data(t, &tasks)
+	var task fields
+	cancelled := false
+	for _, v := range tasks.Items {
+		if v["state"] == "COMPLETED" {
+			task = v
+		}
+		if v["state"] == "CANCELLED" && v["property_id"] == m.propertyID {
+			cancelled = true
+		}
+		r := p.as(staffToken, "GET", base+"/field-tasks/"+idIn(v), nil)
+		if r.status != 403 && r.status != 404 {
+			t.Fatalf("employee still has assigned work access %d", r.status)
+		}
+	}
+	if len(tasks.Items) != 2 || !cancelled {
+		t.Fatal("expected one cancelled duplicate and one completed visit")
+	}
 	if task == nil || task["state"] != "COMPLETED" || task["property_id"] != m.propertyID || task["assignee_id"] == task["reviewer_id"] || task["reviewer_id"] != m.mgrID.String() {
 		t.Fatal("inspector and reviewer must be distinct and task completed")
 	}

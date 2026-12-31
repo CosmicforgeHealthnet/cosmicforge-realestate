@@ -131,3 +131,5 @@ pm-appt-flutter passed 93 tests, including the independent manager deadline, lin
 Account paging, device recognition and closure guidance passed flutter analyze and 94 Flutter tests. The session test verifies a stable installation across gateway creation and sign-out. Runtime coverage of these specific changes on Android and iOS remains open.
 
 The declared conflict details change passed flutter analyze and all 94 tests. Native runtime waiver and consent verification remains open.
+
+Scope revision changes passed Flutter analysis and 95 tests. Two widget scenarios dismiss an open detail for membership removal and a scope-only change. Physical device verification remains open.

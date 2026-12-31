@@ -116,13 +116,33 @@ try {
   await click(lead, "Manage checklists");
   await lead.getByText("New checklist", { exact: true }).click();
   await lead.getByLabel("Checklist name").fill("Evening check");
-  await lead.getByLabel("What should be checked?").fill("Light and timer");
+  await lead.getByLabel("What should be checked?").fill("Balcony light");
   await action(lead, "P115", "Create checklist", true);
+  await btn(lead, "Manage checklists").waitFor();
+  if (
+    (await btn(lead, "Manage checklists").getAttribute("aria-expanded")) ===
+    "false"
+  )
+    await click(lead, "Manage checklists");
+  await lead.getByText("Evening check · v1", { exact: true }).click();
+  await lead
+    .getByLabel("What should be checked?")
+    .filter({ visible: true })
+    .fill("Light and timer");
+  await action(lead, "P116", "Publish new version", true);
+  await btn(lead, "Manage checklists").waitFor();
+  if (
+    (await btn(lead, "Manage checklists").getAttribute("aria-expanded")) ===
+    "false"
+  )
+    await click(lead, "Manage checklists");
+  await lead.getByText("Evening check · v2", { exact: true }).waitFor();
   step = "assigned portfolio";
   await click(inspector, "Portfolio");
   await row(inspector).waitFor();
   await click(lead, "Portfolio");
   await row(lead).click();
+  await action(lead, "P168", "Refresh authority");
   await lead.getByLabel("Task title").fill(title);
   await lead.getByLabel("Visit type").selectOption("INSPECTION");
   await lead
@@ -210,6 +230,16 @@ try {
   await click(inspector, "Work");
   await inspector.getByText(title, { exact: true }).first().click();
   await action(inspector, "P086", "Start work");
+  await inspector
+    .locator("summary")
+    .filter({ hasText: "Report a blocker" })
+    .click();
+  await inspector
+    .locator("input[name=reason]:visible")
+    .fill("Waiting for the maintenance key");
+  await action(inspector, "P078", "Block task");
+  await action(inspector, "P088", "Resume work");
+  await action(inspector, "P086", "Start work");
   await action(inspector, "P081", "Open inspection");
   await inspector
     .locator("summary")
@@ -280,6 +310,47 @@ try {
   expect(closed.workload_labels).toEqual({});
   await lead.getByRole("heading", { name: "Open work by assignee" }).waitFor();
   await expect(bar).toHaveCount(0);
+  step = "cancel duplicate work";
+  await click(lead, "Portfolio");
+  await row(lead).click();
+  const extra = "Optional second visit";
+  await lead.getByLabel("Task title").fill(extra);
+  await lead.getByLabel("Visit type").selectOption("INSPECTION");
+  await lead
+    .getByLabel("Inspection template")
+    .selectOption({ label: "Evening check" });
+  await lead
+    .getByLabel("Starts in your local time")
+    .fill(
+      new Date(+next + 3600000 - next.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16),
+    );
+  await action(lead, "P075", "Create task");
+  await lead.getByText(extra, { exact: true }).first().click();
+  await lead.locator("summary").filter({ hasText: "Cancel task" }).click();
+  await lead
+    .locator('textarea[name="note"]:visible')
+    .last()
+    .fill("Already completed on the original visit");
+  await action(lead, "P079", "Confirm cancellation", true);
+  await lead.getByText("Cancelled", { exact: true }).first().waitFor();
+  step = "access change";
+  await click(lead, "Team");
+  await click(lead, "Property access");
+  await inspector.getByText("Completed", { exact: true }).first().waitFor();
+  const refreshed = inspector.waitForResponse(
+    (r) => r.url().endsWith("/session/P144"),
+    { timeout: 32000 },
+  );
+  await action(lead, "P248", "Revoke assignment", true);
+  await refreshed;
+  await expect(inspector.getByText(title, { exact: true })).toHaveCount(0, {
+    timeout: 35000,
+  });
+  await click(inspector, "Portfolio");
+  await click(inspector, "Refresh");
+  await expect(row(inspector)).toHaveCount(0);
   for (const page of [lead, inspector]) await click(page, "Sign out");
   console.log(JSON.stringify(seen));
 } catch (error) {
