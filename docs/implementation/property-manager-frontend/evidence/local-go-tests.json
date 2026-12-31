@@ -31344,5 +31344,12 @@
     "Test": "TestPropertyManagerStaffBrowserRealProcess",
     "Action": "pass",
     "Elapsed": 151.51
+  },
+  {
+    "run": "pm-links-live3",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerLinksBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 34.99
   }
 ]
