@@ -317,6 +317,9 @@ func (s *svc) onBusiness(ctx context.Context, tx pgx.Tx, e events.Envelope, b do
 	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM domain_accounts WHERE id=$1)`, account).Scan(&exists); err != nil || !exists {
 		return err
 	}
+	if err := appointments.LockAssignment(ctx, tx, b.TargetID); err != nil {
+		return err
+	}
 	caps := capabilities(b.Snapshot.Attributes)
 	var m Mandate
 	m, err := scanMandate(tx.QueryRow(ctx, `SELECT `+mandateColumns+` FROM mandates WHERE business_assignment_id=$1 FOR UPDATE`, b.TargetID))
@@ -359,6 +362,9 @@ func (s *svc) onBusiness(ctx context.Context, tx pgx.Tx, e events.Envelope, b do
 		caps = m.Capabilities
 	}
 	if _, err = tx.Exec(ctx, `UPDATE mandates SET business_state=$2,business_version=greatest(business_version,$3),capabilities=$4,ends_at=coalesce($5,ends_at),version=version+1,updated_at=now() WHERE id=$1`, m.ID, b.State, b.Version, caps, b.Snapshot.EndsAt); err != nil {
+		return err
+	}
+	if err = appointments.LinkProjection(ctx, tx, "BUSINESS", b.TargetID); err != nil {
 		return err
 	}
 	// The source is authoritative: suspension, revocation, termination and

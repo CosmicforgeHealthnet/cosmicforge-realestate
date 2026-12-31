@@ -871,6 +871,9 @@ func (m *Module) bindAssignment(w http.ResponseWriter, r *http.Request) {
 	}
 	var in bindingInput
 	m.rt.Command(w, r, "agreements.bind", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+		if err := LockAssignment(ctx, tx, in.SourceAssignmentID); err != nil {
+			return domainkit.Change{}, err
+		}
 		g, pty, err := m.sourceAgreement(ctx, tx, id, true)
 		if err != nil {
 			return domainkit.Change{}, err
@@ -953,14 +956,22 @@ func (m *Module) bindAssignment(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// LinkProjection links a freshly projected mandate to its agreement binding
+// LockAssignment makes the binding and the projection of one source assignment
+// take turns. Without it both could commit without seeing the other's row and
+// the mandate would never learn its agreement. Take it before any row lock.
+func LockAssignment(ctx context.Context, tx pgx.Tx, assignment ids.ID) error {
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('source-assignment:'||$1,0))`, assignment.String())
+	return err
+}
+
+// LinkProjection links a mandate that has no agreement yet to its binding
 // (called by the delegation consumers inside their transaction).
 func LinkProjection(ctx context.Context, tx pgx.Tx, source string, assignment ids.ID) error {
 	table := map[string]string{"OWNER": "owner_mandates", "BUSINESS": "mandates"}[source]
 	col := map[string]string{"OWNER": "owner_assignment_id", "BUSINESS": "business_assignment_id"}[source]
 	_, err := tx.Exec(ctx, `UPDATE `+table+` t SET agreement_id=b.agreement_id, firm_id=CASE WHEN g.manager_owner_type='FIRM' THEN g.manager_owner_id END, version=t.version+1, updated_at=now()
 		FROM source_assignment_bindings b JOIN management_agreements g ON g.id=b.agreement_id
-		WHERE b.source=$1 AND b.source_assignment_id=$2 AND t.`+col+`=$2`, source, assignment)
+		WHERE b.source=$1 AND b.source_assignment_id=$2 AND t.`+col+`=$2 AND t.agreement_id IS NULL`, source, assignment)
 	return err
 }
 

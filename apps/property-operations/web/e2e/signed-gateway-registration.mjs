@@ -54,6 +54,38 @@ const browser = await chromium.launch();
 let lastAction = "launch";
 try {
   const page = await browser.newPage();
+  // The browser may drop a response body before a test can ask for it. The page
+  // therefore hands over a copy of each answer it read. A lost body is taken from
+  // that copy: the same answer to the same request, never a repeated request.
+  const copies = new Map();
+  const answered = new Map();
+  await page.exposeBinding("ownestoTestCopy", (_, path, body) => {
+    copies.set(path, [...(copies.get(path) ?? []), body]);
+  });
+  await page.addInitScript(() => {
+    const send = window.fetch.bind(window);
+    window.fetch = async (...input) => {
+      const response = await send(...input);
+      const path = new URL(response.url || "/", location.origin).pathname;
+      if (path.startsWith("/api/ownesto/"))
+        response.clone().text().catch(() => "").then(body => window.ownestoTestCopy(path, body));
+      return response;
+    };
+  });
+  page.on("response", response => {
+    const path = new URL(response.url()).pathname;
+    if (!path.startsWith("/api/ownesto/")) return;
+    const position = answered.get(path) ?? 0;
+    answered.set(path, position + 1);
+    const read = response.json.bind(response);
+    response.json = () => read().catch(async error => {
+      for (const end = Date.now() + 5_000; Date.now() < end; await delay(50)) {
+        const body = copies.get(path)?.[position];
+        if (body) return JSON.parse(body);
+      }
+      throw error;
+    });
+  });
   page.on("response", async (response) => {
     const path = new URL(response.url()).pathname;
     if (/^\/api\/ownesto\/[a-z-]+$/.test(path)) {

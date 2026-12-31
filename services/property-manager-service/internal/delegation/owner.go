@@ -93,6 +93,9 @@ func (s *svc) onOwner(ctx context.Context, tx pgx.Tx, e events.Envelope) error {
 	}
 	var id, manager ids.ID
 	var version int64
+	if err := appointments.LockAssignment(ctx, tx, a.AssignmentID); err != nil {
+		return err
+	}
 	err := tx.QueryRow(ctx, `SELECT id,manager_account_id,owner_version FROM owner_mandates WHERE owner_assignment_id=$1 FOR UPDATE`, a.AssignmentID).Scan(&id, &manager, &version)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
@@ -135,6 +138,9 @@ func (s *svc) onOwner(ctx context.Context, tx pgx.Tx, e events.Envelope) error {
 		id, a.PropertyID, a.RoleType, a.Capabilities, a.SpendLimitMinor, a.EmergencyLimitMinor, a.Currency, a.EmergencyRule, a.PermissionVersion,
 		a.ReportSchedule, a.Status, a.ReasonCode, a.AssignmentVersion, a.StartsAt, a.EndsAt)
 	if err != nil {
+		return err
+	}
+	if err = appointments.LinkProjection(ctx, tx, "OWNER", a.AssignmentID); err != nil {
 		return err
 	}
 	// The owner is authoritative: suspension, revocation, termination and
