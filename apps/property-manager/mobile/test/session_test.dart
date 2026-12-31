@@ -47,6 +47,37 @@ final unauthorized = throwsA(
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
   test(
+    'installation labels survive logout without linking different gateways',
+    () async {
+      final seen = <String>[];
+      final client = MockClient((request) async {
+        if (request.url.path.endsWith('/otp/verify')) {
+          expect(
+            request.headers['X-Device-ID'],
+            matches(RegExp(r'^[A-Za-z0-9_-]{32}$')),
+          );
+          seen.add(request.headers['X-Device-ID']!);
+          return success(session('credential'));
+        }
+        expect(request.headers.containsKey('X-Device-ID'), isFalse);
+        return success({});
+      });
+      for (final host in ['a.test', 'a.test', 'b.test']) {
+        final g = Gateway(url: 'https://$host', transport: client);
+        await g.remember(
+          await g.send(
+            'P035',
+            body: {'challenge_id': 'test', 'code': '000000'},
+          ),
+        );
+        await g.send('P142');
+        await g.clear();
+      }
+      expect(seen.first, seen[1]);
+      expect(seen.first, isNot(seen.last));
+    },
+  );
+  test(
     'sign-out during rotation removes an in-flight secure write before returning',
     () async {
       final storage = DelayedWrite();

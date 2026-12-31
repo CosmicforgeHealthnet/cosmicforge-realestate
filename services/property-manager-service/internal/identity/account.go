@@ -3,8 +3,8 @@ package identity
 import (
 	"context"
 	"errors"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/api"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
@@ -114,28 +114,38 @@ type SecurityEvent struct {
 }
 
 func (m *Module) listSecurityEvents(w http.ResponseWriter, r *http.Request) {
-	limit := 50
-	if v, err := strconv.Atoi(r.URL.Query().Get("limit")); err == nil && v > 0 && v <= 200 {
-		limit = v
+	q := r.URL.Query()
+	limit, at, last, err := api.BeforePage(q, 200)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
 	}
-	before := m.rt.Now().Add(time.Second)
-	if v := r.URL.Query().Get("before"); v != "" {
-		t, err := time.Parse(time.RFC3339Nano, v)
-		if err != nil {
-			domainkit.Fail(w, r, apperrors.InvalidRequest("before must be an RFC 3339 timestamp."))
+	if !q.Has("limit") {
+		limit = 50
+	}
+	if q.Has("before") {
+		stamp, e := time.Parse(time.RFC3339Nano, q.Get("before"))
+		if e != nil || len(q["before"]) != 1 || last != nil {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Specify either before as an RFC 3339 timestamp or cursor."))
 			return
 		}
-		before = t
+		at = &stamp
 	}
-	rows, err := m.rt.Pool.Query(r.Context(), `SELECT id,kind,session_id,device_id,metadata,created_at FROM security_events WHERE account_id=$1 AND created_at<$2 ORDER BY created_at DESC, id DESC LIMIT $3`,
-		domainkit.ActorID(r.Context()), before, limit)
+	rows, err := m.rt.Pool.Query(r.Context(), `SELECT id,kind,session_id,device_id,metadata,created_at FROM security_events WHERE account_id=$1
+ AND ($2::timestamptz IS NULL OR created_at<$2 OR (created_at=$2 AND id<$3::uuid)) ORDER BY created_at DESC,id DESC LIMIT $4`, domainkit.ActorID(r.Context()), at, last, limit+1)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
 	defer rows.Close()
 	out := []SecurityEvent{}
+	var next *string
 	for rows.Next() {
+		if len(out) == limit {
+			item := out[len(out)-1]
+			next = api.BeforeCursor(item.CreatedAt, item.ID)
+			break
+		}
 		var e SecurityEvent
 		if err = rows.Scan(&e.ID, &e.Kind, &e.SessionID, &e.DeviceID, &e.Metadata, &e.CreatedAt); err != nil {
 			domainkit.Fail(w, r, err)
@@ -143,7 +153,11 @@ func (m *Module) listSecurityEvents(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, e)
 	}
-	page := map[string]any{"items": out}
+	if err = rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	page := map[string]any{"items": out, "next_cursor": next}
 	if len(out) == limit {
 		page["next_before"] = out[len(out)-1].CreatedAt.Format(time.RFC3339Nano)
 	}

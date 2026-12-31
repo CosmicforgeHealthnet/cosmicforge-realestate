@@ -104,6 +104,19 @@ class Gateway {
     return result;
   }
 
+  // The random label only separates installations in the device list.
+  // It carries no credentials and is scoped to this gateway.
+  Future<String> _deviceId() => _serial(() async {
+    final k = '$storageKey.device';
+    final stored = await storage.read(key: k);
+    if (stored != null && RegExp(r'^[A-Za-z0-9_-]{32}$').hasMatch(stored)) {
+      return stored;
+    }
+    final created = intent();
+    await storage.write(key: k, value: created);
+    return created;
+  });
+
   Future<bool> restore() {
     final generation = _generation;
     return _serial(() async {
@@ -234,6 +247,7 @@ class Gateway {
           },
         );
     final generation = _generation;
+    final device = ref == 'P035' ? await _deviceId() : null;
     String? sentToken;
     Future<http.Response> request() async {
       if (auth) {
@@ -246,6 +260,12 @@ class Gateway {
       req.headers.addAll({
         'Content-Type': 'application/json',
         'X-Device-Platform': Platform.isIOS ? 'IOS' : 'ANDROID',
+        if (device != null) ...{
+          'X-Device-ID': device,
+          'X-Device-Name': Platform.isIOS
+              ? 'Ownesto on iOS'
+              : 'Ownesto on Android',
+        },
         if (auth) 'Authorization': 'Bearer $sentToken',
         'Idempotency-Key': ?key,
       });

@@ -34,10 +34,15 @@ import (
 const tag = "11 Handover, Keys & Privacy"
 
 // Module is the workspace bounded context.
-type Module struct{ rt *domainkit.Runtime }
+type Module struct {
+	rt     *domainkit.Runtime
+	stepUp func(context.Context) error
+}
 
 // New builds the module.
-func New(rt *domainkit.Runtime) *Module { return &Module{rt: rt} }
+func New(rt *domainkit.Runtime, stepUp func(context.Context) error) *Module {
+	return &Module{rt: rt, stepUp: stepUp}
+}
 
 // Routes declares the module's HTTP operations.
 func (m *Module) Routes() []api.Route {
@@ -69,7 +74,7 @@ func (m *Module) Routes() []api.Route {
 		a(g, "/privacy-requests/{request_id}/document", 200, nil, m.privacyDocument, "A short-lived download URL for a fulfilled access or export request's document."),
 		a(g, "/consents", 200, nil, m.listConsents, "The current consent per purpose (profile publication, marketing communications, product analytics)."),
 		a(p, "/consents", 201, consentInput{}, m.recordConsent, "Grant or withdraw a consent (append-only register); withdrawing profile publication withdraws the published profile."),
-		a(p, "/account/closure", 201, closureInput{}, m.requestClosure, "Close the manager account: refused while mandates, fees, handovers or legal holds are open; otherwise access ends and records are retained."),
+		a(p, "/account/closure", 201, closureInput{}, m.requestClosure, "Close the manager account with a recently verified step-up on this session: refused while mandates, fees, handovers or legal holds are open; otherwise access ends and records are retained."),
 		a(g, "/preferences", 200, nil, m.getPreferences, "Locale, timezone, channels, quiet hours and accessibility preferences."),
 		a(put, "/preferences", 200, preferencesInput{}, m.putPreferences, "Replace preferences (version-checked)."),
 		a(g, "/insurance-incidents", 200, nil, m.listIncidents, "Insurance incidents the manager reported."),
@@ -694,6 +699,13 @@ func (m *Module) requestClosure(w http.ResponseWriter, r *http.Request) {
 		state := "CLOSED"
 		if len(blockers) > 0 {
 			state = "BLOCKED"
+		} else {
+			if m.stepUp == nil {
+				return domainkit.Change{}, apperrors.New(http.StatusForbidden, "STEP_UP_REQUIRED", "Confirm your identity before closing your account.")
+			}
+			if err = m.stepUp(ctx); err != nil {
+				return domainkit.Change{}, err
+			}
 		}
 		if _, err = tx.Exec(ctx, `UPDATE account_closures SET state='CANCELLED' WHERE account_id=$1 AND state='BLOCKED'`, actor); err != nil {
 			return domainkit.Change{}, err

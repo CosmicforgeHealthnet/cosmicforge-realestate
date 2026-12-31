@@ -116,6 +116,13 @@ func TestHandoverKeysPrivacyClosurePreferencesAndIncidents(t *testing.T) {
 		t.Fatalf("closure blocked %d %s", r.Status, r.Raw)
 	}
 	free := k.Account("free@pm.test")
+	if r := k.Actor(free, "POST", "/account/closure", "cl-no-step", map[string]any{"reason": "Leaving"}); r.Status != 403 || errCode(r) != "STEP_UP_REQUIRED" {
+		t.Fatalf("unconfirmed closure %d %s", r.Status, r.Raw)
+	}
+	if s := k.scalar("SELECT status FROM domain_accounts WHERE id=$1", free); s != "ACTIVE" {
+		t.Fatalf("unconfirmed status %v", s)
+	}
+	k.stepUp(free, "free@pm.test")
 	if r := k.Actor(free, "POST", "/account/closure", "cl-2", map[string]any{"reason": "No longer managing"}); r.Status != 201 || r.Data()["state"] != "CLOSED" {
 		t.Fatalf("closure %d %s", r.Status, r.Raw)
 	}

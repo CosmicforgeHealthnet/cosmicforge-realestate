@@ -60,7 +60,7 @@ func TestPrivacyExportConsentRestrictionAndErasure(t *testing.T) {
 			return 200, map[string]any{"media_id": media, "status": status, "owner_domain": "property-manager", "media_class": "DOCUMENT", "access_classification": "PRIVATE"}
 		}
 	}
-	ws := workspace.New(k.RT)
+	ws := workspace.New(k.RT, nil)
 
 	// Export: rendered from the manager's own records, fulfilled once scanned.
 	exp := k.Actor(mgr, "POST", "/privacy-requests", "pv-exp", map[string]any{"kind": "EXPORT"})

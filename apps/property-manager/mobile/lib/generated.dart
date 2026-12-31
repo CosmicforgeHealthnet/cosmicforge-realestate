@@ -503,7 +503,10 @@ const routes = {
     "path": "/api/v1/property-manager/devices",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor"
+    ]
   },
   "P063": {
     "method": "DELETE",
@@ -1995,7 +1998,8 @@ const routes = {
     "keyed": false,
     "query": [
       "before",
-      "limit"
+      "limit",
+      "cursor"
     ]
   },
   "P250": {
@@ -2026,7 +2030,10 @@ const routes = {
     "path": "/api/v1/property-manager/sessions",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor"
+    ]
   },
   "P254": {
     "method": "DELETE",
@@ -6484,9 +6491,16 @@ class P061Result {
   String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
 }
+class P062Query {
+  final Json data;
+  const P062Query(this.data);
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+}
 class P062ResultItemsItem {
   final Json data;
   const P062ResultItemsItem(this.data);
+  bool get current => data['current'] as bool;
   String get first_seen_at => data['first_seen_at'] as String;
   String get id => data['id'] as String;
   String get last_seen_at => data['last_seen_at'] as String;
@@ -6499,6 +6513,7 @@ class P062Result {
   final Json data;
   const P062Result(this.data);
   List<P062ResultItemsItem> get items => (data['items'] as List).map<P062ResultItemsItem>((item) => P062ResultItemsItem(item as Json)).toList();
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
 }
 class P063Path {
   final Json data;
@@ -15669,6 +15684,7 @@ class P249Query {
   const P249Query(this.data);
   String? get before => data['before'] == null ? null : data['before'] as String;
   int? get limit => data['limit'] == null ? null : data['limit'] as int;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
 }
 class P249ResultItemsItem {
   final Json data;
@@ -15685,6 +15701,7 @@ class P249Result {
   const P249Result(this.data);
   List<P249ResultItemsItem> get items => (data['items'] as List).map<P249ResultItemsItem>((item) => P249ResultItemsItem(item as Json)).toList();
   String? get next_before => data['next_before'] == null ? null : data['next_before'] as String;
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
 }
 class P250Query {
   final Json data;
@@ -15741,9 +15758,16 @@ class P252Result {
   String get region_code => data['region_code'] as String;
   int get version => data['version'] as int;
 }
+class P253Query {
+  final Json data;
+  const P253Query(this.data);
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+}
 class P253ResultItemsItemDevice {
   final Json data;
   const P253ResultItemsItemDevice(this.data);
+  bool get current => data['current'] as bool;
   String get first_seen_at => data['first_seen_at'] as String;
   String get id => data['id'] as String;
   String get last_seen_at => data['last_seen_at'] as String;
@@ -15766,6 +15790,7 @@ class P253Result {
   final Json data;
   const P253Result(this.data);
   List<P253ResultItemsItem> get items => (data['items'] as List).map<P253ResultItemsItem>((item) => P253ResultItemsItem(item as Json)).toList();
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
 }
 class P254Path {
   final Json data;
@@ -17176,7 +17201,7 @@ class ManagerClient {
   Future<P059Result> p059({P059Body? body, required String key}) async => P059Result(await send('P059', body: body?.data, key: key));
   Future<P060Result> p060({P060Path? path}) async => P060Result(await send('P060', path: path?.data));
   Future<P061Result> p061({P061Query? query}) async => P061Result(await send('P061', query: query?.data));
-  Future<P062Result> p062() async => P062Result(await send('P062'));
+  Future<P062Result> p062({P062Query? query}) async => P062Result(await send('P062', query: query?.data));
   Future<P063Result> p063({P063Path? path}) async => P063Result(await send('P063', path: path?.data));
   Future<P064Result> p064({P064Query? query}) async => P064Result(await send('P064', query: query?.data));
   Future<P065Result> p065({P065Path? path}) async => P065Result(await send('P065', path: path?.data));
@@ -17367,7 +17392,7 @@ class ManagerClient {
   Future<P250Result> p250({P250Query? query}) async => P250Result(await send('P250', query: query?.data));
   Future<P251Result> p251({P251Body? body, required String key}) async => P251Result(await send('P251', body: body?.data, key: key));
   Future<P252Result> p252({P252Path? path, P252Body? body, required String key}) async => P252Result(await send('P252', path: path?.data, body: body?.data, key: key));
-  Future<P253Result> p253() async => P253Result(await send('P253'));
+  Future<P253Result> p253({P253Query? query}) async => P253Result(await send('P253', query: query?.data));
   Future<P254Result> p254({P254Path? path}) async => P254Result(await send('P254', path: path?.data));
   Future<P255Result> p255({P255Query? query}) async => P255Result(await send('P255', query: query?.data));
   Future<P256Result> p256({P256Body? body, required String key}) async => P256Result(await send('P256', body: body?.data, key: key));

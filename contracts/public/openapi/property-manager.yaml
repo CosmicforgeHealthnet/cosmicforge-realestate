@@ -1342,7 +1342,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Close the manager account: refused while mandates, fees, handovers or legal holds are open; otherwise access ends and records are retained."
+        "summary": "Close the manager account with a recently verified step-up on this session: refused while mandates, fees, handovers or legal holds are open; otherwise access ends and records are retained."
       }
     },
     "/api/v1/property-manager/agreements": {
@@ -21127,6 +21127,28 @@
       "get": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
         "operationId": "property_managerGET_devices",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Continue from the previous page next_cursor.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -21139,6 +21161,9 @@
                           "items": {
                             "additionalProperties": false,
                             "properties": {
+                              "current": {
+                                "type": "boolean"
+                              },
                               "first_seen_at": {
                                 "format": "date-time",
                                 "type": "string"
@@ -21173,6 +21198,7 @@
                               }
                             },
                             "required": [
+                              "current",
                               "id",
                               "name",
                               "platform",
@@ -21182,10 +21208,21 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "next_cursor": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
-                        "items"
+                        "items",
+                        "next_cursor"
                       ],
                       "type": "object"
                     }
@@ -70981,8 +71018,19 @@
             "name": "limit",
             "required": false,
             "schema": {
+              "default": 50,
+              "maximum": 200,
               "minimum": 1,
               "type": "integer"
+            }
+          },
+          {
+            "description": "Continue from next_cursor. Do not combine with before.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -71058,6 +71106,16 @@
                         "next_before": {
                           "format": "date-time",
                           "type": "string"
+                        },
+                        "next_cursor": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -71405,6 +71463,28 @@
       "get": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
         "operationId": "property_managerGET_sessions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Continue from the previous page next_cursor.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -71429,6 +71509,9 @@
                                   {
                                     "additionalProperties": false,
                                     "properties": {
+                                      "current": {
+                                        "type": "boolean"
+                                      },
                                       "first_seen_at": {
                                         "format": "date-time",
                                         "type": "string"
@@ -71463,6 +71546,7 @@
                                       }
                                     },
                                     "required": [
+                                      "current",
                                       "id",
                                       "name",
                                       "platform",
@@ -71507,10 +71591,21 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "next_cursor": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
-                        "items"
+                        "items",
+                        "next_cursor"
                       ],
                       "type": "object"
                     }

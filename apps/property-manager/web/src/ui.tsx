@@ -71,6 +71,48 @@ export function Panel<K extends Exclude<Ref, "P035">>({
     </section>
   );
 }
+export function AccountPage<K extends "P062" | "P253" | "P249">({
+  op,
+  ctx,
+  title,
+  children,
+}: ListProps<K>) {
+  const [pages, setPages] = useState<string[]>([]);
+  const args: Args<K> = { query: { limit: 20, cursor: pages.at(-1) } };
+  return (
+    <Panel key={pages.length} {...{ op, ctx, title, args }}>
+      {(d) => {
+        const next = d.next_cursor;
+        return (
+          <>
+            {children(d)}
+            {(pages.length > 0 || next) && (
+              <div
+                role="group"
+                aria-label={title + " pages"}
+                className="actions"
+              >
+                <button
+                  disabled={!pages.length}
+                  onClick={() => setPages(pages.slice(0, -1))}
+                >
+                  Newer {title.toLowerCase()}
+                </button>
+                <span>Page {pages.length + 1}</span>
+                <button
+                  disabled={!next}
+                  onClick={() => next && setPages([...pages, next])}
+                >
+                  Older {title.toLowerCase()}
+                </button>
+              </div>
+            )}
+          </>
+        );
+      }}
+    </Panel>
+  );
+}
 export function Rows<T>({
   items,
   children,

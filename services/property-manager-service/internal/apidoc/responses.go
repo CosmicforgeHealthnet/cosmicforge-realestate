@@ -36,6 +36,17 @@ func providerProfession() schema {
 func deliveryStates() schema { return api.Enum("QUEUED", "SENT", "DELIVERED", "SUPPRESSED", "FAILED") }
 
 func parameterSchema(name, path string) schema {
+	if path == "/sessions" || path == "/devices" || path == "/security-events" {
+		switch name {
+		case "cursor":
+			return schema{"type": "string"}
+		case "limit":
+			if path == "/security-events" {
+				return schema{"type": "integer", "minimum": 1, "maximum": 200, "default": 50}
+			}
+			return schema{"type": "integer", "minimum": 1, "maximum": 100, "default": 100}
+		}
+	}
 	if path == "/appointment-requests" || path == "/agreements" {
 		if name == "manager_owner_id" {
 			return api.UUID
@@ -421,9 +432,9 @@ func success(rt api.Route) schema {
 	case "/auth/logout-all":
 		return obj(schema{"revoked": api.Enum("ALL")})
 	case "/sessions":
-		return list(identity.SessionView{})
+		return obj(schema{"items": array(model(identity.SessionView{})), "next_cursor": nullable(str)})
 	case "/devices":
-		return list(identity.DeviceView{})
+		return obj(schema{"items": array(model(identity.DeviceView{})), "next_cursor": nullable(str)})
 	case "/devices/{id}":
 		return obj(schema{"device_id": id, "revoked": boolean})
 	case "/me":
@@ -431,6 +442,7 @@ func success(rt api.Route) schema {
 	case "/security-events":
 		s := list(identity.SecurityEvent{})
 		s["properties"].(schema)["next_before"] = timestamp
+		s["properties"].(schema)["next_cursor"] = nullable(str)
 		return s
 	case "/memberships":
 		s := list(firms.MemberView{})

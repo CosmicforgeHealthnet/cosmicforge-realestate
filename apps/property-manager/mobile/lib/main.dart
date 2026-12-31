@@ -1504,27 +1504,34 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                       SecurityPanel(g, reload),
                       Connections(g),
                       const Text('Active sessions'),
-                      Load(
-                        () => sdk.p253(),
+                      _CursorPages<P253Result>(
+                        (page) => sdk.p253(query: P253Query(page)),
                         (p) => records(
                           p.items.map(
-                            (x) => ListTile(
-                              title: Text(
-                                x.current
-                                    ? 'This device'
-                                    : x.device?.name ?? 'Session',
-                              ),
-                              subtitle: Text('Expires ${when(x.expires_at)}'),
-                              trailing: x.current
-                                  ? null
-                                  : NativeDecision('Revoke', (_) async {
-                                      await sdk.p254(
-                                        path: P254Path({'id': x.id}),
-                                      );
-                                    }, reload),
+                            (x) => Column(
+                              children: [
+                                ListTile(
+                                  title: Text(
+                                    x.current
+                                        ? 'This session'
+                                        : "${x.device?.name.isNotEmpty == true ? x.device!.name : 'Session'} · ${(x.device?.id ?? x.id).split('-').last}",
+                                  ),
+                                  subtitle: Text(
+                                    'Expires ${when(x.expires_at)}',
+                                  ),
+                                ),
+                                if (!x.current)
+                                  NativeDecision('Revoke', (_) async {
+                                    await sdk.p254(
+                                      path: P254Path({'id': x.id}),
+                                    );
+                                  }, reload),
+                              ],
                             ),
                           ),
                         ),
+                        (d) => d.next_cursor,
+                        'sessions',
                       ),
                       FilledButton(
                         onPressed: logout,

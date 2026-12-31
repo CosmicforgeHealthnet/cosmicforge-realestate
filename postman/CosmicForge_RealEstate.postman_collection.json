@@ -731276,7 +731276,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/devices",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/devices?limit={{limit}}&cursor={{cursor}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -731285,6 +731285,16 @@
                     "v1",
                     "property-manager",
                     "devices"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    }
                   ]
                 },
                 "description": "Devices the account has signed in from."
@@ -731919,7 +731929,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/security-events?before={{before}}&limit={{limit}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/security-events?before={{before}}&limit={{limit}}&cursor={{cursor}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -731937,6 +731947,10 @@
                     {
                       "key": "limit",
                       "value": "{{limit}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
                     }
                   ]
                 },
@@ -731969,7 +731983,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/sessions",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/sessions?limit={{limit}}&cursor={{cursor}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -731978,6 +731992,16 @@
                     "v1",
                     "property-manager",
                     "sessions"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    }
                   ]
                 },
                 "description": "Active sessions of the account (current one flagged)."
@@ -747217,7 +747241,7 @@
                     "closure"
                   ]
                 },
-                "description": "Close the manager account: refused while mandates, fees, handovers or legal holds are open; otherwise access ends and records are retained.",
+                "description": "Close the manager account with a recently verified step-up on this session: refused while mandates, fees, handovers or legal holds are open; otherwise access ends and records are retained.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"reason\": \"\"\n}",

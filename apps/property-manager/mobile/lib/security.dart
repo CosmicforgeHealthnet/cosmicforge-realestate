@@ -268,36 +268,49 @@ class SecurityPanel extends StatelessWidget {
         ExpansionTile(
           title: const Text('Recognised devices'),
           children: [
-            Load(
-              () => sdk.p062(),
+            _CursorPages<P062Result>(
+              (page) => sdk.p062(query: P062Query(page)),
               (d) => records(
                 d.items.map(
                   (x) => Column(
                     children: [
                       ListTile(
-                        title: Text(x.name),
+                        title: Text(
+                          x.current
+                              ? 'This device'
+                              : "${x.name.isEmpty ? 'Earlier device' : x.name} · ${x.id.length >= 6 ? x.id.substring(x.id.length - 6) : x.id}",
+                        ),
                         subtitle: Text(
                           '${x.platform} · ${when(x.last_seen_at)}',
                         ),
                       ),
                       if (x.revoked_at == null)
-                        NativeDecision('Remove device', (key) async {
-                          await sdk.p063(path: P063Path({'id': x.id}));
-                        }, reload)
+                        NativeDecision(
+                          x.current
+                              ? 'Remove this device and sign out'
+                              : 'Remove device',
+                          (key) async {
+                            await sdk.p063(path: P063Path({'id': x.id}));
+                            if (x.current) await g.clear();
+                          },
+                          reload,
+                        )
                       else
                         const Text('Removed'),
                     ],
                   ),
                 ),
               ),
+              (d) => d.next_cursor,
+              'devices',
             ),
           ],
         ),
         ExpansionTile(
           title: const Text('Recent security events'),
           children: [
-            Load(
-              () => sdk.p249(),
+            _CursorPages<P249Result>(
+              (page) => sdk.p249(query: P249Query(page)),
               (d) => records(
                 d.items.map(
                   (x) => ListTile(
@@ -306,6 +319,8 @@ class SecurityPanel extends StatelessWidget {
                   ),
                 ),
               ),
+              (d) => d.next_cursor,
+              'events',
             ),
           ],
         ),
@@ -388,7 +403,7 @@ class SecurityPanel extends StatelessWidget {
           title: const Text('Close manager account'),
           children: [
             const Text(
-              'Access ends immediately on all devices. Records remain for their legal retention period. Resolve all open obligations first.',
+              'Access ends immediately on all devices. Records remain for their legal retention period. Resolve open obligations and use “Confirm your identity” first.',
             ),
             NativeDecision('Close account permanently', (key) async {
               await sdk.p001(key: key, body: P001Body({}));

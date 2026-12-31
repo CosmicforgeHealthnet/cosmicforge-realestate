@@ -1,3 +1,4 @@
+import { AccountPage } from "./ui";
 import { useState, useRef } from "react";
 import { Action, Panel, Rows, Row, StepUp, type Context } from "./ui";
 import { call, date, label, Problem } from "./api";
@@ -406,21 +407,32 @@ export function AccountSettings({ ctx }: { ctx: Context }) {
         <ChangeContact email />
         <ChangeContact email={false} />
       </section>
-      <Panel op="P062" ctx={ctx} title="Recognised devices">
+      <AccountPage op="P062" ctx={ctx} title="Recognised devices">
         {(d) => (
           <Rows items={d.items}>
             {(x) => (
               <article key={x.id}>
                 <Row
-                  title={x.name || label(x.platform)}
+                  title={
+                    x.current
+                      ? "This device"
+                      : (x.name ||
+                          (x.platform ? label(x.platform) : "Earlier device")) +
+                        " · " +
+                        x.id.slice(-6)
+                  }
                   sub={"Last seen " + date(x.last_seen_at)}
                   state={x.revoked_at ? "Revoked" : "Active"}
                 />
                 {!x.revoked_at && (
                   <Action
-                    name="Remove device"
+                    name={
+                      x.current
+                        ? "Remove this device and sign out"
+                        : "Remove device"
+                    }
                     confirm
-                    done={ctx.refresh}
+                    done={() => (x.current ? ctx.logout() : ctx.refresh())}
                     run={(_, key) => call("P063", { key, path: { id: x.id } })}
                   />
                 )}
@@ -428,7 +440,7 @@ export function AccountSettings({ ctx }: { ctx: Context }) {
             )}
           </Rows>
         )}
-      </Panel>
+      </AccountPage>
       <Panel op="P169" ctx={ctx} title="Delivery preferences">
         {(d) => (
           <Action
@@ -570,9 +582,9 @@ export function AccountSettings({ ctx }: { ctx: Context }) {
         <details>
           <summary>Close manager account</summary>
           <p>
-            Resolve open obligations first. Closure ends access immediately and
-            signs you out on all devices. Records remain for their legal
-            retention period.
+            Resolve open obligations and use “Confirm your identity” above.
+            Closure ends access immediately and signs you out on all devices.
+            Records remain for their legal retention period.
           </p>
           <Action
             name="Close account permanently"

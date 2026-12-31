@@ -499,7 +499,10 @@
     "path": "/api/v1/property-manager/devices",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor"
+    ]
   },
   "P063": {
     "method": "DELETE",
@@ -1991,7 +1994,8 @@
     "keyed": false,
     "query": [
       "before",
-      "limit"
+      "limit",
+      "cursor"
     ]
   },
   "P250": {
@@ -2022,7 +2026,10 @@
     "path": "/api/v1/property-manager/sessions",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor"
+    ]
   },
   "P254": {
     "method": "DELETE",

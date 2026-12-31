@@ -16,7 +16,7 @@ Sign-in is passwordless (email one-time code); every state-changing call takes a
 | POST | `/api/v1/property-manager/account-links/{id}/report` | Report a link that you did not approve; it is suspended and looked into. |
 | POST | `/api/v1/property-manager/account-links/{id}/restore` | Restore a link that you reported, once it was looked into; needs a recent confirmation that it is you. |
 | POST | `/api/v1/property-manager/account-links/{id}/revoke` | End a link; sharing stops at once and both accounts are told. |
-| POST | `/api/v1/property-manager/account/closure` | Close the manager account: refused while mandates, fees, handovers or legal holds are open; otherwise access ends and records are retained. |
+| POST | `/api/v1/property-manager/account/closure` | Close the manager account with a recently verified step-up on this session: refused while mandates, fees, handovers or legal holds are open; otherwise access ends and records are retained. |
 | GET | `/api/v1/property-manager/agreements` | Management agreements of the manager or their firms. |
 | GET | `/api/v1/property-manager/agreements/{agreement_id}` | One agreement with its current version and acceptances. |
 | POST | `/api/v1/property-manager/agreements/{agreement_id}/accept` | Accept the exact current agreement version (digest); in-app acceptance, not a qualified electronic signature. |

@@ -147,7 +147,7 @@ class _FinanceState extends State<FinancePanel> {
       const Text(
         'A new fee becomes payable only after the payer approves. Check existing fees before trying again.',
       ),
-      _ContractPages<P002Result>(
+      _CursorPages<P002Result>(
         (page) => sdk.p002(
           query: P002Query({
             ...page,

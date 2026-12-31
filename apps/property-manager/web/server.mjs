@@ -214,6 +214,19 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
   for (const name of op.query)
     if (query?.[name] != null && query[name] !== "")
       target.searchParams.set(name, String(query[name]));
+  // An installation label is not a session or proof of account ownership.
+  // Never reuse the server's own user agent as the browser identity.
+  const deviceCookie = cookie + "-device";
+  const supplied = req.headers.cookie
+    ?.split(/;\s*/)
+    .find((v) => v.startsWith(deviceCookie + "="))
+    ?.slice(deviceCookie.length + 1);
+  const device =
+    ref === "P035"
+      ? /^[a-f0-9]{48}$/.test(supplied ?? "")
+        ? supplied
+        : randomBytes(24).toString("hex")
+      : undefined;
   const send = (url, method, data, token, id) =>
     fetch(url, {
       method,
@@ -222,6 +235,9 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
       headers: {
         "Content-Type": "application/json",
         "X-Device-Platform": "WEB",
+        ...(device
+          ? { "X-Device-ID": device, "X-Device-Name": "Web browser" }
+          : {}),
         ...(token ? { Authorization: "Bearer " + token } : {}),
         ...(id ? { "Idempotency-Key": id } : {}),
       },
@@ -444,6 +460,7 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
       return res.json({ data: { media_id, status, scan_status } });
     }
     if (ref === "P035") {
+      res.cookie(deviceCookie, device, { ...opts, maxAge: 180 * 86400000 });
       const state = {};
       update(state, payload.data);
       const id = randomBytes(32).toString("hex");

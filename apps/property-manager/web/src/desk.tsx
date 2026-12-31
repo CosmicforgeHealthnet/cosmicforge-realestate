@@ -1,3 +1,4 @@
+import { AccountPage } from "./ui";
 import { DeliveryHistory } from "./delivery";
 import { ControlChoices, controls } from "./controls";
 import { InspectionStart } from "./inspectionStart";
@@ -2995,12 +2996,18 @@ function Account({ ctx }: { ctx: Context }) {
       </section>
       <AccountSettings ctx={ctx} />
       <LinkCenter ctx={ctx} />
-      <Panel op="P253" ctx={ctx} title="Sessions">
+      <AccountPage op="P253" ctx={ctx} title="Sessions">
         {(d) =>
           d.items.map((s) => (
             <div key={s.id}>
               <Row
-                title={s.device?.name || "Session " + short(s.id)}
+                title={
+                  s.current
+                    ? "This session"
+                    : (s.device?.name || "Session") +
+                      " · " +
+                      (s.device?.id || s.id).slice(-6)
+                }
                 sub={"Expires " + date(s.expires_at)}
                 state={s.current ? "Current" : "Active"}
               />
@@ -3015,7 +3022,7 @@ function Account({ ctx }: { ctx: Context }) {
             </div>
           ))
         }
-      </Panel>
+      </AccountPage>
       <Panel op="P054" ctx={ctx} title="Privacy choices">
         {(d) =>
           d.items.map((c) => (
@@ -3040,7 +3047,7 @@ function Account({ ctx }: { ctx: Context }) {
           ))
         }
       </Panel>
-      <Panel op="P249" ctx={ctx} title="Recent security events">
+      <AccountPage op="P249" ctx={ctx} title="Recent security events">
         {(d) => (
           <Rows items={d.items}>
             {(e) => (
@@ -3048,7 +3055,7 @@ function Account({ ctx }: { ctx: Context }) {
             )}
           </Rows>
         )}
-      </Panel>
+      </AccountPage>
     </>
   );
 }

@@ -1,16 +1,16 @@
 part of 'main.dart';
 
-class _ContractPages<T> extends StatefulWidget {
-  const _ContractPages(this.fetch, this.render, this.cursor, this.label);
+class _CursorPages<T> extends StatefulWidget {
+  const _CursorPages(this.fetch, this.render, this.cursor, this.label);
   final Future<T> Function(Json page) fetch;
   final Widget Function(T data) render;
   final String? Function(T data) cursor;
   final String label;
   @override
-  State<_ContractPages<T>> createState() => _ContractPagesState<T>();
+  State<_CursorPages<T>> createState() => _CursorPagesState<T>();
 }
 
-class _ContractPagesState<T> extends State<_ContractPages<T>> {
+class _CursorPagesState<T> extends State<_CursorPages<T>> {
   final pages = <String>[];
   @override
   Widget build(BuildContext context) => Load<T>(
@@ -682,7 +682,7 @@ class _ContractsState extends State<ContractsPanel> {
           'Appointments' =>
             id.isNotEmpty
                 ? appointment()
-                : _ContractPages<P013Result>(
+                : _CursorPages<P013Result>(
                     (page) => sdk.p013(
                       query: P013Query({
                         ...page,
@@ -709,7 +709,7 @@ class _ContractsState extends State<ContractsPanel> {
           'Agreements' =>
             id.isNotEmpty
                 ? agreement()
-                : _ContractPages<P002Result>(
+                : _CursorPages<P002Result>(
                     (page) => sdk.p002(
                       query: P002Query({
                         ...page,
