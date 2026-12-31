@@ -7,7 +7,7 @@
     "journeys": {
       "DONE": 43
     },
-    "public_per_prefix": 551,
+    "public_per_prefix": 552,
     "internal": 207,
     "event_schemas": 98,
     "durables": 18,
@@ -17,9 +17,9 @@
       "business-operations-service": 58,
       "individual-owner-service": 41,
       "marketplace-service": 30,
-      "media-document-service": 3,
+      "media-document-service": 4,
       "notification-service": 22,
-      "payment-service": 15,
+      "payment-service": 16,
       "professional-services-service": 28,
       "property-manager-service": 32,
       "property-operations-service": 16,
@@ -123,6 +123,7 @@
     "GET /api/v1/vendor-artisan/privacy/requests/{id}/records",
     "GET /api/v1/vendor-artisan/privacy/requests/{id}/rental-custody",
     "GET /api/v1/vendor-artisan/profile",
+    "GET /api/v1/vendor-artisan/project-supply/{id}/payments",
     "GET /api/v1/vendor-artisan/quality/metrics",
     "GET /api/v1/vendor-artisan/quote-requests",
     "GET /api/v1/vendor-artisan/reports/exports/{id}",
@@ -1000,6 +1001,10 @@
         {
           "file": "00045_market_desk.sql",
           "sha256_lf": "7c5285954e40468181f3b62b162fce0edb75c9f1217cd4629b06a3b29064f230"
+        },
+        {
+          "file": "00046_customer_collections.sql",
+          "sha256_lf": "ab30c944ef9536d8fa1c92cb3ebd4189338f4140e862e0b57767c9798e3d0911"
         }
       ]
     },
@@ -1023,6 +1028,10 @@
         {
           "file": "00062_stay_desk.sql",
           "sha256_lf": "78652505d02ad2289a5cc8aba35a67b4d6f7227bb7f340a806edd8b588e9a961"
+        },
+        {
+          "file": "00063_customer_collections.sql",
+          "sha256_lf": "fd89719686880391176ba247b34398552ae353c568ebc4b7df0893f8fbcb0e96"
         }
       ]
     }
@@ -1626,7 +1635,7 @@
       },
       {
         "file": "00030_market_benefits.sql",
-        "sha256_lf": "ab4b67a9adc524842bc03d9475b2be9bfbaa7970929a9a3fec9f250e49daaf60"
+        "sha256_lf": "5240a1293166c2aa1ca530094e2e3ea593a6d3e453ce418fa68747f2f394d79d"
       }
     ],
     "media-document-service": [
@@ -1641,6 +1650,10 @@
       {
         "file": "00003_design_models.sql",
         "sha256_lf": "309a597da4573df4afa3eaceab2abb9874570fe77d131d277b3e0ae4393e1a86"
+      },
+      {
+        "file": "00004_copies.sql",
+        "sha256_lf": "a9d423bac58f4a930a4b2201a6cddd5234beef4c3cdf32f82c80d0617c27d30b"
       }
     ],
     "notification-service": [
@@ -1793,6 +1806,10 @@
       {
         "file": "00015_project_charges.sql",
         "sha256_lf": "0e625410a35403097f7346d6d57df286961d580ac12cecf6446972b5dfe95aae"
+      },
+      {
+        "file": "00016_opened_pages.sql",
+        "sha256_lf": "9290e6d348bbe940e0b883e4bdc0842e197019666f33f77af8a8073bffe5a550"
       }
     ],
     "professional-services-service": [
@@ -2102,7 +2119,7 @@
       },
       {
         "file": "00016_customer_access.sql",
-        "sha256_lf": "d795fde5178b2af00636cf0a2e4cfd56619b1ad7f3de4ec2b4a32dbe1726c790"
+        "sha256_lf": "e81dba23b65b025e717ccbc4392103ad667e8bafe1c57fa3c565c82a536a4f90"
       }
     ],
     "vendor-artisan-service": [

@@ -20760,6 +20760,397 @@
         }
       }
     },
+    "/api/v1/marketplace/groups/{id}/handovers": {
+      "get": {
+        "summary": "The company's deals that passed from one colleague to another, or wait for an answer",
+        "tags": [
+          "Groups"
+        ],
+        "operationId": "marketplaceGET_groups_id_handovers",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "answer_by": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "answered_at": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "asked_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "for_me": {
+                                "type": "boolean"
+                              },
+                              "from": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "record_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "state": {
+                                "enum": [
+                                  "PROPOSED",
+                                  "ACCEPTED",
+                                  "DECLINED",
+                                  "REPLACED",
+                                  "EXPIRED"
+                                ],
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "to": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Hand a deal of the company to a colleague who may sign. Nothing changes before they agree",
+        "tags": [
+          "Groups"
+        ],
+        "operationId": "marketplacePOST_groups_id_handovers",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "answer_by": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "answered_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "asked_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "for_me": {
+                          "type": "boolean"
+                        },
+                        "from": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "record_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "state": {
+                          "enum": [
+                            "PROPOSED",
+                            "ACCEPTED",
+                            "DECLINED",
+                            "REPLACED",
+                            "EXPIRED"
+                          ],
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "to": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "member_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "maxLength": 500,
+                    "minLength": 3,
+                    "type": "string"
+                  },
+                  "record_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "record_id",
+                  "member_id",
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/groups/{id}/handovers/{handover_id}/answer": {
+      "post": {
+        "summary": "Take a deal over, or not. After that I act, sign and pay in it, and my colleague can only read it",
+        "tags": [
+          "Groups"
+        ],
+        "operationId": "marketplacePOST_groups_id_handovers_handover_id_answer",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "answer_by": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "answered_at": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "asked_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "for_me": {
+                          "type": "boolean"
+                        },
+                        "from": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "record_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "state": {
+                          "enum": [
+                            "PROPOSED",
+                            "ACCEPTED",
+                            "DECLINED",
+                            "REPLACED",
+                            "EXPIRED"
+                          ],
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "to": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "handover_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "accept": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/marketplace/groups/{id}/invitations": {
       "post": {
         "summary": "Invite a person: co-applicant, co-tenant, roommate, guarantor, joint buyer, representative or companion",
@@ -58876,7 +59267,7 @@
     },
     "/api/v1/marketplace/properties/{id}/media/{media_id}/link": {
       "post": {
-        "summary": "A short-lived link to a picture or plan of a live place",
+        "summary": "A short-lived link to a picture or plan of a live place. A small copy saves data; other files than pictures stay ORIGINAL",
         "tags": [
           "Property search"
         ],
@@ -58890,7 +59281,37 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "properties": {},
+                      "properties": {
+                        "expires_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "marked": {
+                          "type": "boolean"
+                        },
+                        "media_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "method": {
+                          "enum": [
+                            "GET"
+                          ],
+                          "type": "string"
+                        },
+                        "size": {
+                          "enum": [
+                            "ORIGINAL",
+                            "THUMBNAIL",
+                            "SMALL",
+                            "LARGE"
+                          ],
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -58930,6 +59351,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "description": "THUMBNAIL (320 pixels), SMALL (960) or LARGE (2048); without it the original",
+            "schema": {
+              "type": "string"
             }
           }
         ]
@@ -72382,6 +72812,9 @@
                           "type": "boolean"
                         },
                         "details": {},
+                        "handed_over": {
+                          "type": "boolean"
+                        },
                         "property": {
                           "nullable": true,
                           "properties": {
@@ -72866,6 +73299,9 @@
                           "type": "boolean"
                         },
                         "details": {},
+                        "handed_over": {
+                          "type": "boolean"
+                        },
                         "property": {
                           "nullable": true,
                           "properties": {
@@ -73329,7 +73765,7 @@
     },
     "/api/v1/marketplace/transactions/{id}/files/{file_id}/link": {
       "get": {
-        "summary": "A short-lived link to a document that the seller shared. The seller sees that it was read",
+        "summary": "A short-lived link to a document that the seller shared. The seller sees that it was read, and pictures carry a mark with the time and the reader",
         "tags": [
           "Purchases and remedies"
         ],
@@ -73343,7 +73779,37 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "properties": {},
+                      "properties": {
+                        "expires_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "marked": {
+                          "type": "boolean"
+                        },
+                        "media_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "method": {
+                          "enum": [
+                            "GET"
+                          ],
+                          "type": "string"
+                        },
+                        "size": {
+                          "enum": [
+                            "ORIGINAL",
+                            "THUMBNAIL",
+                            "SMALL",
+                            "LARGE"
+                          ],
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -73391,6 +73857,303 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/marketplace/transactions/{id}/payment": {
+      "get": {
+        "summary": "What I owe on a rent, a deposit, a purchase step or a stay, its parts, and how its payment stands at the payment service",
+        "tags": [
+          "Payments to owners"
+        ],
+        "operationId": "marketplaceGET_transactions_id_payment",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "amount_minor": {
+                          "type": "integer"
+                        },
+                        "checkout_url": {
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "deposit_minor": {
+                          "type": "integer"
+                        },
+                        "notice": {
+                          "type": "string"
+                        },
+                        "parts": {
+                          "items": {
+                            "properties": {
+                              "amount_minor": {
+                                "type": "integer"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "refundable": {
+                                "type": "boolean"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "payable": {
+                          "type": "boolean"
+                        },
+                        "payment_state": {
+                          "enum": [
+                            "NOT_STARTED",
+                            "OPEN",
+                            "RECEIVED",
+                            "FAILED",
+                            "CANCELLED",
+                            "REVERSED",
+                            "UNDER_REVIEW"
+                          ],
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "record_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "record_state": {
+                          "type": "string"
+                        },
+                        "refund_pending_minor": {
+                          "type": "integer"
+                        },
+                        "refunded_minor": {
+                          "type": "integer"
+                        },
+                        "step_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "step_id",
+            "in": "query",
+            "required": false,
+            "description": "Of a purchase: the CLOSING step of its progress that I pay",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Open the payment page for a bill. A bill has one payment, however often this is asked. Returning from the page proves nothing: read the bill again",
+        "tags": [
+          "Payments to owners"
+        ],
+        "operationId": "marketplacePOST_transactions_id_payment",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "amount_minor": {
+                          "type": "integer"
+                        },
+                        "checkout_url": {
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "deposit_minor": {
+                          "type": "integer"
+                        },
+                        "notice": {
+                          "type": "string"
+                        },
+                        "parts": {
+                          "items": {
+                            "properties": {
+                              "amount_minor": {
+                                "type": "integer"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "refundable": {
+                                "type": "boolean"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "payable": {
+                          "type": "boolean"
+                        },
+                        "payment_state": {
+                          "enum": [
+                            "NOT_STARTED",
+                            "OPEN",
+                            "RECEIVED",
+                            "FAILED",
+                            "CANCELLED",
+                            "REVERSED",
+                            "UNDER_REVIEW"
+                          ],
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "record_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "record_state": {
+                          "type": "string"
+                        },
+                        "refund_pending_minor": {
+                          "type": "integer"
+                        },
+                        "refunded_minor": {
+                          "type": "integer"
+                        },
+                        "step_id": {
+                          "format": "uuid",
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "amount_minor": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "step_id": {
+                    "format": "uuid",
+                    "nullable": true,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "amount_minor"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/marketplace/transactions/{id}/progress": {
@@ -75606,7 +76369,7 @@
     },
     "/api/v1/marketplace/trust-shares/document": {
       "post": {
-        "summary": "A link of a few minutes to one shared document",
+        "summary": "A link of a few minutes to one shared document. Pictures carry a mark with the time and the reference of this opening",
         "tags": [
           "Trust passport"
         ],
@@ -75620,7 +76383,37 @@
                   "type": "object",
                   "properties": {
                     "data": {
-                      "properties": {},
+                      "properties": {
+                        "expires_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "marked": {
+                          "type": "boolean"
+                        },
+                        "media_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "method": {
+                          "enum": [
+                            "GET"
+                          ],
+                          "type": "string"
+                        },
+                        "size": {
+                          "enum": [
+                            "ORIGINAL",
+                            "THUMBNAIL",
+                            "SMALL",
+                            "LARGE"
+                          ],
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
                       "type": "object"
                     }
                   },

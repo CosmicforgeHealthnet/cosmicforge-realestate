@@ -209,8 +209,20 @@
  "documents.open": {
   "additionalProperties": false,
   "properties": {
+   "mark": {
+    "maxLength": 80,
+    "type": "string"
+   },
    "purpose": {
     "maxLength": 100,
+    "type": "string"
+   },
+   "size": {
+    "enum": [
+     "THUMBNAIL",
+     "SMALL",
+     "LARGE"
+    ],
     "type": "string"
    }
   },

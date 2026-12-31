@@ -4,7 +4,7 @@ Generated from the registered methods, caller restrictions, migration inventory 
 
 ## Gateway operations
 
-551 methods under /api/v1/vendor-artisan. See [OpenAPI](../../../contracts/public/openapi/artisan.yaml) for parameters, requests and responses.
+552 methods under /api/v1/vendor-artisan. See [OpenAPI](../../../contracts/public/openapi/artisan.yaml) for parameters, requests and responses.
 The legacy /api/v1/artisan prefix uses the same handlers.
 
 | Method and relative path | Access | Handler | Success | Idempotency header |
@@ -103,6 +103,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | GET /privacy/requests/{id}/records | Account | [privacyRecords](../../../services/vendor-artisan-service/internal/usecases/privacy_records.go) | 200 | Absent |
 | GET /privacy/requests/{id}/rental-custody | Account | [rentalCustody](../../../services/vendor-artisan-service/internal/usecases/rental_closure.go) | 200 | Absent |
 | GET /profile | Approved artisan | [getProfile](../../../services/vendor-artisan-service/internal/usecases/profile.go) | 200 | Absent |
+| GET /project-supply/{id}/payments | Account | [projectPayments](../../../services/vendor-artisan-service/internal/usecases/project_earnings.go) | 200 | Absent |
 | GET /quality/metrics | Account | [qualityMetrics](../../../services/vendor-artisan-service/internal/usecases/reviews_reads.go) | 200 | Absent |
 | GET /quote-requests | Approved artisan | [listQuotes](../../../services/vendor-artisan-service/internal/usecases/artisan.go) | 200 | Absent |
 | GET /reports/exports/{id} | Account | [readReport](../../../services/vendor-artisan-service/internal/usecases/reporting_worker.go) | 200 | Absent |
@@ -737,8 +738,8 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | POST /vendor-artisan/pos-charges/{id} | MarketplaceService | [acceptCharge](../../../services/vendor-artisan-service/internal/usecases/pos_payment.go) | 200 | Required |
 | POST /vendor-artisan/procurement/awards | BusinessOperationsService, IndividualOwnerService | [businessAward](../../../services/vendor-artisan-service/internal/usecases/business_awards.go) | 200 | Required |
 | POST /vendor-artisan/procurement/requests | BusinessOperationsService, IndividualOwnerService | [publishBusinessRFQ](../../../services/vendor-artisan-service/internal/usecases/business_procurement.go) | 200 | Required |
-| POST /vendor-artisan/project-supply/contracts/{id}/payables | BusinessOperationsService, IndividualOwnerService | [projectPayables](../../../services/vendor-artisan-service/internal/usecases/project_payables.go) | 200 | Declared |
-| POST /vendor-artisan/project-supply/evidence | BusinessOperationsService, IndividualOwnerService, ProfessionalServicesService | [projectPhoto](../../../services/vendor-artisan-service/internal/usecases/project_photo.go) | 200 | Declared |
+| POST /vendor-artisan/project-supply/contracts/{id}/payables | BusinessOperationsService, IndividualOwnerService, PropertyOperationsService | [projectPayables](../../../services/vendor-artisan-service/internal/usecases/project_payables.go) | 200 | Declared |
+| POST /vendor-artisan/project-supply/evidence | BusinessOperationsService, IndividualOwnerService, ProfessionalServicesService, PropertyOperationsService | [projectPhoto](../../../services/vendor-artisan-service/internal/usecases/project_photo.go) | 200 | Declared |
 | POST /vendor-artisan/project-supply/requests | ProfessionalServicesService | [requestProject](../../../services/vendor-artisan-service/internal/usecases/project_requests.go) | 200 | Required |
 | POST /vendor-artisan/project-supply/seal | ProfessionalServicesService | [sealProjectSchedule](../../../services/vendor-artisan-service/internal/usecases/project_requests.go) | 200 | Required |
 | POST /vendor-artisan/project-supply/{id}/accept | ProfessionalServicesService | [decideJob](../../../services/vendor-artisan-service/internal/usecases/job_decisions.go) | 200 | Required |

@@ -3074,6 +3074,20 @@
                   "purpose": {
                     "type": "string",
                     "maxLength": 100
+                  },
+                  "size": {
+                    "type": "string",
+                    "enum": [
+                      "THUMBNAIL",
+                      "SMALL",
+                      "LARGE"
+                    ],
+                    "description": "A smaller JPEG of a JPEG, PNG or WebP picture, with a longest side of 320, 960 or 2048 pixels and without camera data. Other files stay ORIGINAL; the answer says which one the link opens."
+                  },
+                  "mark": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "description": "Printable ASCII that is drawn over a picture, for example who opened it and when. marked says whether that was possible."
                   }
                 }
               }

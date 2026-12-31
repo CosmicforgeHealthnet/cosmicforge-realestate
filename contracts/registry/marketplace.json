@@ -7395,6 +7395,227 @@
    }
   },
   {
+   "method": "GET",
+   "path": "/groups/{id}/handovers",
+   "audience": "actor",
+   "tag": "Groups",
+   "summary": "The company's deals that passed from one colleague to another, or wait for an answer",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "answer_by": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "answered_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "asked_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "for_me": {
+         "type": "boolean"
+        },
+        "from": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "record_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "state": {
+         "enum": [
+          "PROPOSED",
+          "ACCEPTED",
+          "DECLINED",
+          "REPLACED",
+          "EXPIRED"
+         ],
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "to": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/groups/{id}/handovers",
+   "audience": "actor",
+   "tag": "Groups",
+   "summary": "Hand a deal of the company to a colleague who may sign. Nothing changes before they agree",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "member_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 500,
+      "minLength": 3,
+      "type": "string"
+     },
+     "record_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "record_id",
+     "member_id",
+     "reason"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "answer_by": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "answered_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "asked_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "for_me": {
+      "type": "boolean"
+     },
+     "from": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "record_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "PROPOSED",
+       "ACCEPTED",
+       "DECLINED",
+       "REPLACED",
+       "EXPIRED"
+      ],
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "to": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/groups/{id}/handovers/{handover_id}/answer",
+   "audience": "actor",
+   "tag": "Groups",
+   "summary": "Take a deal over, or not. After that I act, sign and pay in it, and my colleague can only read it",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "accept": {
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "answer_by": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "answered_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "asked_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "for_me": {
+      "type": "boolean"
+     },
+     "from": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "record_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "PROPOSED",
+       "ACCEPTED",
+       "DECLINED",
+       "REPLACED",
+       "EXPIRED"
+      ],
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "to": {
+      "type": "string"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
    "method": "POST",
    "path": "/groups/{id}/invitations",
    "audience": "actor",
@@ -32329,10 +32550,46 @@
    "path": "/properties/{id}/media/{media_id}/link",
    "audience": "public",
    "tag": "Property search",
-   "summary": "A short-lived link to a picture or plan of a live place",
+   "summary": "A short-lived link to a picture or plan of a live place. A small copy saves data; other files than pictures stay ORIGINAL",
+   "query": [
+    {
+     "name": "size",
+     "description": "THUMBNAIL (320 pixels), SMALL (960) or LARGE (2048); without it the original"
+    }
+   ],
    "status": 200,
    "response": {
-    "properties": {},
+    "properties": {
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "marked": {
+      "type": "boolean"
+     },
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "method": {
+      "enum": [
+       "GET"
+      ],
+      "type": "string"
+     },
+     "size": {
+      "enum": [
+       "ORIGINAL",
+       "THUMBNAIL",
+       "SMALL",
+       "LARGE"
+      ],
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     }
+    },
     "type": "object"
    }
   },
@@ -36975,6 +37232,9 @@
       "type": "boolean"
      },
      "details": {},
+     "handed_over": {
+      "type": "boolean"
+     },
      "property": {
       "nullable": true,
       "properties": {
@@ -37432,6 +37692,9 @@
       "type": "boolean"
      },
      "details": {},
+     "handed_over": {
+      "type": "boolean"
+     },
      "property": {
       "nullable": true,
       "properties": {
@@ -37784,10 +38047,40 @@
    "path": "/transactions/{id}/files/{file_id}/link",
    "audience": "actor",
    "tag": "Purchases and remedies",
-   "summary": "A short-lived link to a document that the seller shared. The seller sees that it was read",
+   "summary": "A short-lived link to a document that the seller shared. The seller sees that it was read, and pictures carry a mark with the time and the reader",
    "status": 200,
    "response": {
-    "properties": {},
+    "properties": {
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "marked": {
+      "type": "boolean"
+     },
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "method": {
+      "enum": [
+       "GET"
+      ],
+      "type": "string"
+     },
+     "size": {
+      "enum": [
+       "ORIGINAL",
+       "THUMBNAIL",
+       "SMALL",
+       "LARGE"
+      ],
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     }
+    },
     "type": "object"
    }
   },
@@ -37865,6 +38158,12 @@
      },
      "record_state": {
       "type": "string"
+     },
+     "refund_pending_minor": {
+      "type": "integer"
+     },
+     "refunded_minor": {
+      "type": "integer"
      },
      "step_id": {
       "format": "uuid",
@@ -37961,6 +38260,12 @@
      },
      "record_state": {
       "type": "string"
+     },
+     "refund_pending_minor": {
+      "type": "integer"
+     },
+     "refunded_minor": {
+      "type": "integer"
      },
      "step_id": {
       "format": "uuid",
@@ -39634,7 +39939,7 @@
    "path": "/trust-shares/document",
    "audience": "public",
    "tag": "Trust passport",
-   "summary": "A link of a few minutes to one shared document",
+   "summary": "A link of a few minutes to one shared document. Pictures carry a mark with the time and the reference of this opening",
    "status": 200,
    "request": {
     "properties": {
@@ -39661,7 +39966,37 @@
     "type": "object"
    },
    "response": {
-    "properties": {},
+    "properties": {
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "marked": {
+      "type": "boolean"
+     },
+     "media_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "method": {
+      "enum": [
+       "GET"
+      ],
+      "type": "string"
+     },
+     "size": {
+      "enum": [
+       "ORIGINAL",
+       "THUMBNAIL",
+       "SMALL",
+       "LARGE"
+      ],
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     }
+    },
     "type": "object"
    }
   },

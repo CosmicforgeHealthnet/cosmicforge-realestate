@@ -8961,6 +8961,73 @@
         "description": "Share one document with the customer of one deal, for at most a year. Nobody else sees it. Staff need `pms:write` there."
       }
     },
+    "/api/v1/property-operations/workspaces/{id}/construction-files/{file_id}": {
+      "get": {
+        "operationId": "openConstructionFile",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/WorksPermissionFile"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Open a paper of a finished building that came with the place, as the passport lists it. Only whoever holds the place today reads it, and only if the buyer agreed to hand over the documents. A signed professional report is opened among the passport's components."
+      }
+    },
     "/api/v1/property-operations/workspaces/{id}/customer-files/{file_id}/withdraw": {
       "post": {
         "operationId": "withdrawCustomerFile",

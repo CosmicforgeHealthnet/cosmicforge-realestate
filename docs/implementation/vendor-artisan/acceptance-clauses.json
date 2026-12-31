@@ -6121,6 +6121,10 @@
         "services/vendor-artisan-service/internal/usecases/managed_return.go"
       ],
       "provider_operations": {
+        "GET /api/v1/vendor-artisan/project-supply/{id}/payments": {
+          "access": "Account",
+          "handler": "projectPayments"
+        },
         "GET /api/v1/vendor-artisan/vendor/project-supply": {
           "access": "Account",
           "handler": "siteInvites"
@@ -6158,11 +6162,11 @@
           "handler": "requestProject"
         },
         "POST /internal/v1/vendor-artisan/project-supply/contracts/{id}/payables": {
-          "access": "BusinessOperationsService, IndividualOwnerService",
+          "access": "BusinessOperationsService, IndividualOwnerService, PropertyOperationsService",
           "handler": "projectPayables"
         },
         "POST /internal/v1/vendor-artisan/project-supply/evidence": {
-          "access": "BusinessOperationsService, IndividualOwnerService, ProfessionalServicesService",
+          "access": "BusinessOperationsService, IndividualOwnerService, ProfessionalServicesService, PropertyOperationsService",
           "handler": "projectPhoto"
         },
         "POST /internal/v1/vendor-artisan/project-supply/requests": {
@@ -8184,7 +8188,7 @@
           "handler": "requestProject"
         },
         "POST /internal/v1/vendor-artisan/project-supply/evidence": {
-          "access": "BusinessOperationsService, IndividualOwnerService, ProfessionalServicesService",
+          "access": "BusinessOperationsService, IndividualOwnerService, ProfessionalServicesService, PropertyOperationsService",
           "handler": "projectPhoto"
         },
         "POST /internal/v1/vendor-artisan/project-supply/requests": {
@@ -8823,7 +8827,7 @@
           "handler": "visitEvidence"
         },
         "POST /internal/v1/vendor-artisan/project-supply/evidence": {
-          "access": "BusinessOperationsService, IndividualOwnerService, ProfessionalServicesService",
+          "access": "BusinessOperationsService, IndividualOwnerService, ProfessionalServicesService, PropertyOperationsService",
           "handler": "projectPhoto"
         }
       },

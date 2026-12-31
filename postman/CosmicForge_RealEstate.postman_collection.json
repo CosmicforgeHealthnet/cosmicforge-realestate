@@ -17878,6 +17878,127 @@
               }
             },
             {
+              "name": "GET /groups/{id}/handovers",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/groups/{{id}}/handovers",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "groups",
+                    "{{id}}",
+                    "handovers"
+                  ]
+                },
+                "description": "The company's deals that passed from one colleague to another, or wait for an answer"
+              }
+            },
+            {
+              "name": "POST /groups/{id}/handovers",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/groups/{{id}}/handovers",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "groups",
+                    "{{id}}",
+                    "handovers"
+                  ]
+                },
+                "description": "Hand a deal of the company to a colleague who may sign. Nothing changes before they agree",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"member_id\": \"{{id}}\",\n  \"reason\": \"\",\n  \"record_id\": \"{{id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /groups/{id}/handovers/{handover_id}/answer",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/groups/{{id}}/handovers/{{handover_id}}/answer",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "groups",
+                    "{{id}}",
+                    "handovers",
+                    "{{handover_id}}",
+                    "answer"
+                  ]
+                },
+                "description": "Take a deal over, or not. After that I act, sign and pay in it, and my colleague can only read it",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accept\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /groups/{id}/invitations",
               "request": {
                 "method": "POST",
@@ -18149,6 +18270,86 @@
                   ]
                 },
                 "description": "What I paid through the platform, what is pending or being checked, what came back and what is disputed, each apart. Sums I only noted stand separately"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payments to owners",
+          "item": [
+            {
+              "name": "GET /transactions/{id}/payment",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/transactions/{{id}}/payment",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "transactions",
+                    "{{id}}",
+                    "payment"
+                  ]
+                },
+                "description": "What I owe on a rent, a deposit, a purchase step or a stay, its parts, and how its payment stands at the payment service"
+              }
+            },
+            {
+              "name": "POST /transactions/{id}/payment",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/transactions/{{id}}/payment",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "transactions",
+                    "{{id}}",
+                    "payment"
+                  ]
+                },
+                "description": "Open the payment page for a bill. A bill has one payment, however often this is asked. Returning from the page proves nothing: read the bill again",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount_minor\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               }
             }
           ]
@@ -19170,7 +19371,7 @@
                     "link"
                   ]
                 },
-                "description": "A short-lived link to a picture or plan of a live place"
+                "description": "A short-lived link to a picture or plan of a live place. A small copy saves data; other files than pictures stay ORIGINAL"
               }
             },
             {
@@ -19360,7 +19561,7 @@
                     "link"
                   ]
                 },
-                "description": "A short-lived link to a document that the seller shared. The seller sees that it was read"
+                "description": "A short-lived link to a document that the seller shared. The seller sees that it was read, and pictures carry a mark with the time and the reader"
               }
             },
             {
@@ -21560,7 +21761,7 @@
                     "document"
                   ]
                 },
-                "description": "A link of a few minutes to one shared document",
+                "description": "A link of a few minutes to one shared document. Pictures carry a mark with the time and the reference of this opening",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"reader_name\": \"\",\n  \"token\": \"\"\n}",
@@ -754651,6 +754852,37 @@
           }
         },
         {
+          "name": "GET /project-supply/{id}/payments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{artisan_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/vendor-artisan/project-supply/{{id}}/payments",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "vendor-artisan",
+                "project-supply",
+                "{{id}}",
+                "payments"
+              ]
+            },
+            "description": "Payee owner only. The approved in-app payments for this material order or trade booking, and whether you confirmed them. Send source, sponsor, grant, charge and digest to the earnings operation to confirm one."
+          }
+        },
+        {
           "name": "POST /project-supply/{id}/earnings",
           "request": {
             "method": "POST",
@@ -776288,6 +776520,37 @@
                     }
                   }
                 }
+              }
+            },
+            {
+              "name": "GET /project-supply/{id}/payments",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{artisan_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/artisan/project-supply/{{id}}/payments",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "artisan",
+                    "project-supply",
+                    "{{id}}",
+                    "payments"
+                  ]
+                },
+                "description": "Payee owner only. The approved in-app payments for this material order or trade booking, and whether you confirmed them. Send source, sponsor, grant, charge and digest to the earnings operation to confirm one."
               }
             },
             {
@@ -825575,7 +825838,7 @@
             "description": "A short-lived link to a document. Permission documents.open; decided by media-document-service. Needs a fresh X-MFA-Code.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"purpose\": \"\"\n}",
+              "raw": "{\n  \"purpose\": \"\",\n  \"size\": \"\",\n  \"mark\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

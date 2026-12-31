@@ -21778,6 +21778,138 @@
         }
       }
     },
+    "/api/v1/artisan/project-supply/{id}/payments": {
+      "get": {
+        "summary": "Payee owner only. The approved in-app payments for this material order or trade booking, and whether you confirmed them. Send source, sponsor, grant, charge and digest to the earnings operation to confirm one.",
+        "operationId": "artisanGET_project_supply_id_payments",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "source_domain": {
+                                "type": "string",
+                                "enum": [
+                                  "individual-owner",
+                                  "business-operations",
+                                  "marketplace"
+                                ]
+                              },
+                              "sponsor_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "grant_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "charge_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "digest": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "phase": {
+                                "type": "string",
+                                "enum": [
+                                  "INSTALLMENT",
+                                  "MILESTONE",
+                                  "FINAL"
+                                ]
+                              },
+                              "amount_minor": {
+                                "type": "integer"
+                              },
+                              "net_minor": {
+                                "type": "integer"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "expires_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "AWAITING_YOU",
+                                  "CONFIRMED"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "source_domain",
+                              "sponsor_id",
+                              "grant_id",
+                              "charge_id",
+                              "digest",
+                              "phase",
+                              "amount_minor",
+                              "net_minor",
+                              "currency",
+                              "expires_at",
+                              "state"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/artisan/quality/metrics": {
       "get": {
         "summary": "Read workspace activity and quality denominators separately by role.",
@@ -68072,6 +68204,138 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/vendor-artisan/project-supply/{id}/payments": {
+      "get": {
+        "summary": "Payee owner only. The approved in-app payments for this material order or trade booking, and whether you confirmed them. Send source, sponsor, grant, charge and digest to the earnings operation to confirm one.",
+        "operationId": "vendor_artisanGET_project_supply_id_payments",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "source_domain": {
+                                "type": "string",
+                                "enum": [
+                                  "individual-owner",
+                                  "business-operations",
+                                  "marketplace"
+                                ]
+                              },
+                              "sponsor_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "grant_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "charge_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "digest": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "phase": {
+                                "type": "string",
+                                "enum": [
+                                  "INSTALLMENT",
+                                  "MILESTONE",
+                                  "FINAL"
+                                ]
+                              },
+                              "amount_minor": {
+                                "type": "integer"
+                              },
+                              "net_minor": {
+                                "type": "integer"
+                              },
+                              "currency": {
+                                "type": "string"
+                              },
+                              "expires_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "AWAITING_YOU",
+                                  "CONFIRMED"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "source_domain",
+                              "sponsor_id",
+                              "grant_id",
+                              "charge_id",
+                              "digest",
+                              "phase",
+                              "amount_minor",
+                              "net_minor",
+                              "currency",
+                              "expires_at",
+                              "state"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/api/v1/vendor-artisan/quality/metrics": {
