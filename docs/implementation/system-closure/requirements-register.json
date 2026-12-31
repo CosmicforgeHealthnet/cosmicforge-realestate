@@ -1,13 +1,12 @@
 {
- "commit": "b2c8afd75856a8d68d273f4e2af210228f1f2a0a",
+ "commit": "fbe245d7f87d557e2de95f17177797cee52f8ba9",
  "summary": {
-  "IMPLEMENTED_AND_VERIFIED": 1203,
-  "CREDENTIALS_PENDING": 11,
-  "EXTERNAL_CAPABILITY_UNAVAILABLE": 31,
+  "IMPLEMENTED_AND_VERIFIED": 1484,
+  "CREDENTIALS_PENDING": 12,
+  "EXTERNAL_CAPABILITY_UNAVAILABLE": 46,
   "DEPLOYMENT_PENDING": 5,
-  "INTERNAL_GAP_REMAINS": 312,
   "DEFERRED_SCOPE": 8,
-  "EQUIVALENT_IMPLEMENTATION_VERIFIED": 8
+  "EQUIVALENT_IMPLEMENTATION_VERIFIED": 23
  },
  "requirements": [
   {
@@ -1731,9 +1730,9 @@
       "TestPersonalStayRejectsLegacyTransport",
       "TestMarketAccountClosesOnlyWithoutObligations"
     ],
-    "result": "3 of 10 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestCustomerCompanyLeaseRealProcess: not run; TestCustomerBuyersRealProcess: not run; TestCustomerStayRealProcess: not run; TestCustomerConstructionRealProcess: not run; TestCustomerProtectionRealProcess: not run; TestMarketAccountClosesOnlyWithoutObligations: not run"
+    "result": "10 of 10 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "SYS-15-01",
@@ -2439,9 +2438,9 @@
       "TestCustomerAccountLinks",
       "TestAccountRecoveryRevealsNothing"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestCustomerAccountLinks: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E01.03",
@@ -2464,9 +2463,9 @@
       "TestCustomerConstructionRealProcess",
       "TestMarketAccountClosesOnlyWithoutObligations"
     ],
-    "result": "0 of 6 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestCustomerCompanyLeaseRealProcess: not run; TestCustomerBuyersRealProcess: not run; TestCustomerStayRealProcess: not run; TestCustomerConstructionRealProcess: not run; TestMarketAccountClosesOnlyWithoutObligations: not run"
+    "result": "6 of 6 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E01.04",
@@ -2499,9 +2498,9 @@
     "tests": [
       "TestCustomerRentalRealProcess"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "the Contracts workflow compares every existing operation with its published version; the old web client belongs to the frontend assignment; TestCustomerRentalRealProcess: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": "the Contracts workflow compares every existing operation with its published version; the old web client belongs to the frontend assignment"
   },
   {
     "id": "OM-E02.02",
@@ -2519,9 +2518,9 @@
       "TestCustomerRentalRealProcess",
       "TestCustomerCompanyLeaseRealProcess"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestCustomerCompanyLeaseRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E02.03",
@@ -2570,9 +2569,9 @@
       "TestCustomerProtectionRealProcess",
       "TestCallerAllowList"
     ],
-    "result": "1 of 7 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestCustomerCompanyLeaseRealProcess: not run; TestCustomerBuyersRealProcess: not run; TestCustomerStayRealProcess: not run; TestCustomerConstructionRealProcess: not run; TestCustomerProtectionRealProcess: not run"
+    "result": "7 of 7 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E03.02",
@@ -2613,9 +2612,9 @@
       "TestFiveApplicationsGiveFiveIdentifiersAndNoLink",
       "TestCollidingIdentifiersAreDrawnAgainAndNeverReused"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestFiveApplicationsGiveFiveIdentifiersAndNoLink: not run; TestCollidingIdentifiersAreDrawnAgainAndNeverReused: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E04.02",
@@ -2633,9 +2632,9 @@
       "TestParallelRegistrationGivesOneIdentifier",
       "TestCollidingIdentifiersAreDrawnAgainAndNeverReused"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestParallelRegistrationGivesOneIdentifier: not run; TestCollidingIdentifiersAreDrawnAgainAndNeverReused: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E04.03",
@@ -2658,9 +2657,9 @@
       "TestAccountLinksAcrossServices",
       "TestSuspensionReportReviewAndClosure"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerAccountLinks: not run; TestAccountLinksAcrossServices: not run; TestSuspensionReportReviewAndClosure: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E05.01",
@@ -2683,9 +2682,9 @@
       "TestLinkingNeedsBothSidesAndTellsBoth",
       "TestLookupsRevealNothing"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestAccountLinksAcrossServices: not run; TestLinkingNeedsBothSidesAndTellsBoth: not run; TestLookupsRevealNothing: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E05.02",
@@ -2708,9 +2707,9 @@
       "TestAccountLinksAcrossServices",
       "TestLinkRequestLimitsAndBlocks"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestLinkingNeedsBothSidesAndTellsBoth: not run; TestAccountLinksAcrossServices: not run; TestLinkRequestLimitsAndBlocks: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E05.03",
@@ -2731,9 +2730,9 @@
       "TestSuspensionReportReviewAndClosure",
       "TestLinkingNeedsBothSidesAndTellsBoth"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestOppositeRequestsBecomeOne: not run; TestSuspensionReportReviewAndClosure: not run; TestLinkingNeedsBothSidesAndTellsBoth: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E06.01",
@@ -2761,9 +2760,9 @@
       "TestLookupsRevealNothing",
       "TestLinkRequestLimitsAndBlocks"
     ],
-    "result": "0 of 6 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerAccountLinks: not run; TestManagerAccountLinks: not run; TestProviderAccountLinks: not run; TestProfessionalAccountLinks: not run; TestLookupsRevealNothing: not run; TestLinkRequestLimitsAndBlocks: not run"
+    "result": "6 of 6 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E06.02",
@@ -2785,9 +2784,9 @@
       "TestLinkMessagesAreTrackedHonestly",
       "TestAccountLinksAcrossServices"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestLinkMessagesAreTrackedHonestly: not run; TestAccountLinksAcrossServices: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E07.01",
@@ -2810,9 +2809,9 @@
       "TestCustomerConstructionRealProcess",
       "TestMarketAcquisitionsNameOnlyKnownPeople"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerBuyersRealProcess: not run; TestCustomerConstructionRealProcess: not run; TestMarketAcquisitionsNameOnlyKnownPeople: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E07.02",
@@ -2833,9 +2832,9 @@
       "TestCustomerConstructionRealProcess",
       "TestContestedAndRefusedClaims"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerBuyersRealProcess: not run; TestCustomerConstructionRealProcess: not run; TestContestedAndRefusedClaims: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E07.03",
@@ -2854,9 +2853,9 @@
       "TestCustomerBuyersRealProcess",
       "TestCompanyPurchaseKeepsLegalIdentity"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerBuyersRealProcess: not run; TestCompanyPurchaseKeepsLegalIdentity: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E08.01",
@@ -2876,9 +2875,9 @@
       "TestCustomerBuyersRealProcess",
       "TestContestedAndRefusedClaims"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run; TestCustomerBuyersRealProcess: not run; TestContestedAndRefusedClaims: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E08.02",
@@ -2902,9 +2901,9 @@
       "TestCustomerBuyersRealProcess",
       "TestContestedAndRefusedClaims"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run; TestCustomerBuyersRealProcess: not run; TestContestedAndRefusedClaims: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E08.03",
@@ -2925,9 +2924,9 @@
       "TestCustomerBuyersRealProcess",
       "TestContestedAndRefusedClaims"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run; TestCustomerBuyersRealProcess: not run; TestContestedAndRefusedClaims: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E09.01",
@@ -2947,9 +2946,9 @@
     "tests": [
       "TestCustomerConstructionRealProcess"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E09.02",
@@ -2969,9 +2968,9 @@
       "TestPS25PassportAndPublicationTrustGate",
       "TestPS25PublicationProofAndPassportAccess"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E09.03",
@@ -2994,9 +2993,9 @@
       "TestMarketTrustPassportProvesOnlyWhatWasChecked",
       "TestBuyerReadsWhatTheSellerShares"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTrustPassportProvesOnlyWhatWasChecked: not run; TestBuyerReadsWhatTheSellerShares: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E10.01",
@@ -3020,9 +3019,9 @@
       "TestJointBuyersAgreeBeforeBuilding",
       "TestMarketProjectsBindTheCustomer"
     ],
-    "result": "0 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run; TestCustomerBuildsSixUnits: not run; TestJointBuyersAgreeBeforeBuilding: not run; TestMarketProjectsBindTheCustomer: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E10.02",
@@ -3041,9 +3040,9 @@
       "TestCustomerConstructionRealProcess",
       "TestMarketProjectsBindTheCustomer"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run; TestMarketProjectsBindTheCustomer: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E11.01",
@@ -3068,9 +3067,9 @@
       "TestCustomerStayRealProcess",
       "TestCustomerConstructionRealProcess"
     ],
-    "result": "0 of 5 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "the chapter calls its paths suggestions until reconciled; docs/implementation/ownesto-marketplace/18-API-COVERAGE.csv names the served operation for each family; TestCustomerRentalRealProcess: not run; TestCustomerCompanyLeaseRealProcess: not run; TestCustomerBuyersRealProcess: not run; TestCustomerStayRealProcess: not run; TestCustomerConstructionRealProcess: not run"
+    "result": "5 of 5 passed",
+    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
+    "remaining": "the chapter calls its paths suggestions until reconciled; docs/implementation/ownesto-marketplace/18-API-COVERAGE.csv names the served operation for each family"
   },
   {
     "id": "OM-E11.02",
@@ -3090,9 +3089,9 @@
     "tests": [
       "TestMarketDiscoveryFindsOwnersAndCompanies"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E12.01",
@@ -3118,9 +3117,9 @@
       "TestCustomerReadsWhatTheyPaid",
       "TestChargeContextMismatches"
     ],
-    "result": "1 of 5 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestCustomerBuyersRealProcess: not run; TestCustomerStayRealProcess: not run; TestCustomerReadsWhatTheyPaid: not run"
+    "result": "5 of 5 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E12.02",
@@ -3142,9 +3141,9 @@
       "TestCustomerProtectionRealProcess",
       "TestPublicationNeedsProvenAuthorityRealProcess"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerProtectionRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E12.03",
@@ -3186,9 +3185,9 @@
       "TestMarketRentalApplicationIsDraftedAndSubmittedOnce",
       "TestMarketTransactionsWithAnOwner"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketRentalApplicationIsDraftedAndSubmittedOnce: not run; TestMarketTransactionsWithAnOwner: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E13.02",
@@ -3209,9 +3208,9 @@
       "TestOutboxRelayToJetStreamWithRecoveryAndContracts",
       "TestEventNamespaceRejectsWildcards"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRecordFeedJoinsOwnersAndCompanies: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E13.03",
@@ -3230,9 +3229,9 @@
       "TestMarketplaceLoad",
       "TestSuspensionReportReviewAndClosure"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketplaceLoad: not run; TestSuspensionReportReviewAndClosure: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-E14.01",
@@ -3286,9 +3285,9 @@
       "TestCustomerConstructionRealProcess",
       "TestCustomerProtectionRealProcess"
     ],
-    "result": "0 of 7 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestAccountLinksAcrossServices: not run; TestCustomerRentalRealProcess: not run; TestCustomerCompanyLeaseRealProcess: not run; TestCustomerBuyersRealProcess: not run; TestCustomerStayRealProcess: not run; TestCustomerConstructionRealProcess: not run; TestCustomerProtectionRealProcess: not run"
+    "result": "7 of 7 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-AT01",
@@ -3312,9 +3311,9 @@
       "TestAccountLinksAcrossServices",
       "TestCollidingIdentifiersAreDrawnAgainAndNeverReused"
     ],
-    "result": "0 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestFiveApplicationsGiveFiveIdentifiersAndNoLink: not run; TestParallelRegistrationGivesOneIdentifier: not run; TestAccountLinksAcrossServices: not run; TestCollidingIdentifiersAreDrawnAgainAndNeverReused: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-AT02",
@@ -3337,9 +3336,9 @@
       "TestLinkMessagesAreTrackedHonestly",
       "TestLinkingNeedsBothSidesAndTellsBoth"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestAccountLinksAcrossServices: not run; TestLinkMessagesAreTrackedHonestly: not run; TestLinkingNeedsBothSidesAndTellsBoth: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-AT03",
@@ -3364,9 +3363,9 @@
       "TestLookupsRevealNothing",
       "TestLinkRequestLimitsAndBlocks"
     ],
-    "result": "0 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestAccountLinksAcrossServices: not run; TestSuspensionReportReviewAndClosure: not run; TestLookupsRevealNothing: not run; TestLinkRequestLimitsAndBlocks: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-AT04",
@@ -3389,9 +3388,9 @@
       "TestMarketRentalApplicationIsDraftedAndSubmittedOnce",
       "TestMarketGroupsShareOnlyWhatTheyShould"
     ],
-    "result": "1 of 5 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestMarketplaceCustomerRentsFromACompany: not run; TestMarketRentalApplicationIsDraftedAndSubmittedOnce: not run; TestMarketGroupsShareOnlyWhatTheyShould: not run"
+    "result": "5 of 5 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-AT05",
@@ -3411,9 +3410,9 @@
       "TestCustomerConstructionRealProcess",
       "TestCustomerBuildsSixUnits"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run; TestCustomerBuildsSixUnits: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-AT06",
@@ -3434,9 +3433,9 @@
       "TestCompanyPurchaseKeepsLegalIdentity",
       "TestContestedAndRefusedClaims"
     ],
-    "result": "0 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerBuyersRealProcess: not run; TestCompanyDealPassesToAColleague: not run; TestCompanyPurchaseKeepsLegalIdentity: not run; TestContestedAndRefusedClaims: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-AT07",
@@ -3459,9 +3458,9 @@
       "TestDurableWebhookRecoveryAndReplay",
       "TestMarketplaceReservationRaceAndEndedProof"
     ],
-    "result": "1 of 5 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerStayRealProcess: not run; TestCustomerRentalRealProcess: not run; TestMarketplaceOffPlanRace: not run; TestMarketplaceReservationRaceAndEndedProof: not run"
+    "result": "5 of 5 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-AT08",
@@ -3482,9 +3481,9 @@
       "TestMarketplaceReservationRaceAndEndedProof",
       "TestDependencyOutagesFailClosedRealProcess"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerProtectionRealProcess: not run; TestMarketplaceReservationRaceAndEndedProof: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-AT09",
@@ -3507,9 +3506,9 @@
       "TestCustomerConstructionRealProcess",
       "TestCustomerProtectionRealProcess"
     ],
-    "result": "0 of 6 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "every M journey runs through the gateway against real processes with both sides read back; the client and assistive technology belong to the frontend assignment; TestCustomerRentalRealProcess: not run; TestCustomerCompanyLeaseRealProcess: not run; TestCustomerBuyersRealProcess: not run; TestCustomerStayRealProcess: not run; TestCustomerConstructionRealProcess: not run; TestCustomerProtectionRealProcess: not run"
+    "result": "6 of 6 passed",
+    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
+    "remaining": "every M journey runs through the gateway against real processes with both sides read back; the client and assistive technology belong to the frontend assignment"
   },
   {
     "id": "OM-01.01",
@@ -3533,9 +3532,9 @@
       "TestCustomerRentalRealProcess",
       "TestMarketCompanyRequestsKeepTheOffer"
     ],
-    "result": "0 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTransactionsWithAnOwner: not run; TestMarketGroupsShareOnlyWhatTheyShould: not run; TestCustomerRentalRealProcess: not run; TestMarketCompanyRequestsKeepTheOffer: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-01.02",
@@ -3561,9 +3560,9 @@
       "TestCustomerConstructionRealProcess",
       "TestMarketGroupsShareOnlyWhatTheyShould"
     ],
-    "result": "0 of 6 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestCustomerCompanyLeaseRealProcess: not run; TestCustomerBuyersRealProcess: not run; TestCustomerStayRealProcess: not run; TestCustomerConstructionRealProcess: not run; TestMarketGroupsShareOnlyWhatTheyShould: not run"
+    "result": "6 of 6 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-01.03",
@@ -3587,9 +3586,9 @@
       "TestCustomerReadsWhatTheyPaid",
       "TestCustomerWritesAndReviews"
     ],
-    "result": "0 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTransactionsWithAnOwner: not run; TestMarketSavedSearchAlertsAndComparisons: not run; TestCustomerReadsWhatTheyPaid: not run; TestCustomerWritesAndReviews: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-01.04",
@@ -3612,9 +3611,9 @@
       "TestCustomerStayRealProcess",
       "TestCompanyDealPassesToAColleague"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketGroupsShareOnlyWhatTheyShould: not run; TestCustomerStayRealProcess: not run; TestCompanyDealPassesToAColleague: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-01.05",
@@ -3637,9 +3636,9 @@
       "TestMarketAcquisitionsNameOnlyKnownPeople",
       "TestCustomerBuyersRealProcess"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketGroupsShareOnlyWhatTheyShould: not run; TestMarketAcquisitionsNameOnlyKnownPeople: not run; TestCustomerBuyersRealProcess: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-01.06",
@@ -3661,9 +3660,9 @@
       "TestMarketTransactionsWithAnOwner",
       "TestMarketUtilitiesKeepMetersAndBills"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTransactionsWithAnOwner: not run; TestMarketUtilitiesKeepMetersAndBills: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-02.01",
@@ -3688,9 +3687,9 @@
       "TestCustomerAccountLinks",
       "TestAccountRecoveryRevealsNothing"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTrustPassportProvesOnlyWhatWasChecked: not run; TestCustomerAccountLinks: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-02.02",
@@ -3715,9 +3714,9 @@
       "TestHappyPathSynchronousProvider",
       "TestManualReviewAuthorizationAndDecision"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "a registry provider for NIN, passport and licence checks is not chosen; checks are decided by a reviewer and say so; TestMarketTrustPassportProvesOnlyWhatWasChecked: not run"
+    "result": "3 of 3 passed",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
+    "remaining": "a registry provider for NIN, passport and licence checks is not chosen; checks are decided by a reviewer and say so"
   },
   {
     "id": "OM-02.03",
@@ -3742,9 +3741,9 @@
       "TestUnusedRecoveryEvidenceIsRemoved",
       "TestDeletionAndRetention"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketAccountClosesOnlyWithoutObligations: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-02.04",
@@ -3768,9 +3767,9 @@
       "TestCustomerWritesAndReviews",
       "TestCustomerProtectionRealProcess"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerWritesAndReviews: not run; TestCustomerProtectionRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-02.05",
@@ -3819,9 +3818,9 @@
     "tests": [
       "TestStepUpConfirmsAnOlderSession"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "the device unlocks the app; the server keeps passwordless codes and a fresh code for sensitive steps; TestStepUpConfirmsAnOlderSession: not run"
+    "result": "1 of 1 passed",
+    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
+    "remaining": "the device unlocks the app; the server keeps passwordless codes and a fresh code for sensitive steps"
   },
   {
     "id": "OM-02.07",
@@ -3847,9 +3846,9 @@
       "TestCompanyVerificationEvidenceDelegation",
       "TestCompanyEvidenceScopeAndReplay"
     ],
-    "result": "2 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerCompanyLeaseRealProcess: not run; TestMarketTrustPassportProvesOnlyWhatWasChecked: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-02.08",
@@ -3872,9 +3871,9 @@
     "tests": [
       "TestMarketTrustPassportProvesOnlyWhatWasChecked"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTrustPassportProvesOnlyWhatWasChecked: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-02.09",
@@ -3899,9 +3898,9 @@
       "TestHappyPathSynchronousProvider",
       "TestEvidenceValidationCrossServiceCall"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTrustPassportProvesOnlyWhatWasChecked: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-02.10",
@@ -3927,9 +3926,9 @@
       "TestAccountRecoveryIsGuarded",
       "TestCustomerProtectionRealProcess"
     ],
-    "result": "3 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerProtectionRealProcess: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-02.11",
@@ -3955,9 +3954,9 @@
       "TestEmailReceipts",
       "TestMarketTransactionsWithAnOwner"
     ],
-    "result": "2 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketSavedSearchAlertsAndComparisons: not run; TestMarketTransactionsWithAnOwner: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-02.12",
@@ -3982,9 +3981,9 @@
       "TestFiveApplicationsGiveFiveIdentifiersAndNoLink",
       "TestLinkingNeedsBothSidesAndTellsBoth"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "E01 to E05 give each application its own account; one person connects them by an Ownesto ID and permissions stay apart; TestAccountLinksAcrossServices: not run; TestFiveApplicationsGiveFiveIdentifiersAndNoLink: not run; TestLinkingNeedsBothSidesAndTellsBoth: not run"
+    "result": "3 of 3 passed",
+    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
+    "remaining": "E01 to E05 give each application its own account; one person connects them by an Ownesto ID and permissions stay apart"
   },
   {
     "id": "OM-02.13",
@@ -4010,9 +4009,9 @@
       "TestAccountRecoveryRevealsNothing",
       "TestIPRateLimitAndSuspendedAccounts"
     ],
-    "result": "3 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCollidingIdentifiersAreDrawnAgainAndNeverReused: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-02.14",
@@ -4063,9 +4062,9 @@
       "TestMarketTrustPassportProvesOnlyWhatWasChecked",
       "TestDecisionsSayWhatTheyRestOn"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTrustPassportProvesOnlyWhatWasChecked: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-02.16",
@@ -4089,9 +4088,9 @@
       "TestMarketTrustPassportProvesOnlyWhatWasChecked",
       "TestAccountRecoveryIsDecidedByAPerson"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTrustPassportProvesOnlyWhatWasChecked: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-02.17",
@@ -4116,9 +4115,9 @@
       "TestCustomerRentalRealProcess",
       "TestAccountRecoveryRevealsNothing"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "E01 replaces passwords and outside sign-in by codes to the proven email address or phone; TestCustomerAccountLinks: not run; TestCustomerRentalRealProcess: not run"
+    "result": "3 of 3 passed",
+    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
+    "remaining": "E01 replaces passwords and outside sign-in by codes to the proven email address or phone"
   },
   {
     "id": "OM-02.18",
@@ -4169,9 +4168,9 @@
       "TestMarketReportsPassOnFraudAndKeepSafety",
       "TestMarketAccountClosesOnlyWithoutObligations"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketReportsPassOnFraudAndKeepSafety: not run; TestMarketAccountClosesOnlyWithoutObligations: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-02.20",
@@ -4196,9 +4195,9 @@
       "TestCustomerAccountLinks",
       "TestAccountRecoveryIsGuarded"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerAccountLinks: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-02.21",
@@ -4222,9 +4221,9 @@
       "TestStepUpConfirmsAnOlderSession",
       "TestCustomerRentalRealProcess"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "a fresh code to the proven address confirms sensitive steps of a customer; owners and companies also have an authenticator; TestStepUpConfirmsAnOlderSession: not run; TestCustomerRentalRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
+    "remaining": "a fresh code to the proven address confirms sensitive steps of a customer; owners and companies also have an authenticator"
   },
   {
     "id": "OM-02.22",
@@ -4249,9 +4248,9 @@
       "TestMarketTrustPassportProvesOnlyWhatWasChecked",
       "TestCustomerProtectionRealProcess"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run; TestMarketTrustPassportProvesOnlyWhatWasChecked: not run; TestCustomerProtectionRealProcess: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-02.23",
@@ -4275,9 +4274,9 @@
       "TestMarketTrustPassportProvesOnlyWhatWasChecked",
       "TestMarketAccountClosesOnlyWithoutObligations"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTrustPassportProvesOnlyWhatWasChecked: not run; TestMarketAccountClosesOnlyWithoutObligations: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-02.24",
@@ -4301,9 +4300,9 @@
       "TestSomebodyKnowsAboutAVisit",
       "TestSettingsAndHelp"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestSomebodyKnowsAboutAVisit: not run; TestSettingsAndHelp: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-02.25",
@@ -4326,9 +4325,9 @@
     "tests": [
       "TestMarketAccountClosesOnlyWithoutObligations"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketAccountClosesOnlyWithoutObligations: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-03.01",
@@ -4348,9 +4347,9 @@
       "TestMarketTrustPassportProvesOnlyWhatWasChecked",
       "TestCustomerRentalRealProcess"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTrustPassportProvesOnlyWhatWasChecked: not run; TestCustomerRentalRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-03.02",
@@ -4370,9 +4369,9 @@
       "TestMarketTrustPassportProvesOnlyWhatWasChecked",
       "TestSettingsAndHelp"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTrustPassportProvesOnlyWhatWasChecked: not run; TestSettingsAndHelp: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-03.03",
@@ -4391,9 +4390,9 @@
     "tests": [
       "TestMarketTrustPassportProvesOnlyWhatWasChecked"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTrustPassportProvesOnlyWhatWasChecked: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-03.04",
@@ -4413,9 +4412,9 @@
       "TestMarketTrustPassportProvesOnlyWhatWasChecked",
       "TestMarketRentalApplicationIsDraftedAndSubmittedOnce"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTrustPassportProvesOnlyWhatWasChecked: not run; TestMarketRentalApplicationIsDraftedAndSubmittedOnce: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-03.05",
@@ -4435,9 +4434,9 @@
       "TestMarketTrustPassportProvesOnlyWhatWasChecked",
       "TestCustomerReadsWhatTheyPaid"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTrustPassportProvesOnlyWhatWasChecked: not run; TestCustomerReadsWhatTheyPaid: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-03.06",
@@ -4456,9 +4455,9 @@
     "tests": [
       "TestMarketTrustPassportProvesOnlyWhatWasChecked"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTrustPassportProvesOnlyWhatWasChecked: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-03.07",
@@ -4477,9 +4476,9 @@
     "tests": [
       "TestMarketTrustPassportProvesOnlyWhatWasChecked"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTrustPassportProvesOnlyWhatWasChecked: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-03.08",
@@ -4499,9 +4498,9 @@
       "TestMarketTrustPassportProvesOnlyWhatWasChecked",
       "TestMarketReportsPassOnFraudAndKeepSafety"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTrustPassportProvesOnlyWhatWasChecked: not run; TestMarketReportsPassOnFraudAndKeepSafety: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-03.09",
@@ -4522,9 +4521,9 @@
       "TestSettingsAndHelp",
       "TestSomebodyKnowsAboutAVisit"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "cards are kept by the payment provider only and refunds return to the instrument that paid, so no card or refund account is stored; TestCustomerReadsWhatTheyPaid: not run; TestSettingsAndHelp: not run; TestSomebodyKnowsAboutAVisit: not run"
+    "result": "3 of 3 passed",
+    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
+    "remaining": "cards are kept by the payment provider only and refunds return to the instrument that paid, so no card or refund account is stored"
   },
   {
     "id": "OM-03.10",
@@ -4545,9 +4544,9 @@
       "TestMarketAccountClosesOnlyWithoutObligations",
       "TestCustomerReadsWhatTheyPaid"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTrustPassportProvesOnlyWhatWasChecked: not run; TestMarketAccountClosesOnlyWithoutObligations: not run; TestCustomerReadsWhatTheyPaid: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-03.11",
@@ -4566,9 +4565,9 @@
     "tests": [
       "TestCustomerAsksForFinance"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerAsksForFinance: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-04.01",
@@ -4589,9 +4588,9 @@
       "TestMarketDiscoveryFindsOwnersAndCompanies",
       "TestHotelRoomsAreFoundByTheirNights"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run; TestHotelRoomsAreFoundByTheirNights: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-04.02",
@@ -4613,9 +4612,9 @@
       "TestHotelRoomsAreFoundByTheirNights",
       "TestPrivateHostsAreFoundByTheirNights"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run; TestHotelRoomsAreFoundByTheirNights: not run; TestPrivateHostsAreFoundByTheirNights: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-04.03",
@@ -4636,9 +4635,9 @@
       "TestMarketDiscoveryFindsOwnersAndCompanies",
       "TestHotelRoomsAreFoundByTheirNights"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run; TestHotelRoomsAreFoundByTheirNights: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-04.04",
@@ -4658,9 +4657,9 @@
     "tests": [
       "TestMarketDiscoveryFindsOwnersAndCompanies"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-04.05",
@@ -4681,9 +4680,9 @@
       "TestMarketDiscoveryFindsOwnersAndCompanies",
       "TestCustomerCompanyLeaseRealProcess"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run; TestCustomerCompanyLeaseRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-04.06",
@@ -4704,9 +4703,9 @@
       "TestMarketDiscoveryFindsOwnersAndCompanies",
       "TestCustomerConstructionRealProcess"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run; TestCustomerConstructionRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-04.07",
@@ -4728,9 +4727,9 @@
       "TestPrivateHostsAreFoundByTheirNights",
       "TestCustomerStayRealProcess"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestHotelRoomsAreFoundByTheirNights: not run; TestPrivateHostsAreFoundByTheirNights: not run; TestCustomerStayRealProcess: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-04.08",
@@ -4752,9 +4751,9 @@
       "TestCustomerConstructionRealProcess",
       "TestMarketplaceOffPlanRace"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run; TestCustomerConstructionRealProcess: not run; TestMarketplaceOffPlanRace: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-05.01",
@@ -4777,9 +4776,9 @@
       "TestMarketDiscoveryFindsOwnersAndCompanies",
       "TestMarketSavedSearchAlertsAndComparisons"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run; TestMarketSavedSearchAlertsAndComparisons: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-05.02",
@@ -4801,9 +4800,9 @@
     "tests": [
       "TestMarketDiscoveryFindsOwnersAndCompanies"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-05.03",
@@ -4826,9 +4825,9 @@
       "TestMarketDiscoveryFindsOwnersAndCompanies",
       "TestMarketSavedSearchAlertsAndComparisons"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run; TestMarketSavedSearchAlertsAndComparisons: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-05.04",
@@ -4851,9 +4850,9 @@
       "TestMarketDiscoveryFindsOwnersAndCompanies",
       "TestCustomerCompanyLeaseRealProcess"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run; TestCustomerCompanyLeaseRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-05.05",
@@ -4875,9 +4874,9 @@
     "tests": [
       "TestMarketDiscoveryFindsOwnersAndCompanies"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-05.06",
@@ -4900,9 +4899,9 @@
       "TestHotelRoomsAreFoundByTheirNights",
       "TestPrivateHostsAreFoundByTheirNights"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestHotelRoomsAreFoundByTheirNights: not run; TestPrivateHostsAreFoundByTheirNights: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-05.07",
@@ -4924,9 +4923,9 @@
     "tests": [
       "TestMarketDiscoveryFindsOwnersAndCompanies"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-05.08",
@@ -4948,9 +4947,9 @@
     "tests": [
       "TestMarketSavedSearchAlertsAndComparisons"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketSavedSearchAlertsAndComparisons: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-05.09",
@@ -4972,9 +4971,9 @@
     "tests": [
       "TestMarketSavedSearchAlertsAndComparisons"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "speech becomes text on the device; the server searches words, keeps recent searches and forgets them on request; TestMarketSavedSearchAlertsAndComparisons: not run"
+    "result": "1 of 1 passed",
+    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
+    "remaining": "speech becomes text on the device; the server searches words, keeps recent searches and forgets them on request"
   },
   {
     "id": "OM-05.10",
@@ -4996,9 +4995,9 @@
     "tests": [
       "TestMarketSavedSearchAlertsAndComparisons"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "fixed rules that are named explain each suggestion; AI stays off as M05 and E03 ask; TestMarketSavedSearchAlertsAndComparisons: not run"
+    "result": "1 of 1 passed",
+    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
+    "remaining": "fixed rules that are named explain each suggestion; AI stays off as M05 and E03 ask"
   },
   {
     "id": "OM-06.01",
@@ -5021,9 +5020,9 @@
       "TestMarketDiscoveryFindsOwnersAndCompanies",
       "TestCustomerProtectionRealProcess"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run; TestCustomerProtectionRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-06.02",
@@ -5045,9 +5044,9 @@
     "tests": [
       "TestMarketDiscoveryFindsOwnersAndCompanies"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-06.03",
@@ -5070,9 +5069,9 @@
       "TestMarketDiscoveryFindsOwnersAndCompanies",
       "TestCustomerProtectionRealProcess"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run; TestCustomerProtectionRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-06.04",
@@ -5096,9 +5095,9 @@
       "TestListingMediaMarketplaceAccess",
       "TestSmallCopies"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run; TestSmallCopies: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-06.05",
@@ -5120,9 +5119,9 @@
     "tests": [
       "TestMarketDiscoveryFindsOwnersAndCompanies"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-06.06",
@@ -5145,9 +5144,9 @@
       "TestMarketDiscoveryFindsOwnersAndCompanies",
       "TestMarketSavedSearchAlertsAndComparisons"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run; TestMarketSavedSearchAlertsAndComparisons: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-06.07",
@@ -5171,9 +5170,9 @@
       "TestMarketTransactionsWithAnOwner",
       "TestHotelRoomsAreFoundByTheirNights"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run; TestMarketTransactionsWithAnOwner: not run; TestHotelRoomsAreFoundByTheirNights: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-06.08",
@@ -5197,9 +5196,9 @@
       "TestPS25PassportAndPublicationTrustGate",
       "TestCustomerProtectionRealProcess"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run; TestCustomerProtectionRealProcess: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-06.09",
@@ -5223,9 +5222,9 @@
       "TestCustomerProtectionRealProcess",
       "TestOwnerListingProjectionAndCustomerReports"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketReportsPassOnFraudAndKeepSafety: not run; TestCustomerProtectionRealProcess: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-07.01",
@@ -5243,9 +5242,9 @@
     "tests": [
       "TestMarketSavedSearchAlertsAndComparisons"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketSavedSearchAlertsAndComparisons: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-07.02",
@@ -5263,9 +5262,9 @@
     "tests": [
       "TestMarketSavedSearchAlertsAndComparisons"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketSavedSearchAlertsAndComparisons: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-07.03",
@@ -5283,9 +5282,9 @@
     "tests": [
       "TestMarketSavedSearchAlertsAndComparisons"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketSavedSearchAlertsAndComparisons: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-07.04",
@@ -5304,9 +5303,9 @@
       "TestMarketSavedSearchAlertsAndComparisons",
       "TestMarketAreaFactsAreSourcedOrUnknown"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketSavedSearchAlertsAndComparisons: not run; TestMarketAreaFactsAreSourcedOrUnknown: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-07.05",
@@ -5325,9 +5324,9 @@
       "TestMarketSavedSearchAlertsAndComparisons",
       "TestCustomerCompanyLeaseRealProcess"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketSavedSearchAlertsAndComparisons: not run; TestCustomerCompanyLeaseRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-07.06",
@@ -5345,9 +5344,9 @@
     "tests": [
       "TestMarketSavedSearchAlertsAndComparisons"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketSavedSearchAlertsAndComparisons: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-07.07",
@@ -5366,9 +5365,9 @@
       "TestMarketSavedSearchAlertsAndComparisons",
       "TestHotelRoomsAreFoundByTheirNights"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketSavedSearchAlertsAndComparisons: not run; TestHotelRoomsAreFoundByTheirNights: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-07.08",
@@ -5386,9 +5385,9 @@
     "tests": [
       "TestMarketSavedSearchAlertsAndComparisons"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketSavedSearchAlertsAndComparisons: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-08.01",
@@ -5407,9 +5406,9 @@
     "tests": [
       "TestMarketAreaFactsAreSourcedOrUnknown"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketAreaFactsAreSourcedOrUnknown: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-08.02",
@@ -5428,9 +5427,9 @@
     "tests": [
       "TestMarketAreaFactsAreSourcedOrUnknown"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "straight-line distances and a named estimate; no route provider is chosen, and unknown stays unknown; TestMarketAreaFactsAreSourcedOrUnknown: not run"
+    "result": "1 of 1 passed",
+    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
+    "remaining": "straight-line distances and a named estimate; no route provider is chosen, and unknown stays unknown"
   },
   {
     "id": "OM-08.03",
@@ -5449,9 +5448,9 @@
     "tests": [
       "TestMarketAreaFactsAreSourcedOrUnknown"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketAreaFactsAreSourcedOrUnknown: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-08.04",
@@ -5470,9 +5469,9 @@
     "tests": [
       "TestMarketAreaFactsAreSourcedOrUnknown"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketAreaFactsAreSourcedOrUnknown: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-08.05",
@@ -5491,9 +5490,9 @@
     "tests": [
       "TestMarketAreaFactsAreSourcedOrUnknown"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketAreaFactsAreSourcedOrUnknown: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-08.06",
@@ -5513,9 +5512,9 @@
       "TestMarketAreaFactsAreSourcedOrUnknown",
       "TestCustomerWritesAndReviews"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketAreaFactsAreSourcedOrUnknown: not run; TestCustomerWritesAndReviews: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-08.07",
@@ -5534,9 +5533,9 @@
     "tests": [
       "TestMarketAreaFactsAreSourcedOrUnknown"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketAreaFactsAreSourcedOrUnknown: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-08.08",
@@ -5555,9 +5554,9 @@
     "tests": [
       "TestMarketAreaFactsAreSourcedOrUnknown"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketAreaFactsAreSourcedOrUnknown: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-09.01",
@@ -5583,9 +5582,9 @@
       "TestInquiriesAndViewings",
       "TestMarketTransactionsWithAnOwner"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestMarketTransactionsWithAnOwner: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-09.02",
@@ -5612,9 +5611,9 @@
       "TestInquiriesAndViewings",
       "TestPS15CalendarConcurrencyAndVisit"
     ],
-    "result": "2 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestMarketTransactionsWithAnOwner: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-09.03",
@@ -5639,9 +5638,9 @@
       "TestMarketTransactionsWithAnOwner",
       "TestBusinessDelegatedListingsAndViewings"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTransactionsWithAnOwner: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-09.04",
@@ -5667,9 +5666,9 @@
       "TestPMJ07DelegatedListingViewingApplicationRealProcess",
       "TestCustomerProtectionRealProcess"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestCustomerProtectionRealProcess: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-09.05",
@@ -5695,9 +5694,9 @@
       "TestMarketTransactionsWithAnOwner",
       "TestCustomerOpensACode"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestMarketTransactionsWithAnOwner: not run; TestCustomerOpensACode: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-09.06",
@@ -5722,9 +5721,9 @@
       "TestSomebodyKnowsAboutAVisit",
       "TestMarketReportsPassOnFraudAndKeepSafety"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestSomebodyKnowsAboutAVisit: not run; TestMarketReportsPassOnFraudAndKeepSafety: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-09.07",
@@ -5776,9 +5775,9 @@
       "TestCustomerWritesAndReviews",
       "TestMarketReportsPassOnFraudAndKeepSafety"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTransactionsWithAnOwner: not run; TestCustomerWritesAndReviews: not run; TestMarketReportsPassOnFraudAndKeepSafety: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-09.09",
@@ -5804,9 +5803,9 @@
       "TestPS28RemoteAcquisitionToManagement",
       "TestMarketProjectsBindTheCustomer"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run; TestMarketProjectsBindTheCustomer: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-10.01",
@@ -5828,9 +5827,9 @@
       "TestCustomerRentalRealProcess",
       "TestMarketRentalApplicationIsDraftedAndSubmittedOnce"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestMarketRentalApplicationIsDraftedAndSubmittedOnce: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-10.02",
@@ -5852,9 +5851,9 @@
       "TestMarketRentalApplicationIsDraftedAndSubmittedOnce",
       "TestCustomerRentalRealProcess"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketRentalApplicationIsDraftedAndSubmittedOnce: not run; TestCustomerRentalRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-10.03",
@@ -5876,9 +5875,9 @@
       "TestMarketRentalApplicationIsDraftedAndSubmittedOnce",
       "TestMarketGroupsShareOnlyWhatTheyShould"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketRentalApplicationIsDraftedAndSubmittedOnce: not run; TestMarketGroupsShareOnlyWhatTheyShould: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-10.04",
@@ -5900,9 +5899,9 @@
       "TestMarketRentalApplicationIsDraftedAndSubmittedOnce",
       "TestMarketTrustPassportProvesOnlyWhatWasChecked"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketRentalApplicationIsDraftedAndSubmittedOnce: not run; TestMarketTrustPassportProvesOnlyWhatWasChecked: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-10.05",
@@ -5923,9 +5922,9 @@
     "tests": [
       "TestMarketRentalApplicationIsDraftedAndSubmittedOnce"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketRentalApplicationIsDraftedAndSubmittedOnce: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-10.06",
@@ -5948,9 +5947,9 @@
       "TestApplicationsScreeningDecisionsAndOffers",
       "TestMarketTransactionsWithAnOwner"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestMarketTransactionsWithAnOwner: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-10.07",
@@ -5972,9 +5971,9 @@
       "TestApplicationsScreeningDecisionsAndOffers",
       "TestMarketTrustPassportProvesOnlyWhatWasChecked"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTrustPassportProvesOnlyWhatWasChecked: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-10.08",
@@ -6021,9 +6020,9 @@
       "TestMarketTransactionsWithAnOwner",
       "TestConcurrentOfferAcceptanceAllowsExactlyOne"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestMarketTransactionsWithAnOwner: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-11.01",
@@ -6046,9 +6045,9 @@
       "TestCustomerRentalRealProcess",
       "TestResidentialLeaseLifecycle"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-11.02",
@@ -6071,9 +6070,9 @@
       "TestCustomerRentalRealProcess",
       "TestResidentialLeaseLifecycle"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-11.03",
@@ -6097,9 +6096,9 @@
       "TestElectronicSignatureReconciliation",
       "TestMarketTransactionsWithAnOwner"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestMarketTransactionsWithAnOwner: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-11.04",
@@ -6124,9 +6123,9 @@
       "TestCustomerOpensACode",
       "TestConcurrentMoveInAllowsOneOccupancy"
     ],
-    "result": "2 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestCustomerOpensACode: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-11.05",
@@ -6151,9 +6150,9 @@
       "TestRentArrearsLateFeesAndWaivers",
       "TestAutomaticLateFeesNeedApprovedPolicy"
     ],
-    "result": "2 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "automatic debit needs a mandate that the payment provider does not offer to us yet; reminders, one-tap payment pages, arrears, late fees and statements work; TestCustomerRentalRealProcess: not run; TestCustomerReadsWhatTheyPaid: not run"
+    "result": "4 of 4 passed",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
+    "remaining": "automatic debit needs a mandate that the payment provider does not offer to us yet; reminders, one-tap payment pages, arrears, late fees and statements work"
   },
   {
     "id": "OM-11.06",
@@ -6176,9 +6175,9 @@
       "TestResidentialLeaseLifecycle",
       "TestMarketplaceCustomerRentsFromACompany"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketplaceCustomerRentsFromACompany: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-11.07",
@@ -6201,9 +6200,9 @@
       "TestCustomerRentalRealProcess",
       "TestNoticeEffectiveDate"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-11.08",
@@ -6228,9 +6227,9 @@
       "TestDepositTypesSegregationClaimsAndPartialAward",
       "TestDepositSilenceNeedsApprovedPolicy"
     ],
-    "result": "3 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-12.01",
@@ -6249,9 +6248,9 @@
     "tests": [
       "TestMarketGroupsShareOnlyWhatTheyShould"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketGroupsShareOnlyWhatTheyShould: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-12.02",
@@ -6271,9 +6270,9 @@
       "TestMarketGroupsShareOnlyWhatTheyShould",
       "TestResidentialLeaseLifecycle"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketGroupsShareOnlyWhatTheyShould: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-12.03",
@@ -6292,9 +6291,9 @@
     "tests": [
       "TestMarketGroupsShareOnlyWhatTheyShould"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketGroupsShareOnlyWhatTheyShould: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-12.04",
@@ -6313,9 +6312,9 @@
     "tests": [
       "TestMarketGroupsShareOnlyWhatTheyShould"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketGroupsShareOnlyWhatTheyShould: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-12.05",
@@ -6335,9 +6334,9 @@
       "TestMarketGroupsShareOnlyWhatTheyShould",
       "TestCustomerWritesAndReviews"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketGroupsShareOnlyWhatTheyShould: not run; TestCustomerWritesAndReviews: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-12.06",
@@ -6357,9 +6356,9 @@
       "TestMarketGroupsShareOnlyWhatTheyShould",
       "TestMarketRentalApplicationIsDraftedAndSubmittedOnce"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketGroupsShareOnlyWhatTheyShould: not run; TestMarketRentalApplicationIsDraftedAndSubmittedOnce: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-13.01",
@@ -6382,9 +6381,9 @@
       "TestMarketUtilitiesKeepMetersAndBills",
       "TestUtilitiesAndServiceCharges"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketUtilitiesKeepMetersAndBills: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-13.02",
@@ -6406,9 +6405,9 @@
     "tests": [
       "TestMarketUtilitiesKeepMetersAndBills"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketUtilitiesKeepMetersAndBills: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-13.03",
@@ -6431,9 +6430,9 @@
       "TestMarketUtilitiesKeepMetersAndBills",
       "TestCustomerRentalRealProcess"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketUtilitiesKeepMetersAndBills: not run; TestCustomerRentalRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-13.04",
@@ -6456,9 +6455,9 @@
       "TestMarketUtilitiesKeepMetersAndBills",
       "TestUtilitiesAndServiceCharges"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketUtilitiesKeepMetersAndBills: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-13.05",
@@ -6482,9 +6481,9 @@
       "TestAnnexDCommercialLOITermsLeaseServiceChargeLifecycle",
       "TestServiceChargeClosure"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestServiceChargeClosure: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-13.06",
@@ -6507,9 +6506,9 @@
       "TestMarketUtilitiesKeepMetersAndBills",
       "TestServiceAppointments"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "paying a utility supplier needs a biller connection that is not chosen; bills and receipts are recorded and movers are booked as a service; TestMarketUtilitiesKeepMetersAndBills: not run"
+    "result": "2 of 2 passed",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
+    "remaining": "paying a utility supplier needs a biller connection that is not chosen; bills and receipts are recorded and movers are booked as a service"
   },
   {
     "id": "OM-14.01",
@@ -6532,9 +6531,9 @@
       "TestCustomerCompanyLeaseRealProcess",
       "TestAnnexDCommercialLOITermsLeaseServiceChargeLifecycle"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerCompanyLeaseRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-14.02",
@@ -6557,9 +6556,9 @@
       "TestCustomerCompanyLeaseRealProcess",
       "TestMarketGroupsShareOnlyWhatTheyShould"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerCompanyLeaseRealProcess: not run; TestMarketGroupsShareOnlyWhatTheyShould: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-14.03",
@@ -6584,9 +6583,9 @@
       "TestCompanyVerificationEvidenceDelegation",
       "TestCompanyEvidenceScopeAndReplay"
     ],
-    "result": "2 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerCompanyLeaseRealProcess: not run; TestMarketTrustPassportProvesOnlyWhatWasChecked: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-14.04",
@@ -6609,9 +6608,9 @@
       "TestCustomerCompanyLeaseRealProcess",
       "TestMarketCompanyRequestsKeepTheOffer"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerCompanyLeaseRealProcess: not run; TestMarketCompanyRequestsKeepTheOffer: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-14.05",
@@ -6634,9 +6633,9 @@
       "TestCustomerCompanyLeaseRealProcess",
       "TestMarketCompanyRequestsKeepTheOffer"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerCompanyLeaseRealProcess: not run; TestMarketCompanyRequestsKeepTheOffer: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-14.06",
@@ -6660,9 +6659,9 @@
       "TestAnnexDCommercialLOITermsLeaseServiceChargeLifecycle",
       "TestCommercialTermsLOIAndLandTerms"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerCompanyLeaseRealProcess: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-14.07",
@@ -6685,9 +6684,9 @@
       "TestCustomerCompanyLeaseRealProcess",
       "TestCompanyDealPassesToAColleague"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerCompanyLeaseRealProcess: not run; TestCompanyDealPassesToAColleague: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-14.08",
@@ -6710,9 +6709,9 @@
       "TestCustomerBuyersRealProcess",
       "TestAnnexDSaleOfferUnitHoldConditionsPaymentMilestonesClosing"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerBuyersRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-15.01",
@@ -6739,9 +6738,9 @@
       "TestCustomerBuyersRealProcess",
       "TestPS28RemoteAcquisitionToManagement"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run; TestCustomerBuyersRealProcess: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-15.02",
@@ -6766,9 +6765,9 @@
     "tests": [
       "TestMarketDiscoveryFindsOwnersAndCompanies"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-15.03",
@@ -6794,9 +6793,9 @@
       "TestMarketDiscoveryFindsOwnersAndCompanies",
       "TestPS08ParcelSurveyBoundaryAndEvidence"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-15.04",
@@ -6880,9 +6879,9 @@
       "TestPS07TitleChainEncumbranceAndExpiry",
       "TestPS06ConveyancingClosingAndNotice"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-15.07",
@@ -6908,9 +6907,9 @@
       "TestMarketCompanyRequestsKeepTheOffer",
       "TestMarketplaceCustomerRentsFromACompany"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketCompanyRequestsKeepTheOffer: not run; TestMarketplaceCustomerRentsFromACompany: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-16.01",
@@ -6935,9 +6934,9 @@
       "TestCustomerBuyersRealProcess",
       "TestCustomerConstructionRealProcess"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerBuyersRealProcess: not run; TestCustomerConstructionRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-16.02",
@@ -6962,9 +6961,9 @@
       "TestCustomerBuyersRealProcess",
       "TestMarketAcquisitionsNameOnlyKnownPeople"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerBuyersRealProcess: not run; TestMarketAcquisitionsNameOnlyKnownPeople: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-16.03",
@@ -6989,9 +6988,9 @@
       "TestCustomerBuyersRealProcess",
       "TestCustomerAsksForFinance"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerBuyersRealProcess: not run; TestCustomerAsksForFinance: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-16.04",
@@ -7019,9 +7018,9 @@
       "TestPS07TitleChainEncumbranceAndExpiry",
       "TestSaleDiligenceFindingScope"
     ],
-    "result": "4 of 5 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run"
+    "result": "5 of 5 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-16.05",
@@ -7047,9 +7046,9 @@
       "TestPropertySaleOffersClosingAndDataRoom",
       "TestMarketTransactionsWithAnOwner"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerBuyersRealProcess: not run; TestMarketTransactionsWithAnOwner: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-16.06",
@@ -7074,9 +7073,9 @@
       "TestBuyerReadsWhatTheSellerShares",
       "TestDelegatedDataRoomGrantAndRevokeForSaleDueDiligence"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestBuyerReadsWhatTheSellerShares: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-16.07",
@@ -7101,9 +7100,9 @@
       "TestCustomerBuyersRealProcess",
       "TestPropertySaleOffersClosingAndDataRoom"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerBuyersRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-16.08",
@@ -7129,9 +7128,9 @@
       "TestCustomerConstructionRealProcess",
       "TestSalePlatformMilestonesAndCancellation"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerBuyersRealProcess: not run; TestCustomerConstructionRealProcess: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-16.09",
@@ -7158,9 +7157,9 @@
       "TestCompanyPurchaseKeepsLegalIdentity",
       "TestContestedAndRefusedClaims"
     ],
-    "result": "0 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerBuyersRealProcess: not run; TestCustomerConstructionRealProcess: not run; TestCompanyPurchaseKeepsLegalIdentity: not run; TestContestedAndRefusedClaims: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-17.01",
@@ -7184,9 +7183,9 @@
       "TestBuyerFollowsTheBuildAndEscalates",
       "TestBusinessDevelopmentAllocationMilestonesSnagsAndHandover"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestBuyerFollowsTheBuildAndEscalates: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-17.02",
@@ -7210,9 +7209,9 @@
       "TestMarketDiscoveryFindsOwnersAndCompanies",
       "TestMarketplaceOffPlanRace"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run; TestMarketplaceOffPlanRace: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-17.03",
@@ -7262,9 +7261,9 @@
       "TestMarketplaceOffPlanRace",
       "TestJointPurchaseOfAUnit"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketplaceOffPlanRace: not run; TestJointPurchaseOfAUnit: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-17.05",
@@ -7289,9 +7288,9 @@
       "TestAnnexDOffPlanProgressCertificationVariationAndConservation",
       "TestA09OffPlanIndependentConstructionCertification"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestBuyerFollowsTheBuildAndEscalates: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-17.06",
@@ -7315,9 +7314,9 @@
       "TestBuyerFollowsTheBuildAndEscalates",
       "TestBusinessDevelopmentAllocationMilestonesSnagsAndHandover"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestBuyerFollowsTheBuildAndEscalates: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-17.07",
@@ -7341,9 +7340,9 @@
       "TestBuyerAsksARemedyForDelay",
       "TestBuyerFollowsTheBuildAndEscalates"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestBuyerAsksARemedyForDelay: not run; TestBuyerFollowsTheBuildAndEscalates: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-18.01",
@@ -7368,9 +7367,9 @@
       "TestCustomerStayRealProcess",
       "TestPrivateHostsAreFoundByTheirNights"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerStayRealProcess: not run; TestPrivateHostsAreFoundByTheirNights: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-18.02",
@@ -7395,9 +7394,9 @@
       "TestPrivateHostsAreFoundByTheirNights",
       "TestHotelRoomsAreFoundByTheirNights"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestPrivateHostsAreFoundByTheirNights: not run; TestHotelRoomsAreFoundByTheirNights: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-18.03",
@@ -7424,9 +7423,9 @@
       "TestPersonalStayQuoteAndBooking",
       "TestShortletExpectedPriceBeforeReservation"
     ],
-    "result": "3 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerStayRealProcess: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-18.04",
@@ -7452,9 +7451,9 @@
       "TestPrivateHostsAreFoundByTheirNights",
       "TestShortletBookingRaceApprovalStayAndDamageClaim"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerStayRealProcess: not run; TestPrivateHostsAreFoundByTheirNights: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-18.05",
@@ -7479,9 +7478,9 @@
       "TestCustomerStayRealProcess",
       "TestShortletPropertyClockAndAccessWindow"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerStayRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-18.06",
@@ -7508,9 +7507,9 @@
       "TestShortletRefundsAndOverrides",
       "TestShortletExtensionRacesNewBooking"
     ],
-    "result": "3 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerStayRealProcess: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-18.07",
@@ -7536,9 +7535,9 @@
       "TestGuestAsksTheHotelThroughTheirStay",
       "TestMarketReportsPassOnFraudAndKeepSafety"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerStayRealProcess: not run; TestGuestAsksTheHotelThroughTheirStay: not run; TestMarketReportsPassOnFraudAndKeepSafety: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-18.08",
@@ -7564,9 +7563,9 @@
       "TestShortletBookingRaceApprovalStayAndDamageClaim",
       "TestDamageClaimSilenceGoesToReview"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerStayRealProcess: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-18.09",
@@ -7591,9 +7590,9 @@
       "TestCustomerStayRealProcess",
       "TestCustomerWritesAndReviews"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerStayRealProcess: not run; TestCustomerWritesAndReviews: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-19.01",
@@ -7618,9 +7617,9 @@
       "TestGuestAsksTheHotelThroughTheirStay",
       "TestBusinessMarketplaceCheckoutQuoteHoldCollectionAndAutoConfirm"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestHotelRoomsAreFoundByTheirNights: not run; TestGuestAsksTheHotelThroughTheirStay: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-19.02",
@@ -7643,9 +7642,9 @@
     "tests": [
       "TestHotelRoomsAreFoundByTheirNights"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestHotelRoomsAreFoundByTheirNights: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-19.03",
@@ -7670,9 +7669,9 @@
       "TestBusinessJourneyGroupReservationFragmentationToCheckout",
       "TestBusinessPMSConferenceUsesActualFacilityReservationCapacity"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestHotelRoomsAreFoundByTheirNights: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-19.04",
@@ -7696,9 +7695,9 @@
       "TestHotelRoomsAreFoundByTheirNights",
       "TestBusinessJourneyCorporateBookingSplitFolioAndReporting"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestHotelRoomsAreFoundByTheirNights: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-19.05",
@@ -7722,9 +7721,9 @@
       "TestGuestAsksTheHotelThroughTheirStay",
       "TestGuestReadsTheirStayAndAsksTheHotel"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestGuestAsksTheHotelThroughTheirStay: not run; TestGuestReadsTheirStayAndAsksTheHotel: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-19.06",
@@ -7748,9 +7747,9 @@
       "TestGuestAsksTheHotelThroughTheirStay",
       "TestBusinessJourneyHotelOperationsExtensionChargesCheckoutNightAudit"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestGuestAsksTheHotelThroughTheirStay: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-19.07",
@@ -7775,9 +7774,9 @@
       "TestGuestReadsTheirStayAndAsksTheHotel",
       "TestBusinessJourneyCorporateBookingSplitFolioAndReporting"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestGuestAsksTheHotelThroughTheirStay: not run; TestGuestReadsTheirStayAndAsksTheHotel: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-19.08",
@@ -7802,9 +7801,9 @@
       "TestMarketReportsPassOnFraudAndKeepSafety",
       "TestGuestReadsTheirStayAndAsksTheHotel"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestGuestAsksTheHotelThroughTheirStay: not run; TestMarketReportsPassOnFraudAndKeepSafety: not run; TestGuestReadsTheirStayAndAsksTheHotel: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-19.09",
@@ -7829,9 +7828,9 @@
       "TestCustomerWritesAndReviews",
       "TestBusinessPMSAutomaticNoShowConservesAcceptedStockFeesAndUnoccupiedAssignments"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestGuestAsksTheHotelThroughTheirStay: not run; TestCustomerWritesAndReviews: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-20.01",
@@ -7855,9 +7854,9 @@
       "TestCustomerRentalRealProcess",
       "TestCustomerReadsWhatTheyPaid"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestCustomerReadsWhatTheyPaid: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-20.02",
@@ -7883,9 +7882,9 @@
       "TestDVACollectionMatchingExactlyOnceAndRevokedVerification",
       "TestCosmicForgePaySettings"
     ],
-    "result": "3 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "which methods are offered is decided by the CosmicForge Pay account; live keys are pending; TestCustomerRentalRealProcess: not run"
+    "result": "4 of 4 passed",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
+    "remaining": "which methods are offered is decided by the CosmicForge Pay account; live keys are pending"
   },
   {
     "id": "OM-20.03",
@@ -7909,9 +7908,9 @@
       "TestCustomerRentalRealProcess",
       "TestCustomerReadsWhatTheyPaid"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestCustomerReadsWhatTheyPaid: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-20.04",
@@ -7936,9 +7935,9 @@
       "TestRentScheduleMonthlyWithEscalation",
       "TestChargeContextMismatches"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-20.05",
@@ -7963,9 +7962,9 @@
       "TestCustomerBuyersRealProcess",
       "TestCustomerReadsWhatTheyPaid"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestCustomerBuyersRealProcess: not run; TestCustomerReadsWhatTheyPaid: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-20.06",
@@ -7991,9 +7990,9 @@
       "TestChargebackAfterPaidPayoutCreatesRecoverableAndPayable",
       "TestRefundUnknownPartialCapsAndSingleSubmission"
     ],
-    "result": "2 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestCustomerStayRealProcess: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-20.07",
@@ -8044,9 +8043,9 @@
       "TestCustomerWritesAndReviews",
       "TestCustomerRentalRealProcess"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerWritesAndReviews: not run; TestCustomerRentalRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-21.01",
@@ -8072,9 +8071,9 @@
       "TestCustomerRentalRealProcess",
       "TestMarketplaceJobTriage"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-21.02",
@@ -8100,9 +8099,9 @@
       "TestCustomerRentalRealProcess",
       "TestMarketplaceResidentMaintenanceIntake"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-21.03",
@@ -8158,9 +8157,9 @@
       "TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess",
       "TestBusinessWorkOrderQuoteApprovalEvidenceVerificationAndWarrantyRework"
     ],
-    "result": "3 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-21.05",
@@ -8214,9 +8213,9 @@
       "TestCustomerWritesAndReviews",
       "TestMarketplaceJobClarifications"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerWritesAndReviews: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-21.07",
@@ -8299,9 +8298,9 @@
       "TestAssignedAssetHistoryAndMaintenance",
       "TestCustomerConstructionRealProcess"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-22.01",
@@ -8396,9 +8395,9 @@
       "TestCustomerConstructionRealProcess",
       "TestPS16FinancialLifecycleAndIsolation"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-22.05",
@@ -8472,9 +8471,9 @@
       "TestCustomerWritesAndReviews",
       "TestMarketSavedSearchAlertsAndComparisons"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerWritesAndReviews: not run; TestMarketSavedSearchAlertsAndComparisons: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-23.02",
@@ -8499,9 +8498,9 @@
       "TestMarketSavedSearchAlertsAndComparisons",
       "TestMarketplaceAppointmentAlertsAndPaidRecalls"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTransactionsWithAnOwner: not run; TestMarketSavedSearchAlertsAndComparisons: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-23.03",
@@ -8525,9 +8524,9 @@
       "TestCustomerWritesAndReviews",
       "TestCustomerAndOwnerTalk"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerWritesAndReviews: not run; TestCustomerAndOwnerTalk: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-23.04",
@@ -8550,9 +8549,9 @@
     "tests": [
       "TestSettingsAndHelp"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestSettingsAndHelp: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-23.05",
@@ -8580,9 +8579,9 @@
       "TestTermii",
       "TestProviderWhatsAppConsentAndRetry"
     ],
-    "result": "4 of 6 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "the WhatsApp channel and the live email and SMS accounts are not activated; TestMarketSavedSearchAlertsAndComparisons: not run; TestSettingsAndHelp: not run"
+    "result": "6 of 6 passed",
+    "status": "CREDENTIALS_PENDING",
+    "remaining": "the WhatsApp channel and the live email and SMS accounts are not activated"
   },
   {
     "id": "OM-23.06",
@@ -8606,9 +8605,9 @@
       "TestCustomerWritesAndReviews",
       "TestClientSpeaksPinnedCFMeetMessagingContract"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "CF Meet has no published call contract; a call is agreed in the conversation and contacts stay masked until both sides share them; TestCustomerWritesAndReviews: not run"
+    "result": "2 of 2 passed",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
+    "remaining": "CF Meet has no published call contract; a call is agreed in the conversation and contacts stay masked until both sides share them"
   },
   {
     "id": "OM-24.01",
@@ -8630,9 +8629,9 @@
       "TestCustomerWritesAndReviews",
       "TestRewardsArePaidOnceForRealEvents"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerWritesAndReviews: not run; TestRewardsArePaidOnceForRealEvents: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-24.02",
@@ -8656,9 +8655,9 @@
       "TestCustomerReviewsWhatTookPlace",
       "TestReviewEvidenceAndDelegation"
     ],
-    "result": "1 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerStayRealProcess: not run; TestCustomerWritesAndReviews: not run; TestCustomerReviewsWhatTookPlace: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-24.03",
@@ -8680,9 +8679,9 @@
       "TestCustomerWritesAndReviews",
       "TestCustomerReviewsWhatTookPlace"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerWritesAndReviews: not run; TestCustomerReviewsWhatTookPlace: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-24.04",
@@ -8704,9 +8703,9 @@
       "TestCustomerWritesAndReviews",
       "TestCustomerReviewsWhatTookPlace"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerWritesAndReviews: not run; TestCustomerReviewsWhatTookPlace: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-24.05",
@@ -8727,9 +8726,9 @@
     "tests": [
       "TestRewardsArePaidOnceForRealEvents"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestRewardsArePaidOnceForRealEvents: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-24.06",
@@ -8751,9 +8750,9 @@
       "TestRewardsArePaidOnceForRealEvents",
       "TestCustomerWritesAndReviews"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestRewardsArePaidOnceForRealEvents: not run; TestCustomerWritesAndReviews: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-25.01",
@@ -8776,9 +8775,9 @@
       "TestCustomerProtectionRealProcess",
       "TestMarketReportsPassOnFraudAndKeepSafety"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerProtectionRealProcess: not run; TestMarketReportsPassOnFraudAndKeepSafety: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-25.02",
@@ -8802,9 +8801,9 @@
       "TestMarketReportsPassOnFraudAndKeepSafety",
       "TestCustomerStayRealProcess"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestSomebodyKnowsAboutAVisit: not run; TestMarketReportsPassOnFraudAndKeepSafety: not run; TestCustomerStayRealProcess: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-25.03",
@@ -8827,9 +8826,9 @@
       "TestMarketReportsPassOnFraudAndKeepSafety",
       "TestCustomerProtectionRealProcess"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketReportsPassOnFraudAndKeepSafety: not run; TestCustomerProtectionRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-26.01",
@@ -8853,9 +8852,9 @@
       "TestMarketAccountClosesOnlyWithoutObligations",
       "TestMarketTrustPassportProvesOnlyWhatWasChecked"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketAccountClosesOnlyWithoutObligations: not run; TestMarketTrustPassportProvesOnlyWhatWasChecked: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-26.02",
@@ -8878,9 +8877,9 @@
     "tests": [
       "TestMarketAccountClosesOnlyWithoutObligations"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketAccountClosesOnlyWithoutObligations: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-26.03",
@@ -8905,9 +8904,9 @@
       "TestCustomerRentalRealProcess",
       "TestBuyerReadsWhatTheSellerShares"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestBuyerReadsWhatTheSellerShares: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-26.04",
@@ -8930,9 +8929,9 @@
     "tests": [
       "TestMarketAccountClosesOnlyWithoutObligations"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketAccountClosesOnlyWithoutObligations: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-26.05",
@@ -8957,9 +8956,9 @@
       "TestCustomerAccountLinks",
       "TestAccountRecoveryIsGuarded"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "sessions end by themselves and from any device, answers to private pages are never cached, and contacts and identity numbers are masked; what a shared screen shows is decided by the app; TestCustomerAccountLinks: not run"
+    "result": "3 of 3 passed",
+    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
+    "remaining": "sessions end by themselves and from any device, answers to private pages are never cached, and contacts and identity numbers are masked; what a shared screen shows is decided by the app"
   },
   {
     "id": "OM-26.06",
@@ -8985,9 +8984,9 @@
       "TestMarketTrustPassportProvesOnlyWhatWasChecked",
       "TestBuyerReadsWhatTheSellerShares"
     ],
-    "result": "0 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "pictures and scanned pages carry the mark in the file; for a PDF the reference is shown over it, and every opening is recorded; TestSmallAndMarkedCopies: not run; TestMarksCoverThePicture: not run; TestMarketTrustPassportProvesOnlyWhatWasChecked: not run; TestBuyerReadsWhatTheSellerShares: not run"
+    "result": "4 of 4 passed",
+    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
+    "remaining": "pictures and scanned pages carry the mark in the file; for a PDF the reference is shown over it, and every opening is recorded"
   },
   {
     "id": "OM-26.07",
@@ -9011,9 +9010,9 @@
       "TestMarketAccountClosesOnlyWithoutObligations",
       "TestMarketTrustPassportProvesOnlyWhatWasChecked"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketAccountClosesOnlyWithoutObligations: not run; TestMarketTrustPassportProvesOnlyWhatWasChecked: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-26.08",
@@ -9037,9 +9036,9 @@
       "TestMarketTrustPassportProvesOnlyWhatWasChecked",
       "TestApplicationsScreeningDecisionsAndOffers"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTrustPassportProvesOnlyWhatWasChecked: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-26.09",
@@ -9063,9 +9062,9 @@
       "TestMarketTrustPassportProvesOnlyWhatWasChecked",
       "TestCustomerAccessEndsWithTheTenancy"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketTrustPassportProvesOnlyWhatWasChecked: not run; TestCustomerAccessEndsWithTheTenancy: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-27.01",
@@ -9090,9 +9089,9 @@
       "TestSettingsAndHelp",
       "TestMarketDiscoveryFindsOwnersAndCompanies"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestSettingsAndHelp: not run; TestMarketDiscoveryFindsOwnersAndCompanies: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-27.02",
@@ -9118,9 +9117,9 @@
       "TestSmallAndMarkedCopies",
       "TestResumableDrawing"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run; TestSmallAndMarkedCopies: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-27.03",
@@ -9145,9 +9144,9 @@
       "TestMarketDiscoveryFindsOwnersAndCompanies",
       "TestSettingsAndHelp"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "every operation works over plain HTTPS from a browser; the installable web app belongs to the frontend assignment; TestMarketDiscoveryFindsOwnersAndCompanies: not run; TestSettingsAndHelp: not run"
+    "result": "2 of 2 passed",
+    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
+    "remaining": "every operation works over plain HTTPS from a browser; the installable web app belongs to the frontend assignment"
   },
   {
     "id": "OM-27.04",
@@ -9172,9 +9171,9 @@
       "TestSettingsAndHelp",
       "TestUnitsParcelsAssetsMediaAndImports"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "pictures carry alternative text and needs are kept; reading order and scaling belong to the frontend assignment; TestSettingsAndHelp: not run"
+    "result": "2 of 2 passed",
+    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
+    "remaining": "pictures carry alternative text and needs are kept; reading order and scaling belong to the frontend assignment"
   },
   {
     "id": "OM-27.05",
@@ -9198,9 +9197,9 @@
     "tests": [
       "TestSettingsAndHelp"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "the language is stored and every state, reason and error has a stable code that is its translation key; the translated texts belong to the frontend assignment; TestSettingsAndHelp: not run"
+    "result": "1 of 1 passed",
+    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
+    "remaining": "the language is stored and every state, reason and error has a stable code that is its translation key; the translated texts belong to the frontend assignment"
   },
   {
     "id": "OM-27.06",
@@ -9224,9 +9223,9 @@
     "tests": [
       "TestSettingsAndHelp"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestSettingsAndHelp: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-27.07",
@@ -9253,9 +9252,9 @@
       "TestDeliveryStateMachine",
       "TestProviderWhatsAppConsentAndRetry"
     ],
-    "result": "2 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketSavedSearchAlertsAndComparisons: not run; TestSettingsAndHelp: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-28.01",
@@ -9277,9 +9276,9 @@
       "TestMarketAccountClosesOnlyWithoutObligations",
       "TestPlatformSuspension"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketAccountClosesOnlyWithoutObligations: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-28.02",
@@ -9300,9 +9299,9 @@
     "tests": [
       "TestMarketAccountClosesOnlyWithoutObligations"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketAccountClosesOnlyWithoutObligations: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-28.03",
@@ -9324,9 +9323,9 @@
       "TestMarketAccountClosesOnlyWithoutObligations",
       "TestCustomerReadsWhatTheyPaid"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketAccountClosesOnlyWithoutObligations: not run; TestCustomerReadsWhatTheyPaid: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-28.04",
@@ -9347,9 +9346,9 @@
     "tests": [
       "TestCompanyDealPassesToAColleague"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCompanyDealPassesToAColleague: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-28.05",
@@ -9371,9 +9370,9 @@
       "TestCustomerRentalRealProcess",
       "TestMarketAccountClosesOnlyWithoutObligations"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestMarketAccountClosesOnlyWithoutObligations: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-28.06",
@@ -9395,9 +9394,9 @@
       "TestMarketAccountClosesOnlyWithoutObligations",
       "TestPlatformSuspension"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketAccountClosesOnlyWithoutObligations: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-29.01",
@@ -9416,9 +9415,9 @@
     "tests": [
       "TestCustomerAsksForFinance"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerAsksForFinance: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-29.02",
@@ -9437,9 +9436,9 @@
     "tests": [
       "TestCustomerAsksForFinance"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "no finance partner has an agreement; products appear only for a recorded licence; TestCustomerAsksForFinance: not run"
+    "result": "1 of 1 passed",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
+    "remaining": "no finance partner has an agreement; products appear only for a recorded licence"
   },
   {
     "id": "OM-29.03",
@@ -9458,9 +9457,9 @@
     "tests": [
       "TestCustomerAsksForFinance"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "no finance partner has an agreement; TestCustomerAsksForFinance: not run"
+    "result": "1 of 1 passed",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
+    "remaining": "no finance partner has an agreement"
   },
   {
     "id": "OM-29.04",
@@ -9479,9 +9478,9 @@
     "tests": [
       "TestCustomerAsksForFinance"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "no lender has an agreement; the comparison and the illustration work with recorded terms; TestCustomerAsksForFinance: not run"
+    "result": "1 of 1 passed",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
+    "remaining": "no lender has an agreement; the comparison and the illustration work with recorded terms"
   },
   {
     "id": "OM-29.05",
@@ -9501,9 +9500,9 @@
       "TestCustomerAsksForFinance",
       "TestBusinessDevelopmentAllocationMilestonesSnagsAndHandover"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerAsksForFinance: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-29.06",
@@ -9523,9 +9522,9 @@
       "TestHolderSeesOnlyTheFinancingStatus",
       "TestCustomerAsksForFinance"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestHolderSeesOnlyTheFinancingStatus: not run; TestCustomerAsksForFinance: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-29.07",
@@ -9544,9 +9543,9 @@
     "tests": [
       "TestCustomerAsksForFinance"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerAsksForFinance: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-29.08",
@@ -9565,9 +9564,9 @@
     "tests": [
       "TestCustomerAsksForFinance"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "no finance partner has an agreement; the lifecycle runs against a labelled double; TestCustomerAsksForFinance: not run"
+    "result": "1 of 1 passed",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
+    "remaining": "no finance partner has an agreement; the lifecycle runs against a labelled double"
   },
   {
     "id": "OM-29.09",
@@ -9586,9 +9585,9 @@
     "tests": [
       "TestCustomerAsksForFinance"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerAsksForFinance: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-30.01",
@@ -9608,9 +9607,9 @@
     "tests": [
       "TestInsurerDecidesALateClaim"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestInsurerDecidesALateClaim: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-30.02",
@@ -9630,9 +9629,9 @@
     "tests": [
       "TestInsurerDecidesALateClaim"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "no insurer has an agreement; TestInsurerDecidesALateClaim: not run"
+    "result": "1 of 1 passed",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
+    "remaining": "no insurer has an agreement"
   },
   {
     "id": "OM-30.03",
@@ -9652,9 +9651,9 @@
     "tests": [
       "TestInsurerDecidesALateClaim"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "no insurer has an agreement; TestInsurerDecidesALateClaim: not run"
+    "result": "1 of 1 passed",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
+    "remaining": "no insurer has an agreement"
   },
   {
     "id": "OM-30.04",
@@ -9675,9 +9674,9 @@
       "TestInsurerDecidesALateClaim",
       "TestCustomerIncidentEvidenceAndClaim"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "no insurer has an agreement; TestInsurerDecidesALateClaim: not run"
+    "result": "2 of 2 passed",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
+    "remaining": "no insurer has an agreement"
   },
   {
     "id": "OM-30.05",
@@ -9697,9 +9696,9 @@
     "tests": [
       "TestInsurerDecidesALateClaim"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestInsurerDecidesALateClaim: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-30.06",
@@ -9719,9 +9718,9 @@
     "tests": [
       "TestInsurerDecidesALateClaim"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "no insurer has an agreement; without its confirmation a policy is never shown as active; TestInsurerDecidesALateClaim: not run"
+    "result": "1 of 1 passed",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
+    "remaining": "no insurer has an agreement; without its confirmation a policy is never shown as active"
   },
   {
     "id": "OM-30.07",
@@ -9742,9 +9741,9 @@
       "TestInsurerDecidesALateClaim",
       "TestCustomerIncidentEvidenceAndClaim"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestInsurerDecidesALateClaim: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-30.08",
@@ -9764,9 +9763,9 @@
     "tests": [
       "TestInsurerDecidesALateClaim"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestInsurerDecidesALateClaim: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-31.01",
@@ -9788,9 +9787,9 @@
       "TestCustomerOpensACode",
       "TestSmartAccessGrantsLifecycle"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerOpensACode: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-31.02",
@@ -9813,9 +9812,9 @@
       "TestSmartAccessGrantsLifecycle",
       "TestSmartAccessUnknownOutcomeRecoveryAndFencing"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "no lock provider is connected; codes and keys that a person hands over are recorded, and a device never reports success by itself; TestCustomerOpensACode: not run"
+    "result": "3 of 3 passed",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
+    "remaining": "no lock provider is connected; codes and keys that a person hands over are recorded, and a device never reports success by itself"
   },
   {
     "id": "OM-31.03",
@@ -9837,9 +9836,9 @@
       "TestCustomerOpensACode",
       "TestPMJ18KeyCustodyAccessGrantAndCompromiseRealProcess"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerOpensACode: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-31.04",
@@ -9861,9 +9860,9 @@
       "TestCustomerOpensACode",
       "TestPMJ18KeyCustodyAccessGrantAndCompromiseRealProcess"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerOpensACode: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-31.05",
@@ -9884,9 +9883,9 @@
     "tests": [
       "TestMarketUtilitiesKeepMetersAndBills"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "no meter provider is connected; readings are entered with a photograph; TestMarketUtilitiesKeepMetersAndBills: not run"
+    "result": "1 of 1 passed",
+    "status": "EXTERNAL_CAPABILITY_UNAVAILABLE",
+    "remaining": "no meter provider is connected; readings are entered with a photograph"
   },
   {
     "id": "OM-31.06",
@@ -9908,9 +9907,9 @@
       "TestDelegatedAccessIssueAndRevoke",
       "TestCustomerOpensACode"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerOpensACode: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-32.01",
@@ -9936,9 +9935,9 @@
       "TestCustomerBuyersRealProcess",
       "TestCustomerStayRealProcess"
     ],
-    "result": "0 of 5 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestCustomerCompanyLeaseRealProcess: not run; TestCustomerConstructionRealProcess: not run; TestCustomerBuyersRealProcess: not run; TestCustomerStayRealProcess: not run"
+    "result": "5 of 5 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-32.02",
@@ -9960,9 +9959,9 @@
     "tests": [
       "TestCustomerRentalRealProcess"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-32.03",
@@ -9986,9 +9985,9 @@
       "TestMarketSavedSearchAlertsAndComparisons",
       "TestResidentialLeaseLifecycle"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestMarketSavedSearchAlertsAndComparisons: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-32.04",
@@ -10010,9 +10009,9 @@
     "tests": [
       "TestCustomerCompanyLeaseRealProcess"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerCompanyLeaseRealProcess: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-32.05",
@@ -10035,9 +10034,9 @@
       "TestCustomerCompanyLeaseRealProcess",
       "TestMarketAreaFactsAreSourcedOrUnknown"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerCompanyLeaseRealProcess: not run; TestMarketAreaFactsAreSourcedOrUnknown: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-32.06",
@@ -10059,9 +10058,9 @@
     "tests": [
       "TestCustomerConstructionRealProcess"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-32.07",
@@ -10085,9 +10084,9 @@
       "TestPS07TitleChainEncumbranceAndExpiry",
       "TestPS08ParcelSurveyBoundaryAndEvidence"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-32.08",
@@ -10109,9 +10108,9 @@
     "tests": [
       "TestCustomerBuyersRealProcess"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerBuyersRealProcess: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-32.09",
@@ -10134,9 +10133,9 @@
       "TestCustomerBuyersRealProcess",
       "TestCustomerAsksForFinance"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerBuyersRealProcess: not run; TestCustomerAsksForFinance: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-32.10",
@@ -10160,9 +10159,9 @@
       "TestHotelRoomsAreFoundByTheirNights",
       "TestGuestAsksTheHotelThroughTheirStay"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerStayRealProcess: not run; TestHotelRoomsAreFoundByTheirNights: not run; TestGuestAsksTheHotelThroughTheirStay: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-32.11",
@@ -10186,9 +10185,9 @@
       "TestHotelRoomsAreFoundByTheirNights",
       "TestGuestAsksTheHotelThroughTheirStay"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerStayRealProcess: not run; TestHotelRoomsAreFoundByTheirNights: not run; TestGuestAsksTheHotelThroughTheirStay: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-33.01",
@@ -10215,9 +10214,9 @@
       "TestMarketDiscoveryFindsOwnersAndCompanies",
       "TestCustomerRecordFeedJoinsOwnersAndCompanies"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketDiscoveryFindsOwnersAndCompanies: not run; TestCustomerRecordFeedJoinsOwnersAndCompanies: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-33.02",
@@ -10245,9 +10244,9 @@
       "TestPMJ07DelegatedListingViewingApplicationRealProcess",
       "TestPMJ20DelegatedCommandsAndRevocationRealProcess"
     ],
-    "result": "2 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-33.03",
@@ -10274,9 +10273,9 @@
       "TestCustomerRentalRealProcess",
       "TestPMJ10MaintenanceArtisanQuoteApprovalCompletionRealProcess"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-33.04",
@@ -10303,9 +10302,9 @@
       "TestCustomerConstructionRealProcess",
       "TestProfessionalCustomerJourneyRealProcess"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-33.05",
@@ -10332,9 +10331,9 @@
       "TestCustomerProtectionRealProcess",
       "TestAdministrationAcrossServices"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerProtectionRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-34.01",
@@ -10358,9 +10357,9 @@
       "TestCustomerProtectionRealProcess",
       "TestMarketAccountClosesOnlyWithoutObligations"
     ],
-    "result": "0 of 7 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestCustomerCompanyLeaseRealProcess: not run; TestCustomerConstructionRealProcess: not run; TestCustomerBuyersRealProcess: not run; TestCustomerStayRealProcess: not run; TestCustomerProtectionRealProcess: not run; TestMarketAccountClosesOnlyWithoutObligations: not run"
+    "result": "7 of 7 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-SC-A",
@@ -10379,9 +10378,9 @@
     "tests": [
       "TestCustomerRentalRealProcess"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-SC-B",
@@ -10399,9 +10398,9 @@
     "tests": [
       "TestCustomerCompanyLeaseRealProcess"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerCompanyLeaseRealProcess: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-SC-C",
@@ -10420,9 +10419,9 @@
     "tests": [
       "TestCustomerConstructionRealProcess"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-SC-D",
@@ -10441,9 +10440,9 @@
     "tests": [
       "TestCustomerConstructionRealProcess"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-SC-E",
@@ -10462,9 +10461,9 @@
       "TestCustomerConstructionRealProcess",
       "TestPMJ20DelegatedCommandsAndRevocationRealProcess"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-SC-F",
@@ -10482,9 +10481,9 @@
     "tests": [
       "TestCustomerBuyersRealProcess"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerBuyersRealProcess: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-SC-G",
@@ -10502,9 +10501,9 @@
     "tests": [
       "TestCustomerBuyersRealProcess"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerBuyersRealProcess: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-SC-H",
@@ -10524,9 +10523,9 @@
       "TestCustomerStayRealProcess",
       "TestOwnerShortletPaymentRefundRealProcess"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerStayRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-SC-I",
@@ -10553,9 +10552,9 @@
       "TestVendorArtisanPublicRouteCompatibility",
       "TestTimelyWorkmanshipClaim"
     ],
-    "result": "3 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerConstructionRealProcess: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-SC-J",
@@ -10577,9 +10576,9 @@
       "TestLinkingNeedsBothSidesAndTellsBoth",
       "TestLookupsRevealNothing"
     ],
-    "result": "0 of 4 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestAccountLinksAcrossServices: not run; TestLinkMessagesAreTrackedHonestly: not run; TestLinkingNeedsBothSidesAndTellsBoth: not run; TestLookupsRevealNothing: not run"
+    "result": "4 of 4 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-SC-K",
@@ -10598,9 +10597,9 @@
       "TestCustomerStayRealProcess",
       "TestMarketplaceReservationRaceAndEndedProof"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerStayRealProcess: not run; TestMarketplaceReservationRaceAndEndedProof: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-SC-L",
@@ -10618,9 +10617,9 @@
     "tests": [
       "TestCustomerProtectionRealProcess"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerProtectionRealProcess: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-SC-M",
@@ -10638,9 +10637,9 @@
     "tests": [
       "TestCustomerRentalRealProcess"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-SC-N",
@@ -10659,9 +10658,9 @@
       "TestCustomerBuyersRealProcess",
       "TestCustomerConstructionRealProcess"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerBuyersRealProcess: not run; TestCustomerConstructionRealProcess: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-SC-O",
@@ -10680,9 +10679,9 @@
       "TestCustomerRentalRealProcess",
       "TestMarketAccountClosesOnlyWithoutObligations"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerRentalRealProcess: not run; TestMarketAccountClosesOnlyWithoutObligations: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-SC-P",
@@ -10700,9 +10699,9 @@
     "tests": [
       "TestCustomerProtectionRealProcess"
     ],
-    "result": "0 of 1 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestCustomerProtectionRealProcess: not run"
+    "result": "1 of 1 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "V5-01-01",

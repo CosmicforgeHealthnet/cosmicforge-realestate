@@ -2,7 +2,7 @@
 
 **SYSTEM_WIDE_INTERNAL_ENGINEERING_COMPLETE — EXTERNAL_ACTIVATION_AND_DEPLOYMENT_PENDING**
 
-Certified commit on `staging`: [`b2c8afd75856a8d68d273f4e2af210228f1f2a0a`](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/commit/b2c8afd75856a8d68d273f4e2af210228f1f2a0a).
+Certified commit on `staging`: [`fbe245d7f87d557e2de95f17177797cee52f8ba9`](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/commit/fbe245d7f87d557e2de95f17177797cee52f8ba9).
 Only documents and recorded results changed after it. This is a verdict of the
 engineering work itself, not of an outside auditor, and no permission to go live.
 
@@ -10,34 +10,47 @@ engineering work itself, not of an outside auditor, and no permission to go live
 
 | Workflow | Run | Result |
 |---|---|---|
-| Backend | [52475090419](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52475090419) | success |
-| Contracts | [52475090443](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52475090443) | success |
-| Security | [52475090633](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52475090633) | success |
-| Images | [52475090448](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52475090448) | success |
-| Architecture structure | [52475090445](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52475090445) | success |
-| Professional Services acceptance | [52475090418](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52475090418) | success |
+| Backend | [52940210448](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52940210448) | success |
+| Contracts | [52940210411](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52940210411) | success |
+| Security | [52940210472](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52940210472) | success |
+| Images | [52940210425](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52940210425) | success, second attempt |
+| Architecture structure | [52940210435](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52940210435) | success |
+| Professional Services acceptance | [52940210504](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52940210504) | success, second attempt |
 
-- 1,540 top-level tests in the backend evidence: none failed, skipped or counted twice.
+The first attempt of Images failed because the registry lost two layers of the admin image while it was uploaded ("blob unknown to registry"); the image itself had been built. Only that job was repeated, on the same commit, and then the acceptance check, which needs its result.
+
+The two workflows of the applications start only when their files change. They last passed on `23c4fb8` ([Ownesto frontend](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52927522554), [Property Manager](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52927522508)), each after one repeated iPhone job on a slow GitHub machine. Between that commit and this one only three scripts of the acceptance check changed.
+
+- 1,676 top-level tests in the backend evidence: none failed, skipped or counted twice.
 - Eleven images; SHA-256 of the image list
-  `212d118cfce8c86b83c874ce62750ad9f928e323ce122e206ee9e744c26974e4`.
+  `412fdc33396b94e3f9a3a3e6c1a6abb0ea8b83a316394a7221c4b1ab53d1d557`.
+- 90 alert rules, 76 for all services and 14 of Professional Services, with tests.
 - The results of each named test are in [REQUIREMENTS_REGISTER.md](REQUIREMENTS_REGISTER.md).
 
 ## Requirements
 
-| Status | Number |
-|---|---:|
-| IMPLEMENTED_AND_VERIFIED | 1,181 |
-| EQUIVALENT_IMPLEMENTATION_VERIFIED | 7 |
-| CREDENTIALS_PENDING | 11 |
-| EXTERNAL_CAPABILITY_UNAVAILABLE | 29 |
-| DEPLOYMENT_PENDING | 5 |
-| DEFERRED_SCOPE | 9 |
-| INTERNAL_GAP_REMAINS | 0 |
-| **Together** | **1,242** |
+| Status | Certified before | Same rows now | New: Marketplace | Together |
+|---|---:|---:|---:|---:|
+| IMPLEMENTED_AND_VERIFIED | 1,181 | 1,182 | 302 | 1,484 |
+| EQUIVALENT_IMPLEMENTATION_VERIFIED | 7 | 7 | 16 | 23 |
+| CREDENTIALS_PENDING | 11 | 11 | 1 | 12 |
+| EXTERNAL_CAPABILITY_UNAVAILABLE | 29 | 29 | 17 | 46 |
+| DEPLOYMENT_PENDING | 5 | 5 | 0 | 5 |
+| DEFERRED_SCOPE | 9 | 8 | 0 | 8 |
+| INTERNAL_GAP_REMAINS | 0 | 0 | 0 | 0 |
+| **Together** | **1,242** | **1,242** | **336** | **1,578** |
 
-The register names, for each of the 54 rows that wait, what it waits for. Deferred are the
-separate Customer backend, Centralized Admin, CosmicForge AI and the frontend. The mobile
-app still signs in with a password that the backend no longer has.
+The register names, for each of the 71 rows that wait, what it waits for. The Customer backend was
+deferred before and is now implemented (`SYS-13-I`). Still deferred are Centralized Admin,
+CosmicForge AI and the frontend. The mobile app still signs in with a password that the backend
+no longer has.
+
+## The previous certification
+
+It covers `b2c8afd` (recorded at `53653bd`): 1,242 requirements, 1,540 tests, 57 alert rules for all
+services and eleven images. It is a starting point, not evidence for this commit: every earlier row was
+measured again. What the Marketplace added, service by service, is in its
+[own acceptance](../ownesto-marketplace/28-FINAL-ACCEPTANCE.md).
 
 ## The criteria of section 24
 

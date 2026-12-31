@@ -10,7 +10,7 @@ system baseline before it is `53653bd`.
 | 3. Sales, land, off-plan, acquisitions, claims, continuity, construction | Done |
 | 4. Hospitality, commerce, payments, disputes, privacy, closure, partner products | Done |
 | 5. Register, documents, monitoring, load | Done; the figures come from the recorded run |
-| 6. Complete regression, all workflows on one commit, recorded results | See [28](28-FINAL-ACCEPTANCE.md) |
+| 6. Complete regression, all workflows on one commit, recorded results | Done on `fbe245d`, see [28](28-FINAL-ACCEPTANCE.md) |
 
 Requirements and their state: [02](02-REQUIREMENTS-REGISTER.md). What waits for others:
 [24](24-EXTERNAL-ACTIVATION-REGISTER.md) and [27](27-REMAINING-GAPS.md).
