@@ -2,11 +2,14 @@ package e2e
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"os"
 	"regexp"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	testkit "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/testing"
@@ -41,7 +44,8 @@ func (p *platformEnv) capturedMatch(destination string, re *regexp.Regexp) bool 
 // is not activated (contract only); a participant is granted and revoked;
 // when the owner suspends the mandate the manager is told through the real
 // notification-service (delivery captured); when the owner revokes the
-// mandate the context is closed with every participant revoked.
+// mandate the context is closed with every participant revoked and the
+// manager can no longer read it.
 func TestPMJ17CommunicationContextAndNotificationDeliveryRealProcess(t *testing.T) {
 	p := startOwnerPlatformWith(t, nil, true, true)
 	m := p.managedListing(t, "j17", []string{"property.view"})
@@ -84,14 +88,28 @@ func TestPMJ17CommunicationContextAndNotificationDeliveryRealProcess(t *testing.
 
 	// The owner revokes the mandate: the context closes, participants revoked.
 	dataMap(t, p.asUser(m.tok, "POST", "/api/v1/owner/manager-assignments/"+m.assignmentID+"/revoke", map[string]any{"reason_code": "OWNER_DECISION"}, ids.New().String()), 200)
+	// The manager loses the conversation as well, so the closed state is read
+	// from the manager service's own records.
+	db, err := pgx.Connect(t.Context(), p.managerDB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close(context.Background())
 	testkit.Eventually(t, 60*time.Second, func() bool {
-		c := dataMap(t, pm("GET", "/communication-contexts/"+cid, nil), 200)
-		return c["state"] == "CLOSED"
-	}, "the context was not closed when the mandate ended")
-	c := dataMap(t, pm("GET", "/communication-contexts/"+cid, nil), 200)
-	for _, x := range c["participants"].([]any) {
-		if x.(map[string]any)["revoked_at"] == nil {
-			t.Fatalf("a participant outlived the mandate: %v", x)
+		var state string
+		if err := db.QueryRow(t.Context(), "SELECT state FROM communication_contexts WHERE id=$1", cid).Scan(&state); err != nil {
+			t.Fatal(err)
 		}
+		return state == "CLOSED"
+	}, "the context was not closed when the mandate ended")
+	var granted, active int
+	if err := db.QueryRow(t.Context(), "SELECT count(*),count(*) FILTER (WHERE revoked_at IS NULL) FROM context_participants WHERE context_id=$1", cid).Scan(&granted, &active); err != nil {
+		t.Fatal(err)
+	}
+	if granted < 2 || active != 0 {
+		t.Fatalf("a participant outlived the mandate: %d of %d still active", active, granted)
+	}
+	if r := pm("GET", "/communication-contexts/"+cid, nil); r.status != 404 {
+		t.Fatalf("the conversation stayed readable after the mandate ended: %d %s", r.status, r.body)
 	}
 }

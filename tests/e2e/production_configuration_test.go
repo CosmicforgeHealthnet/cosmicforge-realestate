@@ -98,7 +98,7 @@ func TestProductionConfigurationStarts(t *testing.T) {
 					value = m.Source + strings.TrimPrefix(value, m.Target)
 				}
 			}
-			if path := value; strings.HasSuffix(k, "_FILE") {
+			if path := value; strings.HasSuffix(k, "_FILE") && (path != "" || k != "MARKET_PARTNER_CONNECTIONS_FILE") {
 				raw, err := os.ReadFile(path)
 				if err != nil {
 					t.Fatalf("%s: %s names a file that the examples do not have: %v", name, k, err)
@@ -432,7 +432,9 @@ func (p *platformEnv) productionSecrets(dir string) {
 			}
 			name, inFile := strings.CutSuffix(k, "_FILE")
 			made, known := value(name)
-			if inFile {
+			if inFile && name == "MARKET_PARTNER_CONNECTIONS" && v == "" {
+				// Optional: stays empty until a partner agreement exists.
+			} else if inFile {
 				if !known {
 					t.Fatalf("%s names the file %s, for which this test makes no value", file, k)
 				}

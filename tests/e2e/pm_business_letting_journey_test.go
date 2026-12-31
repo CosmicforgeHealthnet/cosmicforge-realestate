@@ -129,7 +129,8 @@ func (m *businessManager) approved(t *testing.T, action string, payload map[stri
 // organisation's publication review and confirms availability; schedules,
 // confirms, attends and completes a viewing for a prospect reference; and
 // reviews and recommends on a rental application whose decision applies only
-// with the organisation's approval of that exact decision. Revocation stops
+// with the organisation's approval of that exact decision and by a different
+// manager than the one who screened it. Revocation stops
 // the manager at the Business source.
 func TestPMJ07BusinessListingViewingApplicationRealProcess(t *testing.T) {
 	p := startCrossPlatform(t)
@@ -194,7 +195,18 @@ func TestPMJ07BusinessListingViewingApplicationRealProcess(t *testing.T) {
 		t.Fatalf("a decision without the organisation's approval: %+v", rc)
 	}
 	approvalID := m.approved(t, "APPLICATION_DECIDE", decide, "Approve the applicant who meets the income criterion")
-	if r := m.committed(t, "APPLICATION_DECIDE", decide, approvalID); r["state"] != "APPROVED" {
+	// The manager who screened the applicant may not decide as well, even with
+	// the organisation's approval; a second delegated manager may.
+	if st, rc := m.command(t, "APPLICATION_DECIDE", decide, approvalID); st != 201 || rc.State != "DENIED" || rc.ReasonCode != "PERMISSION_DENIED" {
+		t.Fatalf("the reviewer decided their own recommendation: %d %+v", st, rc)
+	}
+	colleague := delegateToManager(t, p, b, "tobi@letting.cross", []string{"listings:read", "residential:write"})
+	colleague.stepUp(t)
+	if st, rc := colleague.command(t, "APPLICATION_DECIDE", decide, ""); st == 201 && rc.State == "COMMITTED" {
+		t.Fatalf("the second manager decided without the organisation's approval: %+v", rc)
+	}
+	colleagueApproval := colleague.approved(t, "APPLICATION_DECIDE", decide, "Approve the applicant the first manager recommended")
+	if r := colleague.committed(t, "APPLICATION_DECIDE", decide, colleagueApproval); r["state"] != "APPROVED" {
 		t.Fatalf("decision %v", r)
 	}
 

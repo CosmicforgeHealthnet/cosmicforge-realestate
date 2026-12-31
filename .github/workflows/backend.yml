@@ -339,7 +339,7 @@ jobs:
             provider) pattern="^Test($provider)"; selector="-run=$pattern"; timeout=90m ;;
             professional) pattern='^TestProfessional'; selector="-run=$pattern" ;;
             ownesto) pattern='^TestOwnesto'; selector="-run=$pattern" ;;
-            manager) pattern="^Test($manager)"; selector="-run=$pattern"; timeout=90m ;;
+            manager) pattern="^Test($manager)"; selector="-run=$pattern"; timeout=120m ;;
             platform) pattern="^Test($provider|$manager|Professional|Ownesto)"; selector="-skip=$pattern" ;;
           esac
           go test -race -count=1 -timeout="$timeout" -v -json "$selector" ./... | tee test-results.jsonl

@@ -131,6 +131,9 @@ func startOwnerWithBrowser(t *testing.T, overrides map[string]string, withProduc
 		}
 		db := testkit.NewDatabase(t, nil)
 		dbs[s] = db.URL
+		if s == platform.PropertyManagerService {
+			p.managerDB = db.URL
+		}
 		if s == platform.IndividualOwnerService {
 			p.ownerDB = db
 		}

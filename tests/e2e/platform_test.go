@@ -180,6 +180,7 @@ func (k key) signing() jwt.SigningKey { return jwt.SigningKey{KID: k.kid, Privat
 
 // platformEnv is a running foundation platform.
 type platformEnv struct {
+	managerDB            string // Property Manager database, for states no caller may read any more
 	t                    *testing.T
 	gateway, mediaOrigin string
 	internal             map[platform.Service]string // service -> base URL
