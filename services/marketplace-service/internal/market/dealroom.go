@@ -400,10 +400,12 @@ func (s *Service) SweepSafety(ctx context.Context) error {
 }
 
 func (s *Service) dealRoutes() []Route {
-	const deals, safety = "Purchases and remedies", "Safe visits"
+	const deals, safety, bills = "Purchases and remedies", "Safe visits", "Payments to owners"
 	return []Route{
 		get("/transactions/{id}/progress", deals, "Closing, conditions, building progress, approved changes, delay and shared documents of one deal", s.progress),
 		route("GET", "/transactions/{id}/files/{file_id}/link", deals, "A short-lived link to a document that the seller shared. The seller sees that it was read", nil, typeOf[anything](), s.dealFile),
+		get("/transactions/{id}/payment", bills, "What I owe on a rent, a deposit, a purchase step or a stay, its parts, and how its payment stands at the payment service", s.bill, q("step_id", "Of a purchase: the CLOSING step of its progress that I pay")),
+		remote(s, "POST", "/transactions/{id}/payment", bills, "Open the payment page for a bill. A bill has one payment, however often this is asked. Returning from the page proves nothing: read the bill again", s.payBill, s.billOpened),
 		get("/remedies", deals, "What I asked for when a promise was not kept. Answer through the transaction", s.remedies),
 		remote(s, "POST", "/remedies", deals, "Ask for a refund, compensation, another date, another unit or a repair. The recorded facts go with it; the other side has 14 days", s.askRemedy, func(ctx context.Context, tx pgx.Tx, c *Call, in RemedyInput, v Remedy) (Done[Remedy], error) {
 			if err := markRecords(ctx, tx, c.Account); err != nil {

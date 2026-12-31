@@ -201,6 +201,7 @@ func bindOrigins(rt *domainkit.Runtime, a domainkit.App, worker bool, signIn ...
 		mountCustomerRelations(r, rt)
 		mountCustomerAccess(r, rt, personal)
 		mountCustomerDeals(r, rt)
+		mountCustomerBills(r, rt, personal, enterprise)
 		mountProfessionalWork(r, rt, personal, legacyview.Personal, authority.Owner)
 		mountProfessionalWork(r, rt, enterprise, legacyview.Business, authority.Business)
 		mountFeatureViews(r, rt, personal, enterprise)

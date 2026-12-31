@@ -133,6 +133,13 @@ groups:
         annotations:
           summary: '{{ $labels.kind }}: {{ $value }} are no longer tried.'
           runbook: docs/deployment/monitoring.md#paymentcallbacksdead
+      - alert: PaymentOpenedPagesUnchecked
+        expr: 'cf_observation{family="money",kind="opened_pages_unchecked"} > 0'
+        for: 15m
+        labels: {severity: critical, area: payments}
+        annotations:
+          summary: 'The provider is not asked about {{ $value }} opened payment pages. A payment without a notice stays unnoticed.'
+          runbook: docs/deployment/monitoring.md#paymentopenedpagesunchecked
       - alert: PaymentCallbacksLate
         expr: 'cf_observation{family="money",kind="callbacks_oldest_seconds"} > 600'
         for: 5m
@@ -477,6 +484,13 @@ groups:
         annotations:
           summary: '{{ $value }} finished buildings or units are missing in the property record of their owner.'
           runbook: docs/deployment/monitoring.md#builtunitsnotrecorded
+      - alert: CustomerPaymentStuck
+        expr: 'cf_observation{family="money",kind="customer_payments_stuck"} > 0'
+        for: 15m
+        labels: {severity: warning, area: payments}
+        annotations:
+          summary: '{{ $value }} payments of customers did not reach the owner or company: {{ $labels.state }}.'
+          runbook: docs/deployment/monitoring.md#customerpaymentstuck
       - alert: PlaceAccessUnresolved
         expr: 'cf_observation{family="property",kind="access_oldest_seconds"} > 7200'
         for: 15m

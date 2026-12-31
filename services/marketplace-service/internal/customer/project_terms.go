@@ -21,20 +21,9 @@ func (s *svc) ProjectTerms(ctx context.Context, buyer ids.ID, bill domainkit.Pro
 	if s.deps.Payment == nil || s.deps.LegalEntity == "" {
 		return t, changed
 	}
-	var wallet struct {
-		ID       ids.ID `json:"wallet_id"`
-		Domain   string `json:"domain"`
-		Currency string `json:"currency"`
-		State    string `json:"state"`
-		Entity   string `json:"legal_entity"`
-	}
-	if err := s.payment(ctx, httpx.Request{Method: http.MethodPost, Path: "/internal/v1/wallets/ensure", IdempotencyKey: "customer-" + buyer.String(), Body: map[string]any{
-		"domain": "marketplace", "account_id": buyer, "role": "CUSTOMER", "party_kind": "PERSON", "currency": "NGN", "legal_entity": s.deps.LegalEntity, "registration_ref": "marketplace-account:" + buyer.String(),
-	}}, &wallet); err != nil {
-		return t, httpx.ToAppError(err)
-	}
-	if wallet.ID.ValidateV7() != nil || wallet.Domain != "marketplace" || wallet.Currency != "NGN" || wallet.State != "ACTIVE" || wallet.Entity != s.deps.LegalEntity {
-		return t, changed
+	wallet, err := s.purse(ctx, buyer, "NGN")
+	if err != nil {
+		return t, err
 	}
 	key, contract, product, component, category := "VENDOR_GOODS", "READY_STOCK", "GOODS", "GOODS", bill.Category
 	if bill.Kind == domainkit.ProjectTrade {
@@ -53,7 +42,6 @@ func (s *svc) ProjectTerms(ctx context.Context, buyer ids.ID, bill domainkit.Pro
 	if p.Until != nil && p.Until.Before(t.Until) {
 		t.Until = p.Until.UTC()
 	}
-	var err error
 	t.Amount, t.Tax, t.Fee, err = within(gross, func(net int64) (int64, int64, error) { return categoryCosts(p, component, category, net) })
 	return t, err
 }
@@ -78,4 +66,59 @@ func within(gross int64, cost func(int64) (tax, fee int64, err error)) (total, t
 		return 0, 0, 0, apperrors.InvalidRequest("This amount is too small to be paid.")
 	}
 	return total, tax, fee, nil
+}
+
+type purse struct {
+	ID       ids.ID `json:"wallet_id"`
+	Identity ids.ID `json:"identity_id"`
+	Domain   string `json:"domain"`
+	Currency string `json:"currency"`
+	State    string `json:"state"`
+	Entity   string `json:"legal_entity"`
+}
+
+// purse makes or finds the customer's own wallet.
+func (s *svc) purse(ctx context.Context, buyer ids.ID, currency string) (purse, error) {
+	var w purse
+	changed := apperrors.Unavailable("Payment could not confirm the terms of this payment. Try again later.")
+	if s.deps.Payment == nil || s.deps.LegalEntity == "" {
+		return w, changed
+	}
+	if err := s.payment(ctx, httpx.Request{Method: http.MethodPost, Path: "/internal/v1/wallets/ensure", IdempotencyKey: "customer-" + buyer.String(), Body: map[string]any{
+		"domain": "marketplace", "account_id": buyer, "role": "CUSTOMER", "party_kind": "PERSON", "currency": currency, "legal_entity": s.deps.LegalEntity, "registration_ref": "marketplace-account:" + buyer.String(),
+	}}, &w); err != nil {
+		return w, httpx.ToAppError(err)
+	}
+	if w.ID.ValidateV7() != nil || w.Identity.ValidateV7() != nil || w.Domain != "marketplace" || w.Currency != currency || w.State != "ACTIVE" || w.Entity != s.deps.LegalEntity {
+		return w, changed
+	}
+	return w, nil
+}
+
+// Purse is the customer's wallet and how Payment names its holder.
+func (s *svc) Purse(ctx context.Context, buyer ids.ID, currency string) (market.Purse, error) {
+	w, err := s.purse(ctx, buyer, currency)
+	if err != nil {
+		return market.Purse{}, err
+	}
+	var profile struct {
+		Party  string `json:"canonical_party_ref"`
+		Wallet purse  `json:"wallet"`
+	}
+	if err = s.payment(ctx, httpx.Request{Method: http.MethodGet, Path: "/internal/v1/wallets/" + w.ID.String() + "/profile"}, &profile); err != nil {
+		return market.Purse{}, httpx.ToAppError(err)
+	}
+	if profile.Party == "" || profile.Wallet.ID != w.ID {
+		return market.Purse{}, apperrors.Unavailable("Payment could not confirm your wallet. Try again later.")
+	}
+	return market.Purse{Wallet: w.ID, Identity: w.Identity, Party: profile.Party, Entity: w.Entity}, nil
+}
+
+// KeepDeposit says at Payment that a deposit stays the customer's until it
+// is returned or a claim on it is decided.
+func (s *svc) KeepDeposit(ctx context.Context, p market.Purse, d market.Deposit) error {
+	return s.payment(ctx, httpx.Request{Method: http.MethodPost, Path: "/internal/v1/beneficiary-authorities", IdempotencyKey: "deposit-" + d.ID.String(), Body: map[string]any{
+		"authority_id": d.ID, "wallet_id": p.Wallet, "domain": "marketplace", "role": "CUSTOMER", "business_ref": d.Business, "legal_party_ref": p.Party, "currency": d.Currency, "legal_entity": p.Entity,
+		"components": []string{"DEPOSIT"}, "evidence_ref": d.Evidence, "max_minor": d.Amount, "expires_at": d.Until,
+	}}, nil)
 }

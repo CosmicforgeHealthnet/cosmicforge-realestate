@@ -31,6 +31,22 @@ const projectsPath = deskPrefix + "/projects"
 // is paid. The rates belong to Payment.
 type Cashier interface {
 	ProjectTerms(ctx context.Context, buyer ids.ID, bill domainkit.ProjectPayable, amount int64) (ProjectTerms, error)
+	Purse(ctx context.Context, buyer ids.ID, currency string) (Purse, error)
+	KeepDeposit(ctx context.Context, p Purse, d Deposit) error
+}
+
+// Purse is the customer's wallet and how Payment names its holder.
+type Purse struct {
+	Wallet, Identity ids.ID
+	Party, Entity    string
+}
+
+// Deposit is money that stays the customer's while it is held.
+type Deposit struct {
+	ID                           ids.ID
+	Business, Currency, Evidence string
+	Amount                       int64
+	Until                        time.Time
 }
 
 // ProjectTerms are the wallet, the fee policy and what it makes of an amount.
@@ -973,7 +989,21 @@ func (s *Service) payCharge(ctx context.Context, c *Call, in ProjectWorksRef, _ 
 	if err = s.RT.Pool.QueryRow(ctx, `SELECT email FROM domain_accounts WHERE id=$1 AND status='ACTIVE'`, c.Account).Scan(&email); err != nil {
 		return ProjectPayment{}, err
 	}
+	if s.Cashier == nil {
+		return ProjectPayment{}, apperrors.Unavailable("Payments are not configured.")
+	}
+	purse, err := s.Cashier.Purse(ctx, c.Account, "NGN")
+	if err == nil {
+		err = s.vouch(ctx, c.Account, purse)
+	}
+	if err != nil {
+		return ProjectPayment{}, err
+	}
 	link, err := projectcharge.Start(ctx, s.Payments, charge, email, s.RT.Now())
+	if err != nil && httpx.ToAppError(err).Code == "COMMERCE_ENTITLEMENT_MISMATCH" {
+		// Payment takes no money until the seller has confirmed this charge.
+		return ProjectPayment{}, apperrors.Conflict("SELLER_NOT_READY", "The supplier or artisan has to confirm this payment before you can pay it.").WithCause(err)
+	}
 	p := paymentOf(charge, nil)
 	p.State, p.Checkout = "PAYING", &ProjectPayingLink{Intent: link.Intent, State: link.State, URL: link.URL}
 	return p, err

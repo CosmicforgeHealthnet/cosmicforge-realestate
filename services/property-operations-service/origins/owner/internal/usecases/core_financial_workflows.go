@@ -298,6 +298,11 @@ func (s *Service) AllocateCoreBusiness(ctx context.Context, subj authz.Subject, 
 	if e != nil {
 		return payment.CoreAllocation{}, e
 	}
+	if len(in.Lines) == 0 {
+		if in.Lines, e = s.ownerLines(ctx, b, r.Quote.Components); e != nil {
+			return payment.CoreAllocation{}, e
+		}
+	}
 	if e = s.validateCoreBeneficiaries(ctx, b, r.Quote, in.Lines); e != nil {
 		return payment.CoreAllocation{}, e
 	}

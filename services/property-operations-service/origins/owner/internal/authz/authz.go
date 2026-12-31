@@ -75,6 +75,11 @@ type AccountContext struct {
 	StepUpMethod string
 	AuthMethod   string
 	MFAEnabled   bool
+	// Standing means that the owner is not there. The service carries out an
+	// agreement that the owner accepted earlier, for example takes the rent
+	// of a signed lease. It never passes a rule that asks for a second
+	// factor or a recent sign-in, and no request can set it.
+	Standing bool
 }
 
 // Subject is the evaluated principal.
@@ -312,7 +317,11 @@ func (e *Engine) evaluateService(ctx context.Context, r Rule, s Subject, res Res
 
 func (e *Engine) evaluateOwner(ctx context.Context, r Rule, s Subject, res Resource) Decision {
 	acc := s.Account
-	if acc == nil || acc.AccountID.IsZero() || acc.SessionID.IsZero() {
+	if acc != nil && acc.Standing {
+		if acc.AccountID.IsZero() || !acc.SessionID.IsZero() || r.RequireMFA || r.StepUp || !r.PropertyScoped && r.Action != ActAccountRead {
+			return deny(http.StatusForbidden, "OWNER_SESSION_REQUIRED", "The owner must do this in person.")
+		}
+	} else if acc == nil || acc.AccountID.IsZero() || acc.SessionID.IsZero() {
 		return deny(http.StatusUnauthorized, apperrors.CodeAuthenticationRequired, "Authentication is required.")
 	}
 	if !r.SelfService && !r.PropertyScoped {

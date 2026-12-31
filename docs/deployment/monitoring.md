@@ -146,6 +146,21 @@ Critical after 5m. Read the error of the entry in Admin, solve its cause, then h
 
 Warning after 5m. The payment worker does not keep up or fails. See its log.
 
+#### CustomerPaymentStuck
+
+Warning after 15m. A customer paid, or started to pay, and the money has not become the owner's or the company's. The state says why:
+
+- `OWNER_LATE` or `COMPANY_LATE`: the Property Operations worker has not looked for 30 minutes. Check the worker.
+- `OWNER_NOT_DIVIDED`: dividing the money among the owners failed eight times. The log line "customer payment not divided yet" names the cause, often a policy or a Payment identity that lapsed.
+- `OWNER_MUST_DIVIDE`: a manager's fee is part of the payment, and the owner has not divided it for two days. Ask the owner.
+- `COMPANY_NOT_SETTLED`: Payment has not confirmed the settlement for five days. Check the settlement in Payment.
+
+The payments are listed in Admin under "Payments that customers started for owners" and "for companies". The customer never has to pay again.
+
+#### PaymentOpenedPagesUnchecked
+
+Critical after 15m. Payment asks the provider about pages that customers opened, because a notice can get lost. That has stopped. Check the payment worker and its log for OPENED_PAGE_CHECK_FAILURE. In Admin, "Opened payment pages" shows the last error. Nothing is charged twice; a payment is only noticed late.
+
 #### PaymentProviderFailing
 
 Warning after 10m. Check its status and our key. Open payments stay open and are read back later.

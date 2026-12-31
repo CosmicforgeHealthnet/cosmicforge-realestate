@@ -415,6 +415,34 @@ func (s *shopper) pays(path string, works fields, company solarCompany) {
 	}
 	at := path + "/charges/" + charge["charge_id"].(string)
 	named := fields{"works_id": works["id"]}
+	// Payment keeps the money of a project only for a person who was checked.
+	s.call(409, "POST", at+"/checkout", named)
+	s.proves()
+	// Nor before the artisan has agreed to receive exactly this payment.
+	if r := p.as(s.token, "POST", "/api/v1/marketplace"+at+"/checkout", named); r.status != 409 || !strings.Contains(string(r.body), "SELLER_NOT_READY") {
+		t.Fatalf("unconfirmed payment %d %s", r.status, r.body)
+	}
+	company.stepUp()
+	money := providerPrefix + "/project-supply/" + visit["reference_id"].(string)
+	waiting := func() fields {
+		t.Helper()
+		found := list(company.request(company.owner, "GET", money+"/payments", nil, 200))
+		if len(found) != 1 || found[0].(fields)["charge_id"] != charge["charge_id"] {
+			t.Fatalf("payments shown to the artisan %v", found)
+		}
+		return found[0].(fields)
+	}
+	asked := waiting()
+	if asked["state"] != "AWAITING_YOU" || asked["amount_minor"] != charge["amount_minor"] {
+		t.Fatalf("payment shown to the artisan %v", asked)
+	}
+	confirm := fields{}
+	for _, k := range []string{"source_domain", "sponsor_id", "grant_id", "charge_id", "digest"} {
+		confirm[k] = asked[k]
+	}
+	if x := company.request(company.owner, "POST", money+"/earnings", confirm, 200); x["earnings_ready"] != true || waiting()["state"] != "CONFIRMED" {
+		t.Fatalf("the artisan cannot be paid: %v", x)
+	}
 	open := s.call(200, "POST", at+"/checkout", named)
 	link, _ := open["checkout"].(fields)
 	ref := strings.TrimPrefix(link["checkout_url"].(string), "https://checkout.paystack.test/")
@@ -442,13 +470,6 @@ func (s *shopper) pays(path string, works fields, company solarCompany) {
 		"intent_id": link["intent_id"], "settlement_ref": p.paystack.settle(ref), "cash_evidence_ref": "test-bank-" + link["intent_id"].(string), "approvers": []string{"finance-a", "finance-b"},
 	}, ids.New().String()), 200)
 	paid("the funding", func(x fields) bool { return x["funding_confirmed"] == true })
-	var sealed fields
-	mustStatus(t, p.signedCall(platform.PaymentService, platform.PropertyOperationsService, serviceauth.Delegation{OrganizationID: s.account}, "GET", domainkit.CustomerProjects+"/project-authorizations/"+idIn(works)+"/charges/"+charge["charge_id"].(string), nil, ""), 200).data(t, &sealed)
-	company.stepUp()
-	earning := company.request(company.owner, "POST", providerPrefix+"/project-supply/"+visit["reference_id"].(string)+"/earnings", fields{"source_domain": platform.DomainMarketplace, "sponsor_id": s.account, "grant_id": works["id"], "charge_id": charge["charge_id"], "digest": sealed["digest"]}, 200)
-	if earning["earnings_ready"] != true {
-		t.Fatalf("the artisan cannot be paid: %v", earning)
-	}
 	s.call(200, "POST", at+"/set-aside", named)
 	paid("money set aside for the artisan", func(x fields) bool { return x["set_aside"] == true })
 	s.call(200, "POST", at+"/release", named)

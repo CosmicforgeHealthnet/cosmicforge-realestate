@@ -14,4 +14,5 @@ var Measures = []vitals.Measure{
 	`SELECT 'money','callbacks_dead','DEAD',count(*)::float8 FROM provider_inbox WHERE status='DEAD'`,
 	`SELECT 'money','callbacks_oldest_seconds','PENDING',coalesce(extract(epoch FROM now()-min(created_at)),0)::float8 FROM provider_inbox WHERE status IN ('PENDING','PROCESSING')`,
 	`SELECT 'money','readbacks_dead','DEAD',count(*)::float8 FROM original_readback_jobs WHERE state='DEAD'`,
+	`SELECT 'money','opened_pages_unchecked','OPEN',count(*)::float8 FROM payment_intents i LEFT JOIN collection_checks c USING(intent_id) WHERE i.state='INITIALIZED' AND i.created_at>now()-interval '7 days' AND coalesce(c.next_at,i.created_at)<now()-interval '15 minutes'`,
 }

@@ -141,6 +141,7 @@ var exports = []struct{ name, sql string }{
 	{"group_messages", `SELECT jsonb_build_object('body',body,'created_at',created_at) FROM market_circle_messages WHERE author_id=$1`},
 	{"utilities", `SELECT jsonb_build_object('id',id,'kind',kind,'supplier',supplier,'billing',billing,'created_at',created_at) FROM market_utilities WHERE account_id=$1`},
 	{"settings", `SELECT to_jsonb(x)-'account_id' FROM market_settings x WHERE account_id=$1`},
+	{"deposit_protections", `SELECT to_jsonb(x)-'account_id' FROM market_deposit_keepers x WHERE account_id=$1`},
 	{"safety_shares", `SELECT to_jsonb(x)-'account_id'-'token_hash' FROM market_safety_shares x WHERE account_id=$1`},
 	{"partner_requests", `SELECT jsonb_build_object('id',r.id,'product',p.title,'amount_minor',r.amount_minor,'months',r.months,'scopes',r.scopes,'consent_version',r.consent_version,'consent_at',r.consent_at,'consent_ended_at',r.consent_ended_at,'state',r.state,'created_at',r.created_at) FROM market_partner_requests r JOIN market_partner_products p ON p.id=r.product_id WHERE r.account_id=$1`},
 	{"rewards", `SELECT jsonb_build_object('points',points,'kind',kind,'note',note,'created_at',created_at) FROM market_reward_entries WHERE account_id=$1`},

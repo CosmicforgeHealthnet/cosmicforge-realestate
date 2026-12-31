@@ -9,6 +9,7 @@ import (
 
 	businessauth "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/auth"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/config"
+	businesshttp "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/health"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
@@ -31,6 +32,14 @@ type App struct {
 	Invitations func(ctx context.Context, token, client string, who businessauth.Person) (map[string]any, error)
 	// May answers whether a member may do something at a property.
 	May func(ctx context.Context, account, session, organisation ids.ID, capability string, property ids.ID) error
+	// Bills shows customers what they owe the company and lets them pay.
+	Bills Bills
+}
+
+// Bills are what customers owe a company.
+type Bills interface {
+	CustomerBill(ctx context.Context, customer ids.ID, kind string, id ids.ID) (businesshttp.CustomerBill, error)
+	StartCustomerPayment(ctx context.Context, customer ids.ID, kind string, id ids.ID, in businesshttp.CustomerCheckout) (businesshttp.CustomerBill, error)
 }
 
 // Bind never creates or closes a second database. NewRouter is installed

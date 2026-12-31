@@ -493,6 +493,7 @@ SERVICES = {
             ("POST", "/conflicts/declarations", "account", "Declare a relationship affecting a pending bid, project material offer or service request. A conflict excludes the affected award.", {**CONFLICT_DECLARATION,"resource_kind":{"type":"string","enum":["PURCHASE_BID","PROJECT_OFFER","SERVICE_REQUEST"]}}, 201),
             ("GET", "/vendor/project-supply", "account", "Read private material invitations, submitted prices, dispatch and receipt outcomes.", None, 200),
             ("POST", "/vendor/project-supply/{id}/bids", "account", "Offer a listed ready-stock batch against an approved material line.", {"listing_id":UUID,"listing_version":I,"variant_id":UUID,"lot_id":UUID,"amount_minor":I,"terms":S,"expires_at":TIME,"quantity":S}, 201),
+            ("GET", "/project-supply/{id}/payments", "account", "Payee owner only. The approved in-app payments for this material order or trade booking, and whether you confirmed them. Send source, sponsor, grant, charge and digest to the earnings operation to confirm one.", None, 200),
             ("POST", "/project-supply/{id}/earnings", "account", "Stepped-up payee owner only. Confirm a separately approved in-app project charge against this exact material order or trade booking. No deposit, collection, external receipt or payout.", {"source_domain":{"type":"string","enum":["individual-owner","business-operations","marketplace"]},"sponsor_id":UUID,"grant_id":UUID,"charge_id":UUID,"digest":{"type":"string","pattern":"^[a-f0-9]{64}$"}}, 200),
             ("POST", "/vendor/project-supply/{id}/invoices", "account", "Issue one invoice against an exact dispatched project purchase order requiring invoice matching.", {"order_id":UUID,"version":I,"reference":UUID,"quantity":S,"amount_minor":I}, 201),
             ("POST", "/vendor/project-supply/{id}/dispatch", "account", "Dispatch a reserved site order after live approval and product checks.", {"order_id":UUID,"version":I}, 200),
@@ -1815,6 +1816,10 @@ def openapi(domain, cfg):
                 op["responses"]["200"] = {"description":"Receipt already recorded."}
             if path == "/vendor/pos/sync":
                 op["responses"]["202"] = {"description":"Supervisor review required. No stock has been deducted."}
+        if path == "/project-supply/{id}/payments":
+            result = {"source_domain":{"type":"string","enum":["individual-owner","business-operations","marketplace"]},"sponsor_id":UUID,"grant_id":UUID,"charge_id":UUID,"digest":{"type":"string","pattern":"^[a-f0-9]{64}$"},"phase":{"type":"string","enum":["INSTALLMENT","MILESTONE","FINAL"]},"amount_minor":I,"net_minor":I,"currency":S,"expires_at":TIME,"state":{"type":"string","enum":["AWAITING_YOU","CONFIRMED"]}}
+            row = {**schema(result), "required":list(result)}
+            op["responses"]["200"]["content"]["application/json"]["schema"]["properties"]["data"] = {**schema({"items":{"type":"array","items":row}}), "required":["items"]}
         if path == "/project-supply/{id}/earnings":
             op["requestBody"]["content"]["application/json"]["schema"]["required"] = list(body)
             result = {"authority_id":UUID,"digest":S,"earnings_ready":{"type":"boolean","enum":[True]}}

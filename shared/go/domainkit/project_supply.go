@@ -63,6 +63,10 @@ func (g ProjectGrant) ComputeDigest() string {
 	return security.SHA256Hex(data)
 }
 
+// ProjectPaymentsAwaited is where Property Operations names the approved
+// payments that a supplier or artisan has to confirm.
+const ProjectPaymentsAwaited = "/internal/v1/property-operations/project-payments"
+
 // CustomerProjects is where Property Operations answers for the projects of
 // Marketplace customers. It decides about them under its own identity.
 const CustomerProjects = "/internal/v1/property-operations/customer-projects"

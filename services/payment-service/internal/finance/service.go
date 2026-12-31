@@ -515,6 +515,13 @@ func internal(ctx context.Context) context.Context {
 	return serviceauth.WithPrincipal(ctx, serviceauth.Principal{Service: platform.PaymentService})
 }
 func (s *Service) VerifyIntent(ctx context.Context, id ids.ID) (Intent, error) {
+	return s.verifyIntent(ctx, id, false)
+}
+
+// verifyIntent asks the provider. With onlyPaid it records nothing but money
+// that arrived: a page that was opened stays usable, and providers call it
+// abandoned or failed until the customer has paid.
+func (s *Service) verifyIntent(ctx context.Context, id ids.ID, onlyPaid bool) (Intent, error) {
 	i, e := s.GetIntent(ctx, id)
 	if e != nil {
 		return i, e
@@ -545,6 +552,9 @@ func (s *Service) VerifyIntent(ctx context.Context, id ids.ID) (Intent, error) {
 	}
 	if c.Mode != route.Mode || route.MerchantRef != c.MerchantKey() {
 		return i, core.Fail(409, "CHARGE_CONTEXT_MISMATCH")
+	}
+	if onlyPaid && c.State != "VERIFIED_SUCCESS" {
+		return i, nil
 	}
 	ctx = internal(ctx)
 	tx, e := s.DB.Begin(ctx)

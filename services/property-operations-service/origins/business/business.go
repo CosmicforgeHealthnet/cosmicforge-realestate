@@ -48,7 +48,7 @@ func NewAPI(ctx context.Context, pool *pgxpool.Pool, loader *config.Loader, log 
 	if log != nil {
 		log.Info("Business API bound", "origin", platform.BusinessOperationsService, "schema", Schema)
 	}
-	return &API{router: a.Router, professionals: a.Professionals, accounts: a.Accounts, invitations: a.Invitations, may: a.May}, nil
+	return &API{router: a.Router, professionals: a.Professionals, accounts: a.Accounts, invitations: a.Invitations, may: a.May, bills: a.Bills}, nil
 }
 
 // Worker is single-use. Only the Property Operations worker calls Run after

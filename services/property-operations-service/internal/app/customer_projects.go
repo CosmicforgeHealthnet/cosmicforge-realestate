@@ -334,7 +334,7 @@ func (h customerProjects) payables(ctx context.Context, a asked, write bool) (do
 	if err != nil {
 		return scope, nil, err
 	}
-	list, err := projectpayments.Payables(requestcontext.WithActor(ctx, requestcontext.Actor{}), h.provider, scope)
+	list, err := projectpayments.Payables(requestcontext.WithActor(ctx, requestcontext.Actor{Domain: string(platform.DomainMarketplace), ID: scope.Sponsor}), h.provider, scope)
 	return scope, list, err
 }
 
@@ -513,6 +513,17 @@ func (h customerProjects) source(r chi.Router) {
 			out, err = projects.ApprovedSchedule(r.Context(), h.rt.Pool, id, r.URL.Query().Get("digest"), h.rt.Now())
 		}
 		respond(w, r, out, err)
+	})
+	r.With(serviceauth.RequireCaller(platform.ArtisanService)).Get(domainkit.ProjectPaymentsAwaited+"/{id}", func(w http.ResponseWriter, r *http.Request) {
+		id, err := pathID(r)
+		if p, _ := serviceauth.PrincipalFrom(r.Context()); err == nil && p.Delegation.HasActor() {
+			err = apperrors.PermissionDenied("The service asks for itself.")
+		}
+		var list []domainkit.ProjectCharge
+		if err == nil {
+			list, err = projects.AwaitingSeller(r.Context(), h.rt.Pool, id, h.rt.Now())
+		}
+		respond(w, r, map[string]any{"items": list}, err)
 	})
 	r.With(serviceauth.RequireCaller(platform.ArtisanService, platform.PaymentService)).Get(base+"/charges/{charge_id}", func(w http.ResponseWriter, r *http.Request) {
 		id, err := pathID(r)

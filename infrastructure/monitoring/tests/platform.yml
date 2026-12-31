@@ -256,3 +256,21 @@ tests:
         exp_alerts:
           - exp_labels: {"severity": "warning", "area": "property", "database": "property-operations", "family": "property", "kind": "remedies_late", "state": "ASKED", "job": "j", "instance": "i"}
             exp_annotations: {"summary": "A seller did not answer or keep a remedy in time: 2 ASKED.", "runbook": "docs/deployment/monitoring.md#dealremedylate"}
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"payment\",family=\"money\",kind=\"opened_pages_unchecked\",state=\"OPEN\",job=\"j\",instance=\"i\"}", values: "3x40"}
+    alert_rule_test:
+      - alertname: PaymentOpenedPagesUnchecked
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels: {"severity": "critical", "area": "payments", "database": "payment", "family": "money", "kind": "opened_pages_unchecked", "state": "OPEN", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "The provider is not asked about 3 opened payment pages. A payment without a notice stays unnoticed.", "runbook": "docs/deployment/monitoring.md#paymentopenedpagesunchecked"}
+  - interval: 1m
+    input_series:
+      - {series: "cf_observation{database=\"individual-owner\",family=\"money\",kind=\"customer_payments_stuck\",state=\"OWNER_NOT_DIVIDED\",job=\"j\",instance=\"i\"}", values: "1x40"}
+    alert_rule_test:
+      - alertname: CustomerPaymentStuck
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels: {"severity": "warning", "area": "payments", "database": "individual-owner", "family": "money", "kind": "customer_payments_stuck", "state": "OWNER_NOT_DIVIDED", "job": "j", "instance": "i"}
+            exp_annotations: {"summary": "1 payments of customers did not reach the owner or company: OWNER_NOT_DIVIDED.", "runbook": "docs/deployment/monitoring.md#customerpaymentstuck"}

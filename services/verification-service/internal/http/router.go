@@ -61,7 +61,7 @@ func Policy() *serviceauth.Policy {
 		Allow(CapReview, platform.AdminService).
 		Allow(CapExpire, platform.AdminService).
 		Allow(CapAttest, platform.IndividualOwnerService, platform.BusinessOperationsService, platform.PropertyManagerService,
-			platform.ArtisanService, platform.ProfessionalServicesService)
+			platform.ArtisanService, platform.ProfessionalServicesService, platform.MarketplaceService)
 }
 
 const maxCommandBody = 64 << 10

@@ -380,7 +380,7 @@ func (s *Service) act(ctx context.Context, c *Call, in ActInput, key string) (Re
 	if in.Version != r.Version {
 		return RecordPage{}, apperrors.Conflict("VERSION_CONFLICT", "The record changed. Read it again.")
 	}
-	if !slices.Contains(r.NextActions, in.Action) || in.Action == "GET_ACCESS" {
+	if !slices.Contains(r.NextActions, in.Action) || in.Action == "GET_ACCESS" || in.Action == "PAY" {
 		return RecordPage{}, apperrors.Conflict("ACTION_NOT_POSSIBLE", "This cannot be done with the record now.")
 	}
 	if err = s.lend(ctx, c.Account, in.Evidence); err != nil {

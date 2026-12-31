@@ -27,11 +27,17 @@ var canonicalMeasures = []vitals.Measure{
 var ownerMeasures = []vitals.Measure{
 	`SELECT 'events','consumer_failures_24h',failure_class,count(*)::float8 FROM owner_event_review WHERE id>':day'::uuid GROUP BY failure_class`,
 	`SELECT 'money','booking_payment_mismatch','MISMATCH',count(*)::float8 FROM shortlet_bookings b JOIN financial_core_business_bindings c ON c.business_type='shortlet_booking' AND c.business_id=b.id WHERE c.observed_state IN ('INITIALIZED','FAILED','CANCELLED') AND (b.paid_minor>0 OR b.status IN ('CONFIRMED','CHECKED_IN'))`,
+	// What customers paid counts for them only once it is divided.
+	`SELECT 'money','customer_payments_stuck','OWNER_LATE',count(*)::float8 FROM customer_collections WHERE state IN ('OPEN','LEFT_TO_OWNER') AND next_attempt_at<now()-interval '30 minutes'
+ UNION ALL SELECT 'money','customer_payments_stuck','OWNER_NOT_DIVIDED',count(*)::float8 FROM customer_collections WHERE state='OPEN' AND attempts>=8
+ UNION ALL SELECT 'money','customer_payments_stuck','OWNER_MUST_DIVIDE',count(*)::float8 FROM customer_collections WHERE state='LEFT_TO_OWNER' AND created_at<now()-interval '2 days'`,
 }
 
 // businessMeasures are read from the database of companies.
 var businessMeasures = []vitals.Measure{
 	`SELECT 'events','consumer_failures_24h',failure_class,count(*)::float8 FROM event_failures WHERE id>':day'::uuid GROUP BY failure_class`,
+	`SELECT 'money','customer_payments_stuck','COMPANY_LATE',count(*)::float8 FROM customer_collections WHERE state IN ('OPEN','DIVIDED') AND next_attempt_at<now()-interval '30 minutes'
+ UNION ALL SELECT 'money','customer_payments_stuck','COMPANY_NOT_SETTLED',count(*)::float8 FROM customer_collections WHERE state='DIVIDED' AND created_at<now()-interval '5 days'`,
 	`SELECT 'events','partner_webhooks_dead','QUARANTINED',count(*)::float8 FROM partner_webhook_deliveries WHERE status='QUARANTINED'`,
 	`SELECT 'events','channel_failures_24h',classification,count(*)::float8 FROM channel_sync_failures WHERE id>':day'::uuid GROUP BY classification`,
 }

@@ -328,7 +328,10 @@ func startCrossPlatformWithDelivery(t *testing.T, withOwner bool, browserOrigin 
 			p.dbs[s] = p.businessDB
 			continue
 		}
-		p.dbs[s] = testkit.NewDatabase(t, nil).URL
+		db := testkit.NewDatabase(t, nil)
+		if p.dbs[s] = db.URL; s == platform.PaymentService {
+			p.paymentDB = db
+		}
 	}
 	t.Cleanup(p.stop)
 	base := func(s platform.Service) map[string]string {
@@ -444,7 +447,7 @@ func startCrossPlatformWithDelivery(t *testing.T, withOwner bool, browserOrigin 
 			"USER_TOKEN_KEY_ID", keys.kid, "USER_TOKEN_PRIVATE_KEY", security.EncodeEd25519Seed(keys.priv),
 			"PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService], "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService],
 		}
-		for _, caller := range []platform.Service{platform.PropertyManagerService, platform.MarketplaceService, platform.ArtisanService, platform.ProfessionalServicesService} {
+		for _, caller := range []platform.Service{platform.PropertyManagerService, platform.MarketplaceService, platform.ArtisanService, platform.ProfessionalServicesService, platform.PaymentService} {
 			extra[caller] = append(extra[caller], "PROPERTY_OPERATIONS_SERVICE_URL", p.internal[platform.PropertyOperationsService])
 		}
 	}

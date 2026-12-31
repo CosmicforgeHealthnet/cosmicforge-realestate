@@ -116,6 +116,19 @@ CREATE TABLE market_safety_shares (
 CREATE INDEX market_safety_shares_account ON market_safety_shares (account_id, id DESC);
 CREATE INDEX market_safety_shares_due ON market_safety_shares (safe_by) WHERE state='WATCHING';
 
+-- The protection of a deposit that a customer pays: Payment holds it for the
+-- customer until it is returned or a claim on it is decided.
+CREATE TABLE market_deposit_keepers (
+    business_ref text PRIMARY KEY CHECK (length(business_ref) BETWEEN 10 AND 200),
+    account_id   uuid NOT NULL REFERENCES domain_accounts(id),
+    authority_id uuid NOT NULL UNIQUE,
+    amount_minor bigint NOT NULL CHECK (amount_minor>0),
+    currency     text NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
+    expires_at   timestamptz NOT NULL,
+    created_at   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX market_deposit_keepers_account ON market_deposit_keepers (account_id);
+
 -- Rewards. A programme states its terms; an entry is never changed, only
 -- reversed by another. No programme rewards a review.
 CREATE TABLE market_reward_programmes (
@@ -190,7 +203,7 @@ CREATE INDEX market_reward_uses_account ON market_reward_uses (account_id, id DE
 -- +goose StatementBegin
 DO $$
 BEGIN
-    IF EXISTS (SELECT 1 FROM market_partner_requests) OR EXISTS (SELECT 1 FROM market_reward_entries) OR EXISTS (SELECT 1 FROM market_cases WHERE area='HELP') THEN
+    IF EXISTS (SELECT 1 FROM market_partner_requests) OR EXISTS (SELECT 1 FROM market_reward_entries) OR EXISTS (SELECT 1 FROM market_deposit_keepers) OR EXISTS (SELECT 1 FROM market_cases WHERE area='HELP') THEN
         RAISE EXCEPTION 'retain partner requests, rewards and cases';
     END IF;
 END
@@ -201,6 +214,7 @@ DROP TABLE market_reward_entries;
 DROP TABLE market_referrals;
 DROP TABLE market_referral_codes;
 DROP TABLE market_reward_programmes;
+DROP TABLE market_deposit_keepers;
 DROP TABLE market_safety_shares;
 DROP TABLE market_settings;
 ALTER TABLE market_cases DROP CONSTRAINT market_cases_area_check,

@@ -28,7 +28,7 @@ const (
 // OwnerRecordEvents and CompanyRecordEvents only tell whom to read again.
 var (
 	OwnerRecordEvents   = []string{"application.updated.v1", "rental_offer.updated.v1", "shortlet.booking.updated.v1", "tenancy.started.v1", "tenancy.ended.v1", "viewing.updated.v1", "sale.transaction.updated.v1"}
-	CompanyRecordEvents = []string{"listing.viewing.updated.v1", "rental.application.updated.v1", "rental.offer.updated.v1", "tenancy.updated.v1", "agreement.updated.v1", "tenancy.deposit.updated.v1", "tenancy.notice.updated.v1", "tenancy.renewal.updated.v1",
+	CompanyRecordEvents = []string{"listing.viewing.updated.v1", "rental.application.updated.v1", "rental.offer.updated.v1", "tenancy.updated.v1", "agreement.updated.v1", "tenancy.obligation.updated.v1", "tenancy.deposit.updated.v1", "tenancy.notice.updated.v1", "tenancy.renewal.updated.v1",
 		"tenancy.move_out.updated.v1", "commercial.deal.updated.v1", "commercial.transaction.updated.v1", "sale.offer.updated.v1", "sale.transaction.updated.v1", "sale.due_diligence.updated.v1", "sale.closing.updated.v1", "land.transaction.updated.v1",
 		"development.allocation.updated.v1", "development.snag.updated.v1", "dispute.updated.v1", "maintenance.request.updated.v1", "stay.request.updated.v1"}
 )

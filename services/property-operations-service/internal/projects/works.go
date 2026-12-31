@@ -442,6 +442,20 @@ func AuthorizedCharge(ctx context.Context, q database.Querier, works, charge, cu
 	return c, payable(ctx, q, p, list[0], now)
 }
 
+// AwaitingSeller are the approved payments for one order or visit that can
+// still be made on the platform, whoever sponsors the project. The supplier
+// or artisan confirms each of them before the payer can pay.
+func AwaitingSeller(ctx context.Context, q database.Querier, reference ids.ID, now time.Time) ([]domainkit.ProjectCharge, error) {
+	list, err := all[ChargeRef](ctx, q, `SELECT charge,authorized_at FROM property_operations.project_charges WHERE payable_id=$1 AND (charge->>'expires_at')::timestamptz>$2 ORDER BY authorized_at,id LIMIT 50`, reference, now)
+	out := []domainkit.ProjectCharge{}
+	for _, x := range list {
+		if c := x.Charge; c.Mode == domainkit.ProjectInApp && c.Phase != "DEPOSIT" && c.Payable.Reference == reference && c.Valid(now) {
+			out = append(out, c)
+		}
+	}
+	return out, err
+}
+
 // WorksView shows a contract in the project. Representatives see who works
 // there and until when, not what it costs.
 type WorksView struct {

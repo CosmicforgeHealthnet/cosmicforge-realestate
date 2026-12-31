@@ -119,12 +119,39 @@ HOOKS = {
              b'\t\th.registerHierarchy(r)\n'),
         ],
         "internal/workers/runtime.go": [
+            (b'\t\t\t// PM-11: advance the organisation\'s manager fee payments at\n',
+             b'\t\t\t// Follow what customers started to pay on approved receivables.\n'
+             b'\t\t\tcall, cancel = context.WithTimeout(ctx, 30*time.Second)\n'
+             b'\t\t\terr = r.Inventory.ProcessCustomerCollections(call, 20)\n'
+             b'\t\t\tcancel()\n'
+             b'\t\t\tif err != nil && ctx.Err() == nil {\n'
+             b'\t\t\t\tr.log.Error("customer payment batch failed", "error", err.Error())\n'
+             b'\t\t\t}\n'
+             b'\t\t\t// PM-11: advance the organisation\'s manager fee payments at\n'),
             (b'\t\t\t\t\t{"rms", r.Inventory.ProcessRMSMaintenance},\n',
              b'\t\t\t\t\t{"commercial-proof", r.Inventory.ProcessListingProof},\n'
              b'\t\t\t\t\t{"rms", r.Inventory.ProcessRMSMaintenance},\n'),
         ],
     },
     "owner": {
+        "internal/authz/authz.go": [
+            (b'\tMFAEnabled   bool\n}\n\n// Subject is',
+             b'\tMFAEnabled   bool\n\t// Standing means that the owner is not there. The service carries out an\n\t// agreement that the owner accepted earlier, for example takes the rent\n\t// of a signed lease. It never passes a rule that asks for a second\n\t// factor or a recent sign-in, and no request can set it.\n\tStanding bool\n}\n\n// Subject is'),
+            (b'\tif acc == nil || acc.AccountID.IsZero() || acc.SessionID.IsZero() {\n',
+             b'\tif acc != nil && acc.Standing {\n\t\tif acc.AccountID.IsZero() || !acc.SessionID.IsZero() || r.RequireMFA || r.StepUp || !r.PropertyScoped && r.Action != ActAccountRead {\n\t\t\treturn deny(http.StatusForbidden, "OWNER_SESSION_REQUIRED", "The owner must do this in person.")\n\t\t}\n\t} else if acc == nil || acc.AccountID.IsZero() || acc.SessionID.IsZero() {\n'),
+        ],
+        "internal/usecases/core_financial_workflows.go": [
+            (b'\tif e = s.validateCoreBeneficiaries(ctx, b, r.Quote, in.Lines); e != nil {\n\t\treturn payment.CoreAllocation{}, e\n',
+             b'\tif len(in.Lines) == 0 {\n'
+             b'\t\tif in.Lines, e = s.ownerLines(ctx, b, r.Quote.Components); e != nil {\n'
+             b'\t\t\treturn payment.CoreAllocation{}, e\n'
+             b'\t\t}\n'
+             b'\t}\n'
+             b'\tif e = s.validateCoreBeneficiaries(ctx, b, r.Quote, in.Lines); e != nil {\n\t\treturn payment.CoreAllocation{}, e\n'),
+        ],
+        "internal/usecases/core_rent_context.go": [
+            (b'map[string]string{"SERVICE_CHARGE": "SERVICE", "UTILITY": "UTILITY", "TAX": "TAX", "PROCESSING": "PROCESSING"}[line.Category]\n', b'feeKind(line)\n'),
+        ],
         "internal/repositories/db/listing.sql.go": [
             (b"ORDER BY pm.created_at LIMIT 1), 'DELETED')::text AS media_status\n",
              b"ORDER BY pm.created_at LIMIT 1), 'DELETED')::text AS media_status,\n       coalesce(shown.purpose, 'PHOTO')::text AS kind, coalesce(shown.caption, '')::text AS alternative_text\n"),
@@ -149,6 +176,9 @@ HOOKS = {
              b'\t\tsupplyRoutes(), projectRoutes(), projectPaymentRoutes(), passportRoutes(), maintenanceRoutes(), professionalRoutes(), providerInternalRoutes(), oversightRoutes(), oversightAdminRoutes(), partnerRoutes(), accessRoutes(),\n'),
         ],
         "internal/usecases/catalog.go": [
+            (b'\t\t{Name: "manager-fee-collections", Run: s.RunManagerFeeCollections},\n',
+             b'\t\t{Name: "customer-collections", Run: s.RunCustomerCollections},\n'
+             b'\t\t{Name: "manager-fee-collections", Run: s.RunManagerFeeCollections},\n'),
             (b'\t\t{Name: "listing-freshness", Run: func(ctx context.Context) error {\n',
              b'\t\t{Name: "listing-proof", Run: func(ctx context.Context) error { return s.RunListingProof(ctx, cfg.Batch) }},\n'
              b'\t\t{Name: "listing-freshness", Run: func(ctx context.Context) error {\n'),

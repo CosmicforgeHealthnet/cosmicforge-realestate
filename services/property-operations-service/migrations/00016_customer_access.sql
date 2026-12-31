@@ -152,7 +152,7 @@ LANGUAGE plpgsql STABLE SET search_path=pg_catalog AS $fn$
 BEGIN
     IF to_regclass('po_owner.rent_obligations') IS NOT NULL THEN
         RETURN QUERY SELECT 'individual-owner'::text,'rent_obligation'::text,x.id,'tenancy'::text,x.tenancy_id,t.listing_id,x.property_id,t.unit_id,NULL::uuid,x.status,p.title,x.period_start::timestamptz,x.period_end::timestamptz,x.due_date::timestamptz,
-            x.amount_minor,x.currency::text,'{}'::text[],x.version,x.created_at,x.updated_at
+            x.amount_minor,x.currency::text,CASE WHEN t.rent_collection='PLATFORM' AND x.status IN ('SCHEDULED','DUE','OVERDUE') AND x.paid_minor+x.refunded_minor=0 THEN '{PAY}' ELSE '{}' END::text[],x.version,x.created_at,x.updated_at
             FROM po_owner.rent_obligations x JOIN po_owner.tenancies t ON t.id=x.tenancy_id JOIN po_owner.properties p ON p.id=x.property_id WHERE t.customer_ref_id=customer AND x.due_date<=current_date+62;
     END IF;
 END $fn$;
@@ -172,12 +172,32 @@ CREATE TABLE property_operations.financing_statuses (
 );
 CREATE INDEX financing_statuses_property ON property_operations.financing_statuses(source_domain,property_id,updated_at DESC);
 
+-- What a customer can pay an owner or a company on the platform now.
+-- +goose StatementBegin
+CREATE FUNCTION property_operations.customer_payables(customer uuid) RETURNS TABLE(source_domain text, kind text, id uuid) LANGUAGE plpgsql STABLE SET search_path=pg_catalog AS $fn$
+BEGIN
+    IF to_regclass('po_owner.rent_obligations') IS NOT NULL THEN
+        RETURN QUERY SELECT 'individual-owner'::text,'rent_obligation'::text,x.id FROM po_owner.rent_obligations x JOIN po_owner.tenancies t ON t.id=x.tenancy_id WHERE t.customer_ref_id=customer AND t.rent_collection='PLATFORM' AND x.status IN ('SCHEDULED','DUE','OVERDUE') AND x.paid_minor+x.refunded_minor=0
+            UNION ALL SELECT 'individual-owner'::text,'deposit',x.id FROM po_owner.deposit_obligations x JOIN po_owner.tenancies t ON t.id=x.tenancy_id WHERE t.customer_ref_id=customer AND t.deposit_handling='PLATFORM' AND x.status='REQUIRED'
+            UNION ALL SELECT 'individual-owner'::text,'sale',x.sale_id FROM po_owner.closing_milestones x JOIN po_owner.sale_transactions s ON s.id=x.sale_id WHERE s.buyer_ref_id=customer AND x.kind='PAYMENT' AND x.settlement='PLATFORM' AND x.status='PENDING' AND s.status NOT IN ('INQUIRY','OFFERING','CANCELLED','FAILED','DISPUTED')
+            UNION ALL SELECT 'individual-owner'::text,'shortlet',x.id FROM po_owner.shortlet_bookings x WHERE x.customer_ref_id=customer AND x.payment_collection='PLATFORM' AND x.status='PENDING_PAYMENT'
+            UNION ALL SELECT 'individual-owner'::text,'shortlet_extension',x.id FROM po_owner.shortlet_booking_extensions x JOIN po_owner.shortlet_bookings k ON k.id=x.booking_id WHERE k.customer_ref_id=customer AND x.payment_collection='PLATFORM' AND x.status='PAYMENT_PENDING';
+    END IF;
+    IF to_regproc('po_business.market_payables') IS NOT NULL THEN
+        RETURN QUERY SELECT 'business-operations'::text,x.domain,x.id FROM po_business.market_payables(customer) x;
+    END IF;
+END $fn$;
+-- +goose StatementEnd
+
 -- +goose StatementBegin
 CREATE OR REPLACE FUNCTION property_operations.customer_records(customer uuid)
 RETURNS TABLE(source_domain text, kind text, id uuid, parent_kind text, parent_id uuid, listing_id uuid, property_id uuid, unit_id uuid, organisation_id uuid,
     state text, title text, starts_at timestamptz, ends_at timestamptz, respond_by timestamptz, amount_minor bigint, currency text, next_actions text[], version bigint, created_at timestamptz, updated_at timestamptz)
 LANGUAGE sql STABLE SET search_path=pg_catalog AS $fn$
-WITH deals AS MATERIALIZED (SELECT * FROM property_operations.deal_customer_records(customer))
+WITH due AS MATERIALIZED (SELECT p.source_domain,p.kind,p.id FROM property_operations.customer_payables(customer) p),
+deals AS MATERIALIZED (SELECT x.source_domain,x.kind,x.id,x.parent_kind,x.parent_id,x.listing_id,x.property_id,x.unit_id,x.organisation_id,x.state,x.title,x.starts_at,x.ends_at,x.respond_by,x.amount_minor,x.currency,
+    CASE WHEN EXISTS (SELECT FROM due d WHERE d.source_domain=x.source_domain AND d.kind=x.kind AND d.id=x.id) THEN '{PAY}'::text[]||x.next_actions ELSE x.next_actions END AS next_actions,x.version,x.created_at,x.updated_at
+    FROM property_operations.deal_customer_records(customer) x)
 SELECT * FROM deals
 UNION ALL SELECT t.source_domain,'conversation',t.id,t.kind,t.record_id,d.listing_id,t.property_id,NULL,d.organisation_id,
     CASE WHEN t.last_holder>coalesce(t.customer_read,'00000000-0000-0000-0000-000000000000') THEN 'NEW_MESSAGE' ELSE 'OPEN' END,t.title,NULL,NULL,NULL,NULL,NULL,'{}'::text[],t.version,t.created_at,t.updated_at
@@ -278,4 +298,4 @@ UNION ALL SELECT t.source_domain,'conversation',t.id,t.kind,t.record_id,d.listin
 $fn$;
 -- +goose StatementEnd
 DROP TABLE property_operations.remedy_events, property_operations.remedies, property_operations.deal_file_reads, property_operations.deal_files, property_operations.access_pass_events, property_operations.access_passes, property_operations.financing_statuses;
-DROP FUNCTION property_operations.open_slots(uuid), property_operations.owner_room(uuid,uuid), property_operations.deal_customer(text,text,uuid), property_operations.deal_steps(text,text,uuid), property_operations.owner_rent(uuid), property_operations.record_admits(text), property_operations.record_customer(text,text,uuid,uuid);
+DROP FUNCTION property_operations.customer_payables(uuid), property_operations.open_slots(uuid), property_operations.owner_room(uuid,uuid), property_operations.deal_customer(text,text,uuid), property_operations.deal_steps(text,text,uuid), property_operations.owner_rent(uuid), property_operations.record_admits(text), property_operations.record_customer(text,text,uuid,uuid);

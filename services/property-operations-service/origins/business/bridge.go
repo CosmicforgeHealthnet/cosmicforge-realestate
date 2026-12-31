@@ -6,6 +6,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/app"
 	businessauth "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/auth"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
@@ -22,6 +23,7 @@ type API struct {
 	accounts      *businessauth.Service
 	invitations   func(ctx context.Context, token, client string, who businessauth.Person) (map[string]any, error)
 	may           func(ctx context.Context, account, session, organisation ids.ID, capability string, property ids.ID) error
+	bills         app.Bills
 }
 
 // May asks the company's own rules whether a member, whose session the

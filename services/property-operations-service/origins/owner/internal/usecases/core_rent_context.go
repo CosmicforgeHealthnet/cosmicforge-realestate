@@ -87,7 +87,7 @@ func (s *Service) acceptedRentContext(ctx context.Context, o db.RentObligation, 
 			}
 			if c.Kind != "RENT" {
 				line, ok := recurringFees[c.Ref]
-				expectedKind := map[string]string{"SERVICE_CHARGE": "SERVICE", "UTILITY": "UTILITY", "TAX": "TAX", "PROCESSING": "PROCESSING"}[line.Category]
+				expectedKind := feeKind(line)
 				if !ok || line.AmountMinor != c.AmountMinor || expectedKind != c.Kind {
 					return precondition("ACCEPTED_RECURRING_FEE_DISCLOSURE_REQUIRED", "Recurring fees must retain their signed cost line, classification and amount.")
 				}

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
+	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -178,4 +179,69 @@ func (s *svc) projectEarnings(w http.ResponseWriter, r *http.Request) {
 		}
 		return domainkit.Change{Body: map[string]any{"authority_id": charge.ID, "digest": charge.Digest, "earnings_ready": true}, Audit: &audit.Event{Action: "project.earnings", TargetType: "project_charge", TargetID: charge.ID}}, nil
 	})
+}
+
+// projectPayment is an approved payment for one order or visit. It carries
+// what the seller sends back to confirm it, and never the payer's identity.
+type projectPayment struct {
+	Source   platform.Domain `json:"source_domain"`
+	Sponsor  ids.ID          `json:"sponsor_id"`
+	Grant    ids.ID          `json:"grant_id"`
+	Charge   ids.ID          `json:"charge_id"`
+	Digest   string          `json:"digest"`
+	Phase    string          `json:"phase"`
+	Amount   int64           `json:"amount_minor"`
+	Net      int64           `json:"net_minor"`
+	Currency string          `json:"currency"`
+	Expires  time.Time       `json:"expires_at"`
+	State    string          `json:"state"`
+}
+
+// projectPayments shows the seller which approved payments wait for them.
+func (s *svc) projectPayments(w http.ResponseWriter, r *http.Request) {
+	ref, e := pathID(r)
+	if e != nil {
+		domainkit.Fail(w, r, e)
+		return
+	}
+	ctx := r.Context()
+	p, e := scanProjectPayee(s.rt.Pool.QueryRow(ctx, payableProjectSelect+` WHERE p.reference_id=$1 AND p.seller=$2`, ref, domainkit.ActorID(ctx)))
+	if e == nil {
+		e = financeOwner(ctx, s.rt.Pool, p.Workspace)
+	}
+	if e == nil && s.rt.Projects == nil {
+		e = apperrors.Unavailable("Project payment approval is unavailable.")
+	}
+	if e != nil {
+		domainkit.Fail(w, r, e)
+		return
+	}
+	var env struct {
+		Data struct {
+			Items []domainkit.ProjectCharge `json:"items"`
+		} `json:"data"`
+	}
+	own := requestcontext.WithOrganization(requestcontext.WithActor(ctx, requestcontext.Actor{}), ids.Nil)
+	if e = s.rt.Projects.Do(own, httpx.Request{Method: "GET", Path: domainkit.ProjectPaymentsAwaited + "/" + ref.String()}, &env); e != nil {
+		domainkit.Fail(w, r, httpx.ToAppError(e))
+		return
+	}
+	list := []projectPayment{}
+	for _, c := range env.Data.Items {
+		if c.Contract != p.contract || c.ScheduleDigest != p.schedule || !matchesApprovedPayable(c, p.ProjectPayable) {
+			continue
+		}
+		x := projectPayment{c.Source, c.Sponsor, c.Grant, c.ID, c.Digest, c.Phase, c.Amount, c.Amount - c.Tax - c.Fee, c.Payable.Currency, c.Expires, "AWAITING_YOU"}
+		var done bool
+		if e = s.rt.Pool.QueryRow(ctx, "SELECT EXISTS(SELECT FROM project_earnings_authorities WHERE charge_id=$1)", c.ID).Scan(&done); e != nil {
+			domainkit.Fail(w, r, e)
+			return
+		}
+		if done {
+			x.State = "CONFIRMED"
+		}
+		list = append(list, x)
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	httpx.WriteData(w, http.StatusOK, map[string]any{"items": list})
 }

@@ -163,6 +163,9 @@ func (a *App) RunWorker(ctx context.Context) error {
 			if e = a.Service.RecoverUnknown(ctx); e != nil {
 				a.Log.ErrorContext(ctx, "readback worker failed", "error_code", "PROVIDER_RECOVERY_FAILURE")
 			}
+			if e = a.Service.CheckOpenedPages(ctx); e != nil {
+				a.Log.ErrorContext(ctx, "opened payment pages not checked", "error_code", "OPENED_PAGE_CHECK_FAILURE")
+			}
 		}
 	}
 }
