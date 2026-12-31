@@ -1,0 +1,83 @@
+code,http_status,example_message,used_in
+ACTION_NOT_POSSIBLE,409,This cannot be done with the case now.,services/marketplace-service/internal/market/cases.go services/marketplace-service/internal/market/deals.go services/marketplace-service/internal/market/privacy.go services/marketplace-service/internal/market/trust.go services/marketplace-service/internal/market/utilities.go
+ALREADY_A_MEMBER,409,You are in this group already.,services/marketplace-service/internal/market/circles.go
+ALREADY_ENDED,409,This person has left already.,services/marketplace-service/internal/market/circles.go
+ALREADY_SELECTED,409,This variant is already on your list.,services/marketplace-service/internal/customer/selections.go
+AMOUNT_CHANGED,409,The amount changed. Read the bill again.,services/marketplace-service/internal/market/bills.go
+APPLICATION_INCOMPLETE,422,Complete the application before you send it.,services/marketplace-service/internal/market/applications.go
+AWAITING_SETTLEMENT,409,Wait for Payment to confirm settlement before releasing earnings.,services/marketplace-service/internal/customer/combined_release.go services/marketplace-service/internal/customer/goods_release.go
+BILL_EXISTS,409,This bill is recorded already.,services/marketplace-service/internal/market/utilities.go
+BILL_NOT_PAYABLE,409,This cannot be paid now.,services/marketplace-service/internal/market/bills.go
+BOOKING_CHANGED,409,Refresh your service bookings to check the confirmed terms.,services/marketplace-service/internal/customer/service_bookings.go
+BUSINESS_NOT_ACCEPTED,409,Business did not accept the request: ,services/marketplace-service/internal/customer/customer.go
+CANCELLATION_PENDING,409,Business has not cancelled the reservation.,services/marketplace-service/internal/customer/customer.go
+CART_CHANGED,409,Check the selected cart items.,services/marketplace-service/internal/customer/commerce.go
+CASE_EXISTS,409,You already have an open case about this. Add your evidence there.,services/marketplace-service/internal/market/cases.go
+CHECKOUT_CHANGED,409,Reload the checkout before continuing.,services/marketplace-service/internal/customer/commitments.go
+CIRCLE_CLOSED,409,This group is closed.,services/marketplace-service/internal/market/circles.go
+CLAIM_CHANGED,409,Refresh the warranty.,services/marketplace-service/internal/customer/service_bookings.go
+CLOSURE_EXISTS,409,The account is closing already.,services/marketplace-service/internal/market/privacy.go
+COLLECTION_REQUIRED,409,Review and reserve collection times for all products.,services/marketplace-service/internal/customer/commerce_terms.go
+COMPANY_GROUP_REQUIRED,409,Only a company's deal passes to another person. Ask a person of the platform for anything else.,services/marketplace-service/internal/market/handovers.go
+CONNECTION_IDENTITY_MISMATCH,409,"The connection is bound to a different organisation, property or provider account.",services/marketplace-service/internal/supply/supply.go
+CONNECTION_NOT_AUTHORIZED,409,The command does not match an active validated connection.,services/marketplace-service/internal/supply/supply.go
+CONNECTION_SUSPENDED,409,The Marketplace connection is suspended.,services/marketplace-service/internal/supply/supply.go
+CONNECTION_VALIDATION_EXPIRED,409,Re-validate the Marketplace connection.,services/marketplace-service/internal/supply/supply.go
+CONSENT_REQUIRED,422,Agree that the other side may read this application to decide about it.,services/marketplace-service/internal/market/applications.go services/marketplace-service/internal/market/trust.go
+CONTRACT_CHANGED,409,Refresh the quoted schedule.,services/marketplace-service/internal/customer/service_contracts.go
+CORRECTION_NOT_POSSIBLE,409,"Correct the newest version of this cost, in the same currency.",services/marketplace-service/internal/market/circles.go services/marketplace-service/internal/market/utilities.go
+DATES_UNAVAILABLE,409,Those nights are not available.,services/marketplace-service/internal/customer/owner_shortlet.go
+DRAFT_EXISTS,409,You already have a draft for this place.,services/marketplace-service/internal/market/applications.go
+EMAIL_REQUIRED,409,Confirm your email address first. The receipt is sent there.,services/marketplace-service/internal/market/bills.go
+EVIDENCE_NOT_AVAILABLE,422,Use a scanned private file from this account.,services/marketplace-service/internal/customer/customer_evidence.go
+HANDED_OVER,409,A colleague took this over. You can still read it.,services/marketplace-service/internal/market/circles.go
+IDEMPOTENCY_KEY_REUSED,409,The idempotency key was used for a different command.,services/marketplace-service/internal/supply/supply.go
+IDENTITY_CHECK_REQUIRED,409,"Payment needs to know who holds this money. Have your identity checked first, so that it can always be returned to you.",services/marketplace-service/internal/market/bills.go
+INVALID_QUOTE,409,Vendor could not confirm the requested lines. Start a new checkout.,services/marketplace-service/internal/customer/commerce.go
+INVALID_TRANSITION,409,Only the current quoted checkout can be held.,services/marketplace-service/internal/customer/customer.go
+INVALID_TRIAGE_MEDIA,422,Choose a scanned private request attachment.,services/marketplace-service/internal/customer/service_triage.go
+ITEM_NOT_SHAREABLE,422,"An item is expired, under review, challenged or not yours.",services/marketplace-service/internal/market/trust.go
+LISTING_NOT_LIVE,409,Only a live listing can be reported.,services/marketplace-service/internal/customer/owner.go
+LIST_FULL,409,Remove an item before adding another.,services/marketplace-service/internal/customer/selections.go services/marketplace-service/internal/market/circles.go services/marketplace-service/internal/market/comparisons.go services/marketplace-service/internal/market/saved.go services/marketplace-service/internal/market/trust.go
+MAINTENANCE_PAYER_CHANGED,409,Refresh the current allocation and quote.,services/marketplace-service/internal/customer/resident_share.go
+MANAGER_REQUIRED,409,"Give somebody else the MANAGE permission first, or close the group.",services/marketplace-service/internal/market/circles.go
+NAME_REQUIRED,409,Add your name to your profile before you contact an owner or a company.,services/marketplace-service/internal/market/deals.go
+NOTE_NOT_ACCEPTED,409,"This place is not in the comparison, or it holds no more notes.",services/marketplace-service/internal/market/comparisons.go
+NOT_A_VISIT,409,Share a viewing or a stay that has a time.,services/marketplace-service/internal/market/dealroom.go
+NOT_ENOUGH_POINTS,409,There are not enough points for this.,services/marketplace-service/internal/market/rewards.go
+NOT_PAID_HERE,409,Nothing is paid on this record here.,services/marketplace-service/internal/market/bills.go
+NO_PAYMENT_POLICY,409,No current Payment policy authorised by the property applies to this booking.,services/marketplace-service/internal/customer/customer.go
+OBLIGATIONS_OPEN,409,Something is still open. The list shows what to do first.,services/marketplace-service/internal/market/privacy.go
+OFFER_CHANGED,409,The price or the terms changed since you read them. Look at the place again.,services/marketplace-service/internal/market/deals.go
+PARTNER_CHANGED,409,Read the partner again.,services/marketplace-service/internal/market/partners.go
+PARTNER_EXISTS,409,This licence is recorded already.,services/marketplace-service/internal/market/partners.go
+PARTNER_REFUSED,409,The partner does not take this step.,services/marketplace-service/internal/market/partners.go
+PERSON_NOT_CONFIRMED,422,Invite this person first. They must accept before you can name their account.,services/marketplace-service/internal/market/applications.go
+PRODUCTION_CHANGED,409,Refresh the manufacturing variation.,services/marketplace-service/internal/customer/manufacturing.go
+PRODUCT_CHANGED,409,Check the current product details before saving.,services/marketplace-service/internal/customer/selections.go
+PROPERTY_MISMATCH,409,The property object belongs to a different connection property.,services/marketplace-service/internal/supply/supply.go
+QUOTE_ALREADY_BOOKED,409,This quote already created a booking.,services/marketplace-service/internal/customer/owner_shortlet.go
+QUOTE_ALREADY_USED,409,Business returned a quote that already belongs to a checkout.,services/marketplace-service/internal/customer/customer.go
+QUOTE_EXPIRED,409,Request a new subtotal.,services/marketplace-service/internal/customer/commerce.go services/marketplace-service/internal/customer/customer.go services/marketplace-service/internal/customer/owner_shortlet.go
+READING_TOO_LOW,422,"An earlier reading is higher. Correct that reading, or add the new meter as another account.",services/marketplace-service/internal/market/utilities.go
+REFERRAL_NOT_POSSIBLE,409,This code cannot be used by this account.,services/marketplace-service/internal/market/rewards.go
+RENTAL_CHANGED,409,Review the rental terms.,services/marketplace-service/internal/customer/rentals.go
+REPLACEMENT_NOT_AUTHORISED,409,Choose another member whom the company allows to sign.,services/marketplace-service/internal/market/handovers.go
+REQUEST_CHANGED,409,Refresh the service request before continuing.,services/marketplace-service/internal/customer/job_clarifications.go services/marketplace-service/internal/customer/service_requests.go services/marketplace-service/internal/market/partners.go
+REQUEST_EXISTS,409,You asked for this already.,services/marketplace-service/internal/market/partners.go
+REQUEST_NOT_POSSIBLE,409,This place does not take rental applications.,services/marketplace-service/internal/market/applications.go services/marketplace-service/internal/market/deals.go
+RESERVATION_NOT_PAYABLE,409,The reservation is no longer awaiting payment.,services/marketplace-service/internal/customer/customer.go
+RESIDENT_RECEIPT_MISMATCH,409,Refresh the report receipt.,services/marketplace-service/internal/customer/resident_issue.go
+REVIEW_EXISTS,409,This stay has already been reviewed.,services/marketplace-service/internal/customer/customer.go
+RFQ_CHANGED,409,Refresh the request and its current offers.,services/marketplace-service/internal/customer/customer_rfq.go
+SELLER_NOT_READY,409,Wait for each seller to confirm availability and earnings.,services/marketplace-service/internal/customer/commerce_payment.go services/marketplace-service/internal/market/projects.go
+SETTINGS_CHANGED,409,Read the settings again.,services/marketplace-service/internal/market/settings.go
+SETTLEMENT_NOT_POSSIBLE,409,"This is more than what is open, or the cost was corrected.",services/marketplace-service/internal/market/circles.go services/marketplace-service/internal/market/utilities.go
+STALE_CANONICAL_VERSION,409,A newer or equal canonical version is already projected.,services/marketplace-service/internal/supply/supply.go
+STAY_NOT_COMPLETED,409,Only a completed stay can be reviewed.,services/marketplace-service/internal/customer/customer.go
+TERMS_CHANGED,409,Release this hold and request a new quote to review the updated terms.,services/marketplace-service/internal/customer/commerce_terms.go
+USE_CHANGED,409,Read the request again.,services/marketplace-service/internal/market/rewards.go
+USE_TRANSACTION_ACTIONS,409,This stay is with a private host. Use the next_actions of its transaction.,services/marketplace-service/internal/market/stays.go
+VERIFICATION_MISMATCH,422,The check belongs to somebody else.,services/marketplace-service/internal/market/trust.go
+VERSION_CONFLICT,409,The application changed or was sent already. Read it again.,services/marketplace-service/internal/market/applications.go services/marketplace-service/internal/market/cases.go services/marketplace-service/internal/market/circles.go services/marketplace-service/internal/market/deals.go services/marketplace-service/internal/market/saved.go
+VISIT_CHANGED,409,Refresh the current booking and arrival estimate.,services/marketplace-service/internal/customer/service_bookings.go

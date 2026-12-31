@@ -428,8 +428,14 @@
     },
     "ListingMediaView": {
       "properties": {
+        "alternative_text": {
+          "type": "string"
+        },
         "is_cover": {
           "type": "boolean"
+        },
+        "kind": {
+          "type": "string"
         },
         "media_id": {
           "format": "uuid",
@@ -446,7 +452,9 @@
         "media_id",
         "position",
         "is_cover",
-        "media_status"
+        "media_status",
+        "kind",
+        "alternative_text"
       ],
       "type": "object"
     },

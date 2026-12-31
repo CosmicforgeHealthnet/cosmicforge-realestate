@@ -10549,10 +10549,11 @@
     "authorization": "The customer, a vendor and an artisan",
     "tests": [
       "TestCustomerConstructionRealProcess",
-      "TestServiceWarrantyEvidenceAndResponse",
+      "TestVendorEmergencyAndRecurringRealProcess",
+      "TestVendorArtisanPublicRouteCompatibility",
       "TestTimelyWorkmanshipClaim"
     ],
-    "result": "2 of 3 passed",
+    "result": "3 of 4 passed",
     "status": "INTERNAL_GAP_REMAINS",
     "remaining": "TestCustomerConstructionRealProcess: not run"
   },

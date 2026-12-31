@@ -141,10 +141,6 @@ func (s *svc) projectDefects(action string) http.HandlerFunc {
 				return none, err
 			}
 			if action == "report" {
-				if err == nil && d.Report == in && d.Valid(a) {
-					// Sent again: the report that is already there.
-					return domainkit.Change{Body: domainkit.ProjectDefects{Scope: a, Items: []domainkit.ProjectDefect{d}}}, nil
-				}
 				if err == nil {
 					return none, projectChanged()
 				}

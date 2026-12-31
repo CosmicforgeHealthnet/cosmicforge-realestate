@@ -314,16 +314,18 @@ func (h customerProjects) handover(ctx context.Context, a asked) (domainkit.Proj
 func (h customerProjects) defects(w http.ResponseWriter, r *http.Request) {
 	a, err := customerAsks(r, "id", "item_id")
 	var in *domainkit.ProjectDefectInput
+	key := ""
 	if err == nil && r.Method == http.MethodPost {
 		in = &domainkit.ProjectDefectInput{}
 		err = httpx.DecodeJSON(w, r, in, domainkit.MaxBody)
+		key = "customer-defect-" + in.Reference.String() // a repeated report is one report
 	}
 	var out domainkit.ProjectDefects
 	if err == nil {
 		scope, customer, e := projects.DefectScope(r.Context(), h.rt.Pool, a.id, a.item, a.who, h.rt.Now())
 		if err = e; err == nil {
 			ctx := requestcontext.WithActor(r.Context(), requestcontext.Actor{Domain: string(platform.DomainMarketplace), ID: customer})
-			out, err = scope.Defects(ctx, h.professionals, in, r.Header.Get("Idempotency-Key"), r.URL.Query().Get("before"))
+			out, err = scope.Defects(ctx, h.professionals, in, key, r.URL.Query().Get("before"))
 		}
 	}
 	respond(w, r, out, err)

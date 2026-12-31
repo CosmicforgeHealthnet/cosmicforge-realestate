@@ -16,7 +16,7 @@
       "admin-service": 19,
       "business-operations-service": 58,
       "individual-owner-service": 41,
-      "marketplace-service": 30,
+      "marketplace-service": 31,
       "media-document-service": 4,
       "notification-service": 22,
       "payment-service": 16,
@@ -1636,6 +1636,10 @@
       {
         "file": "00030_market_benefits.sql",
         "sha256_lf": "5240a1293166c2aa1ca530094e2e3ea593a6d3e453ce418fa68747f2f394d79d"
+      },
+      {
+        "file": "00031_search_order.sql",
+        "sha256_lf": "31ca9e6700cf9a2e05f837c099fd6fcce509ad39327adb1d2ad9e958a8f68f6a"
       }
     ],
     "media-document-service": [

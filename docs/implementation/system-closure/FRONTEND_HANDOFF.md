@@ -10,15 +10,15 @@ One address for everything: the API gateway. Paths begin with `/api/v1/`.
 
 | App for | Paths | Contract (`contracts/public/openapi/`) | Operations |
 |---|---|---|---|
-| Owners and companies: sign-in, workspaces, joint work | `/property-operations` | `property-operations.v1.yaml`, `property-operations-professional-services.yaml` | 169 + 318 |
+| Owners and companies: sign-in, workspaces, joint work | `/property-operations` | `property-operations.v1.yaml`, `property-operations-professional-services.yaml` | 236 + 318 |
 | Owners: their properties | `/owner` | `individual-owner-domain.yaml`, `individual-owner.yaml` | 387 + 43 |
 | Companies: their portfolio | `/business` | `business-operations.yaml` | 1,114 |
-| Property managers | `/property-manager` | `property-manager.yaml` | 268 |
-| Vendors and artisans | `/vendor-artisan` (`/artisan` is the same) | `artisan.yaml` | 1,072, each path counted twice |
-| Professionals and institutions | `/professional-services` | `professional-services.yaml` | 663 |
-| Customers: buyers, tenants, guests | `/marketplace` | `marketplace.yaml` | 311 |
-| Platform staff | `/admin` | `admin.yaml` | 224 |
-| Everybody, with their own token | `/media`, `/notifications`, `/payments`, `/verification` | the file of that name | 5, 5, 28, 2 |
+| Property managers | `/property-manager` | `property-manager.yaml` | 290 |
+| Vendors and artisans | `/vendor-artisan` (`/artisan` is the same) | `artisan.yaml` | 1,104, each path counted twice |
+| Professionals and institutions | `/professional-services` | `professional-services.yaml` | 681 |
+| Customers: buyers, tenants, guests | `/marketplace` | `marketplace.yaml` | 543, see the [Marketplace handoff](../ownesto-marketplace/25-FRONTEND-HANDOFF.md) |
+| Platform staff | `/admin` | `admin.yaml` | 257 |
+| Everybody, with their own token | `/media`, `/notifications`, `/payments`, `/verification` | the file of that name | 5, 5, 29, 2 |
 
 Examples: [`postman/`](../../../postman/README.md). More detail:
 [owners and companies](../property-operations-consolidation/frontend-handoff.md#one-sign-in-for-personal-and-company-work),

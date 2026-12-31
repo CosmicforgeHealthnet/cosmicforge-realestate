@@ -21,27 +21,25 @@ Reusable cryptographic/auth/session primitives live under `shared/go/`, but pers
 - Service-to-service calls carry calling service identity, request ID, trace ID, and actor/domain context where applicable.
 - Deployment packaging uses Docker; Docker is not required for local development.
 
-## Implemented capability (narrow, Business supply receiver)
+## What it does
 
-This service currently implements only the Marketplace-owned receiving side
-of the Business Operations supply contract `business-supply.v1`, as consumed
-by `business-operations-service/internal/distribution.MarketplaceClient`:
+Everything a customer does on the platform: accounts and Ownesto ID, search, saved
+places, trust passport, applications, leases, purchases, stays, building projects,
+goods and services, payments, conversations, reports, privacy. The documents are in
+[docs/implementation/ownesto-marketplace](../../docs/implementation/ownesto-marketplace/README.md).
 
-| Method | Path | Behaviour |
-|---|---|---|
-| POST | `/internal/v1/business-supply/connections/validate` | Registers/re-validates a first-party seller connection bound to the signed organisation, property and provider account |
-| POST | `/internal/v1/business-supply/commands` | Durable exactly-once acceptance (Idempotency-Key), canonical payload-hash verification, monotonic canonical version, listing projection update |
-| GET | `/internal/v1/business-supply/commands/{key}` | Authoritative readback; unknown commands are 404 |
-| GET | `/internal/v1/business-supply/connections/{id}/events` | Cursor feed of Marketplace customer events for Business intake |
-| POST | `/internal/v1/business-supply/connections/{id}/mapping-inspection` | Mapping proof for property/product/rate objects |
-| GET | `/internal/v1/business-supply/connections/{id}/listing` | Storefront projection readback |
+| Folder | Holds |
+|---|---|
+| `internal/customer` | Accounts, goods, orders, equipment, jobs, private short stays |
+| `internal/market` | Search, groups, deals, tenancies, acquisitions, projects, stays, trust, cases, settings, partners |
+| `internal/supply` | Rooms, rates and stock that companies publish (`business-supply.v1`), with exactly-once commands and an event feed |
+| `migrations` | `marketplace_db` |
 
-Contract: `contracts/internal/openapi/marketplace-service.yaml`. Database:
-`marketplace_db` migration `00001_business_supply.sql`. Tests:
-`tests/integration/supply_test.go` (real PostgreSQL) and
-`tests/e2e/marketplace_supply_test.go` (real migrate + api processes).
+Records of a deal belong to Property Operations, money to Payment. This service keeps
+a dated copy for lists and sends each step to the owner of the record.
 
-Not yet implemented (requires Marketplace consumer product functionality —
-customer accounts, discovery, checkout): producers of customer reservation
-events into `supply_events`, verified-stay reviews and funnel observations.
-Business intake of these remains fail-closed until they exist.
+Contracts: `contracts/public/openapi/marketplace.yaml` and
+`contracts/internal/openapi/marketplace-service.yaml`, both generated from the routes.
+
+Tests: `GOWORK=off go test ./...` with PostgreSQL and NATS; complete journeys with real
+processes are `TestCustomer…RealProcess` in `tests/e2e`.

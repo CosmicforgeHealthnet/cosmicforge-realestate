@@ -7601,8 +7601,12 @@ components:
       type: object
     ListingMediaView:
       properties:
+        alternative_text:
+          type: string
         is_cover:
           type: boolean
+        kind:
+          type: string
         media_id:
           format: uuid
           type: string
@@ -7615,6 +7619,8 @@ components:
         - position
         - is_cover
         - media_status
+        - kind
+        - alternative_text
       type: object
     ListingReasonInputInput:
       additionalProperties: false

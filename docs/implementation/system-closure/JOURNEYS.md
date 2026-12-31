@@ -44,6 +44,6 @@ signing in again.
 
 ## Not claimed
 
-A separate Customer backend does not exist here; customers use Marketplace. The
-tests do not contact live banks, registries, message carriers, CF Meet or an AI
+The journeys of customers stand in
+[their own document](../ownesto-marketplace/21-END-TO-END-JOURNEYS.md). The tests do not contact live banks, registries, message carriers, CF Meet or an AI
 service.

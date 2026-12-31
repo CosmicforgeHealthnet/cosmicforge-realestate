@@ -205,6 +205,10 @@ func TestMarketDiscoveryFindsOwnersAndCompanies(t *testing.T) {
 			t.Fatalf("%s: %s", query, r.Raw)
 		}
 	}
+	small := m.get(none, "/properties/search?journey=RENT&view=compact", 200).Items()[0].(map[string]any)
+	if small["title"] != "Bright flat near the lake" || small["features"] != nil {
+		t.Fatalf("a compact answer carries %v", small)
+	}
 	// Pages neither repeat nor lose a place, in every order.
 	for _, order := range []string{"newest", "price&currency=NGN", "price_desc&currency=NGN", "total&currency=NGN", "relevance", "verification", "confirmed", "rating", "price_per_sqm&currency=NGN", "distance&near=7.4,3.9&radius_km=100"} {
 		seen, after := []string{}, ""

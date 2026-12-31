@@ -83,6 +83,8 @@ jobs:
           docker compose --env-file "$RUNNER_TEMP/stack.env" -f docker-compose.yml -f ../../monitoring/docker-compose.yml config --no-env-resolution --quiet
       - name: The requirements register matches the code, contracts and recorded tests
         run: python scripts/closure/register.py --check
+      - name: The Marketplace documents match the code, contracts and recorded tests
+        run: python scripts/closure/marketplace_documents.py --check
       - name: Property Manager requirements matrix is rendered from its JSON source
         run: python scripts/contracts/render_pm_requirements_matrix.py --check
       - name: Property Manager catalogue (spec 19-23) matches the contracts, migrations and workers

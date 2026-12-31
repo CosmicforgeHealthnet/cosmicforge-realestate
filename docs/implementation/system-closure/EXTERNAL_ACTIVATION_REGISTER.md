@@ -7,7 +7,7 @@ Each open item is one of four kinds; the [requirements register](REQUIREMENTS_RE
 | `CREDENTIALS_PENDING` | Finished and tested here; an account, key or registration is missing | Resend and its sender domain, Termii, CosmicForge Pay sandbox merchant, CF Meet, Firebase, file store |
 | `EXTERNAL_CAPABILITY_UNAVAILABLE` | Another project or a partner does not offer it yet, or is not chosen | Live money and [eight abilities of CosmicForge Pay](../../deployment/cosmicforge-pay.md#what-cosmicforge-pay-still-has-to-offer), verification provider, official registers, travel channels, locks, signatures, lenders, insurers, market data, WhatsApp |
 | `DEPLOYMENT_PENDING` | Finished here; a server and the permission are missing | Staging, monitoring, malware scanner beside it, production |
-| `DEFERRED_SCOPE` | An assignment of its own | CosmicForge AI, Centralized Admin, Customer backend, web and mobile clients |
+| `DEFERRED_SCOPE` | An assignment of its own | CosmicForge AI, Centralized Admin, web and mobile clients |
 
 Everything here waits for an account, a contract or a decision outside this
 repository. The code is there and tested against labelled doubles, and for CosmicForge

@@ -563,8 +563,7 @@ func (m *Module) applyOffline(ctx context.Context, device string, op OfflineOp) 
 		return Receipt{}, cause
 	}
 	var err error
-	var rc Receipt
-	rc = Receipt{ClientOpID: op.ClientOpID, Outcome: "APPLIED"}
+	rc := Receipt{ClientOpID: op.ClientOpID, Outcome: "APPLIED"}
 	if !slices.Contains(offlineOps, op.Op) {
 		code := "HIGH_RISK_REQUIRES_LIVE"
 		rc.Outcome, rc.ReasonCode = "REJECTED", &code

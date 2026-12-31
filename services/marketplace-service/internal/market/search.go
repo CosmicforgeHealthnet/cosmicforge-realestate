@@ -213,7 +213,7 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request) {
 	limit, err := limitOf(q.Get("limit"), 24, 60)
 	var f map[string]string
 	if err == nil {
-		f, err = fromQuery(q, "limit", "sort", "cursor", "facets", "compact")
+		f, err = fromQuery(q, "limit", "sort", "cursor", "facets", "view")
 	}
 	if err != nil {
 		domainkit.Fail(w, r, err)
@@ -226,7 +226,7 @@ func (s *Service) search(w http.ResponseWriter, r *http.Request) {
 	}
 	out := map[string]any{"items": found, "next_cursor": next, "applied_filters": f, "supported_filters": filtersFor(strings.ToUpper(f["journey"])), "sort": q.Get("sort"), "as_of": s.RT.Now().UTC(),
 		"note": "Prices and availability are the last statement of the owner or company. They are checked again before anything is requested."}
-	if q.Get("compact") == "true" {
+	if q.Get("view") == "compact" {
 		out["items"] = compact(found)
 	}
 	if q.Get("facets") == "true" && q.Get("cursor") == "" {

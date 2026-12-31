@@ -4335,8 +4335,12 @@ components:
       type: object
     ListingMediaView:
       properties:
+        alternative_text:
+          type: string
         is_cover:
           type: boolean
+        kind:
+          type: string
         media_id:
           format: uuid
           type: string
@@ -4349,6 +4353,8 @@ components:
         - position
         - is_cover
         - media_status
+        - kind
+        - alternative_text
       type: object
     ListingReasonInputInput:
       additionalProperties: false
@@ -4711,6 +4717,35 @@ components:
         - version
         - created_at
       type: object
+    ManagedDeparture:
+      properties:
+        id:
+          format: uuid
+          type: string
+        inspection_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        keys_returned:
+          type: boolean
+        move_out_date:
+          type: string
+        return_to_market:
+          type:
+            - boolean
+            - "null"
+        status:
+          type: string
+        version:
+          type: integer
+      required:
+        - id
+        - status
+        - version
+        - move_out_date
+        - keys_returned
+      type: object
     ManagedGrant:
       properties:
         action:
@@ -4759,6 +4794,170 @@ components:
         - action
         - digest
         - terms
+      type: object
+    ManagedNotice:
+      properties:
+        can_issue:
+          type: boolean
+        delivery_channel:
+          type: string
+        effective_date:
+          type:
+            - string
+            - "null"
+        id:
+          format: uuid
+          type: string
+        issued_by:
+          type: string
+        notice_type:
+          type: string
+        status:
+          type: string
+        summary:
+          type: string
+        template_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        version:
+          type: integer
+      required:
+        - can_issue
+        - id
+        - notice_type
+        - summary
+        - status
+        - version
+        - issued_by
+        - delivery_channel
+      type: object
+    ManagedTenancyView:
+      properties:
+        agreement_id:
+          format: uuid
+          type: string
+        checklists:
+          items:
+            $ref: '#/components/schemas/ChecklistSummary'
+          type: array
+        created_at:
+          format: date-time
+          type: string
+        currency:
+          type: string
+        customer_ref_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        deposit:
+          oneOf:
+            - $ref: '#/components/schemas/DepositView'
+            - type: "null"
+        deposit_handling:
+          type: string
+        dispute_flag:
+          description: A dispute is open; the lifecycle is unchanged
+          type: boolean
+        due_day:
+          type: integer
+        end_date:
+          type:
+            - string
+            - "null"
+        end_reason:
+          type:
+            - string
+            - "null"
+        ended_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        frequency:
+          type: string
+        id:
+          format: uuid
+          type: string
+        listing_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        move_in_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        move_out:
+          oneOf:
+            - $ref: '#/components/schemas/ManagedDeparture'
+            - type: "null"
+        notice_options:
+          items:
+            $ref: '#/components/schemas/ManagerNoticeOption'
+          type: array
+        outstanding:
+          oneOf:
+            - $ref: '#/components/schemas/OutstandingView'
+            - type: "null"
+        property_id:
+          format: uuid
+          type: string
+        recent_notices:
+          items:
+            $ref: '#/components/schemas/ManagedNotice'
+          type: array
+        recurring_fees_minor:
+          type: integer
+        rent_collection:
+          type: string
+        rent_minor:
+          type: integer
+        start_date:
+          type: string
+        status:
+          type: string
+        template_required:
+          items:
+            type: string
+          type: array
+        tenant_display_name:
+          type: string
+        termination_effective_date:
+          type:
+            - string
+            - "null"
+        unit_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        version:
+          type: integer
+      required:
+        - id
+        - property_id
+        - agreement_id
+        - tenant_display_name
+        - status
+        - start_date
+        - rent_minor
+        - recurring_fees_minor
+        - currency
+        - frequency
+        - due_day
+        - rent_collection
+        - deposit_handling
+        - dispute_flag
+        - checklists
+        - version
+        - created_at
+        - recent_notices
+        - template_required
+        - notice_options
       type: object
     ManagedTerms:
       properties:
@@ -4963,6 +5162,26 @@ components:
         - state
         - permission_version
         - expires_at
+      type: object
+    ManagerNoticeOption:
+      properties:
+        id:
+          format: uuid
+          type: string
+        min_notice_days:
+          type: integer
+        notice_type:
+          type: string
+        title:
+          type: string
+        version:
+          type: integer
+      required:
+        - id
+        - notice_type
+        - title
+        - version
+        - min_notice_days
       type: object
     ManagerResponseInputInput:
       additionalProperties: false
@@ -10460,6 +10679,17 @@ paths:
           schema:
             format: uuid
             type: string
+        - in: query
+          name: cursor
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            default: 20
+            maximum: 100
+            minimum: 1
+            type: integer
       responses:
         "200":
           content:
@@ -10470,8 +10700,11 @@ paths:
                     items:
                       description: Embedded JSON document
                     type: array
+                  page:
+                    $ref: '#/components/schemas/Page'
                 required:
                   - data
+                  - page
                 type: object
           description: OK
         "400":
@@ -10548,6 +10781,17 @@ paths:
           schema:
             format: uuid
             type: string
+        - in: query
+          name: cursor
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            default: 20
+            maximum: 100
+            minimum: 1
+            type: integer
       responses:
         "200":
           content:
@@ -10558,8 +10802,11 @@ paths:
                     items:
                       description: Embedded JSON document
                     type: array
+                  page:
+                    $ref: '#/components/schemas/Page'
                 required:
                   - data
+                  - page
                 type: object
           description: OK
         "400":
@@ -10687,6 +10934,17 @@ paths:
           schema:
             format: uuid
             type: string
+        - in: query
+          name: cursor
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            default: 20
+            maximum: 100
+            minimum: 1
+            type: integer
       responses:
         "200":
           content:
@@ -10697,8 +10955,11 @@ paths:
                     items:
                       description: Embedded JSON document
                     type: array
+                  page:
+                    $ref: '#/components/schemas/Page'
                 required:
                   - data
+                  - page
                 type: object
           description: OK
         "400":
@@ -10775,6 +11036,17 @@ paths:
           schema:
             format: uuid
             type: string
+        - in: query
+          name: cursor
+          schema:
+            type: string
+        - in: query
+          name: limit
+          schema:
+            default: 20
+            maximum: 100
+            minimum: 1
+            type: integer
       responses:
         "200":
           content:
@@ -10785,8 +11057,11 @@ paths:
                     items:
                       description: Embedded JSON document
                     type: array
+                  page:
+                    $ref: '#/components/schemas/Page'
                 required:
                   - data
+                  - page
                 type: object
           description: OK
         "400":
@@ -10873,7 +11148,7 @@ paths:
                 properties:
                   data:
                     items:
-                      $ref: '#/components/schemas/TenancyView'
+                      $ref: '#/components/schemas/ManagedTenancyView'
                     type: array
                   page:
                     $ref: '#/components/schemas/Page'
