@@ -112,7 +112,7 @@ func Compose(rt *domainkit.Runtime, deps Deps) *Service {
 		fm.SetRevenue(fees.OwnerRevenue(rt))
 	}
 	return &Service{Identity: id, Firms: firms.New(rt, deps.Firms), Verification: verification.New(rt, deps.Verification), Catalogue: catalogue.New(rt), Appointments: appointments.New(rt), Delegation: delegation.New(rt), Commands: commands.New(rt, id.StepUp).WithSupply(deps.Artisans), Fieldwork: fieldwork.New(rt), Reports: reports.New(rt), Fees: fm, Workspace: workspace.New(rt, id.StepUp), Retention: workers.NewRetention(rt), Communication: communication.New(rt), Notify: notify.New(rt, deps.Identity.Mailer), Trust: trust.New(rt), AdminCases: admincases.New(rt, deps.Admin),
-		Providers: providers.New(rt, deps.Artisans, deps.Professionals, nil)}
+		Providers: providers.New(rt, deps.Artisans, deps.Professionals, nil).WithStepUp(id.StepUp)}
 }
 
 // Routes is the full route registry.

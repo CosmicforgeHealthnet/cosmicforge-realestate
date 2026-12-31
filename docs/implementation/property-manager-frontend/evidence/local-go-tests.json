@@ -30350,5 +30350,96 @@
     "Test": "TestVendorArtisanAliasDelegation",
     "Action": "pass",
     "Elapsed": 0.01
+  },
+  {
+    "run": "pm-waiver-gen",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestGeneratedFilesAreCurrent",
+    "Action": "pass",
+    "Elapsed": 1.4
+  },
+  {
+    "run": "pm-waiver-gen",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestClientDefinitions",
+    "Action": "pass",
+    "Elapsed": 0.04
+  },
+  {
+    "run": "pm-waiver-gen",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestSessionsDevicesRefreshReuseAndImmediateRevocation",
+    "Action": "pass",
+    "Elapsed": 2.21
+  },
+  {
+    "run": "pm-waiver-gen",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestStepUpAndEmailChange",
+    "Action": "pass",
+    "Elapsed": 1.33
+  },
+  {
+    "run": "pm-waiver-gen",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestManagerWorksWithProfessionalsUnderMandate",
+    "Action": "pass",
+    "Elapsed": 1.58
+  },
+  {
+    "run": "pm-pro-repeat3",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/service",
+    "Test": "TestPSMigrationPopulatedUpgrade",
+    "Action": "pass",
+    "Elapsed": 5.02
+  },
+  {
+    "run": "pm-pro-repeat3",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/service",
+    "Test": "TestPSMigrationInterruptionAndRestore",
+    "Action": "pass",
+    "Elapsed": 7.9
+  },
+  {
+    "run": "pm-pro-repeat3",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/service",
+    "Test": "TestManagerRepeatEnquiries/manager",
+    "Action": "pass",
+    "Elapsed": 0.05
+  },
+  {
+    "run": "pm-pro-repeat3",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/service",
+    "Test": "TestManagerRepeatEnquiries/mismatched",
+    "Action": "pass",
+    "Elapsed": 0.02
+  },
+  {
+    "run": "pm-pro-repeat3",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/service",
+    "Test": "TestManagerRepeatEnquiries/marketplace",
+    "Action": "pass",
+    "Elapsed": 0.01
+  },
+  {
+    "run": "pm-pro-repeat3",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/service",
+    "Test": "TestManagerRepeatEnquiries",
+    "Action": "pass",
+    "Elapsed": 2.6
+  },
+  {
+    "run": "pm-pro-repeat3",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/service",
+    "Test": "TestPS15CalendarConcurrencyAndVisit",
+    "Action": "pass",
+    "Elapsed": 2.78
+  },
+  {
+    "run": "pm-waiver2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerProfessionalBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 72.97
   }
 ]

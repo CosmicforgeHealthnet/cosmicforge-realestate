@@ -40,6 +40,7 @@ type Module struct {
 	rt                      *domainkit.Runtime
 	artisans, professionals Doer
 	ranker                  Ranker
+	stepUp                  func(context.Context) error
 }
 
 // New builds the module; a nil client fails that search closed. model may be
@@ -47,6 +48,9 @@ type Module struct {
 func New(rt *domainkit.Runtime, artisans, professionals Doer, model Ranker) *Module {
 	return &Module{rt: rt, artisans: artisans, professionals: professionals, ranker: model}
 }
+
+// WithStepUp uses the caller's current login for sensitive delegated decisions.
+func (m *Module) WithStepUp(verify func(context.Context) error) *Module { m.stepUp = verify; return m }
 
 // Routes declares the module's HTTP operations.
 func (m *Module) Routes() []api.Route {

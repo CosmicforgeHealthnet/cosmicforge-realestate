@@ -743198,7 +743198,7 @@
                     "waive"
                   ]
                 },
-                "description": "Consent to a disclosed conflict that may be waived. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/requests/{id}/conflict/waive in the Professional Services contract."
+                "description": "Consent to a disclosed conflict that may be waived after step-up on this session. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/requests/{id}/conflict/waive in the Professional Services contract."
               }
             },
             {

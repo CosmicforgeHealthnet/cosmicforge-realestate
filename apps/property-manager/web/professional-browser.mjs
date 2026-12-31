@@ -103,6 +103,30 @@ try {
   await outputs.fill("Signed report");
   await submit("P220", "Request a quote", true);
   await area.getByText(purpose, { exact: true }).waitFor();
+  await interact("disclose");
+  step = "professional disclosure";
+  await localClick("Requests");
+  await area.getByText(purpose, { exact: true }).click();
+  await area.getByText("We reviewed the title for a previous owner.").waitFor();
+  await area.getByText("Confirm your identity for sensitive changes").click();
+  await submit("P040", "Request a security code");
+  await expect
+    .poll(
+      async () => {
+        const v = await (await fetch(delivery + "/otp")).text();
+        if (!/^\d{6}$/.test(v) || v === code) return false;
+        await area.getByLabel(/Code sent to/).fill(v);
+        return true;
+      },
+      { timeout: 45000 },
+    )
+    .toBe(true);
+  await submit("P041", "Verify security code");
+  await area.getByText(/Last confirmed until/).waitFor();
+  await area.getByLabel(/I have reviewed these conflicts/).check();
+  await area.getByLabel("Full name", { exact: true }).fill("Ama at Coastline");
+  await submit("P223", "Waive disclosed conflict", true);
+  await area.getByText("Waived", { exact: true }).waitFor();
   await interact("quote");
   step = "Read the professional quote";
   await localClick("Requests");
@@ -132,6 +156,27 @@ try {
     "minlength",
     "2",
   );
+  await area.getByText("Conversation permissions").click();
+  const consent = area
+    .locator("details")
+    .filter({ hasText: "Conversation permissions" })
+    .last();
+  await consent.locator("input[name=messages]").check();
+  await submit("P191", "Open conversation", true);
+  await expect(consent.locator("input[name=messages]")).toBeChecked();
+  await consent.locator("input[name=voice]").check();
+  const check = page.waitForResponse((r) => r.url().endsWith("/session/P192"));
+  await submit("P193", "Update consent");
+  const readback = (await (await check).json()).data;
+  if (
+    !readback.consent.voice ||
+    !readback.consent.messages ||
+    readback.consent.video
+  )
+    throw Error("consent mismatch");
+  await submit("P194", "Leave conversation", true);
+  await expect(button("Open conversation")).toBeVisible();
+  await area.getByText("Conversation permissions").click();
   await area.getByText("Scope, expenses and cancellation").click();
   await capture("professional-quote");
   await expect(
@@ -143,6 +188,43 @@ try {
     .fill("The property owner chose a different scope");
   await submit("P213", "Decline quote", true);
   await area.getByText("Declined", { exact: true }).first().waitFor();
+  for (const [name, op] of [
+    ["Visits", "P184"],
+    ["Engagements", "P203"],
+    ["Reports", "P214"],
+    ["Complaints", "P188"],
+    ["Timeline", "P226"],
+  ]) {
+    step = "review " + name;
+    const pending = page.waitForResponse((r) =>
+      r.url().endsWith("/session/" + op),
+    );
+    await localClick(name);
+    const res = await pending;
+    if (!res.ok()) throw Error(op);
+    const body = (await res.json()).data;
+    if (op !== "P226" && body.items?.length !== 0)
+      throw Error("unexpected private work");
+    if (op === "P226")
+      await area.getByRole("heading", { name: "Engagement history" }).waitFor();
+  }
+  step = "withdraw a new request";
+  await localClick("Find a service");
+  await area.getByText("Careful TITLE_SEARCH", { exact: true }).click();
+  await area.getByLabel("Purpose").fill("Check a second title entry");
+  await area
+    .getByLabel("Scope of work")
+    .fill("Compare the registered charges with the second title entry");
+  await area.getByLabel("Deliverables, one per line").fill("Signed report");
+  await submit("P220", "Request a quote", true);
+  await area.getByText("Check a second title entry", { exact: true }).waitFor();
+  await area.locator("summary").filter({ hasText: "Withdraw request" }).click();
+  await area
+    .getByLabel("Reason", { exact: true })
+    .last()
+    .fill("Principal withdrew the request for a second search");
+  await submit("P225", "Withdraw request", true);
+  await area.getByText("Withdrawn", { exact: true }).first().waitFor();
   await click("Sign out");
   console.log(JSON.stringify(seen));
 } catch (error) {

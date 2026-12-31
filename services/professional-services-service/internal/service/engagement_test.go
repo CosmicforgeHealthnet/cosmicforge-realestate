@@ -365,8 +365,11 @@ func TestPS15CalendarConcurrencyAndVisit(t *testing.T) {
 	p.ok("PUT", "/availability", map[string]any{"timezone": "Africa/Lagos", "rules": []any{map[string]any{"weekday": int(day.Weekday()), "starts_minute": 480, "ends_minute": 1080}}})
 	p.refused(409, "OUTSIDE_AVAILABILITY", "POST", "/bookings", map[string]any{"mandate_id": ma, "kind": "SITE_VISIT", "mode": "IN_PERSON", "title": "Too early", "local_start": local("05:00"), "timezone": "Africa/Lagos", "minutes": 60})
 	va, vb := visit(ma, "10:00"), visit(mb, "10:30")
-	if at := va["starts_at"].(string); !strings.Contains(at, "T09:00:00") {
-		t.Fatalf("10:00 in Lagos became %s", at)
+	// Timestamptz may be decoded in the database driver's local zone.
+	// Compare the entire UTC instant, including the calendar date.
+	instant, parseErr := time.Parse(time.RFC3339Nano, va["starts_at"].(string))
+	if parseErr != nil || !instant.Equal(time.Date(day.Year(), day.Month(), day.Day(), 9, 0, 0, 0, time.UTC)) {
+		t.Fatalf("10:00 in Lagos became %v", va["starts_at"])
 	}
 	p.refused(409, "CLIENT_CONFIRMS", "POST", "/bookings/"+va["id"].(string)+"/confirm", nil)
 	res := make([]domaintest.Response, 2)

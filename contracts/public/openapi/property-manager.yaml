@@ -63711,7 +63711,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Consent to a disclosed conflict that may be waived. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/requests/{id}/conflict/waive in the Professional Services contract."
+        "summary": "Consent to a disclosed conflict that may be waived after step-up on this session. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/requests/{id}/conflict/waive in the Professional Services contract."
       }
     },
     "/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/requests/{id}/messages": {

@@ -77,7 +77,20 @@ func TestManagerWorksWithProfessionalsUnderMandate(t *testing.T) {
 	status("visit", k.Actor(mgr, "POST", at(mandate)+"/bookings/"+ids.New().String()+"/answer", "b1", map[string]any{}), 200)
 	status("offerings", k.Actor(mgr, "GET", at(mandate)+"/offerings?accepting=true", "", nil), 200)
 	status("offering readback", k.Actor(mgr, "GET", at(mandate)+"/offerings/"+ids.New().String(), "", nil), 200)
+	waive := "/requests/" + ids.New().String() + "/conflict/waive"
+	consent := map[string]any{"digest": strings.Repeat("a", 64), "name": "Ola Lee"}
 	n := len(ps.paths)
+	status("without personal confirmation", k.Actor(mgr, "POST", at(mandate)+waive, "waive-0", consent), 403)
+	if len(ps.paths) != n {
+		t.Fatal("unconfirmed waiver reached professionals")
+	}
+	k.stepUp(mgr, "ola@pm.test")
+	status("confirmed waiver", k.Actor(mgr, "POST", at(mandate)+waive, "waive-1", consent), 200)
+	if len(ps.paths) != n+1 || ps.orgs[n].String() != mandate || ps.who[n] != mgr || ps.body["digest"] != consent["digest"] {
+		t.Fatal("waiver binding")
+	}
+	n = len(ps.paths)
+	status("insufficient authority after confirmation", k.Actor(mgr, "POST", at(bare)+waive, "waive-2", consent), 403)
 	status("unassigned directory", k.Actor(stranger, "GET", at(mandate)+"/offerings", "", nil), 404)
 	status("missing directory permission", k.Actor(mgr, "GET", at(bare)+"/offerings", "", nil), 403)
 	status("wrong timeline", k.Actor(mgr, "GET", at(mandate)+"/timeline?property_ref="+ids.New().String(), "", nil), 403)
@@ -90,6 +103,10 @@ func TestManagerWorksWithProfessionalsUnderMandate(t *testing.T) {
 		status(step, k.Actor(mgr, "POST", at(mandate)+strings.Replace(step, "{id}", ids.New().String(), 1), "m1", map[string]any{}), 404)
 	}
 	give("REVOKED", 2, assignment, property, "professionals.appoint")
+	status("confirmed waiver after revocation", k.Actor(mgr, "POST", at(mandate)+waive, "waive-3", consent), 403)
+	for _, suffix := range []string{"files/" + ids.New().String() + "/complete", "evidence/" + ids.New().String() + "/download", "reports/" + ids.New().String() + "/files/" + ids.New().String() + "/download"} {
+		status("private file after revocation", k.Actor(mgr, "POST", at(mandate)+"/"+suffix, ids.New().String(), map[string]any{}), 403)
+	}
 	status("after revocation", k.Actor(mgr, "GET", at(mandate)+"/reports", "", nil), 403)
 	status("directory after revocation", k.Actor(mgr, "GET", at(mandate)+"/offerings", "", nil), 403)
 	if len(ps.paths) != n {

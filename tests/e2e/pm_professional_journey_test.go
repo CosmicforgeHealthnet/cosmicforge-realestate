@@ -27,7 +27,7 @@ func TestPropertyManagerProfessionalBrowserRealProcess(t *testing.T) {
 	m := p.managedListing(t, "pmlegal", []string{"property.view", "professionals.appoint"})
 	manager := &member{p: p, token: m.mgrTok, base: "/api/v1/property-manager/professional-services/OWNER/" + m.mandateID}
 	var asked string
-	quote := func() string {
+	disclose := func() string {
 		rows := list(manager.ok("GET", "/requests", nil))
 		if len(rows) != 1 {
 			t.Fatal("expected exactly one professional request")
@@ -37,12 +37,23 @@ func TestPropertyManagerProfessionalBrowserRealProcess(t *testing.T) {
 		if r["purpose"] != "Review the registered title" || r["offering_id"] != offering {
 			t.Fatal("wrong request")
 		}
-		offer := law.quote(asked, 5000000)
+		disclosure := law.ok("POST", "/requests/"+asked+"/conflicts", fields{"statement": "I searched my records and asked my colleagues about this matter.", "interests": []fields{{"code": "PRIOR_WORK", "detail": "We reviewed the title for a previous owner."}}})
+		if disclosure["outcome"] != "WAIVER_REQUIRED" {
+			t.Fatal("expected a waivable disclosure")
+		}
+		manager.refused(403, "STEP_UP_REQUIRED", "POST", "/requests/"+asked+"/conflict/waive", fields{"digest": disclosure["digest"], "name": "Synthetic reviewer"})
+		return ""
+	}
+	quote := func() string {
+		if manager.ok("GET", "/requests/"+asked+"/conflict", nil)["outcome"] != "WAIVED" {
+			t.Fatal("waiver was not recorded")
+		}
+		offer := law.offer(asked, 5000000)
 		manager.refused(404, "", "POST", "/quotes/"+idIn(offer)+"/accept", accepts(offer))
 		manager.refused(403, "", "POST", "/requests", fields{"offering_id": offering, "service": "TITLE_SEARCH", "property_ref": ids.New()})
 		return ""
 	}
-	runWithCounterparties(t, p.platformEnv, m.mgrEmail, freeAddr(t), "professional-browser.mjs", []counterparty{{"quote", quote}}, "PM_TEST_PROPERTY="+m.propertyID.String())
+	runWithCounterparties(t, p.platformEnv, m.mgrEmail, freeAddr(t), "professional-browser.mjs", []counterparty{{"disclose", disclose}, {"quote", quote}}, "PM_TEST_PROPERTY="+m.propertyID.String())
 	r := manager.ok("GET", "/requests/"+asked, nil)
 	q := r["quotes"].([]any)
 	if len(q) != 1 || q[0].(fields)["state"] != "DECLINED" {

@@ -528,6 +528,8 @@ class _ProfessionalState extends State<ProfessionalPanel> {
               children: [
                 Text('Conflicts · ${title(c.outcome ?? '')}'),
                 Text(c.statement ?? ''),
+                ...c.interests?.map((t) => _fact(title(t.code), t.detail)) ??
+                    [],
                 ...c.findings?.map((t) => Text(t.detail ?? '')) ?? [],
                 if (active &&
                     c.outcome == 'WAIVER_REQUIRED' &&
