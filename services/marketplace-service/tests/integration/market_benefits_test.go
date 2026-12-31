@@ -145,6 +145,19 @@ func TestCustomerOpensACode(t *testing.T) {
 		}
 		return 404, nil
 	}
+	m.reply = func(c domaintest.Call) (int, any) {
+		if c.Method == "GET" && c.Path == desk+"/access/"+pass.String() {
+			if c.Actor != ada {
+				return 404, nil
+			}
+			return 200, entry
+		}
+		return d.answer(c)
+	}
+	if one := m.get(ada, "/access/"+pass.String(), 200).Data(); one["record_id"] != record || one["state"] != "VALID" {
+		t.Fatalf("access %v", one)
+	}
+	m.get(m.named("eve.door@example.test"), "/access/"+pass.String(), 404)
 	v := m.do(ada, "POST", "/access/"+pass.String()+"/code", map[string]any{}, 200).Data()
 	if v["code"] != "8264" || obj(v["access"])["record_id"] != record {
 		t.Fatalf("code %v", v)

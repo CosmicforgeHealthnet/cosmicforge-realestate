@@ -2,6 +2,7 @@ package usecases
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
@@ -22,7 +23,7 @@ func (s *svc) projectPhoto(w http.ResponseWriter, r *http.Request) {
 	caller, e := domainkit.RequireCaller(ctx, platform.ProfessionalServicesService, platform.IndividualOwnerService, platform.BusinessOperationsService, platform.PropertyOperationsService)
 	source := domainkit.ProjectSourceOf(caller.Service)
 	inspect := caller.Service == platform.ProfessionalServicesService
-	if e != nil || !p.Valid() || inspect != (in.Grant == nil) {
+	if e != nil || !p.Valid() || inspect != (in.Grant == nil) || inspect && in.Accepted {
 		domainkit.Fail(w, r, missingProject())
 		return
 	}
@@ -44,14 +45,20 @@ func (s *svc) projectPhoto(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, projectError(e))
 		return
 	}
-	plan, e := s.approvedSchedule(ctx, contract, digest)
-	if e != nil {
-		domainkit.Fail(w, r, e)
-		return
-	}
-	if plan.Grant.ID != grant || plan.Grant.Inspector != inspector || (!inspect && plan.Grant.Source != source) {
-		domainkit.Fail(w, r, staleProject())
-		return
+	// The row above binds the photograph to this grant of this source. Until
+	// the source accepted the works, their contract must also still stand.
+	var until time.Time
+	if !in.Accepted {
+		plan, e := s.approvedSchedule(ctx, contract, digest)
+		if e != nil {
+			domainkit.Fail(w, r, e)
+			return
+		}
+		if plan.Grant.ID != grant || plan.Grant.Inspector != inspector || (!inspect && plan.Grant.Source != source) {
+			domainkit.Fail(w, r, staleProject())
+			return
+		}
+		until = plan.Grant.Expires
 	}
 	scope := "PROJECT_SOURCE"
 	if inspect {
@@ -63,7 +70,7 @@ func (s *svc) projectPhoto(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, e)
 		return
 	}
-	if link.Expires.After(plan.Grant.Expires) {
+	if !in.Accepted && link.Expires.After(until) {
 		domainkit.Fail(w, r, staleProject())
 		return
 	}

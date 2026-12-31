@@ -96,4 +96,14 @@ func TestCustomerWritesAndReviews(t *testing.T) {
 	if sent = d.writes[len(d.writes)-1]; sent.Body["record_id"] != source.String() || sent.Body["overall"].(float64) != 2 {
 		t.Fatalf("sent %+v", sent)
 	}
+	d.onWrite = func(domaintest.Call) (int, any) {
+		return 200, map[string]any{"id": review, "source_domain": "individual-owner", "kind": "tenancy", "record_id": source, "overall": 2, "state": "APPEALED", "version": 3, "created_at": now, "updated_at": now}
+	}
+	m.do(ada, "POST", "/place-reviews/"+review.String()+"/appeal", map[string]any{"version": 2, "statement": "short"}, 400)
+	if v = m.do(ada, "POST", "/place-reviews/"+review.String()+"/appeal", map[string]any{"version": 2, "statement": "I lived there and it did leak."}, 200).Data(); v["state"] != "APPEALED" || v["record_id"] != record {
+		t.Fatalf("appeal %v", v)
+	}
+	if sent = d.writes[len(d.writes)-1]; sent.Path != desk+"/reviews/"+review.String()+"/appeal" || sent.Actor != ada {
+		t.Fatalf("sent %+v", sent)
+	}
 }

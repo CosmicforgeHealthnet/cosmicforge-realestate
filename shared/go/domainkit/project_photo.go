@@ -28,6 +28,9 @@ func (p ProjectPhoto) Valid() bool {
 type ProjectPhotoScope struct {
 	Photo ProjectPhoto `json:"photo"`
 	Grant *ids.ID      `json:"grant_id,omitempty"`
+	// Accepted is the word of the property source that it accepted the works.
+	// Their contract ended with that, and the photographs stay readable.
+	Accepted bool `json:"accepted,omitempty"`
 }
 
 // Only the current property source may attach a grant ID. The inspector
@@ -51,7 +54,7 @@ func (p ProjectPhoto) Read(ctx context.Context, provider *httpx.Client, receipt 
 		}
 		for _, x := range h.Outcome.Lines {
 			if p.Request == x.Request && x.Booking != nil && p.Booking == *x.Booking && p.Digest == x.Evidence {
-				scope.Grant = &h.Outcome.Grant
+				scope.Grant, scope.Accepted = &h.Outcome.Grant, receipt.AcceptedAt != nil
 				break
 			}
 		}

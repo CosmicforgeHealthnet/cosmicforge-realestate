@@ -8414,6 +8414,10 @@
                   "grant_id": {
                     "type": "string",
                     "format": "uuid"
+                  },
+                  "accepted": {
+                    "type": "boolean",
+                    "description": "With grant_id only: the property source accepted these works, so their contract no longer needs to stand."
                   }
                 },
                 "required": [

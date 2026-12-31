@@ -109,6 +109,10 @@ func TestCompanyDealPassesToAColleague(t *testing.T) {
 	// Ben hands it on. A deal has one holder at a time.
 	next := join(dee, id, "Dee", "VIEW", "ACT", "SIGN")
 	again := m.do(ben, "POST", "/groups/"+id+"/handovers", map[string]any{"record_id": deal, "member_id": next, "reason": "I move on"}, 201).Data()
+	if n := len(m.get(ben, "/groups/"+id+"/handovers", 200).Items()); n != 2 {
+		t.Fatalf("%d handovers of the company", n)
+	}
+	m.get(m.named("stranger.deals@example.test"), "/groups/"+id+"/handovers", 404)
 	m.do(dee, "POST", "/groups/"+id+"/handovers/"+again["id"].(string)+"/answer", map[string]any{"accept": true}, 200)
 	act(ben, 403)
 	if list := m.get(dee, "/transactions", 200).Items(); len(list) != 2 {

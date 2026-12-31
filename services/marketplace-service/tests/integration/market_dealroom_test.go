@@ -1,6 +1,7 @@
 package integration
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -14,9 +15,12 @@ func TestBuyerFollowsTheBuildAndEscalates(t *testing.T) {
 	m := newMarket(t)
 	ada, eve := m.named("ada.offplan@example.test"), m.named("eve.offplan@example.test")
 	d := newDesk(m)
-	flat, remedy, file := ids.New(), ids.New(), ids.New()
+	flat, remedy, file, picture := ids.New(), ids.New(), ids.New(), ids.New()
 	d.add(ada, map[string]any{"id": flat, "kind": "development_allocation", "source_domain": "business-operations", "organisation_id": ids.New(), "state": "CONTRACTED", "title": "Flat 4B"})
 	m.reply = func(c domaintest.Call) (int, any) {
+		if c.Path == desk+"/deal-files/"+file.String()+"/read" && c.Actor == ada {
+			return 200, map[string]any{"media_id": picture}
+		}
 		if c.Path != desk+"/deals/business-operations/development_allocation/"+flat.String() {
 			return d.answer(c)
 		}
@@ -30,6 +34,12 @@ func TestBuyerFollowsTheBuildAndEscalates(t *testing.T) {
 	}
 	m.get(eve, "/transactions/"+record+"/progress", 404)
 	m.get(ada, "/transactions/"+record+"/files/"+ids.New().String()+"/link", 404)
+	m.get(eve, "/transactions/"+record+"/files/"+file.String()+"/link", 404)
+	m.get(ada, "/transactions/"+record+"/files/"+file.String()+"/link", 200)
+	opened := m.Media.Calls()[len(m.Media.Calls())-1]
+	if mark, _ := opened.Body["mark"].(string); !strings.HasSuffix(opened.Path, picture.String()+"/download-url") || !strings.HasPrefix(mark, "Shared copy ") {
+		t.Fatalf("opened %+v", opened)
+	}
 
 	one := map[string]any{"id": remedy, "source_domain": "business-operations", "kind": "development_allocation", "record_id": flat, "reason": "DELAY", "wanted": "COMPENSATION", "state": "ASKED", "facts": map[string]any{}, "facts_support_it": true, "version": 1}
 	d.onWrite = func(c domaintest.Call) (int, any) {

@@ -525,6 +525,15 @@ func exerciseCrewLifecycle(t *testing.T, k *domaintest.Kit, owner ids.ID, worksp
 	stale.Store(true)
 	expect(inspect(inspector, photo), 409)
 	expect(sourcePhoto(platform.BusinessOperationsService, plan.Grant.ID), 409)
+	// The source keeps the photographs of works that it accepted, although
+	// their contract ended. Nobody else may say so.
+	accepted := func(service platform.Service, actor, grantID ids.ID) domaintest.Response {
+		return k.Service(service, actor, "POST", "/vendor-artisan/"+photoPath, "", domainkit.ProjectPhotoScope{Photo: photo, Grant: &grantID, Accepted: true})
+	}
+	checkPhoto(accepted(platform.BusinessOperationsService, ids.Nil, plan.Grant.ID), after[0])
+	expect(accepted(platform.BusinessOperationsService, ids.Nil, ids.New()), 404)
+	expect(accepted(platform.IndividualOwnerService, ids.Nil, plan.Grant.ID), 404)
+	expect(project(inspector, photoPath, domainkit.ProjectPhotoScope{Photo: photo, Accepted: true}), 404)
 	stale.Store(false)
 	final := expect(project(inspector, completionPath, nil), 200)
 	evidence := final["lines"].([]any)[0].(map[string]any)
