@@ -261,6 +261,29 @@ func (h propertyClaims) mountHolderDeals(r chi.Router, listed func(capability st
 		list, err := relations.Remedies(ctx, h.rt.Pool, p, property)
 		return map[string]any{"items": list}, err
 	}))
+	r.Get(Prefix+"/workspaces/{id}/construction-files/{file_id}", func(w http.ResponseWriter, r *http.Request) {
+		party, may, ok := h.holderSpeaks(w, r)
+		if !ok {
+			return
+		}
+		id, err := item(r, "file_id")
+		var p relations.Party
+		if err == nil {
+			p, err = party(r.Context())
+		}
+		var f relations.BuildingFile
+		if err == nil {
+			f, err = relations.FindBuildingFile(r.Context(), h.rt.Pool, p, id)
+		}
+		if err == nil {
+			err = may(r.Context(), p, "pms:read", f.Property)
+		}
+		var out any
+		if err == nil {
+			out, err = h.files.link(r.Context(), f.Source, f.Media, "construction-record")
+		}
+		respond(w, r, out, err)
+	})
 	r.Post(files, func(w http.ResponseWriter, r *http.Request) {
 		party, may, ok := h.holderSpeaks(w, r)
 		if !ok {

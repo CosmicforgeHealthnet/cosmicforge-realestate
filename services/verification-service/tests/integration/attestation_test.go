@@ -77,9 +77,12 @@ func TestFinancialAttestationFollowsTheVerification(t *testing.T) {
 	if r := attest(platform.PropertyManagerService, body); r.status != 404 {
 		t.Fatalf("another service attested the case: %d %s", r.status, r.body)
 	}
-	// Marketplace is not an attesting caller at all.
-	if r := attest(platform.MarketplaceService, body); r.status != 403 {
-		t.Fatalf("marketplace attested: %d %s", r.status, r.body)
+	// Marketplace attests its own customers only, and most services nobody.
+	if r := attest(platform.MarketplaceService, body); r.status != 404 {
+		t.Fatalf("marketplace attested an owner: %d %s", r.status, r.body)
+	}
+	if r := attest(platform.NotificationService, body); r.status != 403 {
+		t.Fatalf("an unrelated service attested: %d %s", r.status, r.body)
 	}
 	h.payment.down = true
 	if r := attest(platform.IndividualOwnerService, body); r.status != 503 {

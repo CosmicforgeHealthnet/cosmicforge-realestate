@@ -159,6 +159,13 @@ func (h *Handler) deskOffer(w http.ResponseWriter, r *http.Request) {
 	if err == nil && (rec.State == "DRAFT" || rec.State == "IN_REVIEW") {
 		err = apperrors.NotFound("RESOURCE_NOT_FOUND", "Resource not found.")
 	}
+	if err == nil && rec.State == "PUBLISHED" {
+		// The proof may have ended since the offer was last looked at.
+		var problems []apperrors.Detail
+		if _, problems, _, _, err = h.offerStanding(r.Context(), h.Auth.Service.Pool, p.Delegation.OrganizationID, rec, true); len(problems) > 0 {
+			rec.State = "PAUSED"
+		}
+	}
 	d := offerDomain(rec.Kind)
 	reply(w, r, 200, PartnerRecord{Domain: "market_offer", Record: OpsRecord{ID: rec.ID, ScopeKind: rec.ScopeKind, ScopeID: rec.ScopeID, PropertyID: rec.PropertyID, SubjectID: rec.SubjectID, Kind: rec.Kind, State: rec.State, Title: rec.Title, AmountMinor: rec.AmountMinor, Currency: rec.Currency, Version: rec.Version, CreatedAt: rec.CreatedAt},
 		Attributes: publicAttributes(d.Key, rec.Attributes), Allowed: []string{}}, err)

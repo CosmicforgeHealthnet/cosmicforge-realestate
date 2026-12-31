@@ -1100,6 +1100,14 @@ func (s *Service) InternalGetListing(ctx context.Context, subj authz.Subject, id
 		out.Bookable = l.Status == "PUBLISHED" && st.AuthorityVerified && st.Status == "ACTIVE" &&
 			slices.Contains([]string{"AVAILABLE", "APPLICATION_UNDER_REVIEW"}, a.Status)
 	}
+	if out.Bookable {
+		// The proof may have ended since the listing was last looked at.
+		proof, err := passport.Check(ctx, q, ownerPassport(l.PropertyID), l.TransactionType, true, s.now())
+		if err != nil {
+			return InternalListingView{}, err
+		}
+		out.Bookable = len(proof.Problems) == 0
+	}
 	return out, nil
 }
 

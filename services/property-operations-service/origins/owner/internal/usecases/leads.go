@@ -5,6 +5,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/passport"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/authz"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/domain"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/lifecycle"
@@ -366,7 +367,12 @@ func (s *Service) bookableListing(ctx context.Context, id ids.ID, txns ...string
 	if st.Status != "ACTIVE" || !st.AuthorityVerified {
 		return l, apperrors.NotFound("LISTING_NOT_AVAILABLE", "The listing is not available.")
 	}
-	return l, nil
+	// The proof may have ended since the listing was last looked at.
+	proof, err := passport.Check(ctx, s.dbq(ctx), ownerPassport(l.PropertyID), l.TransactionType, true, s.now())
+	if err == nil && len(proof.Problems) > 0 {
+		err = apperrors.NotFound("LISTING_NOT_AVAILABLE", "The listing is not available.")
+	}
+	return l, err
 }
 
 // CustomerInquiryInput is a marketplace-originated inquiry.

@@ -183,6 +183,24 @@ HOOKS = {
              b'\t\t{Name: "listing-proof", Run: func(ctx context.Context) error { return s.RunListingProof(ctx, cfg.Batch) }},\n'
              b'\t\t{Name: "listing-freshness", Run: func(ctx context.Context) error {\n'),
         ],
+        "internal/usecases/leads.go": [
+            (b'\t"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/authz"\n',
+             b'\t"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/passport"\n'
+             b'\t"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/authz"\n'),
+            (b'\tif st.Status != "ACTIVE" || !st.AuthorityVerified {\n'
+             b'\t\treturn l, apperrors.NotFound("LISTING_NOT_AVAILABLE", "The listing is not available.")\n'
+             b'\t}\n'
+             b'\treturn l, nil\n',
+             b'\tif st.Status != "ACTIVE" || !st.AuthorityVerified {\n'
+             b'\t\treturn l, apperrors.NotFound("LISTING_NOT_AVAILABLE", "The listing is not available.")\n'
+             b'\t}\n'
+             b'\t// The proof may have ended since the listing was last looked at.\n'
+             b'\tproof, err := passport.Check(ctx, s.dbq(ctx), ownerPassport(l.PropertyID), l.TransactionType, true, s.now())\n'
+             b'\tif err == nil && len(proof.Problems) > 0 {\n'
+             b'\t\terr = apperrors.NotFound("LISTING_NOT_AVAILABLE", "The listing is not available.")\n'
+             b'\t}\n'
+             b'\treturn l, err\n'),
+        ],
         "internal/usecases/listing.go": [
             # What kind of file it is, and words for who cannot see it.
             (b'\tMediaStatus string `json:"media_status"`\n}\n\n// AvailabilityView',
@@ -212,6 +230,23 @@ HOOKS = {
              b'\t\tif err := s.recordProof(ctx, l, false); err != nil {\n'
              b'\t\t\treturn err\n'
              b'\t\t}\n'),
+            # The read-back that a customer's request relies on.
+            (b'\t\tout.Bookable = l.Status == "PUBLISHED" && st.AuthorityVerified && st.Status == "ACTIVE" &&\n'
+             b'\t\t\tslices.Contains([]string{"AVAILABLE", "APPLICATION_UNDER_REVIEW"}, a.Status)\n'
+             b'\t}\n'
+             b'\treturn out, nil\n',
+             b'\t\tout.Bookable = l.Status == "PUBLISHED" && st.AuthorityVerified && st.Status == "ACTIVE" &&\n'
+             b'\t\t\tslices.Contains([]string{"AVAILABLE", "APPLICATION_UNDER_REVIEW"}, a.Status)\n'
+             b'\t}\n'
+             b'\tif out.Bookable {\n'
+             b'\t\t// The proof may have ended since the listing was last looked at.\n'
+             b'\t\tproof, err := passport.Check(ctx, q, ownerPassport(l.PropertyID), l.TransactionType, true, s.now())\n'
+             b'\t\tif err != nil {\n'
+             b'\t\t\treturn InternalListingView{}, err\n'
+             b'\t\t}\n'
+             b'\t\tout.Bookable = len(proof.Problems) == 0\n'
+             b'\t}\n'
+             b'\treturn out, nil\n'),
         ],
         "internal/usecases/manager_commands.go": [
             (b'\t\treturn CommandReceipt{}, apperrors.InvalidRequest("The command digest does not match its action, assignment and payload.")\n',

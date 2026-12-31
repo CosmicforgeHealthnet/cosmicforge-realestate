@@ -347,6 +347,16 @@ func Installed(ctx context.Context, q database.Querier) (bool, error) {
 	return ok, err
 }
 
+// OnHold says whether the platform holds a property while it looks into a
+// report. Nobody starts a new payment for it meanwhile.
+func OnHold(ctx context.Context, q database.Querier, p Property) (held bool, err error) {
+	if ok, err := Installed(ctx, q); err != nil || !ok {
+		return false, err
+	}
+	err = q.QueryRow(ctx, `SELECT EXISTS (SELECT FROM property_operations.risk_cases WHERE source_domain=$1 AND property_id=$2 AND held)`, p.Source, p.ID).Scan(&held)
+	return held, err
+}
+
 // Check asks whether the property proves what the policy wants. live is
 // true for a listing that is already public.
 func Check(ctx context.Context, q database.Querier, p Property, category string, live bool, now time.Time) (Outcome, error) {

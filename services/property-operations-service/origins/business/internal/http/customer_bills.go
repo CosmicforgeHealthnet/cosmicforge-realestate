@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/passport"
 	businessEvents "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/events"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/integrations/payment"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
@@ -41,6 +42,9 @@ type CustomerBill struct {
 	Settlement   string             `json:"settlement_state"`
 	CheckoutURL  string             `json:"checkout_url"`
 	Lines        []CustomerBillLine `json:"lines"`
+	// What went back to the customer, and what is on its way.
+	RefundedMinor      int64 `json:"refunded_minor"`
+	RefundPendingMinor int64 `json:"refund_pending_minor"`
 }
 
 // CustomerBillLine is one part of a bill.
@@ -77,8 +81,8 @@ type companyBill struct {
 	Obligation                              *FinancialObligation
 	First                                   bool
 	Attempt                                 int
-	Intent                                  *ids.ID
-	Ended                                   bool
+	Intent, Quote                           *ids.ID
+	Ended, Held                             bool
 	choice                                  payment.PolicyChoice
 	payer, component, recurrence, role, why string
 }
@@ -121,6 +125,11 @@ func (h *Handler) customerBillOf(ctx context.Context, q database.Querier, custom
 		}
 	}
 	b.terms()
+	if b.Domain != "rent_obligation" || b.First {
+		if b.Held, err = passport.OnHold(ctx, q, businessPassport(b.Property)); err != nil {
+			return b, err
+		}
+	}
 	var obligation ids.ID
 	err = q.QueryRow(ctx, `SELECT id FROM financial_obligations WHERE organisation_id=$1 AND source_type='CONTRACT' AND source_reference=$2 AND direction='RECEIVABLE' AND state<>'CANCELLED'`, b.Org, kind+":"+id.String()).Scan(&obligation)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -134,7 +143,7 @@ func (h *Handler) customerBillOf(ctx context.Context, q database.Querier, custom
 		return b, err
 	}
 	b.Obligation, b.choice.Currency = &o, o.Currency
-	err = q.QueryRow(ctx, `SELECT attempt,intent_id,state='ENDED' FROM customer_collections WHERE obligation_id=$1 ORDER BY attempt DESC LIMIT 1`, o.ID).Scan(&b.Attempt, &b.Intent, &b.Ended)
+	err = q.QueryRow(ctx, `SELECT attempt,intent_id,quote_id,state='ENDED' FROM customer_collections WHERE obligation_id=$1 ORDER BY attempt DESC LIMIT 1`, o.ID).Scan(&b.Attempt, &b.Intent, &b.Quote, &b.Ended)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = nil
 	}
@@ -199,6 +208,8 @@ func (b companyBill) open() string {
 		return "COUNTRY_NOT_RECORDED"
 	case o.State == "SETTLED" || o.SettledMinor > 0 || o.AmountMinor <= 0:
 		return "NOTHING_TO_PAY"
+	case b.Held:
+		return "PROPERTY_ON_HOLD"
 	case o.State == "APPROVED", o.State == "PAYMENT_REQUESTED" && b.Attempt > 0:
 		return ""
 	}
@@ -248,7 +259,17 @@ func (h *Handler) CustomerBill(ctx context.Context, customer ids.ID, kind string
 	if in.CheckoutURL != nil && !slices.Contains(paymentDecided, in.State) {
 		out.CheckoutURL = *in.CheckoutURL
 	}
+	if out.Reason == "PROPERTY_ON_HOLD" {
+		out.CheckoutURL = ""
+	}
 	out.Payable = out.CheckoutURL != "" && out.Reason == ""
+	if in.State == "VERIFIED_SUCCESS" || in.State == "REVERSED" {
+		r, err := pay.Receipt(companyCall(ctx, b.Org), *b.Quote)
+		if err != nil {
+			return out, httpx.ToAppError(err)
+		}
+		out.RefundedMinor, out.RefundPendingMinor = r.RefundedMinor, r.RefundPendingMinor
+	}
 	return out, nil
 }
 
@@ -274,7 +295,7 @@ func (h *Handler) StartCustomerPayment(ctx context.Context, customer ids.ID, kin
 	if err != nil {
 		return CustomerBill{}, err
 	}
-	if b.Intent != nil && !b.Ended {
+	if b.Intent != nil && !b.Ended && !b.Held {
 		return h.CustomerBill(ctx, customer, kind, id)
 	}
 	if why := b.open(); why != "" {

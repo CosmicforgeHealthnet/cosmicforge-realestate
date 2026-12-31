@@ -14,6 +14,7 @@ import (
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/passport"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/portfolio"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 )
@@ -228,13 +229,32 @@ func (h *Handler) offerAvailable(ctx context.Context, tx pgx.Tx, org ids.ID, rec
 // offerProof collects why the company may publish, or what is missing. The
 // legal review is a rule of the platform; the publication policy adds more.
 func (h *Handler) offerProof(ctx context.Context, tx pgx.Tx, org ids.ID, rec OpsRecord, live bool) (map[string]any, []apperrors.Detail, error) {
+	out, problems, check, p, err := h.offerStanding(ctx, tx, org, rec, live)
+	if err != nil {
+		return out, problems, err
+	}
+	return out, problems, check.Record(ctx, tx, p, rec.ID, offerCategory(rec.Kind))
+}
+
+// offerCategory is how a policy names the kind of deal.
+func offerCategory(kind string) string {
+	if c := map[string]string{"COMMERCIAL_LEASE": "LEASE", "LAND_LEASE": "LEASE", "LAND_SALE": "SALE"}[kind]; c != "" {
+		return c
+	}
+	return kind
+}
+
+// offerStanding looks at the proof without keeping the decision.
+func (h *Handler) offerStanding(ctx context.Context, tx database.Querier, org ids.ID, rec OpsRecord, live bool) (map[string]any, []apperrors.Detail, passport.Outcome, passport.Property, error) {
+	var check passport.Outcome
 	now := h.Auth.Service.Now().UTC()
 	place := rec.ScopeID
+	p := businessPassport(place)
 	if rec.ScopeKind == "DEVELOPMENT" {
 		// Authority and title belong to the site that the unit stands on.
 		target, err := portfolio.Resolve(ctx, tx, org, string(portfolio.Unit), *rec.SubjectID)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, check, p, err
 		}
 		for _, a := range target.Ancestors {
 			if a.Kind == string(portfolio.Property) {
@@ -242,7 +262,7 @@ func (h *Handler) offerProof(ctx context.Context, tx pgx.Tx, org ids.ID, rec Ops
 			}
 		}
 		if place == rec.ScopeID {
-			return nil, []apperrors.Detail{{Field: "subject_id", Code: "SITE_REQUIRED", Message: "The unit must stand on a property of the development."}}, nil
+			return nil, []apperrors.Detail{{Field: "subject_id", Code: "SITE_REQUIRED", Message: "The unit must stand on a property of the development."}}, check, p, nil
 		}
 	}
 	var name, state, hold, node string
@@ -250,7 +270,7 @@ func (h *Handler) offerProof(ctx context.Context, tx pgx.Tx, org ids.ID, rec Ops
 	var since, until *time.Time
 	if err := tx.QueryRow(ctx, `SELECT o.name,o.state,o.platform_hold,n.state,coalesce(v.provider_status='VERIFIED' AND v.node_version=n.version AND (v.expires_at IS NULL OR v.expires_at>$3),false),v.provider_updated_at,v.expires_at
  FROM inventory_nodes n JOIN organisations o ON o.id=n.organisation_id LEFT JOIN LATERAL (SELECT * FROM inventory_verification_links l WHERE l.organisation_id=n.organisation_id AND l.node_id=n.id ORDER BY l.id DESC LIMIT 1) v ON true WHERE n.organisation_id=$1 AND n.id=$2`, org, place, now).Scan(&name, &state, &hold, &node, &verified, &since, &until); err != nil {
-		return nil, nil, opsNotFound(err)
+		return nil, nil, check, p, opsNotFound(err)
 	}
 	var problems []apperrors.Detail
 	fail := func(code, message string) {
@@ -269,27 +289,23 @@ func (h *Handler) offerProof(ctx context.Context, tx pgx.Tx, org ids.ID, rec Ops
 	if place != rec.ScopeID {
 		out["site_property_id"] = place
 	}
-	p := businessPassport(place)
+	p = businessPassport(place)
 	review, err := passport.LegalReview(ctx, tx, p, now)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, check, p, err
 	}
 	if review != nil {
 		out["legal_review"] = review
 	}
-	// A policy names the kind of deal; the gate also asks for the legal review.
-	category := map[string]string{"COMMERCIAL_LEASE": "LEASE", "LAND_LEASE": "LEASE", "LAND_SALE": "SALE"}[rec.Kind]
-	if category == "" {
-		category = rec.Kind
-	}
-	check, err := passport.Check(ctx, tx, p, category, live, now)
+	// The gate also asks for the legal review.
+	check, err = passport.Check(ctx, tx, p, offerCategory(rec.Kind), live, now)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, check, p, err
 	}
 	for _, x := range check.Problems {
 		fail(x.Code, x.Message)
 	}
-	return out, problems, check.Record(ctx, tx, p, rec.ID, category)
+	return out, problems, check, p, nil
 }
 
 // ProcessMarketOffers pauses offers whose authority, legal review or proof

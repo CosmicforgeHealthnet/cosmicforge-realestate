@@ -87,7 +87,7 @@ func TestMarketProjectsBindTheCustomer(t *testing.T) {
 		paid = append(paid, c)
 		switch c.Path {
 		case "/internal/v1/wallets/ensure":
-			return 200, map[string]any{"wallet_id": ids.New(), "domain": "marketplace", "currency": "NGN", "state": "ACTIVE", "legal_entity": "cosmicforge-ng"}
+			return 200, map[string]any{"wallet_id": ids.New(), "domain": "marketplace", "currency": "NGN", "state": "ACTIVE", "legal_entity": "cosmicforge-ng", "identity_id": ids.New()}
 		case "/internal/v1/financial-policies/resolve":
 			return 200, map[string]any{"policy_id": policy, "version": "trade-1", "policy_key": c.Body["policy_key"], "currency": "NGN", "jurisdiction": "NG", "contract_type": c.Body["contract_type"], "product": c.Body["product"], "active": true, "effective_from": time.Now().Add(-time.Hour), "schedules": []string{"ONE_TIME"},
 				"component_taxes": []any{rate("MILESTONE", "PAYER", 750)}, "component_fees": []any{rate("MILESTONE", "BENEFICIARY", 500)}}

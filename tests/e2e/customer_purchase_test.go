@@ -1,0 +1,132 @@
+package e2e
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+)
+
+// cleared has staff read the papers of a purchase, on the buyer's request.
+func (s *shopper) cleared(purchase string) {
+	t := s.p.t
+	t.Helper()
+	path := "/acquisitions/" + purchase
+	s.call(200, "POST", path+"/sharing-consents", fields{"documents": true, "consent_text_version": "2026-12-purchase-sharing"})
+	deed := s.p.upload(s.token, "DOCUMENT", "deed.pdf", "application/pdf", pdf("registered deed"), fields{"document_type": "DEED_OF_ASSIGNMENT"})
+	bought := s.call(200, "GET", path, nil)
+	bought = s.call(200, "POST", path+"/reviews", fields{"version": bought["version"], "evidence": []ids.ID{deed}})
+	var checks []fields
+	for _, code := range []string{"HOLDER_IDENTITY", "AUTHORITY_TO_OFFER", "TITLE_DOCUMENT", "DUPLICATES_AND_CONFLICTS"} {
+		checks = append(checks, fields{"code": code, "outcome": "SATISFIED", "method": "DOCUMENT_REVIEW", "note": "Read the papers and compared the records."})
+	}
+	s.p.decides("/purchases/"+purchase+"/decision", fields{"version": bought["version"], "decision": "CLEAR", "reason": "Deed and survey agree with the sale", "checks": checks})
+}
+
+// TestCustomerBuyersRealProcess has two people buy one plot together and a
+// third person buy another for a company. Partners see what they share and
+// nothing private of each other. The company's plot reaches the company and
+// nobody's personal workspace. Sellers keep nothing.
+func TestCustomerBuyersRealProcess(t *testing.T) {
+	if !consolidatePropertyOperations() {
+		t.Skip("purchases belong to the consolidated Property Operations service")
+	}
+	p := startCrossPlatformWithDelivery(t, true, "", true)
+	ada, ben, eve := p.shopper("ada.half@buyers.cross"), p.shopper("ben.half@buyers.cross"), p.shopper("eve.looks@buyers.cross")
+
+	// Two people, one plot.
+	joint := p.managedListingOf(t, "joint", "SALE", []string{"property.view"}, 0)
+	purchase := ada.buys(joint)
+	path := "/acquisitions/" + purchase
+	group := ada.call(201, "POST", "/groups", fields{"kind": "JOINT_BUYERS", "name": "Our plot"})["circle"].(fields)
+	invite := ada.call(201, "POST", "/groups/"+idIn(group)+"/invitations", fields{"name": "Ben", "role": "JOINT_BUYER", "permissions": []string{"VIEW", "SIGN"}})
+	ben.call(200, "POST", "/group-invitations/answer", fields{"token": invite["token"], "accept": true})
+	var partner any
+	for _, m := range ada.call(200, "GET", "/groups/"+idIn(group), nil)["members"].([]any) {
+		if m.(fields)["name"] == "Ben" {
+			partner = m.(fields)["id"]
+		}
+	}
+	buyers := fields{"version": ada.call(200, "GET", path, nil)["version"], "group_id": group["id"], "buyers": []fields{{"kind": "PERSON", "name": "Ada Half", "share_bps": 6000}, {"kind": "PERSON", "name": "Ben Half", "member_id": partner, "share_bps": 4000}}}
+	ada.call(200, "POST", path+"/buyers", buyers)
+	ben.call(200, "POST", path+"/answer", fields{"decision": "CONFIRM"})
+	for _, s := range []*shopper{ada, ben} {
+		other := ada
+		if s == ada {
+			other = ben
+		}
+		view := p.as(s.token, "GET", "/api/v1/marketplace"+path, nil)
+		if view.status != 200 || strings.Contains(string(view.body), other.email) || strings.Contains(string(view.body), other.account.String()) || strings.Contains(string(view.body), other.id) {
+			t.Fatalf("one buyer reads the other: %d %s", view.status, view.body)
+		}
+	}
+	eve.call(404, "GET", path, nil)
+	ada.cleared(purchase)
+
+	// Each buyer receives their own share, by their own decision.
+	first := ada.opensSpace(p.linker(platform.DomainPropertyOperations, "ada.keeps@buyers.cross"))
+	first.receives(p, first.space)
+	second := ben.opensSpace(p.linker(platform.DomainPropertyOperations, "ben.keeps@buyers.cross"))
+	plot := "/api/v1/owner/properties/" + joint.propertyID.String()
+	mustStatus(t, p.as(first.own, "GET", plot, nil), 200)
+	mustStatus(t, p.as(second.own, "GET", plot, nil), 404)
+	mustStatus(t, p.as(joint.tok, "GET", plot, nil), 404)
+	ben.call(200, "POST", path+"/sharing-consents", fields{"consent_text_version": "2026-12-purchase-sharing"})
+	second.receives(p, second.space)
+	mustStatus(t, p.as(first.own, "GET", plot, nil), 200)
+	for _, b := range []buyerSpace{first, second} {
+		if n := len(b.candidates(p)); n != 0 {
+			t.Fatalf("%d purchases left to receive", n)
+		}
+	}
+	parties := p.as(first.own, "GET", plot, nil)
+	for _, secret := range []string{ben.email, "ben.keeps@buyers.cross", ben.account.String()} {
+		if strings.Contains(string(parties.body), secret) {
+			t.Fatalf("one owner reads the other's contact: %s", parties.body)
+		}
+	}
+
+	// One person buys for a company, which is not that person.
+	dee := p.shopper("dee.signs@buyers.cross")
+	b := onboardBusinessAs(t, p, "Dee Holdings", "RC-771204")
+	single := p.managedListingOf(t, "corporate", "SALE", []string{"property.view"}, 0)
+	bought := dee.buys(single)
+	mandate := p.upload(dee.token, "DOCUMENT", "resolution.pdf", "application/pdf", pdf("board resolution"), fields{"document_type": "BOARD_RESOLUTION"})
+	corporate := []fields{{"kind": "COMPANY", "name": "Dee Holdings Limited", "registration_number": "RC-771204", "share_bps": 10000}}
+	version := func() any { t.Helper(); return dee.call(200, "GET", "/acquisitions/"+bought, nil)["version"] }
+	if r := p.as(dee.token, "POST", "/api/v1/marketplace/acquisitions/"+bought+"/buyers", fields{"version": version(), "buyers": corporate}); r.status != 400 {
+		t.Fatalf("a company without a mandate returned %d %s", r.status, r.body)
+	}
+	corporate[0]["evidence"] = []ids.ID{mandate}
+	dee.call(200, "POST", "/acquisitions/"+bought+"/buyers", fields{"version": version(), "buyers": corporate})
+	dee.cleared(bought)
+	home := &linker{domain: platform.DomainPropertyOperations, email: b.owner.email, user: b.owner}
+	eventually(t, 30*time.Second, "an Ownesto ID for the representative", func() bool {
+		own := p.link(home, "GET", "/me/ownesto-id", nil, 200)
+		home.id, _ = own["ownesto_id"].(string)
+		return own["status"] == "ASSIGNED"
+	})
+	personal := dee.opensSpace(home)
+	if r := personal.start(p, personal.space); r.status != 409 || !strings.Contains(string(r.body), "COMPANY_MISMATCH") {
+		t.Fatalf("a company's plot in a personal workspace: %d %s", r.status, r.body)
+	}
+	office := p.link(home, "POST", "/workspaces/import-origin", fields{"origin": "BUSINESS"}, 200)["id"].(string)
+	open := p.link(home, "POST", "/workspaces/"+office+"/switch", nil, 200)["access_token"].(string)
+	personal.receives(p, office)
+	holds := func(token, space string) int {
+		t.Helper()
+		var page struct{ Items []fields }
+		mustStatus(t, p.as(token, "GET", "/api/v1/property-operations/workspaces/"+space+"/properties", nil), 200).data(t, &page)
+		return len(page.Items)
+	}
+	if n := holds(open, office); n != 1 {
+		t.Fatalf("the company's workspace has %d properties", n)
+	}
+	personal.open = p.link(home, "POST", "/workspaces/"+personal.space+"/switch", nil, 200)["access_token"].(string)
+	if n := holds(personal.open, personal.space); n != 0 {
+		t.Fatalf("the representative's own workspace has %d properties", n)
+	}
+	mustStatus(t, p.as(single.tok, "GET", "/api/v1/owner/properties/"+single.propertyID.String(), nil), 404)
+}

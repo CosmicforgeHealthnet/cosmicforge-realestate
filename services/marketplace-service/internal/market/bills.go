@@ -40,6 +40,9 @@ type AgreedBill struct {
 	Payment     string     `json:"payment_state" schema:"enum=NOT_STARTED|OPEN|RECEIVED|FAILED|CANCELLED|REVERSED|UNDER_REVIEW"`
 	CheckoutURL string     `json:"checkout_url"`
 	Notice      string     `json:"notice"`
+	// Refunded went back the way it was paid. Pending is on its way.
+	Refunded int64 `json:"refunded_minor"`
+	Pending  int64 `json:"refund_pending_minor"`
 }
 
 type sourceBill struct {
@@ -53,6 +56,8 @@ type sourceBill struct {
 	Reason      string     `json:"reason"`
 	State       string     `json:"state"`
 	CheckoutURL string     `json:"checkout_url"`
+	Refunded    int64      `json:"refunded_minor"`
+	Pending     int64      `json:"refund_pending_minor"`
 }
 
 // PayInput confirms what the bill showed.
@@ -104,7 +109,7 @@ func (s *Service) billOf(ctx context.Context, c *Call, step *ids.ID, permission 
 }
 
 func billView(r Record, step *ids.ID, b sourceBill) AgreedBill {
-	out := AgreedBill{Record: r.ID, Step: step, Amount: b.Amount, Deposit: b.Deposit, Currency: b.Currency, Parts: b.Parts, RecordState: b.RecordState, Payable: b.Payable, Reason: b.Reason, CheckoutURL: b.CheckoutURL, Payment: "OPEN",
+	out := AgreedBill{Record: r.ID, Step: step, Amount: b.Amount, Deposit: b.Deposit, Currency: b.Currency, Parts: b.Parts, RecordState: b.RecordState, Payable: b.Payable, Reason: b.Reason, CheckoutURL: b.CheckoutURL, Refunded: b.Refunded, Pending: b.Pending, Payment: "OPEN",
 		Notice: "The payment counts when the payment service confirms it, not when you return from its page."}
 	if out.Parts == nil {
 		out.Parts = []BillPart{}
@@ -118,6 +123,12 @@ func billView(r Record, step *ids.ID, b sourceBill) AgreedBill {
 		out.Payment, out.Notice = "FAILED", "The payment failed and nothing was kept. Ask for help before you pay again."
 	case "CANCELLED", "REVERSED":
 		out.Payment = b.State
+	}
+	if b.Reason == "PROPERTY_ON_HOLD" {
+		out.Notice = "The platform is looking into a report about this property. Do not pay for it, here or elsewhere, until that is decided."
+	}
+	if b.Refunded > 0 || b.Pending > 0 {
+		out.Notice = "Payment returns this money the way you paid. refunded_minor has left, refund_pending_minor has not yet."
 	}
 	if b.Reason == "PAYMENT_UNDER_REVIEW" {
 		out.Payment = "UNDER_REVIEW"

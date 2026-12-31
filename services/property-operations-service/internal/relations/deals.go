@@ -223,6 +223,34 @@ const heldHere = `EXISTS (SELECT FROM property_operations.place_holder(%s.source
 
 func heldAt(alias string) string { return strings.ReplaceAll(heldHere, "%s", alias) }
 
+// BuildingFile is a paper of a finished building that came with the place.
+type BuildingFile struct {
+	Source          string
+	Property, Media ids.ID
+}
+
+// FindBuildingFile finds a paper that the passport lists for whoever holds
+// the place today. The buyer agreed to hand over the documents; a former
+// holder and a holder without that consent find nothing.
+func FindBuildingFile(ctx context.Context, q database.Querier, p Party, id ids.ID) (BuildingFile, error) {
+	f := BuildingFile{Source: string(p.Domain())}
+	var media *ids.ID
+	err := q.QueryRow(ctx, `SELECT a.held_property,f.media_id FROM property_operations.customer_project_files f JOIN property_operations.customer_projects p ON p.id=f.project_id JOIN property_operations.acquisitions a ON a.id=p.acquisition_id
+ WHERE f.id=$3 AND f.state='LIVE' AND f.kind IN ('SURVEY','DESIGN','STRUCTURAL','APPROVAL','SOIL','ENVIRONMENT','CERTIFICATE','WARRANTY','MANUAL') AND p.state='COMPLETED' AND a.held_origin=CASE $4 WHEN 'individual-owner' THEN 'OWNER' ELSE 'BUSINESS' END
+ AND EXISTS (SELECT FROM property_operations.place_holder($4,a.held_property) h WHERE h.account_id=$1 OR h.organisation_id=$2)
+ AND EXISTS (SELECT FROM property_operations.property_claims c JOIN property_operations.acquisition_consents k ON k.id=c.consent_id WHERE c.acquisition_id=a.id AND c.state='ATTACHED' AND k.documents)`, p.Account, p.Org, id, f.Source).Scan(&f.Property, &media)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return f, apperrors.NotFound("FILE_NOT_FOUND", "There is no such file.")
+	case err != nil:
+		return f, err
+	case media == nil:
+		return f, apperrors.Conflict("SIGNED_REPORT", "This is a signed professional report. Open it among the passport's components.")
+	}
+	f.Media = *media
+	return f, nil
+}
+
 // SharedDealFiles are the files that a holder shared about a property, with
 // how often and when they were read.
 func SharedDealFiles(ctx context.Context, q database.Querier, p Party, property ids.ID) ([]DealFile, error) {

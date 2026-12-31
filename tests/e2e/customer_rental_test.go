@@ -161,6 +161,9 @@ func TestCustomerRentalRealProcess(t *testing.T) {
 		t.Skip("bills belong to the consolidated Property Operations service")
 	}
 	p := startCrossPlatformWithDelivery(t, true, "", true)
+	for _, env := range []map[string]string{p.apiEnv[platform.PaymentService], p.env[platform.PaymentService]} {
+		env["PAYMENT_PROVIDER_CONFIG"] = originalInstrumentRefundConfig(p.paystack, env["PAYMENT_PROVIDER_CONFIG"], "test-only-deposits")
+	}
 	p.takes("RESIDENTIAL_INITIAL", "RESIDENTIAL_DEPOSIT")
 	p.opens("RESIDENTIAL_INITIAL", "RESIDENTIAL_LEASE", "RENT", "ANNUAL", "SIGNED_AGREEMENT")
 	p.opens("RESIDENTIAL_DEPOSIT", "RESIDENTIAL_LEASE", "SECURITY_DEPOSIT", "ONE_TIME", "MOVE_OUT", "APPROVED_CLAIM", "DISPUTE_DECISION")
@@ -234,6 +237,7 @@ func TestCustomerRentalRealProcess(t *testing.T) {
 	}
 	p.receives(ref, true)
 	ada.matter("DEPOSIT", "deposit", "HELD")
+	held := ref
 
 	// Ada pays the rent and loses the connection. No notice of the provider
 	// arrives. Payment asks the provider, and nothing is charged twice.
@@ -270,12 +274,12 @@ func TestCustomerRentalRealProcess(t *testing.T) {
 	ada.answers(ada.matter("MOVE_IN", "move_in_checklist", "SUBMITTED"), "ACKNOWLEDGE", nil)
 	ada.answers(ada.matter("TENANCY", "tenancy", "ACTIVE"), "REPORT_PROBLEM", fields{"option": "PLUMBING", "statement": "Water runs under the kitchen sink"})
 	var repairs []fields
-	mustStatus(t, p.as(home.tok, "GET", "/api/v1/owner/maintenance/requests?property_id="+home.propertyID.String(), nil), 200).data(t, &repairs)
+	mustStatus(t, p.as(home.tok, "GET", "/api/v1/owner/maintenance?property_id="+home.propertyID.String(), nil), 200).data(t, &repairs)
 	if len(repairs) != 1 {
 		t.Fatalf("repairs of the owner %v", repairs)
 	}
 	ada.stepUp()
-	ada.call(409, "POST", "/account-closure-requests", fields{"reason": "Moving away"})
+	ada.call(409, "POST", "/account-closure-requests", fields{"reason": "Moving away", "confirm": "CLOSE_MY_ACCOUNT"})
 
 	// Ada gives notice, leaves, and the deposit comes up for its return.
 	ada.answers(ada.matter("TENANCY", "tenancy", "ACTIVE"), "GIVE_NOTICE", fields{"statement": "I move to another city", "ends_on": onDay(0)})
@@ -287,7 +291,18 @@ func TestCustomerRentalRealProcess(t *testing.T) {
 	for _, step := range []string{"COMPLETE_INSPECTION", "KEYS_RETURNED"} {
 		owner(stay+"/move-out", fields{"action": step})
 	}
-	owner(stay+"/move-out", fields{"action": "COMPLETE", "return_to_market": true})
+	// The lease does not end over the deposit: it goes back in full first.
+	owner(stay+"/deposit/settlement", fields{"deductions": []fields{}})
+	end := fields{"action": "COMPLETE", "return_to_market": true}
+	if r := p.as(home.tok, "POST", "/api/v1/owner"+stay+"/move-out", end); r.status != 422 {
+		t.Fatalf("a lease ended with the deposit open: %d %s", r.status, r.body)
+	}
+	p.returns(home.tok, ada, held)
+	ada.matter("DEPOSIT", "deposit", "RELEASED")
+	if b := ada.call(200, "GET", bill, nil); b["refunded_minor"] != 50000000.0 {
+		t.Fatalf("the returned deposit reads %v", b)
+	}
+	owner(stay+"/move-out", end)
 	ada.matter("TENANCY", "tenancy", "ENDED")
 	if n := len(eve.items("/transactions?family=TENANCY")); n != 0 {
 		t.Fatalf("a stranger reads %d matters of the lease", n)

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/internal/passport"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/authz"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/domain"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/owner/internal/integrations/payment"
@@ -38,6 +39,9 @@ type CustomerBill struct {
 	Settlement   string  `json:"settlement_state"`
 	CheckoutURL  string  `json:"checkout_url"`
 	Lines        []Line  `json:"lines"`
+	// What went back to the customer, and what is on its way.
+	RefundedMinor      int64 `json:"refunded_minor"`
+	RefundPendingMinor int64 `json:"refund_pending_minor"`
 }
 
 // Line is one part of a bill.
@@ -243,11 +247,15 @@ func (s *Service) customerBusiness(ctx context.Context, customer ids.ID, kind st
 // owes says whether something is due on a business now.
 func (s *Service) owes(ctx context.Context, b CoreBusinessContext) error {
 	if b.Type != AggRentObligation {
-		return coreBusinessCanCollect(b)
+		if err := coreBusinessCanCollect(b); err != nil {
+			return err
+		}
+		return s.notOnHold(ctx, b)
 	}
 	var paid int64
 	var collection string
-	if err := s.dbq(ctx).QueryRow(ctx, `SELECT o.paid_minor+o.refunded_minor,t.rent_collection FROM rent_obligations o JOIN tenancies t ON t.id=o.tenancy_id WHERE o.id=$1`, b.ID).Scan(&paid, &collection); err != nil {
+	var first bool
+	if err := s.dbq(ctx).QueryRow(ctx, `SELECT o.paid_minor+o.refunded_minor,t.rent_collection,o.period_start=t.start_date FROM rent_obligations o JOIN tenancies t ON t.id=o.tenancy_id WHERE o.id=$1`, b.ID).Scan(&paid, &collection, &first); err != nil {
 		return err
 	}
 	if collection != "PLATFORM" {
@@ -256,7 +264,20 @@ func (s *Service) owes(ctx context.Context, b CoreBusinessContext) error {
 	if paid != 0 || !slices.Contains([]string{"SCHEDULED", "DUE", "OVERDUE"}, b.Status) {
 		return precondition("NOTHING_TO_PAY", "Nothing is due here now.")
 	}
-	return nil
+	if first {
+		return s.notOnHold(ctx, b)
+	}
+	return nil // who already lives there still pays the rent
+}
+
+// notOnHold keeps a customer from paying into a deal while the platform
+// examines a report about the property.
+func (s *Service) notOnHold(ctx context.Context, b CoreBusinessContext) error {
+	held, err := passport.OnHold(ctx, s.dbq(ctx), ownerPassport(b.PropertyID))
+	if err == nil && held {
+		err = precondition("PROPERTY_ON_HOLD", "The platform is looking into a report about this property. Nothing can be paid until that is decided.")
+	}
+	return err
 }
 
 // CustomerBill shows what is owed and how its payment stands. The state of
@@ -296,7 +317,17 @@ func (s *Service) CustomerBill(ctx context.Context, customer ids.ID, kind string
 		if intent.CheckoutURL != nil && !slices.Contains(paymentDecided, intent.State) {
 			out.CheckoutURL = *intent.CheckoutURL
 		}
+		if out.Reason == "PROPERTY_ON_HOLD" {
+			out.CheckoutURL = ""
+		}
 		out.Payable = out.CheckoutURL != "" && err == nil
+		if intent.State == "VERIFIED_SUCCESS" || intent.State == "REVERSED" {
+			r, readErr := s.readCoreReceipt(ctx, bound)
+			if readErr != nil {
+				return out, readErr
+			}
+			out.RefundedMinor, out.RefundPendingMinor = r.RefundedMinor, r.RefundPendingMinor
+		}
 		return out, nil
 	}
 	if b.IntentRef != nil {

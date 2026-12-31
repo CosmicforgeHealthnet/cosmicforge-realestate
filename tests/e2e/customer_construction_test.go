@@ -331,7 +331,6 @@ func TestCustomerConstructionRealProcess(t *testing.T) {
 	pro(builder, "POST", contract+"/handover/review", finding, 403)
 	approved := dataOf[domainkit.ProjectHandover](t, pro(inspector, "POST", contract+"/handover/review", finding, 200))
 
-	ada.stepUp()
 	ada.pays(path, works, company)
 	act(200, "/handover", fields{"works_id": works["id"], "version": approved.Version, "digest": approved.Digest})
 
@@ -353,7 +352,8 @@ func TestCustomerConstructionRealProcess(t *testing.T) {
 	for _, x := range read()["units"].([]any) {
 		built = append(built, fields{"id": x.(fields)["id"], "built": true})
 	}
-	ada.stepUp()
+	manual := p.upload(ada.token, "DOCUMENT", "manual.pdf", "application/pdf", pdf("solar manual"), fields{"document_type": "MANUAL"})
+	act(200, "/files", fields{"kind": "MANUAL", "title": "Manual of the solar system", "media_id": manual})
 	done := act(200, "/complete", fields{"version": read()["version"], "units": built})
 	if done["state"] != "COMPLETED" {
 		t.Fatalf("project %v", done["state"])
@@ -478,44 +478,70 @@ func (s *shopper) pays(path string, works fields, company solarCompany) {
 	}
 }
 
+// buyerSpace is a buyer's own place in Property Operations: another address,
+// a verified identity, a personal workspace and a link by Ownesto ID.
+type buyerSpace struct {
+	home             *linker
+	own, space, open string
+}
+
+func (s *shopper) opensSpace(home *linker) buyerSpace {
+	p, t := s.p, s.p.t
+	t.Helper()
+	b := buyerSpace{home: home, own: home.user.origin(p, ids.Nil)}
+	doc := p.upload(b.own, "VERIFICATION_DOCUMENT", "identity.pdf", "application/pdf", pdf("buyer identity"), fields{"document_type": "NATIONAL_ID", "access_classification": "DOMAIN_RESTRICTED"})
+	p.checked(p.as(b.own, "POST", "/api/v1/owner/verification", fields{"evidence": []fields{{"media_id": doc, "evidence_type": "ID_DOCUMENT_FRONT"}}}), 201)
+	eventually(t, 60*time.Second, "the buyer's identity verified", func() bool {
+		return strings.Contains(string(p.as(b.own, "GET", "/api/v1/owner/verification", nil).body), `"status":"VERIFIED"`)
+	})
+	b.space = p.link(home, "POST", "/workspaces/import-origin", fields{"origin": "OWNER"}, 200)["id"].(string)
+	b.open = p.link(home, "POST", "/workspaces/"+b.space+"/switch", nil, 200)["access_token"].(string)
+	if n := len(b.candidates(p)); n != 0 {
+		t.Fatalf("%d purchases without a link", n)
+	}
+	p.link(home, "POST", "/link-requests", fields{"target_product": platform.DomainMarketplace, "ownesto_id": s.id, "purpose": "Manage what I bought", "scopes": []string{"identity.status", "profile.basic", "acquisitions.read"}}, 202)
+	p.approveLink(s.linker, home.id)
+	return b
+}
+
+func (b buyerSpace) candidates(p *crossEnv) []any {
+	p.t.Helper()
+	return list(p.link(b.home, "GET", "/property-claims/candidates", nil, 200))
+}
+
+// start names the one purchase that waits and asks for it in a workspace.
+func (b buyerSpace) start(p *crossEnv, space string) response {
+	p.t.Helper()
+	found := b.candidates(p)
+	if len(found) != 1 {
+		p.t.Fatalf("purchases of the linked account: %v", found)
+	}
+	c := found[0].(fields)
+	return p.linkCall(b.home, "POST", "/property-claims", fields{"candidate_ref": c["candidate_ref"], "consent_ref": c["consent_ref"], "expected_version": c["expected_version"], "workspace_id": space}, "e2e-"+ids.New().String())
+}
+
+func (b buyerSpace) receives(p *crossEnv, space string) {
+	p.t.Helper()
+	claim := p.checked(b.start(p, space), 201)
+	claim = p.link(b.home, "POST", "/property-claims/"+idIn(claim)+"/confirm", fields{"version": claim["version"]}, 200)
+	decided := p.decides("/claims/"+idIn(claim)+"/decision", fields{"version": claim["version"], "decision": "APPROVE", "reason_code": "PURCHASE_PROVEN", "reason": "The purchase, the buyer and the papers agree"})
+	if decided["state"] != "ATTACHED" {
+		p.t.Fatalf("claim %v", decided)
+	}
+}
+
 // claims opens Property Operations with another email address, links it by
 // Ownesto ID and receives exactly what was bought and built.
 func (s *shopper) claims(m managedListing, project string) {
 	p, t := s.p, s.p.t
 	t.Helper()
-	home := p.linker(platform.DomainPropertyOperations, "ada.home@site.cross")
-	own := home.user.origin(p, ids.Nil)
-	doc := p.upload(own, "VERIFICATION_DOCUMENT", "identity.pdf", "application/pdf", pdf("buyer identity"), fields{"document_type": "NATIONAL_ID", "access_classification": "DOMAIN_RESTRICTED"})
-	p.checked(p.as(own, "POST", "/api/v1/owner/verification", fields{"evidence": []fields{{"media_id": doc, "evidence_type": "ID_DOCUMENT_FRONT"}}}), 201)
-	eventually(t, 60*time.Second, "the buyer's identity verified", func() bool {
-		return strings.Contains(string(p.as(own, "GET", "/api/v1/owner/verification", nil).body), `"status":"VERIFIED"`)
-	})
-	space := p.link(home, "POST", "/workspaces/import-origin", fields{"origin": "OWNER"}, 200)["id"]
-	open := p.link(home, "POST", "/workspaces/"+space.(string)+"/switch", nil, 200)["access_token"].(string)
-	candidates := func() []any {
-		t.Helper()
-		return list(p.link(home, "GET", "/property-claims/candidates", nil, 200))
-	}
-	if n := len(candidates()); n != 0 {
-		t.Fatalf("%d purchases without a link", n)
-	}
-	p.link(home, "POST", "/link-requests", fields{"target_product": platform.DomainMarketplace, "ownesto_id": s.id, "purpose": "Manage what I bought", "scopes": []string{"identity.status", "profile.basic", "acquisitions.read"}}, 202)
-	p.approveLink(s.linker, home.id)
-	found := candidates()
-	if len(found) != 1 {
-		t.Fatalf("purchases of the linked account: %v", found)
-	}
-	c := found[0].(fields)
-	claim := p.link(home, "POST", "/property-claims", fields{"candidate_ref": c["candidate_ref"], "consent_ref": c["consent_ref"], "expected_version": c["expected_version"], "workspace_id": space}, 201)
-	claim = p.link(home, "POST", "/property-claims/"+idIn(claim)+"/confirm", fields{"version": claim["version"]}, 200)
+	b := s.opensSpace(p.linker(platform.DomainPropertyOperations, "ada.home@site.cross"))
+	own, space, open := b.own, b.space, b.open
 	units := func(token string) response {
 		return p.as(token, "GET", "/api/v1/owner/properties/"+m.propertyID.String()+"/units", nil)
 	}
 	mustStatus(t, units(own), 404)
-	decided := p.decides("/claims/"+idIn(claim)+"/decision", fields{"version": claim["version"], "decision": "APPROVE", "reason_code": "PURCHASE_PROVEN", "reason": "The purchase, the buyer and the papers agree"})
-	if decided["state"] != "ATTACHED" {
-		t.Fatalf("claim %v", decided)
-	}
+	b.receives(p, space)
 	// The same parcel, with the flats that stand on it. Nothing was made twice.
 	var page []fields
 	mustStatus(t, units(own), 200).data(t, &page)
@@ -536,12 +562,53 @@ func (s *shopper) claims(m managedListing, project string) {
 		t.Fatalf("a repeated record made %d of %d", len(again), len(page))
 	}
 	var parcels struct{ Items []fields }
-	mustStatus(t, p.as(open, "GET", "/api/v1/property-operations/workspaces/"+space.(string)+"/properties", nil), 200).data(t, &parcels)
+	mustStatus(t, p.as(open, "GET", "/api/v1/property-operations/workspaces/"+space+"/properties", nil), 200).data(t, &parcels)
 	if len(parcels.Items) != 1 {
 		t.Fatalf("the workspace has %d properties", len(parcels.Items))
 	}
 	papers := mustStatus(t, p.as(own, "GET", "/api/v1/owner/properties/"+m.propertyID.String()+"/passport", nil), 200)
-	t.Logf("passport %.1500s", papers.body)
+	var passport struct {
+		Sections struct {
+			Construction []fields `json:"construction"`
+			Purchases    []fields `json:"purchases"`
+		} `json:"sections"`
+	}
+	papers.data(t, &passport)
+	t.Logf("passport %.2500s", papers.body)
+	if len(passport.Sections.Construction) != 1 {
+		t.Fatalf("construction records %s", papers.body)
+	}
+	built := passport.Sections.Construction[0]
+	if len(built["units"].([]any)) != 7 {
+		t.Fatalf("the passport names %v", built["units"])
+	}
+	manual := ""
+	for _, x := range built["papers"].([]any) {
+		if x.(fields)["kind"] == "MANUAL" {
+			manual = idIn(x.(fields))
+		}
+	}
+	file := "/api/v1/property-operations/workspaces/" + space + "/construction-files/" + manual
+	if link := mustStatus(t, p.as(open, "GET", file, nil), 200); !strings.Contains(string(link.body), "url") {
+		t.Fatalf("the manual opens as %s", link.body)
+	}
+	// The new owner lets a manager in through Property Operations, and out
+	// again. Marketplace gives the manager nothing.
+	mgrTok, mgr := p.domainAccount(platform.DomainPropertyManager, "keeper@site.cross")
+	kept := p.ownerOffer(t, managedListing{tok: own, mgrTok: mgrTok, mgrEmail: "keeper@site.cross", propertyID: m.propertyID}, mgr, []string{"property.view", "maintenance.manage"}, 0, true)
+	acting := serviceauth.Delegation{ActorDomain: platform.DomainPropertyManager, ActorID: mgr}
+	managed := func(want int) {
+		t.Helper()
+		if r := p.actor(platform.PropertyManagerService, acting, "GET", "/managed/properties/"+m.propertyID.String(), nil); r.status != want {
+			t.Fatalf("the manager reads %d, want %d: %s", r.status, want, r.body)
+		}
+	}
+	managed(200)
+	if r := p.as(mgrTok, "GET", "/api/v1/owner/properties/"+m.propertyID.String()+"/passport", nil); r.status < 400 {
+		t.Fatalf("a manager opened the owner's papers: %d", r.status)
+	}
+	p.ownerCommand(own, "/manager-assignments/"+kept.assignmentID+"/revoke", fields{"reason_code": "OWNER_DECISION"})
+	managed(404)
 	// The seller lost the plot at the same moment.
 	mustStatus(t, units(m.tok), 404)
 }

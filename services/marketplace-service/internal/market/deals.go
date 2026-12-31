@@ -2,6 +2,7 @@ package market
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"net/http"
 	"slices"
@@ -232,7 +233,7 @@ type move struct {
 }
 
 // ownerMove translates an action into the owner side's own operation.
-func ownerMove(r Record, in ActInput, tenancy ids.ID) (move, error) {
+func ownerMove(r Record, in ActInput, tenancy ids.ID, key string) (move, error) {
 	id := "/" + r.SourceID.String()
 	need := func(ok bool, field string) error {
 		if ok {
@@ -288,7 +289,7 @@ func ownerMove(r Record, in ActInput, tenancy ids.ID) (move, error) {
 		if priority == "" {
 			priority = "NORMAL"
 		}
-		return move{"/resident-issues" + id, map[string]any{"issue_ref": r.ID.String() + ":" + itoa(in.Version), "relationship": relation, "category": in.Option, "priority": priority, "description": in.Statement}}, need(in.Option != "" && in.Statement != "", "option")
+		return move{"/resident-issues" + id, map[string]any{"issue_ref": referenceOf(r.SourceID, key), "relationship": relation, "category": in.Option, "priority": priority, "description": in.Statement}}, need(in.Option != "" && in.Statement != "", "option")
 	case "deposit:ACCEPT", "deposit:DISPUTE":
 		if in.Action == "DISPUTE" {
 			decision["reason"] = in.Statement
@@ -354,6 +355,16 @@ func ownerMove(r Record, in ActInput, tenancy ids.ID) (move, error) {
 	return move{}, apperrors.Conflict("ACTION_NOT_POSSIBLE", "This cannot be done with the record now.")
 }
 
+// referenceOf names what a command makes, so that sending it again names the
+// same thing. It keeps the time of the record it belongs to.
+func referenceOf(record ids.ID, key string) ids.ID {
+	sum := sha256.Sum256([]byte(record.String() + "\x00" + key))
+	id := record
+	copy(id[6:], sum[:])
+	id[6], id[8] = id[6]&0x0f|0x70, id[8]&0x3f|0x80
+	return id
+}
+
 func clip(v string, n int) string {
 	r := []rune(v)
 	for len(string(r)) > n {
@@ -399,7 +410,7 @@ func (s *Service) act(ctx context.Context, c *Call, in ActInput, key string) (Re
 			return RecordPage{}, err
 		}
 		var m move
-		if m, err = ownerMove(r, in, tenancy); err != nil {
+		if m, err = ownerMove(r, in, tenancy, key); err != nil {
 			return RecordPage{}, err
 		}
 		err = s.call(ctx, holder, ids.Nil, http.MethodPost, personalPrefix+m.path, key, m.body, nil)
