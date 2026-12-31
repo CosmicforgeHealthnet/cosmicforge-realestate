@@ -3,7 +3,7 @@ import {id} from "./contracts";
 import {personalProperty} from "./portfolio-contracts";
 import {checked,gateway,GatewayError,prefix} from "./gateway";
 
-export const saleActions=new Set(["sales-list","sales-read","sales-open","sales-end","sales-add-check","sales-update-check"]);
+export const saleActions=new Set(["sales-room","sales-room-open","sales-room-document","sales-room-grant","sales-room-remove","sales-room-revoke","sales-list","sales-read","sales-open","sales-end","sales-add-check","sales-update-check"]);
 const base=prefix+"/personal/transactions/sales",origin="/api/v1/owner/transactions/sales";
 const stage=z.enum(["INQUIRY","OFFERING","OFFER_ACCEPTED","DUE_DILIGENCE","CONTRACTING","CONDITIONS_PENDING","CLOSING","COMPLETED","CANCELLED","FAILED","DISPUTED"]);
 const currency=z.string().regex(/^[A-Z]{3}$/),amount=z.int().positive(),version=z.int().positive();
@@ -57,6 +57,7 @@ export async function saleData(action:string,value:unknown,token:string,owner:()
  const path=base+"/"+saleId,exact=sale.refine(s=>s.id===saleId&&s.property_id===propertyId);
  const current=checked(exact,await gateway(path,"GET",undefined,token));
  if(action==="sales-read")return current;
+ if(action.startsWith("sales-room"))return roomAction(action,value,current,token);
  const {intent,version:reviewed}=write.loose().parse(value);
  if(reviewed!==current.version||["COMPLETED","CANCELLED","FAILED"].includes(current.status))throw conflict();
  if(action==="sales-end"){
@@ -77,4 +78,50 @@ export async function saleData(action:string,value:unknown,token:string,owner:()
  if(!item||item.version!==itemVersion)throw conflict();
  return checked(diligence.refine(d=>d.id===item.id&&d.version===item.version+1&&d.status===input.status&&d.blocking===input.blocking),
    await gateway(path+"/due-diligence/"+item.id,"PATCH",input,token,{idempotencyKey:intent,version:item.version}));
+}
+const docCategory=z.enum(["TITLE","SURVEY","PLANNING","VALUATION","INSPECTION","TAX","LEGAL","FINANCIAL","OTHER"]);
+const document=z.object({id,media_id:id,category:docCategory,title:short,created_at:time});
+const access=z.object({id,grantee_domain:z.enum(["marketplace","professional-services"]),grantee_label:z.string(),grantee_ref_id:id,
+ purpose:z.string(),categories:z.array(docCategory),expires_at:time,revoked_at:time.nullable(),last_accessed_at:time.nullable(),access_count:z.int().nonnegative()});
+const dataRoom=z.object({id,sale_id:id,status:z.enum(["OPEN","CLOSED"]),documents:z.array(document),grants:z.array(access).default([]),created_at:time,closed_at:time.nullable()});
+export type SaleRoom=z.infer<typeof dataRoom>;
+const grant=access.pick({grantee_domain:true,grantee_ref_id:true}).extend({grantee_label:short.max(120),purpose:z.string().regex(/^[a-z][a-z0-9_.:-]{2,99}$/),
+ categories:z.array(docCategory).min(1).max(9).refine(a=>a.length===new Set(a).size),expires_in_days:z.int().min(1).max(30)}).strict();
+const roomRef=write.extend({roomId:id});
+const entry=roomRef.extend({reference:id});
+async function roomAction(action:string,value:unknown,s:Sale,token:string){
+ const path=base+"/"+s.id+"/data-room",schema=dataRoom.refine(d=>d.sale_id===s.id);
+ async function read(){return checked(schema,await gateway(path,"GET",undefined,token));}
+ if(action==="sales-room"){
+  try{return {room:await read()};}
+  catch(e){if(e instanceof GatewayError&&e.status===404&&e.code==="DATA_ROOM_NOT_FOUND")return {room:null};throw e;}
+ }
+ const {intent,version}=write.loose().parse(value);
+ if(s.version!==version||["COMPLETED","CANCELLED","FAILED"].includes(s.status))throw conflict();
+ const headers={idempotencyKey:intent};
+ if(action==="sales-room-open"){
+  write.parse(value);
+  return checked(schema.refine(r=>r.status==="OPEN"),await gateway(path,"POST",{},token,headers));
+ }
+ const {roomId}=roomRef.loose().parse(value);
+ const room=await read();
+ if(room.id!==roomId||room.status!=="OPEN")throw conflict();
+ const same=schema.refine(r=>r.id===roomId);
+ if(action==="sales-room-document"){
+  const {input}=roomRef.extend({input:z.strictObject({media_id:id,title:short,category:docCategory})}).parse(value);
+  return checked(same.refine(r=>r.documents.some(d=>d.media_id===input.media_id&&d.category===input.category)),
+   await gateway(path+"/documents","POST",input,token,headers));
+ }
+ if(action==="sales-room-grant"){
+  const {input}=roomRef.extend({input:grant}).parse(value);
+  return checked(same.refine(r=>r.grants.some(g=>!g.revoked_at&&g.grantee_ref_id===input.grantee_ref_id&&g.purpose===input.purpose&&
+    g.grantee_domain===input.grantee_domain&&g.categories.length===input.categories.length&&input.categories.every(c=>g.categories.includes(c)))),
+   await gateway(path+"/grants","POST",input,token,headers));
+ }
+ const {reference}=entry.parse(value);
+ if(action==="sales-room-remove"&&room.documents.some(d=>d.id===reference))
+  return checked(same.refine(r=>!r.documents.some(d=>d.id===reference)),await gateway(path+"/documents/"+reference,"DELETE",{},token,headers));
+ if(action==="sales-room-revoke"&&room.grants.some(g=>g.id===reference&&!g.revoked_at))
+  return checked(same.refine(r=>r.grants.some(g=>g.id===reference&&g.revoked_at)),await gateway(path+"/grants/"+reference+"/revoke","POST",{},token,headers));
+ throw conflict();
 }

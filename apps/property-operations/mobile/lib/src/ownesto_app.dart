@@ -526,6 +526,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                           WorkspaceKind.individual &&
                                       current.role == 'OWNER'
                                   ? Sales(
+                                      picking: (v) => _picking = v,
                                       key: ValueKey(_session.scope),
                                       session: _session,
                                       api: widget.gateway,

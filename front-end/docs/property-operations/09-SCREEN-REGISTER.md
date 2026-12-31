@@ -141,3 +141,5 @@ Orders and suppliers → Request independent company approval. Check the applica
 Settings → Owner profile on web and Flutter lets an individual edit their personal record, review account eligibility and manage additional contacts. Personal contact information remains separate from sign-in methods, company settings and device appearance.
 
 Personal → Sales. The register supports stage filters and cursor navigation. Open an active property sale with a currency, optional price, unit and listing. Review the sale’s price, offers, outstanding checks, closing milestones and final state. Owners can add or revise due diligence and separately confirm dispute, resume, cancellation or failure.
+
+Personal → Sales → Sale data room. Check for an existing room, explicitly open it, attach scanned files by category, issue time-limited access and revoke access or remove files.

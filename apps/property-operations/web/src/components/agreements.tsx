@@ -95,7 +95,7 @@ export function Agreements({workspaceId}:{workspaceId:string}){
  </section>;
 }
 
-export function AgreementFile({workspaceId,label,onFile,kind="AGREEMENT",conversation,passport}:{passport?:{propertyId:string;sourceId:string};conversation?:{propertyId:string;threadId:string};kind?:"PASSPORT_EVIDENCE"|"CONVERSATION"|"AGREEMENT"|"TENANCY"|"PROPERTY_CLAIM"|"METER_READING"|"UTILITY_BILL"|"SERVICE_CHARGE"|"STAY_PHOTO"|"STAY_RECEIPT"|"MAINTENANCE"|"REPAIR_PHOTO";workspaceId:string;label:string;onFile:(id?:string)=>void}){
+export function AgreementFile({workspaceId,label,onFile,kind="AGREEMENT",conversation,passport}:{passport?:{propertyId:string;sourceId:string};conversation?:{propertyId:string;threadId:string};kind?:"SALE_EVIDENCE"|"PASSPORT_EVIDENCE"|"CONVERSATION"|"AGREEMENT"|"TENANCY"|"PROPERTY_CLAIM"|"METER_READING"|"UTILITY_BILL"|"SERVICE_CHARGE"|"STAY_PHOTO"|"STAY_RECEIPT"|"MAINTENANCE"|"REPAIR_PHOTO";workspaceId:string;label:string;onFile:(id?:string)=>void}){
  const group=passport?"passport":conversation?"customer":kind==="PROPERTY_CLAIM"?"claim":"agreement";
  const scope=passport??conversation;
  const active=useRef<AbortController|null>(null);
@@ -129,7 +129,7 @@ export function AgreementFile({workspaceId,label,onFile,kind="AGREEMENT",convers
    const result=pending?await call<EvidenceFile>(group+"-upload-complete",{workspaceId,...scope,...pending},signal)
      :await call<EvidenceFile>(group+"-file",{workspaceId,...scope,mediaId:id},signal);
    if(result.media_id!==id)throw Error();
-   setReceipt(null);setFile(result);onFile(result.status==="READY"&&(!passport||result.scan_status==="CLEAN")?result.media_id:undefined);
+   setReceipt(null);setFile(result);onFile(result.status==="READY"&&((!passport&&kind!=="SALE_EVIDENCE")||result.scan_status==="CLEAN")?result.media_id:undefined);
   }catch(e){if(!signal.aborted)setError(e);}
   finally{setProgress("");active.current=null;}
  }
@@ -143,7 +143,7 @@ export function AgreementFile({workspaceId,label,onFile,kind="AGREEMENT",convers
    {progress?<><p role="status">{progress}</p><Button variant="ghost" onClick={()=>active.current?.abort()}>Cancel upload</Button></>:<>
     {file&&<p role="status">Document · {words(file.status)} · Scan {words(file.scan_status)}</p>}
     {receipt&&<Button variant="secondary" onClick={()=>upload()}>Retry confirmation</Button>}
-    {file&&file.status!=="READY"&&<Button variant="secondary" onClick={()=>upload()}>Check document status</Button>}
+    {file&&(file.status!=="READY"||kind==="SALE_EVIDENCE"&&file.scan_status!=="CLEAN")&&<Button variant="secondary" onClick={()=>upload()}>Check document status</Button>}
    </>}
  </div>;
 }

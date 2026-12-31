@@ -773,6 +773,20 @@ export const fixture=createServer(async (req, res) => {
         if(s.status==="CANCELLED"||s.status==="FAILED")s.end_reason=input.reason_code;
         return output(200,s);
       }
+      const room=sales+"/"+s.id+"/data-room";
+      if(path.startsWith(room)){
+       if(path===room&&req.method==="POST")s.room??={id:uuid(785),sale_id:s.id,created_at:new Date().toISOString(),status:"OPEN",closed_at:null,grants:[],documents:[]};
+       const r=s.room;
+       if(!r)return output(404,"DATA_ROOM_NOT_FOUND");
+       if(path===room+"/grants"){
+        assert.deepEqual(input.categories,["TITLE"]);
+        assert.equal(input.expires_in_days,4);
+        assert.equal(input.purpose,"title.review");
+        r.grants.push({...input,id:uuid(788),last_accessed_at:null,access_count:0,revoked_at:null,expires_at:"2035-09-10T09:30:00Z"});
+       }
+       if(path===room+"/grants/"+uuid(788)+"/revoke")r.grants[0].revoked_at=new Date().toISOString();
+       return output(200,r);
+      }
       const checks=sales+"/"+s.id+"/due-diligence";
       if(path===checks){
         const c={...input,id:uuid(9602),version:1,status:"OPEN",raised_by:"OWNER",evidence_media_ids:[],created_at:new Date().toISOString()};

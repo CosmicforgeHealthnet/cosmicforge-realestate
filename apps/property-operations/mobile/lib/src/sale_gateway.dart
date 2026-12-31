@@ -330,3 +330,183 @@ extension SaleRegister on Gateway {
     return saved;
   }
 }
+
+const saleCategories = [
+  'TITLE',
+  'SURVEY',
+  'PLANNING',
+  'VALUATION',
+  'INSPECTION',
+  'TAX',
+  'LEGAL',
+  'FINANCIAL',
+  'OTHER',
+];
+
+enum RoomCommand { open, document, remove, grant, revoke }
+
+class SaleRoom {
+  SaleRoom(InboxRow r, PersonalSale sale)
+    : id = _id(r, 'id'),
+      status = _text(r, 'status'),
+      documents = _leaseList(r['documents']),
+      grants = _leaseList(r['grants'] ?? []) {
+    if (_id(r, 'sale_id') != sale.id || !{'OPEN', 'CLOSED'}.contains(status)) {
+      throw Problem.contract;
+    }
+    for (final d in documents) {
+      _id(d, 'id');
+      _id(d, 'media_id');
+      _text(d, 'title');
+      if (!saleCategories.contains(d['category'])) {
+        throw Problem.contract;
+      }
+    }
+    for (final g in grants) {
+      _id(g, 'id');
+      _id(g, 'grantee_ref_id');
+      _text(g, 'grantee_label');
+      _text(g, 'purpose');
+      DateTime.parse(_text(g, 'expires_at'));
+      if (g['revoked_at'] != null) {
+        DateTime.parse(_text(g, 'revoked_at'));
+      }
+      if (!{
+            'marketplace',
+            'professional-services',
+          }.contains(g['grantee_domain']) ||
+          _integer(g, 'access_count') < 0 ||
+          g['categories'] is! List ||
+          !(g['categories'] as List).every(saleCategories.contains)) {
+        throw Problem.contract;
+      }
+    }
+  }
+  final String id, status;
+  final List<InboxRow> documents, grants;
+}
+
+extension SaleRoomAccess on Gateway {
+  Future<SaleRoom?> _getRoom(Session scope, PersonalSale sale) async {
+    final r = await _request(
+      '$_saleRoot/${sale.id}/data-room',
+      method: 'GET',
+      bearer: scope.accessToken,
+      missingRoomFor: sale.id,
+    );
+    if (r['_absent'] == true && r.length == 1) {
+      return null;
+    }
+    return SaleRoom(r, sale);
+  }
+
+  Future<({SaleRoom? room})> readRoom(
+    Session s,
+    Workspace w,
+    PersonalSale sale,
+  ) async {
+    final scope = await _saleScope(s, w);
+    final current = await _saleRead(scope, sale);
+    if (current.version != sale.version || current.status != sale.status) {
+      throw Problem.conflict;
+    }
+    return (room: await _getRoom(scope, sale));
+  }
+
+  Future<SaleRoom> changeRoom(
+    Session s,
+    Workspace w,
+    PersonalSale sale,
+    SaleRoom? old,
+    RoomCommand action,
+    InboxRow data,
+    String key, {
+    String? reference,
+  }) async {
+    if (action == RoomCommand.grant) {
+      final categories = data['categories'];
+      if (categories is! List ||
+          categories.isEmpty ||
+          !categories.every(saleCategories.contains) ||
+          categories.toSet().length != categories.length ||
+          !{
+            'marketplace',
+            'professional-services',
+          }.contains(data['grantee_domain']) ||
+          !uuidV7.hasMatch(data['grantee_ref_id'] ?? '') ||
+          !RegExp(
+            r'^[a-z][a-z0-9_.:-]{2,99}$',
+          ).hasMatch(data['purpose'] ?? '') ||
+          data['expires_in_days'] is! int ||
+          data['expires_in_days'] < 1 ||
+          data['expires_in_days'] > 30) {
+        throw Problem.invalid;
+      }
+    }
+    final scope = await _reviewSale(s, w, sale);
+    var path = '$_saleRoot/${sale.id}/data-room';
+    if (action != RoomCommand.open) {
+      final room = await _getRoom(scope, sale);
+      if (room == null || room.status != 'OPEN' || room.id != old?.id) {
+        throw Problem.conflict;
+      }
+      if (action == RoomCommand.remove &&
+          !room.documents.any((d) => d['id'] == reference)) {
+        throw Problem.conflict;
+      }
+      if (action == RoomCommand.revoke &&
+          !room.grants.any(
+            (g) => g['id'] == reference && g['revoked_at'] == null,
+          )) {
+        throw Problem.conflict;
+      }
+      path += switch (action) {
+        RoomCommand.document => '/documents',
+        RoomCommand.remove => '/documents/$reference',
+        RoomCommand.grant => '/grants',
+        RoomCommand.revoke => '/grants/$reference/revoke',
+        _ => throw Problem.invalid,
+      };
+    }
+    final saved = SaleRoom(
+      await _request(
+        path,
+        method: action == RoomCommand.remove ? 'DELETE' : 'POST',
+        key: key,
+        bearer: scope.accessToken,
+        body: data,
+      ),
+      sale,
+    );
+    if (saved.status != 'OPEN' || old != null && saved.id != old.id) {
+      throw Problem.contract;
+    }
+    final success = switch (action) {
+      RoomCommand.open => true,
+      RoomCommand.document => saved.documents.any(
+        (d) =>
+            d['media_id'] == data['media_id'] &&
+            d['category'] == data['category'],
+      ),
+      RoomCommand.remove => !saved.documents.any((d) => d['id'] == reference),
+      RoomCommand.grant => saved.grants.any(
+        (g) =>
+            g['revoked_at'] == null &&
+            g['grantee_ref_id'] == data['grantee_ref_id'] &&
+            g['grantee_domain'] == data['grantee_domain'] &&
+            g['purpose'] == data['purpose'] &&
+            g['categories'].length == data['categories'].length &&
+            (data['categories'] as List).every(
+              (c) => g['categories'].contains(c),
+            ),
+      ),
+      RoomCommand.revoke => saved.grants.any(
+        (g) => g['id'] == reference && g['revoked_at'] != null,
+      ),
+    };
+    if (!success) {
+      throw Problem.contract;
+    }
+    return saved;
+  }
+}

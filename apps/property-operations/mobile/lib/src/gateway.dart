@@ -159,6 +159,7 @@ abstract class GatewayTransport {
     int? version,
     bool paginated = false,
     String? missingHandoverFor,
+    String? missingRoomFor,
     bool allowMissingCompanyReview = false,
     bool allowMissingStayRules = false,
     String? canonicalProperty,
@@ -201,6 +202,14 @@ abstract class GatewayTransport {
             code == 'SHORTLET_NOT_CONFIGURED' &&
             path.endsWith('/shortlet/settings')) {
           return {};
+        }
+        if (missingRoomFor != null &&
+            uuidV7.hasMatch(missingRoomFor) &&
+            status == 404 &&
+            method == 'GET' &&
+            code == 'DATA_ROOM_NOT_FOUND' &&
+            path == '$_saleRoot/$missingRoomFor/data-room') {
+          return {'_absent': true};
         }
         if (missingHandoverFor != null &&
             uuidV7.hasMatch(missingHandoverFor) &&

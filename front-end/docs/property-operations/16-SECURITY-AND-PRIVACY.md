@@ -81,3 +81,5 @@ The signed supplier projection binds the request digest and version to each bid.
 The profile editor re-reads the owner and revision and sends a quoted If-Match, including revision zero. Private contacts require a matching contact method and a separate removal confirmation. The response must match the selected contact ID. Account eligibility is read on demand. The clients do not derive canonical sign-in or MFA status from the historical owner record.
 
 The shipping Flutter gateway lacks the retired credential interfaces. Tests send an unexpected credential field for every canonical auth action and require zero network requests. Separate HTTP tests verify email and phone login, registration and rejection of insecure or malformed gateway origins.
+
+Data room access is limited to selected categories. Empty category lists have broader server semantics and cannot be submitted. Confirm removal and revocation separately. A recipient's access to actual bytes requires separate recipient testing.

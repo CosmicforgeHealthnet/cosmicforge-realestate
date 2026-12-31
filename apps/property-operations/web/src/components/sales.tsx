@@ -6,6 +6,7 @@ import {call} from "@/lib/browser-api";
 import type {Sale,SaleCheck} from "@/lib/sale-data";
 import type {PersonalProperty} from "@/lib/portfolio-contracts";
 import {words} from "./dashboard";
+import {SaleFiles} from "./sale-files";
 import {money} from "./listing-market";
 import {Button,Field,Problem} from "./ui";
 
@@ -142,6 +143,7 @@ export function Sales({workspaceId}:{workspaceId:string}){
       {d.evidence_media_ids.length>0&&<p>Evidence files · {d.evidence_media_ids.length}</p>}</div>
      {live&&<Button variant="secondary" disabled={disabled} onClick={()=>change("check",d)}>Update check</Button>}</div>)}
     </div>
+    <SaleFiles key={sale.id+":"+sale.version} sale={sale} workspaceId={workspaceId} editable={!!live&&!disabled}/>
     <div className="panel stack"><h2>Offers</h2>
      {!sale.offers.length&&<p>No offers received.</p>}
      {sale.offers.map(o=><div className="customer-row" key={o.id}><h3>{money(o.currency,o.amount_minor)} · {words(o.status)}</h3>

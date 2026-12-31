@@ -387,6 +387,61 @@ try {
     const changed=(await throughGateway("Save check","sales-update-check")).data;
     assert.equal(changed.id,check.id);
     assert.equal(changed.status,"RESOLVED");
+    const noRoom=(await throughGateway("Check data room","sales-room")).data;
+    assert.equal(noRoom.room,null);
+    await button("Open data room").click();
+    await page.getByLabel("I reviewed the sale and the access consequences").check();
+    const room=(await throughGateway("Confirm room opening","sales-room-open")).data;
+    assert.equal(room.sale_id,opened.id);
+    assert.deepEqual(room.documents,[]);
+    await button("Add room document").click();
+    await page.getByLabel("Room document title").fill("Synthetic sales certificate");
+    await page.getByLabel("Restricted sale document").setInputFiles({
+      name:"sale-review.pdf",mimeType:"application/pdf",
+      buffer:Buffer.from("%PDF-1.7\n"+"Synthetic owner sale review ".repeat(120))
+    });
+    await page.getByLabel("I reviewed the sale and the access consequences").check();
+    const publish=button("Confirm room document");
+    for(let i=0;i<30&&await publish.isDisabled();i++){
+      const scan=button("Check document status");
+      if(await scan.isVisible())await scan.click();
+      await delay(500);
+    }
+    const attached=(await throughGateway("Confirm room document","sales-room-document")).data;
+    assert.equal(attached.documents[0].category,"TITLE");
+    await button("Grant room access").click();
+    await page.getByLabel("Recipient name").fill("Test visitor");
+    await page.getByLabel("Recipient service reference").fill(process.env.OWNESTO_TEST_VISITOR);
+    await page.getByLabel("Access purpose code").fill("title.review");
+    await page.getByLabel("Days of access").fill("2");
+    await page.getByRole("checkbox",{name:"Title",exact:true}).check();
+    await page.getByLabel("I reviewed the sale and the access consequences").check();
+    const grantAnswer=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/sales-room-grant");
+    await button("Confirm room access").click();
+    const firstGrant=await grantAnswer;
+    let granted;
+    if(firstGrant.status()===403){
+      assert.equal((await firstGrant.json()).error.code,"STEP_UP_REQUIRED");
+      if(Math.floor(Date.now()/30000)===enrollmentWindow)await delay(30500-Date.now()%30000);
+      if(Date.now()%30000>26000)await delay(4300);
+      await enterCode(authenticatorCode(secret.trim()));
+      await wait(page.getByText(/Security confirmed. Check the details/));
+      granted=(await throughGateway("Confirm room access","sales-room-grant")).data;
+    }else{
+      assert.equal(firstGrant.status(),200);
+      granted=(await firstGrant.json()).data;
+    }
+    assert.deepEqual(granted.grants[0].categories,["TITLE"]);
+    assert.equal(granted.grants[0].grantee_ref_id,process.env.OWNESTO_TEST_VISITOR);
+    await button("Revoke Test visitor").click();
+    await page.getByLabel("I reviewed the sale and the access consequences").check();
+    const revoked=(await throughGateway("Confirm revocation","sales-room-revoke")).data;
+    assert.ok(revoked.grants[0].revoked_at);
+    await button("Remove Synthetic sales certificate").click();
+    await page.getByLabel("I reviewed the sale and the access consequences").check();
+    const removed=(await throughGateway("Confirm file removal","sales-room-remove")).data;
+    assert.deepEqual(removed.documents,[]);
+    assert.equal((await throughGateway("Refresh data room","sales-room")).data.room.id,room.id);
     await button("Manage sale status").click();
     await page.getByLabel("Sale action").selectOption("CANCEL");
     await page.getByLabel("Reason code").fill("OWNER_WITHDREW");

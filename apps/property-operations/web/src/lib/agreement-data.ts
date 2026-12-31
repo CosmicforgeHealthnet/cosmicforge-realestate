@@ -14,7 +14,7 @@ export async function agreementData(action:string,value:unknown,bearer:string){
  if(files.includes(action)){
    const input=scope.loose().parse(value);
    const payload=Object.fromEntries(Object.entries(input).filter(([k])=>k!=="workspaceId"));
-   return identityData(action.replace("agreement-","identity-"),payload,bearer,z.enum(["AGREEMENT","TENANCY","STAY_PHOTO","STAY_RECEIPT","REPAIR_PHOTO","MAINTENANCE","SERVICE_CHARGE","UTILITY_BILL","METER_READING"]),payload.evidence_type==="STAY_PHOTO"||payload.evidence_type==="METER_READING"||payload.evidence_type==="REPAIR_PHOTO"?"IMAGE":"DOCUMENT");
+   return identityData(action.replace("agreement-","identity-"),payload,bearer,z.enum(["SALE_EVIDENCE","AGREEMENT","TENANCY","STAY_PHOTO","STAY_RECEIPT","REPAIR_PHOTO","MAINTENANCE","SERVICE_CHARGE","UTILITY_BILL","METER_READING"]),payload.evidence_type==="STAY_PHOTO"||payload.evidence_type==="METER_READING"||payload.evidence_type==="REPAIR_PHOTO"?"IMAGE":"DOCUMENT");
  }
  if(action==="agreements"){
    const input=scope.extend({cursor:z.string().min(1).max(512).optional(),status:agreementStates.optional(),propertyId:id.optional()}).parse(value);

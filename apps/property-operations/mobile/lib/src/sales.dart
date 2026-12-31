@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'gateway.dart';
 import 'models.dart';
+import 'owner_operations.dart';
 import 'session_controller.dart';
 
 class Sales extends StatefulWidget {
@@ -11,10 +12,12 @@ class Sales extends StatefulWidget {
     required this.api,
     required this.session,
     required this.workspace,
+    required this.picking,
   });
   final Gateway api;
   final SessionController session;
   final Workspace workspace;
+  final ValueChanged<bool> picking;
   @override
   State<Sales> createState() => _SaleState();
 }
@@ -450,6 +453,15 @@ class _SaleState extends State<Sales> {
             : null,
       ),
     if (s.live) button('Add a check', edit, primary: true),
+    SaleRoomPanel(
+      key: ValueKey('room.${s.id}.${s.version}'),
+      api: api,
+      session: widget.session,
+      workspace: workspace,
+      sale: s,
+      picking: widget.picking,
+      disabled: busy,
+    ),
     title('Offers'),
     if (s.offers.isEmpty) const Text('No offers received.'),
     for (final o in s.offers)

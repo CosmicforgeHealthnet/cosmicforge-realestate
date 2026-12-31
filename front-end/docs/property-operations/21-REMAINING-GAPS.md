@@ -103,3 +103,5 @@ Business policy tests still need signed secondary scope changes, native device v
 Owner profiles currently accept an existing owned photo reference. A direct image chooser, native profile journey evidence and a populated signed account with expiring identity and closure dates remain outstanding.
 
 Sales register, creation, due diligence and end decisions are connected. Remaining sale work includes restricted files and grants, offer decisions, advancing stages, milestone evidence and sale-linked ownership change. Native signed device, company sales and a realistic positive closing remain outstanding.
+
+No native signed data room evidence yet. Offer decisions, closing milestones and sale transfers remain outstanding. Business sale controls require a separate permission review.

@@ -116,3 +116,5 @@ J14/J21 adds independent review requests for publication, pending company orders
 J01/J02 follow-up. Check account requirements. Open the personal profile, edit and save, then reload the saved revision. If another device has saved changes, review its newer record before editing again. Add a private contact, re-read it, cancel or confirm removal and verify the resulting list.
 
 J08 personal sale. Open an active property sale, inspect the saved record, enter a blocking title check, resolve with a note, cancel with a reason and confirm the closed record. The signed journey verifies the register and detail again after cancellation.
+
+J08 personal sale data room. An owner opens the room, assigns a file category, selects a recipient and categories, confirms the grant, checks the resulting scope and expiry, revokes access and removes the file. See signed-gateway-registration.mjs and sale_test.dart.

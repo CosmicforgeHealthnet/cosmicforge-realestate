@@ -126,3 +126,5 @@ INTERNAL_BLOCKER_REMAINS. J14/J21 adds independent review requests for publicati
 INTERNAL_BLOCKER_REMAINS. Personal profile, contacts and eligibility now have signed browser evidence. Of 1,949 required operations, 548 have web mappings, 549 have Flutter mappings and 333 have gateway evidence recorded. 1,400 still need both client mappings. Native, business, cross-service and release checks remain open.
 
 INTERNAL_BLOCKER_REMAINS. After personal sales reconciliation 4,960 classified, 1,945 required, 554 web and 555 Flutter mappings, 339 rows with gateway evidence, 1,390 lacking both mappings.
+
+INTERNAL_BLOCKER_REMAINS. Personal data room checkpoint covers 560 web and 561 mobile mappings out of 1,939 required operations, with 345 gateway evidence entries. Native data room verification remains open.

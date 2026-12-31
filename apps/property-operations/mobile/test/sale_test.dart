@@ -66,6 +66,158 @@ const root = '/api/v1/property-operations/personal/transactions/sales',
     owner = '/api/v1/owner/transactions/sales';
 void main() {
   test(
+    'Rooms constrain file and grant actions to the reviewed sale and prevent unrestricted access',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final client = Gateway('http://127.0.0.1:${server.port}');
+      addTearDown(client.close);
+      addTearDown(() => server.close(force: true));
+      final reviewed = PersonalSale(sale);
+      const path = '$root/$record/data-room';
+      const file = {
+        'title': 'Certificate',
+        'category': 'TITLE',
+        'media_id': record,
+      };
+      const grant = {
+        'grantee_domain': 'marketplace',
+        'grantee_label': 'Purchaser',
+        'grantee_ref_id': id,
+        'purpose': 'title.review',
+        'expires_in_days': 4,
+        'categories': ['TITLE'],
+      };
+      final docs = <InboxRow>[], recipients = <InboxRow>[];
+      var opened = false, wrongSale = false;
+      final writes = <String>[];
+      server.listen((r) async {
+        final data = await utf8.decoder.bind(r).join();
+        final url = r.uri.path;
+        final token = r.headers.value('Authorization');
+        r.response.headers.contentType = ContentType.json;
+        Object answer;
+        if (url.endsWith('/switch')) {
+          expect(token, 'Bearer test-account');
+          answer = {
+            'session_id': record,
+            'access_token': 'scope',
+            'access_token_expires_at': DateTime.now()
+                .toUtc()
+                .add(const Duration(minutes: 10))
+                .toIso8601String(),
+            'workspace': {
+              'id': id,
+              'kind': 'INDIVIDUAL',
+              'name': 'Personal',
+              'role': 'OWNER',
+              'membership_version': 1,
+            },
+          };
+        } else if (url == '$root/$record') {
+          expect(token, 'Bearer scope');
+          answer = sale;
+        } else {
+          expect(token, 'Bearer scope');
+          if (r.method != 'GET') {
+            expect(r.headers.value('idempotency-key'), isNotNull);
+            writes.add(url);
+            if (url == path) {
+              opened = true;
+            }
+            if (url == '$path/documents') {
+              expect(jsonDecode(data), file);
+              docs.add({...file, 'id': property});
+            }
+            if (url == '$path/grants') {
+              expect(jsonDecode(data), grant);
+              recipients.add({
+                ...grant,
+                'id': checkId,
+                'access_count': 0,
+                'expires_at': '2035-09-10T09:30:00Z',
+              });
+            }
+            if (url == '$path/grants/$checkId/revoke') {
+              recipients.single['revoked_at'] = '2026-03-04T10:00:00Z';
+            }
+            if (url == '$path/documents/$property') {
+              expect(r.method, 'DELETE');
+              docs.clear();
+            }
+          }
+          if (!opened) {
+            r.response.statusCode = 404;
+            r.response.write(
+              jsonEncode({
+                'error': {'code': 'DATA_ROOM_NOT_FOUND'},
+              }),
+            );
+            await r.response.close();
+            return;
+          }
+          answer = {
+            'id': id,
+            'sale_id': wrongSale ? property : record,
+            'status': 'OPEN',
+            'documents': docs,
+            'grants': recipients,
+          };
+        }
+        r.response.write(jsonEncode({'data': answer}));
+        await r.response.close();
+      });
+      final initial = await client.readRoom(account, personal, reviewed);
+      expect(initial.room, isNull);
+      SaleRoom? room;
+      Future<SaleRoom> command(
+        RoomCommand action,
+        InboxRow data, [
+        String? reference,
+      ]) => client.changeRoom(
+        account,
+        personal,
+        reviewed,
+        room,
+        action,
+        data,
+        client.newIntent(),
+        reference: reference,
+      );
+      room = await command(RoomCommand.open, {});
+      room = await command(RoomCommand.document, file);
+      expect(room.documents.single['title'], 'Certificate');
+      for (final invalid in [
+        {...grant, 'categories': []},
+        {...grant, 'expires_in_days': 31},
+        {...grant, 'grantee_domain': 'unknown'},
+      ]) {
+        await expectLater(
+          command(RoomCommand.grant, invalid),
+          throwsA(Problem.invalid),
+        );
+      }
+      room = await command(RoomCommand.grant, grant);
+      expect(room.grants.single['categories'], ['TITLE']);
+      wrongSale = true;
+      await expectLater(
+        command(RoomCommand.revoke, {}, checkId),
+        throwsA(Problem.contract),
+      );
+      wrongSale = false;
+      room = await command(RoomCommand.revoke, {}, checkId);
+      expect(room.grants.single['revoked_at'], isNotNull);
+      room = await command(RoomCommand.remove, {}, property);
+      expect(room.documents, isEmpty);
+      expect(writes, [
+        path,
+        '$path/documents',
+        '$path/grants',
+        '$path/grants/$checkId/revoke',
+        '$path/documents/$property',
+      ]);
+    },
+  );
+  test(
     'Sales preserve scope, ownership and check revisions through cancellation',
     () async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
