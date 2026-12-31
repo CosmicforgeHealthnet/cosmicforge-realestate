@@ -3,7 +3,7 @@ import {id} from "./contracts";
 import {personalProperty} from "./portfolio-contracts";
 import {checked,gateway,GatewayError,prefix} from "./gateway";
 
-export const saleActions=new Set(["sales-room","sales-room-open","sales-room-document","sales-room-grant","sales-room-remove","sales-room-revoke","sales-list","sales-read","sales-open","sales-end","sales-add-check","sales-update-check"]);
+export const saleActions=new Set(["sales-transfer","sales-offer","sales-milestone","sales-advance","sales-room","sales-room-open","sales-room-document","sales-room-grant","sales-room-remove","sales-room-revoke","sales-list","sales-read","sales-open","sales-end","sales-add-check","sales-update-check"]);
 const base=prefix+"/personal/transactions/sales",origin="/api/v1/owner/transactions/sales";
 const stage=z.enum(["INQUIRY","OFFERING","OFFER_ACCEPTED","DUE_DILIGENCE","CONTRACTING","CONDITIONS_PENDING","CLOSING","COMPLETED","CANCELLED","FAILED","DISPUTED"]);
 const currency=z.string().regex(/^[A-Z]{3}$/),amount=z.int().positive(),version=z.int().positive();
@@ -57,6 +57,7 @@ export async function saleData(action:string,value:unknown,token:string,owner:()
  const path=base+"/"+saleId,exact=sale.refine(s=>s.id===saleId&&s.property_id===propertyId);
  const current=checked(exact,await gateway(path,"GET",undefined,token));
  if(action==="sales-read")return current;
+ if(["sales-transfer","sales-offer","sales-milestone","sales-advance"].includes(action))return closeSale(action,value,current,owner);
  if(action.startsWith("sales-room"))return roomAction(action,value,current,token);
  const {intent,version:reviewed}=write.loose().parse(value);
  if(reviewed!==current.version||["COMPLETED","CANCELLED","FAILED"].includes(current.status))throw conflict();
@@ -124,4 +125,59 @@ async function roomAction(action:string,value:unknown,s:Sale,token:string){
  if(action==="sales-room-revoke"&&room.grants.some(g=>g.id===reference&&!g.revoked_at))
   return checked(same.refine(r=>r.grants.some(g=>g.id===reference&&g.revoked_at)),await gateway(path+"/grants/"+reference+"/revoke","POST",{},token,headers));
  throw conflict();
+}
+const code=z.string().regex(/^[A-Z][A-Z0-9_]{1,63}$/);
+const respond=z.discriminatedUnion("decision",[
+ z.strictObject({decision:z.literal("DECLINE"),reason_code:code.optional()}),
+ z.strictObject({decision:z.literal("ACCEPT"),settlement:z.enum(["PLATFORM","OFF_PLATFORM"]),target_closing_date:z.iso.date().optional(),reservation_minor:amount.optional()}),
+ z.strictObject({decision:z.literal("COUNTER"),counter_amount_minor:amount,counter_conditions:z.array(short).max(10)})
+]);
+const marker=z.discriminatedUnion("action",[
+ z.strictObject({action:z.literal("ADD"),code,title:short,kind:z.enum(["DOCUMENT","CONSENT","HANDOVER","PERFECTION","OTHER"]),required_for_completion:z.boolean()}),
+ z.strictObject({action:z.literal("WAIVE"),code,reason_code:code}),
+ z.strictObject({action:z.literal("EVIDENCE"),code,evidence_media_ids:z.array(id).min(1).max(20),attestation:z.enum(["OWNER","PROFESSIONAL","PROVIDER"])})
+]);
+const transfer=z.object({id,property_id:id,sale_id:id,case_type:z.literal("SALE"),status:z.string(),to_email:z.email(),recipient_accepted:z.boolean(),version});
+export type Transfer=z.infer<typeof transfer>;
+const stages=["OFFER_ACCEPTED","DUE_DILIGENCE","CONTRACTING","CONDITIONS_PENDING","CLOSING","COMPLETED"];
+async function closeSale(action:string,value:unknown,s:Sale,owner:()=>Promise<string>){
+ const path=origin+"/"+s.id;
+ const {intent,version:reviewed}=write.loose().parse(value);
+ if(s.version!==reviewed)throw conflict();
+ const headers={idempotencyKey:intent};
+ const exact=sale.refine(row=>row.id===s.id&&row.property_id===s.property_id&&row.currency===s.currency);
+ if(action==="sales-transfer"){
+  const {input}=write.extend({input:z.strictObject({to_email:z.email(),reason:z.string().max(2000).optional()})}).parse(value);
+  if(s.status!=="COMPLETED"||s.unit_id)throw conflict();
+  return checked(transfer.refine(t=>t.sale_id===s.id&&t.property_id===s.property_id&&t.to_email.toLowerCase()===input.to_email.toLowerCase()),
+    await gateway(path+"/ownership-transfer","POST",input,await owner(),headers));
+ }
+ if(["COMPLETED","CANCELLED","FAILED","DISPUTED"].includes(s.status))throw conflict();
+ if(action==="sales-offer"){
+   const {input,offerId,reviewedAmount,reviewedCurrency}=write.extend({input:respond,offerId:id,reviewedAmount:amount,reviewedCurrency:currency}).parse(value);
+   const o=s.offers.find(v=>v.id===offerId&&v.status==="SUBMITTED"&&v.made_by==="BUYER");
+   if(s.status!=="OFFERING"||!o||o.amount_minor!==reviewedAmount||o.currency!==reviewedCurrency||o.currency!==s.currency||Date.parse(o.expires_at)<=Date.now())throw conflict();
+   if(input.decision==="ACCEPT"&&(input.reservation_minor??0)>=o.amount_minor)throw new GatewayError(400,"INVALID_RESERVATION");
+   const status={DECLINE:"DECLINED",COUNTER:"COUNTERED",ACCEPT:"ACCEPTED"}[input.decision];
+   return checked(exact.refine(row=>row.offers.some(v=>v.id===o.id&&v.status===status)&&
+    (input.decision!=="ACCEPT"||row.accepted_offer_id===o.id&&row.agreed_price_minor===o.amount_minor&&row.status==="OFFER_ACCEPTED")&&
+    (input.decision!=="COUNTER"||row.offers.some(v=>v.parent_offer_id===o.id&&v.made_by==="OWNER"&&v.amount_minor===input.counter_amount_minor))),
+    await gateway(path+"/offers/"+o.id+"/decision","POST",input,await owner(),headers));
+ }
+ if(action==="sales-advance"){
+  const {input}=write.extend({input:z.strictObject({to:stage})}).parse(value);
+  const position=stages.indexOf(s.status);
+  if(position<0||stages[position+1]!==input.to)throw conflict();
+  return checked(exact.refine(row=>row.status===input.to),await gateway(path+"/advance","POST",input,await owner(),headers));
+ }
+ const {input,itemVersion}=write.extend({input:marker,itemVersion:version.optional()}).parse(value);
+ const current=s.milestones.find(m=>m.code===input.code);
+ if(!s.accepted_offer_id||action!=="sales-milestone")throw conflict();
+ if(input.action==="ADD"){if(current)throw conflict();}
+ else if(!current||current.version!==itemVersion||!["PENDING","AWAITING_CONFIRMATION"].includes(current.status)||
+   current.kind==="PAYMENT"&&(input.action==="WAIVE"||current.settlement==="PLATFORM"))throw conflict();
+ return checked(exact.refine(r=>r.milestones.some(m=>m.code===input.code&&
+  (input.action==="ADD"?m.title===input.title&&m.kind===input.kind:input.action==="WAIVE"?m.status==="WAIVED":
+   input.evidence_media_ids.every(i=>m.evidence_media_ids.includes(i))&&m.status===(m.kind==="PAYMENT"?"AWAITING_CONFIRMATION":"SATISFIED")))),
+  await gateway(path+"/milestones","POST",input,await owner(),headers));
 }

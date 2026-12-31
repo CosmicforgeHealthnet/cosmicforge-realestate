@@ -15,6 +15,7 @@ part 'listing_controls.dart';
 part 'rental_controls.dart';
 part 'agreement_controls.dart';
 part 'sale_room.dart';
+part 'closing.dart';
 part 'utility_ledger.dart';
 part 'service_charges.dart';
 part 'repair_controls.dart';

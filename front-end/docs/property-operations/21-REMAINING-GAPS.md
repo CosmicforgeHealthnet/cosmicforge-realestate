@@ -105,3 +105,5 @@ Owner profiles currently accept an existing owned photo reference. A direct imag
 Sales register, creation, due diligence and end decisions are connected. Remaining sale work includes restricted files and grants, offer decisions, advancing stages, milestone evidence and sale-linked ownership change. Native signed device, company sales and a realistic positive closing remain outstanding.
 
 No native signed data room evidence yet. Offer decisions, closing milestones and sale transfers remain outstanding. Business sale controls require a separate permission review.
+
+No live provider or real payment. The signed seller case uses external settlement evidence with a signed Marketplace test actor. Counter-offers, other kinds of sale, native execution, recipient review and business transactions still need broader signed coverage.

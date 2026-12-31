@@ -118,3 +118,5 @@ J01/J02 follow-up. Check account requirements. Open the personal profile, edit a
 J08 personal sale. Open an active property sale, inspect the saved record, enter a blocking title check, resolve with a note, cancel with a reason and confirm the closed record. The signed journey verifies the register and detail again after cancellation.
 
 J08 personal sale data room. An owner opens the room, assigns a file category, selects a recipient and categories, confirms the grant, checks the resulting scope and expiry, revokes access and removes the file. See signed-gateway-registration.mjs and sale_test.dart.
+
+J08 personal seller continuation. Publish a sale listing, receive an offer from a separate signed Marketplace test actor, accept it for external settlement, provide synthetic evidence, wait for the buyer's separate confirmation, finish the required checklist and open a guarded ownership case.

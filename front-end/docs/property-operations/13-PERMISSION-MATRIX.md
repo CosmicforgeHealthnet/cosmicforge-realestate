@@ -89,3 +89,5 @@ Personal profile, private contacts and account status use the current account’
 Sales require the personal OWNER role. The current workspace token selects the personal sale register, detail and diligence handlers. The owner origin proof is minted for creation and status changes. The service enforces ActPortfolioRead, primary owner CapSaleManage and transaction-specific consent, verification and authority. The four equivalent origin paths are traced to professional_work.go and routes_sale.go in the matrix.
 
 Personal data rooms use the current workspace and sale management capability. The sensitive grant action can demand fresh proof. A grant requires explicit categories, purpose, recipient domain and ID, expiry and confirmation.
+
+Offer acceptance and counter-offers require seller authority, identity policy and any applicable co-owner consents. Transfer requires fresh proof and separate ownership authority. Unit transactions cannot transfer a whole property.

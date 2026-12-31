@@ -1521,6 +1521,101 @@ try {
   const timeline=(await throughGateway("Work timeline","practice-timeline")).data;
   assert.ok(timeline.steps.some(s=>s.id===appointments.items[0].id&&s.state==="CANCELLED"));
   assert.ok(timeline.steps.some(s=>s.kind==="WORK_HANDOVER"&&s.mandate_id===nextMandate.id));
+  // The pending transfer restricts the property. Finish professional work on the active property first.
+  {
+    await throughGateway("Listings","owner-listings");
+    await button("Create listing").click();
+    await page.getByLabel("Transaction type").selectOption("SALE");
+    await page.getByLabel("Listing title").fill("Garden flat for sale");
+    await page.getByLabel("Description").fill("Two bedrooms near the garden entrance for sale.");
+    const listing=(await throughGateway("Save listing draft","owner-create-listing")).data;
+    await wait(heading("Garden flat for sale"));
+    await page.getByLabel("Title document type").fill("CERTIFICATE_OF_OCCUPANCY");
+    await throughGateway("Save details","owner-edit-listing");
+    await page.getByLabel("Base price in NGN").fill("90000000");
+    await page.getByLabel("Rate period").selectOption("TOTAL");
+    await page.getByLabel("Payment cycle").selectOption("ONE_TIME");
+    await throughGateway("Save base price","listing-set-price");
+    await throughGateway("Availability","listing-availability");
+    await page.getByLabel("Availability note").fill("Ready for sale");
+    await throughGateway("Save availability","listing-window");
+    await wait(page.getByText("Availability recorded"));
+    await throughGateway("Confirm saved availability","listing-confirm");
+    await button("Manage media").click();
+    for(let i=0;i<5;i++)await page.getByRole("checkbox",{name:new RegExp("Test garden "+i)}).check();
+    await throughGateway("Save listing media","listing-photos");
+    await wait(button("Manage media"));
+    const readiness=await throughGateway("Preview listing","listing-preview");
+    assert.ok(readiness.data.publishable,"Sale readiness failed for "+readiness.data.problems.map(v=>v.code).join(", "));
+    await button("Review publication").click();
+    await throughGateway("Publish listing","listing-transition");
+    assert.equal((await fetch(capture+"/marketplace-buy",{method:"POST",body:listing.id})).status,201);
+    const all=(await throughGateway("Sales","sales-list")).data;
+    const sale=all.items.find(r=>r.listing_id===listing.id&&r.status==="OFFERING");
+    assert.ok(sale,"Buyer offer should open a sale for this listing");
+    await throughGateway("Review sale "+sale.id.slice(-8),"sales-read");
+    const acknowledge=()=>page.getByLabel("I have checked the sale terms and confirm this decision").check();
+    const update=async(label,route)=>{
+      await acknowledge();
+      const nextRead=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/sales-read");
+      const answer=await throughGateway("Confirm "+label,route);
+      const read=await nextRead;
+      assert.equal(read.status(),200);
+      assert.equal(answer.data.id,sale.id);
+      return answer.data;
+    };
+    await button("Accept offer").click();
+    await page.getByLabel("Settlement method").selectOption("OFF_PLATFORM");
+    const accepted=await update("accept offer","sales-offer");
+    assert.equal(accepted.status,"OFFER_ACCEPTED");
+    assert.equal(accepted.agreed_price_minor,9000000000);
+    for(const entry of accepted.milestones.filter(m=>m.required_for_completion)){
+      const row=page.locator(".customer-row").filter({has:heading(entry.title)});
+      await row.getByRole("button",{name:"Record evidence",exact:true}).click();
+      await page.getByLabel("Milestone document 1").setInputFiles({
+        name:entry.code+".pdf",mimeType:"application/pdf",
+        buffer:Buffer.from("%PDF-1.7\n"+("Synthetic sale test only "+entry.code+" ").repeat(120))
+      });
+      for(let i=0;i<30&&await button("Confirm record evidence").isDisabled();i++){
+        if(await button("Check document status").isVisible())await button("Check document status").click();
+        await delay(500);
+      }
+      const result=await update("record evidence","sales-milestone");
+      const saved=result.milestones.find(m=>m.id===entry.id);
+      assert.equal(saved.evidence_media_ids.length,1);
+      if(entry.kind==="PAYMENT"){
+        assert.equal(saved.status,"AWAITING_CONFIRMATION");
+        assert.equal((await fetch(capture+"/marketplace-balance",{method:"POST",body:sale.id})).status,200);
+        const current=(await throughGateway("Refresh sale","sales-read")).data;
+        assert.equal(current.milestones.find(m=>m.id===entry.id).status,"SATISFIED");
+      }else assert.equal(saved.status,"SATISFIED");
+    }
+    for(const stage of ["DUE_DILIGENCE","CONTRACTING","CONDITIONS_PENDING","CLOSING","COMPLETED"]){
+      await button("Advance sale").click();
+      assert.equal((await update("advance sale","sales-advance")).status,stage);
+    }
+    await button("Open ownership transfer").click();
+    await page.getByLabel("Buyer email address").fill("sale-buyer@example.test");
+    await page.getByLabel("Confirm buyer address").fill("sale-buyer@example.test");
+    await acknowledge();
+    const sent=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/sales-transfer");
+    await button("Confirm open ownership transfer").click();
+    let answer=await sent;
+    let transfer;
+    if(answer.status()===403){
+      assert.equal((await answer.json()).error.code,"STEP_UP_REQUIRED");
+      if(Date.now()%30000>26000)await delay(4300);
+      await enterCode(authenticatorCode(secret.trim()));
+      await wait(page.getByText(/Security confirmed. Check the details/));
+      transfer=(await throughGateway("Confirm open ownership transfer","sales-transfer")).data;
+    }else{
+      assert.equal(answer.status(),200);
+      transfer=(await answer.json()).data;
+    }
+    assert.equal(transfer.sale_id,sale.id);
+    assert.equal(transfer.recipient_accepted,false);
+    await wait(page.getByText(/Buyer acceptance and platform review/));
+  }
   await button("Switch workspace").click();
   await wait(heading("Your workspaces"));
   await button("Create a company").click();

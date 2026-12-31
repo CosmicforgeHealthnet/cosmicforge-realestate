@@ -462,32 +462,24 @@ class _SaleState extends State<Sales> {
       picking: widget.picking,
       disabled: busy,
     ),
-    title('Offers'),
-    if (s.offers.isEmpty) const Text('No offers received.'),
-    for (final o in s.offers)
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text('${money(s, o["amount_minor"])} · ${label(o["status"])}'),
-        subtitle: Text(
-          '${o["buyer_display_name"]} · ${o["made_by"]} · ${o["financing"]}\n${o["conditions"].join(" · ")}\nExpiry · ${DateTime.parse(o["expires_at"]).toLocal()}',
-        ),
-      ),
-    if (s.milestones.isNotEmpty) title('Closing checklist'),
-    for (final m in s.milestones)
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(m['title']),
-        subtitle: Text(
-          [
-            label(m['status']),
-            m['required_for_completion'] ? 'Required' : 'Optional',
-            if (m['amount_minor'] != null) money(s, m['amount_minor']),
-            if (m['settlement'] == 'PLATFORM')
-              'Payment Service · ${money(s, m["paid_minor"])}',
-            if (m['due_date'] != null) 'Due ${m["due_date"]}',
-          ].join(' · '),
-        ),
-      ),
+    ClosingPanel(
+      key: ValueKey('closing.${s.id}.${s.version}'),
+      api: api,
+      session: widget.session,
+      workspace: workspace,
+      sale: s,
+      picking: widget.picking,
+      disabled: busy,
+      money: (amount) => money(s, amount),
+      saved: (updated) {
+        if (active && sale == s && view == _View.detail) {
+          setState(() {
+            sale = updated;
+            note = 'Sale updated · ${label(updated.status)}';
+          });
+        }
+      },
+    ),
     if (s.live)
       button('Manage sale status', () => setState(() => move(_View.end))),
   ];

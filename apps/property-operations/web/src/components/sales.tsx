@@ -6,6 +6,7 @@ import {call} from "@/lib/browser-api";
 import type {Sale,SaleCheck} from "@/lib/sale-data";
 import type {PersonalProperty} from "@/lib/portfolio-contracts";
 import {words} from "./dashboard";
+import {Closing} from "./closing";
 import {SaleFiles} from "./sale-files";
 import {money} from "./listing-market";
 import {Button,Field,Problem} from "./ui";
@@ -126,7 +127,7 @@ export function Sales({workspaceId}:{workspaceId:string}){
   </form>}
   {sale&&<>
    <div className="panel stack"><div className="split"><div><p className="caption muted">{words(sale.sale_kind)} · {words(sale.status)} · {dated(sale.created_at)}</p><h2>{price(sale)}</h2></div>
-    {mode==="review"&&<Button variant="secondary" disabled={disabled} onClick={()=>detail.refetch()}>Refresh sale</Button>}</div>
+    {mode==="review"&&<Button variant="secondary" disabled={disabled} onClick={()=>{tell("");void detail.refetch();}}>Refresh sale</Button>}</div>
     <details><summary>Sale and property references</summary><p>Sale · {sale.id}<br/>Property · {sale.property_id}</p></details>
     {sale.unit_id&&<p>Unit · {sale.unit_id}</p>}{sale.listing_id&&<p>Listing · {sale.listing_id}</p>}
     {sale.target_closing_date&&<p>Target closing · {sale.target_closing_date}</p>}
@@ -144,18 +145,7 @@ export function Sales({workspaceId}:{workspaceId:string}){
      {live&&<Button variant="secondary" disabled={disabled} onClick={()=>change("check",d)}>Update check</Button>}</div>)}
     </div>
     <SaleFiles key={sale.id+":"+sale.version} sale={sale} workspaceId={workspaceId} editable={!!live&&!disabled}/>
-    <div className="panel stack"><h2>Offers</h2>
-     {!sale.offers.length&&<p>No offers received.</p>}
-     {sale.offers.map(o=><div className="customer-row" key={o.id}><h3>{money(o.currency,o.amount_minor)} · {words(o.status)}</h3>
-      <p>{o.buyer_display_name} · From {words(o.made_by)} · {words(o.financing)}</p><p>{o.conditions.join(" · ")}</p>
-      <p>Expiry · {new Date(o.expires_at).toLocaleString("en-NG")}</p></div>)}
-    </div>
-    {!!sale.milestones.length&&<div className="panel stack"><h2>Closing checklist</h2>
-     {sale.milestones.map(m=><div className="customer-row" key={m.id}><h3>{m.title}</h3>
-      <p>{words(m.status)} · {m.required_for_completion?"Required":"Optional"}</p>
-      {m.amount_minor!=null&&<p>Amount · {money(sale.currency,m.amount_minor)} · {words(m.settlement??"")}</p>}
-      {m.settlement==="PLATFORM"&&<p>Recorded by Payment Service · {money(sale.currency,m.paid_minor)}</p>}
-      {m.due_date&&<p>Due {m.due_date}</p>}</div>)}</div>}
+    <Closing key={"closing:"+sale.id+":"+sale.version} sale={sale} workspaceId={workspaceId} disabled={disabled} reload={()=>{tell("");return detail.refetch();}}/>
     {live&&<Button variant="secondary" disabled={disabled} onClick={()=>change("end")}>Manage sale status</Button>}
    </>}
    {mode==="check"&&<form className="panel stack" onSubmit={submit}>

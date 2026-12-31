@@ -66,6 +66,266 @@ const root = '/api/v1/property-operations/personal/transactions/sales',
     owner = '/api/v1/owner/transactions/sales';
 void main() {
   test(
+    'Seller checks current terms, buyer confirmation and a separate whole-property transfer',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final client = Gateway('http://127.0.0.1:${server.port}');
+      addTearDown(client.close);
+      addTearDown(() => server.close(force: true));
+      final offer = <String, dynamic>{
+        'id': checkId,
+        'buyer_ref_id': id,
+        'buyer_display_name': 'Buyer',
+        'made_by': 'BUYER',
+        'amount_minor': 9000000000,
+        'currency': 'NGN',
+        'financing': 'CASH',
+        'conditions': ['Survey'],
+        'expires_at': '2035-09-10T09:30:00Z',
+        'status': 'SUBMITTED',
+      };
+      final balance = <String, dynamic>{
+        'code': 'BALANCE_PAYMENT',
+        'kind': 'PAYMENT',
+        'id': id,
+        'required_for_completion': true,
+        'title': 'Purchase price paid',
+        'amount_minor': 9000000000,
+        'paid_minor': 0,
+        'status': 'PENDING',
+        'settlement': 'OFF_PLATFORM',
+        'version': 1,
+        'evidence_media_ids': <String>[],
+      };
+      final state = <String, dynamic>{
+        ...sale,
+        'status': 'OFFERING',
+        'offers': [offer],
+      };
+      final writes = <String>[];
+      const accept = {'decision': 'ACCEPT', 'settlement': 'OFF_PLATFORM'};
+      const proof = {
+        'action': 'EVIDENCE',
+        'code': 'BALANCE_PAYMENT',
+        'evidence_media_ids': [record],
+        'attestation': 'OWNER',
+      };
+      const email = 'buyer@example.test';
+      server.listen((r) async {
+        final path = r.uri.path, token = r.headers.value('Authorization');
+        final data = await utf8.decoder.bind(r).join();
+        Object answer = state;
+        if (path.endsWith('/switch')) {
+          expect(token, 'Bearer test-account');
+          answer = {
+            'session_id': record,
+            'access_token': 'scope',
+            'access_token_expires_at': DateTime.now()
+                .toUtc()
+                .add(const Duration(minutes: 10))
+                .toIso8601String(),
+            'workspace': {
+              'id': id,
+              'kind': 'INDIVIDUAL',
+              'name': 'Personal',
+              'role': 'OWNER',
+              'membership_version': 1,
+            },
+          };
+        } else if (path.endsWith('/origin-access')) {
+          expect(token, 'Bearer test-account');
+          answer = {'origin': 'OWNER', 'access_token': 'fixture'};
+        } else if (path == '$root/$record') {
+          expect(token, 'Bearer scope');
+        } else {
+          expect(token, 'Bearer fixture');
+          expect(r.headers.value('idempotency-key'), isNotNull);
+          writes.add(path);
+          final body = jsonDecode(data);
+          if (path == '$owner/$record/offers/$checkId/decision') {
+            expect(body, accept);
+            offer['status'] = 'ACCEPTED';
+            state.addAll({
+              'accepted_offer_id': checkId,
+              'status': 'OFFER_ACCEPTED',
+              'agreed_price_minor': offer['amount_minor'],
+              'milestones': [balance],
+              'version': 2,
+            });
+          } else if (path == '$owner/$record/milestones') {
+            expect(body, proof);
+            balance.addAll({
+              'status': 'AWAITING_CONFIRMATION',
+              'evidence_media_ids': [record],
+              'version': 2,
+            });
+          } else if (path == '$owner/$record/advance') {
+            state['status'] = body['to'];
+            state['version']++;
+          } else {
+            expect(path, '$owner/$record/ownership-transfer');
+            expect(body, {'to_email': email});
+            answer = {
+              'sale_id': record,
+              'property_id': property,
+              'id': id,
+              'status': 'PENDING',
+              'recipient_accepted': false,
+              'to_email': email,
+              'case_type': 'SALE',
+              'version': 1,
+            };
+          }
+        }
+        r.response.headers.contentType = ContentType.json;
+        r.response.write(jsonEncode({'data': answer}));
+        await r.response.close();
+      });
+      var row = await client.readSale(account, personal, PersonalSale(state));
+      Future<PersonalSale> send(
+        CloseCommand action,
+        InboxRow data, {
+        InboxRow? target,
+      }) => client.changeClosing(
+        account,
+        personal,
+        row,
+        action,
+        data,
+        client.newIntent(),
+        target: target,
+      );
+      await expectLater(
+        send(
+          CloseCommand.accept,
+          accept,
+          target: {...offer, 'amount_minor': 123},
+        ),
+        throwsA(Problem.conflict),
+      );
+      await expectLater(
+        send(CloseCommand.accept, {
+          ...accept,
+          'reservation_minor': 9000000000,
+        }, target: offer),
+        throwsA(Problem.invalid),
+      );
+      offer['expires_at'] = '2001-01-01T10:00:00Z';
+      await expectLater(
+        send(CloseCommand.accept, accept, target: row.offers.single),
+        throwsA(Problem.conflict),
+      );
+      expect(writes, isEmpty);
+      offer['expires_at'] = '2035-09-10T09:30:00Z';
+      row = await send(CloseCommand.accept, accept, target: row.offers.single);
+      await expectLater(
+        send(CloseCommand.waive, {
+          'action': 'WAIVE',
+          'code': 'BALANCE_PAYMENT',
+          'reason_code': 'OVERRIDE',
+        }, target: balance),
+        throwsA(Problem.denied),
+      );
+      balance['settlement'] = 'PLATFORM';
+      await expectLater(
+        send(CloseCommand.evidence, proof, target: balance),
+        throwsA(Problem.denied),
+      );
+      balance['settlement'] = 'OFF_PLATFORM';
+      row = await send(
+        CloseCommand.evidence,
+        proof,
+        target: row.milestones.single,
+      );
+      expect(row.milestones.single['status'], 'AWAITING_CONFIRMATION');
+      await expectLater(
+        send(CloseCommand.advance, {'to': 'COMPLETED'}),
+        throwsA(Problem.conflict),
+      );
+      for (final step in [
+        'DUE_DILIGENCE',
+        'CONTRACTING',
+        'CONDITIONS_PENDING',
+        'CLOSING',
+      ]) {
+        row = await send(CloseCommand.advance, {'to': step});
+      }
+      expect(row.blockedBy, isNotNull);
+      await expectLater(
+        send(CloseCommand.advance, {'to': 'COMPLETED'}),
+        throwsA(Problem.conflict),
+      );
+      expect(writes.length, 6);
+      balance['status'] = 'SATISFIED';
+      row = await client.readSale(account, personal, row);
+      row = await send(CloseCommand.advance, {'to': 'COMPLETED'});
+      await expectLater(
+        client.saleTransfer(
+          account,
+          personal,
+          PersonalSale({...row.raw, 'unit_id': checkId}),
+          email,
+          '',
+          client.newIntent(),
+        ),
+        throwsA(Problem.invalid),
+      );
+      final transfer = await client.saleTransfer(
+        account,
+        personal,
+        row,
+        email,
+        '',
+        client.newIntent(),
+      );
+      expect(transfer.status, 'PENDING');
+      expect(writes.length, 8);
+    },
+  );
+  test(
+    'Unresolved title issues and required consents block their specific transitions',
+    () {
+      expect(
+        PersonalSale({
+          ...sale,
+          'status': 'DUE_DILIGENCE',
+          'due_diligence': [check],
+        }).blockedBy,
+        isNotNull,
+      );
+      final item = {
+        'id': id,
+        'version': 1,
+        'kind': 'CONSENT',
+        'code': 'CONSENT',
+        'title': 'Consent',
+        'required_for_completion': true,
+        'status': 'PENDING',
+        'paid_minor': 0,
+        'evidence_media_ids': [],
+      };
+      expect(
+        PersonalSale({
+          ...sale,
+          'status': 'CONDITIONS_PENDING',
+          'milestones': [item],
+        }).blockedBy,
+        isNotNull,
+      );
+      expect(
+        PersonalSale({
+          ...sale,
+          'status': 'CONDITIONS_PENDING',
+          'milestones': [
+            {...item, 'status': 'SATISFIED'},
+          ],
+        }).blockedBy,
+        isNull,
+      );
+    },
+  );
+
+  test(
     'Rooms constrain file and grant actions to the reviewed sale and prevent unrestricted access',
     () async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

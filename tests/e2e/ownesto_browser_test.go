@@ -104,7 +104,7 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 			w.WriteHeader(res.status)
 			return
 		}
-		if r.Method == http.MethodPost && (r.URL.Path == "/marketplace-works" || r.URL.Path == "/marketplace-conversation" || r.URL.Path == "/marketplace-application" || r.URL.Path == "/marketplace-accept" || r.URL.Path == "/marketplace-confirm-signature") {
+		if r.Method == http.MethodPost && (r.URL.Path == "/marketplace-buy" || r.URL.Path == "/marketplace-balance" || r.URL.Path == "/marketplace-works" || r.URL.Path == "/marketplace-conversation" || r.URL.Path == "/marketplace-application" || r.URL.Path == "/marketplace-accept" || r.URL.Path == "/marketplace-confirm-signature") {
 			body, err := io.ReadAll(io.LimitReader(r.Body, 37))
 			id, invalid := ids.Parse(string(body))
 			if err != nil || invalid != nil || len(body) != 36 {
@@ -139,6 +139,19 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 					"overall": 4, "accuracy": 5, "body": "Helpful viewing and clear directions.",
 				}, ids.New().String())
 				w.WriteHeader(review.status)
+				return
+			}
+			if r.URL.Path == "/marketplace-buy" {
+				res := p.actor(platform.MarketplaceService, visitor, "POST", "/sale-offers", map[string]any{
+					"listing_id": id, "buyer_display_name": "Test Buyer", "amount_minor": 9000000000,
+					"currency": "NGN", "financing": "CASH", "proof_of_funds_ref": "Synthetic test only",
+				})
+				w.WriteHeader(res.status)
+				return
+			}
+			if r.URL.Path == "/marketplace-balance" {
+				res := p.actor(platform.MarketplaceService, visitor, "POST", "/transactions/sales/"+id.String()+"/customer-action", map[string]any{"action": "CONFIRM_MILESTONE", "milestone_code": "BALANCE_PAYMENT"})
+				w.WriteHeader(res.status)
 				return
 			}
 			if r.URL.Path == "/marketplace-confirm-signature" {

@@ -766,7 +766,51 @@ export const fixture=createServer(async (req, res) => {
       }
       const s=state.sale;
       if(!s)return output(404,"RESOURCE_NOT_FOUND");
-      if(path===sales+"/"+s.id)return output(200,s);
+      if(path===sales+"/"+s.id){
+        if(s.asking_price_minor===9750000000&&s.status==="INQUIRY"){
+          s.status="OFFERING";
+          s.version++;
+          s.offers=[{id:uuid(3221),buyer_ref_id:uuid(3222),buyer_display_name:"Ife Bello",made_by:"BUYER",amount_minor:9500000000,currency:"NGN",
+           financing:"CASH",conditions:["Survey review"],status:"SUBMITTED",created_at:new Date().toISOString(),expires_at:"2035-09-10T09:30:00Z"}];
+        }
+        return output(200,s);
+      }
+      const closing=ownerSales+"/"+s.id;
+      if(path===closing+"/offers/"+uuid(3221)+"/decision"){
+        assert.equal(s.status,"OFFERING");
+        const offer=s.offers[0];
+        if(input.decision==="ACCEPT"){
+          assert.equal(input.settlement,"OFF_PLATFORM");
+          offer.status="ACCEPTED";s.agreed_price_minor=offer.amount_minor;s.accepted_offer_id=offer.id;s.status="OFFER_ACCEPTED";
+          s.milestones=[{id:uuid(3223),code:"SIGNATURES",kind:"DOCUMENT",title:"Executed sale contract",status:"PENDING",required_for_completion:true,paid_minor:0,evidence_media_ids:[],version:1}];
+        }else if(input.decision==="COUNTER"){
+          offer.status="COUNTERED";
+          s.offers.push({...offer,id:uuid(3232),parent_offer_id:offer.id,made_by:"OWNER",status:"SUBMITTED",conditions:input.counter_conditions,amount_minor:input.counter_amount_minor});
+        }else{assert.equal(input.decision,"DECLINE");offer.status="DECLINED";}
+        s.version++;
+        return output(200,s);
+      }
+      if(path===closing+"/milestones"){
+        if(input.action==="ADD")s.milestones.push({...input,id:uuid(3224),version:1,status:"PENDING",paid_minor:0,evidence_media_ids:[]});
+        else{
+          assert.equal(input.action,"WAIVE");
+          const m=s.milestones.find(x=>x.code===input.code);
+          assert.notEqual(m.kind,"PAYMENT");
+          m.status="WAIVED";m.version++;m.waived_reason=input.reason_code;
+        }
+        return output(200,s);
+      }
+      if(path===closing+"/advance"){
+        assert.equal(input.to,({OFFER_ACCEPTED:"DUE_DILIGENCE",DUE_DILIGENCE:"CONTRACTING",CONTRACTING:"CONDITIONS_PENDING",CONDITIONS_PENDING:"CLOSING",CLOSING:"COMPLETED"})[s.status]);
+        assert.ok(!["CLOSING","COMPLETED"].includes(input.to)||s.milestones.every(m=>!m.required_for_completion||m.status==="WAIVED"));
+        s.status=input.to;s.version++;
+        return output(200,s);
+      }
+      if(path===closing+"/ownership-transfer"){
+        assert.equal(s.status,"COMPLETED");
+        assert.equal(input.to_email,"buyer@example.test");
+        return output(201,{...input,id:uuid(3231),sale_id:s.id,property_id:s.property_id,version:1,case_type:"SALE",recipient_accepted:false,status:"PENDING"});
+      }
       if(path===ownerSales+"/"+s.id+"/end"){
         s.status={DISPUTE:"DISPUTED",RESUME:"INQUIRY",CANCEL:"CANCELLED",FAIL:"FAILED"}[input.action];
         s.version++;

@@ -83,3 +83,5 @@ The profile editor re-reads the owner and revision and sends a quoted If-Match, 
 The shipping Flutter gateway lacks the retired credential interfaces. Tests send an unexpected credential field for every canonical auth action and require zero network requests. Separate HTTP tests verify email and phone login, registration and rejection of insecure or malformed gateway origins.
 
 Data room access is limited to selected categories. Empty category lists have broader server semantics and cannot be submitted. Confirm removal and revocation separately. A recipient's access to actual bytes requires separate recipient testing.
+
+The closing controls re-read the sale before a decision and check the reviewed amount, currency, expiry, version and selected milestone. No payment milestone can be waived. External proof remains pending until buyer confirmation. Platform settlement uses Payment Service state only. Starting a transfer can lock new work and pause listings.

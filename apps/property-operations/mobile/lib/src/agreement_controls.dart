@@ -453,7 +453,8 @@ class _FileState extends State<_AgreementFile> {
       final media = await p.run(
         (s) => p.api.uploadProof(
           s,
-          p is _SaleRoomState ||
+          p is _ClosingState ||
+                  p is _SaleRoomState ||
                   p is UtilityLedger ||
                   p is ServiceCharges ||
                   p is _RepairControls ||
