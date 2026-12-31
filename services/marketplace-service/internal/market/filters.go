@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
@@ -181,7 +182,11 @@ func build(f map[string]string) (*where, error) {
 	}
 	oneOf := func(k, column string) {
 		if v := upper(list(f[k])); len(v) > 0 {
-			w.add("p."+column+"=ANY(%s)", v)
+			if len(v) == 1 { // One value lets an index keep the order.
+				w.add("p."+column+"=%s", v[0])
+			} else {
+				w.add("p."+column+"=ANY(%s)", v)
+			}
 			w.reasons = append(w.reasons, k)
 		}
 	}
@@ -205,9 +210,12 @@ func build(f map[string]string) (*where, error) {
 		if len([]rune(v)) > 100 {
 			return nil, bad("q", "Search text is limited to 100 characters.")
 		}
-		n := w.arg(v)
 		// Every word must appear; the last may be unfinished.
-		q := `(SELECT coalesce(string_agg(quote_literal(x)||':*',' & '),'')::tsquery FROM regexp_split_to_table(lower(` + n + `::text),'[^[:alnum:]]+') x WHERE x<>'')`
+		words := strings.FieldsFunc(strings.ToLower(v), func(r rune) bool { return !unicode.In(r, unicode.L, unicode.N, unicode.M) })
+		for i, x := range words {
+			words[i] = "'" + x + "':*"
+		}
+		q := w.arg(strings.Join(words, " & ")) + "::text::tsquery"
 		w.conditions = append(w.conditions, "p.words @@ "+q)
 		w.rank, w.reasons = "ts_rank(p.words,"+q+")", append(w.reasons, "q")
 	}

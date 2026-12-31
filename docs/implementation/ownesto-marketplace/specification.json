@@ -1,0 +1,2021 @@
+{
+ "document": "Ownesto Marketplace Specification v1.0",
+ "requirements": [
+  {
+   "id": "OM-E01.01",
+   "section": "E01 How to use this document",
+   "title": "Implementation map",
+   "text": "E02–E03 establish the baseline, application boundaries and service owners. E04–E06 define account identifiers, linking, notifications and recovery. E07–E10 define acquisition, construction, records and ownership. E11 onward covers contracts, controls, testing and delivery. The product register follows the engineering chapters. M01–M31 preserve the feature requirements from the previous product document. M32–M34 cover its customer journeys, ecosystem and overall outcome. Every numbered requirement needs a test or a recorded dependency. The last appendix lists the existing Marketplace API methods and relative paths."
+  },
+  {
+   "id": "OM-E01.02",
+   "section": "E01 How to use this document",
+   "title": "Precedence",
+   "text": "The later decisions in this document supersede conflicting legacy wording. Use passwordless OTP. Retain the old password and social sign-in wording in the source register for traceability only. Do not introduce a password fallback. Treat third-party sign-in as deferred pending an explicit decision. Stronger proof may be required for sensitive actions. A public Ownesto ID identifies one application account. An individual may connect several accounts. The connection is voluntary and does not merge them. A government document number is never an Ownesto ID or an account lookup key. Identity verification remains separate."
+  },
+  {
+   "id": "OM-E01.03",
+   "section": "E01 How to use this document",
+   "title": "Customers and scope",
+   "text": "Serve seekers, residential and commercial tenants, land lessees, individual and joint buyers, corporate representatives, developers’ customers, short-let guests, hotel and resort guests. No compulsory intermediary. A verified owner, authorised business or formally appointed manager supplies inventory. The customer can commission their own work in Marketplace. Owner-side publishing, landlord income administration, appointing a manager and operating inventory belong to Property Operations. Keep customer receipts and support accessible after handover."
+  },
+  {
+   "id": "OM-E01.04",
+   "section": "E01 How to use this document",
+   "title": "Reading conventions",
+   "text": "“Existing” means a repository artefact was identified. “Proposed” means a delivery requirement. Route names outside the inventory are design suggestions until reconciled with current contracts. Expiry periods, performance targets and internal placement are proposed defaults. Record changes in an architecture decision."
+  },
+  {
+   "id": "OM-E02.01",
+   "section": "E02 Staging baseline and audit method",
+   "title": "What to preserve",
+   "text": "The pinned public Marketplace contract declares 311 operations. These include customer OTP and recovery, property search and passports, short stays, professional mandates, quotes, evidence, goods, custom orders, equipment hire, claims and warranties. The presence of an operation does not prove a working customer journey. The original review at 48390e2c found an outdated password client in apps/marketplace/web/src/Buyer.jsx and an empty mobile shell. Recheck both before integration. Distinguish the customer application from the unified owner clients in apps/property-operations. Keep fixture data out of normal application entry points."
+  },
+  {
+   "id": "OM-E02.02",
+   "section": "E02 Staging baseline and audit method",
+   "title": "Where to inspect",
+   "text": "contracts/public/openapi/marketplace.yaml contracts/internal/openapi/individual-owner-service-domain.yaml services/marketplace-service/internal/customer/ services/property-operations-service/internal/passport/ services/property-operations-service/origins/owner/internal/usecases/ tests/e2e/owner_sale_transfer_test.go tests/e2e/project_handover_test.go docs/implementation/system-closure/ Verify the active handler, gateway route, caller restrictions, migration, worker subscription, permission and process test for each operation. Inspect both personal and business sources. Never count catalogue comparisons as property comparisons, equipment hire as tenancy, or a listing impression as a booked inspection."
+  },
+  {
+   "id": "OM-E02.03",
+   "section": "E02 Staging baseline and audit method",
+   "title": "Required engineering register",
+   "text": "At the work SHA, regenerate public and internal inventories. Join by service, method and path. For each requirement record actor, authority, permission, existing implementation, missing operation, event, client consumer, tests, result, evidence URL and outstanding dependency. Preserve superseded paths with migration notes. Classify each row as reuse, extend, new, alias, retired, other actor or external dependency. Prove each exclusion. Report declared, routed, exercised and accepted counts separately. Refresh the Marketplace README and all generated catalogues from their sources. Never mark an unexecuted journey passed."
+  },
+  {
+   "id": "OM-E03.01",
+   "section": "E03 Service responsibilities",
+   "title": "Ten existing services and the gateway",
+   "text": "Marketplace owns customer accounts, profiles, preferences, search projections, saved decisions, participation, customer task lists, orders and checkout coordination. It must recheck the source before commitment. No other service may directly query its database. Property Operations owns canonical asset mappings, owner and company authority, listing eligibility, tenancy, sale, transfer, project authority, property passport and management rights. Extend both personal and business paths. Use current source identifiers when talking to legacy origin handlers. Property Manager owns mandates, delegated scopes, limits and revocation. Check scope for each action. Professional Services owns credentials, conflicts, engagements, signed reports, inspections and work evidence. Vendor and Artisan owns approved trades, stock, jobs, orders, equipment, field attendance and warranties. Verification owns identity, company, licence and property assessments. Return decision, method, source, assurance, expiry and correction route. Media Document owns private bytes, scans, versions, access and temporary download links. Notification owns in-app delivery, email, SMS, push, receipts, suppression and retries. Payment owns journals, collections, refunds, settlement, payouts, disputes and gateway interaction. Admin owns staff review, holds, appeals, reasoned decisions, dual controls and audits. Its staff accounts cannot be connected to customer identities. The gateway validates application audience and forwards scoped requests. Preserve each domain’s own login, MFA, recovery and sessions. Use signed internal calls and versioned NATS JetStream events. Each service writes its own database and outbox atomically."
+  },
+  {
+   "id": "OM-E03.02",
+   "section": "E03 Service responsibilities",
+   "title": "Ecosystem boundaries",
+   "text": "CF Meet supplies permitted communications. CosmicForge Pay sits behind Payment. Keep Centralized Admin and CosmicForge AI adapters disabled until contract, privacy and activation tests pass. No AI approval of title, finance, verification or access. Keep provider transport records until a logistics contract is approved. An owner may participate as a customer through a separate Marketplace account. Connecting two of the five user products never links their other connected accounts implicitly."
+  },
+  {
+   "id": "OM-E04.01",
+   "section": "E04 Ownesto ID issuance and storage",
+   "title": "Identifier policy",
+   "text": "Issue a unique alphanumeric Ownesto ID at registration in Marketplace, Property Operations, Property Manager, Professional Services and Vendor & Artisan. Include existing, invited and staff member user accounts in those products when a real account exists. No extra ID per role, company membership or personal workspace. Exclude platform administration and machine identities. Proposed format is exactly ten uppercase characters, with at least one letter and one number. Sample OW7K92XF4A. Generate using the platform secure random generator from ABCDEFGHJKLMNPQRSTUVWXYZ23456789. Trim outer whitespace and uppercase incoming input. Reject separators, non-ASCII lookalikes and malformed values. Store as text. Never encode a user’s phone, location, account type or creation sequence. Display in profile and Connected accounts with copy and share. An ID is public and stable. It cannot sign anyone in, receive funds, reset a password or prove a property claim. Never recycle it after deletion or suspension."
+  },
+  {
+   "id": "OM-E04.02",
+   "section": "E04 Ownesto ID issuance and storage",
+   "title": "Proposed registry placement",
+   "text": "Implement one internal registry module with its own migrations and restricted service interface, initially in the existing Verification service. Keep it separate from government ID evidence. Reassess independent deployment only if measured availability or organisational requirements demand it. Never create five independent allocators. account_ref(ref_id, product, subject_id, ownesto_id, state, created_at, retired_at) UNIQUE(product, subject_id) UNIQUE(ownesto_id) Use opaque internal IDs for joins. Bind the calling service to its product. Allocate with an atomic insert, retry random collisions and return the same allocation on replay. A bounded retry failure raises an operator alert. Never silently issue two IDs."
+  },
+  {
+   "id": "OM-E04.03",
+   "section": "E04 Ownesto ID issuance and storage",
+   "title": "Recovery and rollout",
+   "text": "On registration write a durable allocation request alongside the domain account. Try immediate allocation. If unavailable, show ID pending, allow ordinary login and disable linking until confirmed. Backfill in resumable batches. Reconcile accounts, duplicates, closures and allocations before enabling discovery. Preserve retired identifiers with minimal tombstones. Test parallel registration, worker restart and restored backups."
+  },
+  {
+   "id": "OM-E05.01",
+   "section": "E05 Linking accounts in both directions",
+   "title": "Entry and discovery",
+   "text": "Offer Link existing account during onboarding and under Settings → Connected accounts in all five applications. Source must be signed in. Choose the destination product, then enter its Ownesto ID or verified email or phone. The same contact may exist in different domains. Enforce each domain’s existing uniqueness and verified contact policy. For a matching contact, suggest linking only after the user proves control. Contact discovery uses a one-time challenge bound to the target, product, purpose and request. A contact match alone grants nothing. Different emails and numbers work through the ID route. Never display a public account directory or reveal whether an unauthenticated target exists."
+  },
+  {
+   "id": "OM-E05.02",
+   "section": "E05 Linking accounts in both directions",
+   "title": "Consent ceremony",
+   "text": "1. The initiating account reconfirms authentication, selects exact information requested and confirms the destination. Record source consent, session assurance, purpose, scope digest and expiry. Do not expose recipient details before approval. 2. The target receives an in-app request in its own authenticated inbox. Show the requesting app, Ownesto ID, masked display name, time, requested information, expiry, warning and Approve, Reject and Report actions. Do not approve through email, SMS or a push action alone. 3. Require fresh target authentication and the applicable second factor. Recheck both accounts, scoped consent and request version. Expire after ten minutes by default. Allow cancel before decision. Reject self-links, same-product requests, duplicate pairs and attempts to turn a delegated company role into a personal link. 4. Commit approval and outbox together. If existing verified identities conflict, hold sensitive sharing for independent review. An approved link can exist with no property access. If no target account exists, offer normal registration and resume securely after sign-in."
+  },
+  {
+   "id": "OM-E05.03",
+   "section": "E05 Linking accounts in both directions",
+   "title": "State handling",
+   "text": "PENDING → APPROVED | REJECTED | CANCELLED | EXPIRED | REVIEW APPROVED → ACTIVE link ACTIVE → SUSPENDED | REVOKED A reviewer can resolve an identity discrepancy but cannot approve for either user. A changed scope requires fresh consent. Simultaneous reverse requests resolve to one pair and still require explicit consent from both sides. A revoked link requires a new request."
+  },
+  {
+   "id": "OM-E06.01",
+   "section": "E06 Link contracts and notification guarantees",
+   "title": "Proposed routes under each product prefix",
+   "text": "GET /me/ownesto-id GET /account-links POST /link-requests GET /link-requests?direction=incoming POST /link-requests/{id}/{approve|reject|cancel|report} POST /account-links/{id}/{revoke|report} GET /account-links/history POST input includes target_product, lookup_kind, lookup_value, purpose and scopes. Derive requester from session. Return 202, an opaque request reference and expiry with uniform behaviour for invalid destinations. Apply per-account, destination, device and network quotas, cooldowns and blocking. Never log lookup values or OTPs. link_request(id, pair_key, initiator, target, scopes, consent_hash, state, expires_at, initiator_proof_ref, target_proof_ref, version) account_link(id, pair_key, request_id, scopes, state, approved_at, revoked_at) link_event(event_id, link_id, action, actor_ref, reason, occurred_at) Enforce a unique unordered active pair, one pending request per pair, single-use proof and conditional transitions. A repeated command returns its saved result. Concurrent approvals create one link and one event. Use server time for expiry."
+  },
+  {
+   "id": "OM-E06.02",
+   "section": "E06 Link contracts and notification guarantees",
+   "title": "Mandatory completion alerts",
+   "text": "Notify BOTH accounts in-app, by email and by SMS to their respective verified contacts after successful linking. Include both application names and Ownesto IDs, timestamp and a safe route to review or report. No title, document, OTP or financial details. Push may supplement the inbox. Notify both sides again on suspension and unlinking. Example “Your Marketplace account OW7K92XF4A was linked to Property Operations OW3M8P6Q2B on 30 December at 09:00 WAT. If you did not approve this, open Connected accounts and report it.” Track one delivery per event, recipient and channel. Record queued, sent, delivered, failed or unavailable. Retry transient errors, alert support on exhaustion and expose missing contacts for repair. Never claim delivery on provider acceptance alone. A failed SMS must not trigger another link. Neither user can disable security alerts."
+  },
+  {
+   "id": "OM-E07.01",
+   "section": "E07 Acquisition before an owner account exists",
+   "title": "A customer can finish the purchase in Marketplace",
+   "text": "Create an acquisition record against the accepted sale, purchaser party and source asset. Support an individual, joint buyers with shares, a company and its representative. Keep payment, commercial closing, possession, documentary title review and official registration as separate statuses. A receipt proves payment only. The existing personal sale transfer test requires an owner account email, buyer acceptance, evidence and staff approval. Extend this workflow with a pending purchaser record for an eligible Marketplace buyer who has no Property Operations account. Do not silently create an owner login, replace the seller or issue a publishing permission."
+  },
+  {
+   "id": "OM-E07.02",
+   "section": "E07 Acquisition before an owner account exists",
+   "title": "Proposed authority model",
+   "text": "Property Operations records a verified purchaser party reference even before a login is linked. Marketplace may submit buyer responses, upload supporting evidence and show authorised purchase records via signed internal routes. Permit a verified purchaser to commission work only when the relevant property authority explicitly confirms the right to build. Keep disputed or insufficient authority on hold. Prevent stale or conflicting seller listings during and after closing. Review existing rights independently of app installation. Record staff decisions on the acquisition and distinguish a pending account association from a pending legal decision. If the existing service cannot represent an owner without a login, add a party table and effective-dated relationships before enabling this journey. acquisition(id, sale_origin, sale_id, asset_ref, party_ref, party_type, share, status, title_case_ref, evidence_version, closed_at, version) UNIQUE(sale_origin, sale_id, party_ref, asset_ref) A purchaser reference is backed by the accepted offer, verified representation and closing evidence. Do not treat seller-entered email as the authority for assigning a sale. Route contact-only legacy cases to the existing guarded process, with additional proof if the nominated recipient differs from the accepted buyer."
+  },
+  {
+   "id": "OM-E07.03",
+   "section": "E07 Acquisition before an owner account exists",
+   "title": "Failure exercise",
+   "text": "Two buyers complete a joint purchase. One installs Property Operations a year later. They can discover only their authorised interest. The other buyer’s identity files remain private. A company director who bought personally cannot import the asset into their company."
+  },
+  {
+   "id": "OM-E08.01",
+   "section": "E08 Connect an existing property to a workspace",
+   "title": "Customer experience",
+   "text": "After approval of the connection, offer Find my existing properties. Present only eligible candidates with a safe summary of property, purchase, ownership capacity, verification state, available records and next action. Allow defer, resume, contest, report an unfamiliar asset and request missing records. Never preselect an ambiguous match."
+  },
+  {
+   "id": "OM-E08.02",
+   "section": "E08 Connect an existing property to a workspace",
+   "title": "Proposed operations",
+   "text": "Marketplace GET /acquisitions GET /acquisitions/{id}/history Marketplace POST /acquisitions/{id}/sharing-consents Property Operations GET /property-claims/candidates POST /property-claims GET /property-claims/{id} POST /property-claims/{id}/{confirm|correct|withdraw|contest} Admin POST /property-claims/{id}/decisions Scope every request to the signed caller. Claim creation takes candidate_ref, workspace_id, consent_ref and expected_version. Resolve the linked party server-side. Recheck account link, proof freshness, asset state, share, prior transfer, company authority and existing mappings at confirmation. Return a case reference and precise missing evidence. Never expose a search endpoint for another buyer’s purchases."
+  },
+  {
+   "id": "OM-E08.03",
+   "section": "E08 Connect an existing property to a workspace",
+   "title": "Three distinct results",
+   "text": "If the workspace already holds the asset, return the existing record. For an approved ownership relationship without a workspace mapping, attach the same asset to the eligible workspace. For an actual ownership change, invoke the guarded transfer with co-owner rules, acceptance, evidence and independent review. An unresolved title stays restricted. AVAILABLE → REQUESTED → EVIDENCE_REQUIRED or UNDER_REVIEW UNDER_REVIEW → APPROVED → ATTACHED | CONFLICT Other outcomes REJECTED, WITHDRAWN, EXPIRED, CONTESTED Lock the affected relationship, enforce unique active mapping and use idempotent downstream updates. Retrying after a timeout must return the same case. Reconcile interrupted attachments. Notify affected parties and revalidate the former holder’s grants. Recheck publication separately, including draft title status after transfer. Never ask for verified evidence again unless expired, unavailable, insufficient or disputed."
+  },
+  {
+   "id": "OM-E09.01",
+   "section": "E09 Property passport and record continuity",
+   "title": "One property history across applications",
+   "text": "Extend the existing passport. Resolve each (origin, source_property_id) through an authoritative mapping to a stable asset reference. Identical UUIDs in separate origins do not establish equivalence. Preserve historical aliases. Send ambiguous addresses, duplicate claims, inconsistent survey boundaries and conflicting transactions for review. Represent parcel, subdivision, development, building, floor, unit, room and facility using effective-dated parent and successor relationships. Prevent cycles and duplicate unit creation. Keep subdivisions, mergers, demolition and redevelopment as history. Individual units receive their own records where justified. A physical unit is not automatically a separately transferable title."
+  },
+  {
+   "id": "OM-E09.02",
+   "section": "E09 Property passport and record continuity",
+   "title": "Record manifest",
+   "text": "component(id, asset_id, type, source_service, source_ref, source_version, issuer_ref, effective_at, expires_at, status, visibility, supersedes) Include land survey and boundaries, title and legal checks, transaction history, approvals, plans, bill of quantities, inspections, work orders, installed assets, progress photographs, certificates, defect remedies, warranties, operations manuals and maintenance. Link approved evidence to its source. Mark submitted, verified, contested, expired, superseded or revoked. Preserve provenance and timeline. Public visitors see approved summaries only. Named buyers see purpose-limited evidence on expiring grants. Verified owners see eligible property records. Managers receive a mandate-specific subset. Original applicants retain their own receipts. Private messages, identity files, prior owner bank information, unrelated orders and contractor personnel details never transfer by default."
+  },
+  {
+   "id": "OM-E09.03",
+   "section": "E09 Property passport and record continuity",
+   "title": "Consent and revocation",
+   "text": "Record purpose, audience, asset, source, permission, duration and every download. Check authorisation on each read. Invalidate cached previews and stop issuing links immediately on withdrawal. Use a mediated download for documents requiring immediate revocation. Removing an account connection stops future link-based sharing. Independently approved ownership, contractual records and required audit evidence survive. Reconcile component changes by event and scheduled source readback. A missing source displays last verified time and unavailable status. Never present stale evidence as current proof."
+  },
+  {
+   "id": "OM-E10.01",
+   "section": "E10 Construction and remote supervision",
+   "title": "One customer project from land to keys",
+   "text": "Marketplace exposes My projects without requiring a landlord login. Property Operations owns the project authority and accepted asset hierarchy. Add a customer-scoped internal adapter where existing project endpoints require owner credentials. No impersonation. Bind project, purchaser, authority scope, approved ceiling, currency and expiry. A tenant renovation requires the applicable permission. 1. Select the parcel, confirm authority, define brief, budget and intended units. Obtain design, survey and approval evidence. Track prerequisites by jurisdiction. Require a reviewed plan version before a dependent milestone. 2. Invite verified professionals, check conflicts, review comparable bids, appoint the winning teams and record deliverables. Version the bill of quantities with material, grade, unit, quantity, waste, labour and price. Keep original budget, approved changes, commitments, paid amount and estimate to finish distinct. 3. Issue supplier orders and equipment hire against budget lines. Match order, delivery and invoice. Record shortages, substitutions, returns and damaged goods. Link installed items and warranties to actual units. No automatic charge on delivery. 4. Record stage dependencies, expected dates and independent inspection. Give remote customers authorised live walkthroughs, time and location evidence with provenance, deviations and progress reports. Flag conflicting evidence. Media metadata alone cannot certify construction. 5. The client can accept, reject or request rework. Scope and price changes require explicit revised approval. Each instalment requires a separate payment decision. Hold disputed work and preserve unaffected stages when contractually permitted. 6. Confirm final inspection, defect list, repairs, warranties, keys and signed handover. Preview the resulting property hierarchy. Create or update each approved asset once, even after retry. Reconcile planned versus built units before releasing portfolio records."
+  },
+  {
+   "id": "OM-E10.02",
+   "section": "E10 Construction and remote supervision",
+   "title": "Proposed customer facade",
+   "text": "/projects/{id}/brief, /budget, /tenders, /orders, /milestones, /inspections /projects/{id}/changes, /charges, /defects, /handover, /aftercare Expose list, detail and named actions according to service authority. A representative’s inspection rights never imply payment or transfer authority."
+  },
+  {
+   "id": "OM-E11.01",
+   "section": "E11 Customer APIs and search",
+   "title": "Proposed Marketplace resource families",
+   "text": "Under /api/v1/marketplace use GET for scoped collections and detail, POST for commands, PATCH for mutable drafts and DELETE for revocable preferences. Retain all compatible existing paths. Generate OpenAPI request, success, error and example schemas before implementation. Each family below must be reconciled with the inventory. GET /home /tasks /calendar /activity /documents /alerts GET /properties/search /properties/{id}/cost /areas/{id}/indicators POST /saved-searches /property-comparisons /viewings /applications POST /applications/{id}/submit /offers/{id}/respond /leases/{id}/renew POST /sales/{id}/offers /sales/{id}/conditions/{ref}/respond GET /sales/{id}/closing /developments/{id}/inventory /stays/{id}/folio POST /households /guarantor-invitations /utility-bills/{id}/dispute POST /protection-requests /privacy-requests /account-closure-requests Each command must declare allowed starting states, requesting party, resource version, confirmation, service owner, output and failure recovery. Add matching signed internal routes only where missing. Reuse existing owner customer-action routes and implement business equivalents with company scope."
+  },
+  {
+   "id": "OM-E11.02",
+   "section": "E11 Customer APIs and search",
+   "title": "Search and pricing",
+   "text": "Build a read model from eligible personal and business supply. Index source, property, offer type, region, map bounds, characteristics, verification, availability, currency and total cost basis. Apply category filters in M04–M08. Return cursor, facets, applied filters, price components, freshness, permission and next action. Limit unsupported filters explicitly. Suppress withdrawn supply and recheck availability and authority before hold or submission. Example in NGN Rent 2,000,000 + deposit 200,000 + legal fee 100,000 + service charge 150,000 + disclosed charge 50,000 = 2,500,000 due. Label the refundable 200,000 and recurring items separately. Do not combine currencies or silently hide unknown charges. An expired quote requires reconfirmation."
+  },
+  {
+   "id": "OM-E12.01",
+   "section": "E12 Transaction safety and dispute management",
+   "title": "Keep obligations and money separate",
+   "text": "Use the existing Payment Service and configured CosmicForge Pay adapter. Marketplace supplies an authorised obligation reference. Payment resolves amount, fee, beneficiary, currency and valid price version. Store integer minor units. Bind one payment intent to an approved obligation and attempt. Never store card details or provider keys in clients. QUOTED → HELD → PAYMENT_PENDING → CONFIRMED → COMPLETED Exceptions EXPIRED, CANCELLED, PAYMENT_FAILED, RECONCILIATION_REQUIRED Adapt these labels to each source contract. A redirect or webhook alone is insufficient. Verify the provider response through Payment, recheck with the service that owns the reservation and reconcile an unknown outcome before allowing retry. A late successful collection after expiry must enter reconciliation or refund, never silently double-book. Represent deposits, charges, partial payments, instalments, external evidence, credits, deductions, refunds, disputes and payouts separately. Match each to the original obligation. Enforce cumulative refund limits and balanced journals. Do not count an approved refund as paid. Generate no duplicate receipt on repeated callbacks. Preserve independent approval for high-impact staff money actions."
+  },
+  {
+   "id": "OM-E12.02",
+   "section": "E12 Transaction safety and dispute management",
+   "title": "Fraud controls",
+   "text": "Require documented legal-team review and current authority before property publication. Track source, reviewer, checks performed, effective date, expiry and limitations. Re-evaluate on edit, relisting or proof change. Quarantine affected listings on confirmed loss of authority. Suspicion creates a review case with evidence, reason and appeal. Avoid automatic ownership decisions based on similarity. Detect duplicate evidence, inconsistent coordinates, overlapping sale claims, unusual beneficiary changes and payment diversion. Warn customers about off-platform requests. Keep external payment evidence separate from platform protection. Triage safety incidents urgently. Restrict only affected actions and show the next review step."
+  },
+  {
+   "id": "OM-E12.03",
+   "section": "E12 Transaction safety and dispute management",
+   "title": "Financial activation",
+   "text": "Use isolated test funds. Document unavailable payment features separately, including custody, protected releases, mandates and partner finance. Do not promise escrow or government registration. Require provider capabilities, legal review and finance approval before live money."
+  },
+  {
+   "id": "OM-E13.01",
+   "section": "E13 Reliability and operational controls",
+   "title": "Contract rules",
+   "text": "Every mutation carries an intent key and body fingerprint. Scope replay to actor, product, workspace and command. Return the original result for the same body and conflict for a changed body. Lock or compare versions on contested records. Never hold a database transaction while awaiting a remote service. Reserve first, confirm or compensate with an explicit recovery state. Responses include record ID, server status, version, timestamps, next actions, blocking reasons and request ID. Use 401 for expired session, 403 for denied scope or step-up, 404 for inaccessible private objects, 409 for stale state, 422 for invalid evidence, 429 with retry time and 503 for unavailable sources. Never retry a charge blindly."
+  },
+  {
+   "id": "OM-E13.02",
+   "section": "E13 Reliability and operational controls",
+   "title": "Events and recovery",
+   "text": "Proposed events include account.id.assigned.v1, account.link.approved.v1, account.link.revoked.v1, purchase.closed.v1, claim.attached.v1, project.handover.accepted.v1 and passport.component.changed.v1. Map to existing subjects before adding new events. Publish only opaque references, producer, version, time and correlation ID. Authenticate producers. Deduplicate event IDs and reject older aggregate versions. Re-read on version gaps. Use bounded retries with jitter, quarantine exhausted messages, alert operators and provide authorised replay. Run reconciliation for missing allocations, link notifications, transfer state, project history, duplicate records, listing expiry and money. Never repair mismatched rights by guessing."
+  },
+  {
+   "id": "OM-E13.03",
+   "section": "E13 Reliability and operational controls",
+   "title": "Security, observability and support",
+   "text": "Enforce audience checks, resource-level permissions, scoped uploads, scan completion, redacted logs, encryption, key rotation and session revocation. Sensitive grants fail closed on unknown authority. Audit staff views and decisions. Support cannot approve as a user. An account compromise report suspends affected links, invalidates grants and triggers investigation and fresh proof. Track search latency, stale listings, claim conflicts, OTP delivery, link approvals, failed alerts, queue age, duplicate suppression, unknown payments and human-review age. Proposed staging targets at 100 concurrent customers and 100,000 listings are p95 search under 800 ms and dashboard under 1.5 s excluding third-party waits. Record actual load, errors and p99. Test backup restoration and reapply revocations before reopening access."
+  },
+  {
+   "id": "OM-E14.01",
+   "section": "E14 Delivery sequence and acceptance",
+   "title": "Run on staging only",
+   "text": "Use an isolated checkout. Preserve concurrent Property Operations frontend changes. Fetch staging before every push, reconcile conflicts without overwriting others and regenerate shared contracts at the resulting SHA. No force pushes, production promotion or real provider activation. Do not weaken existing CI. Investigate test inventory drift against registered suites. 1. Establish baseline, role and permission matrix, migration plan, inventory, test fixtures and data ownership. Reproduce existing failures. Separate current failures from older reports. 2. Deliver identifiers and connection flows across five products. Backfill, audit, test revocation, prove notification delivery paths and fix the Marketplace authentication contract mismatch. Hand off changes to both application teams. 3. Deliver discovery, customer dashboard, trust passport, viewings, applications, tenancies and commercial cases. Connect personal and company supply. Demonstrate customer and supplier views of the same transaction. 4. Deliver sales, land, off-plan, project commissioning, evidence, transfer and record continuity. Demonstrate the six-unit scenario and its rejected, delayed and joint-owner variants. 5. Finish hospitality, commerce, service providers, payments, disputes, privacy, accessibility support, account closure and partner adapters. Where a provider is unavailable, exercise the boundary using labelled doubles and leave live certification open. 6. Run migrations from clean and populated databases. Add schema before reads, dual-read where needed, backfill, compare counts, switch behind flags and retire old paths only after compatibility proof. Roll back flags and consumers without deleting new ownership, identity or financial history."
+  },
+  {
+   "id": "OM-E14.02",
+   "section": "E14 Delivery sequence and acceptance",
+   "title": "Required output",
+   "text": "Commit source, migrations, public and internal OpenAPI, event schemas, architecture decisions, generated client examples, configuration samples without secrets, backfill and rollback runbooks, service permissions, test evidence, monitoring and a frontend handoff. Keep a resumable progress record. For each requirement record implemented, verified with isolated services, verified with staging provider, dependency blocked, failed or open. Report exact SHA, CI links, proof per journey and remaining owner for each gap. A passing build is insufficient. Do not certify global readiness while applicable cases are untested."
+  },
+  {
+   "id": "OM-E15.01",
+   "section": "E15 Cross-service acceptance tests",
+   "title": "Use isolated accounts and real gateway calls",
+   "text": ""
+  },
+  {
+   "id": "OM-AT01",
+   "section": "E15 Cross-service acceptance tests",
+   "title": "AT01",
+   "text": "Register an account in each of five products with the same verified contact. Verify five distinct IDs, separate sessions and no implicit links. Force allocation collision and restart during backfill. Confirm no ID changes or reuse."
+  },
+  {
+   "id": "OM-AT02",
+   "section": "E15 Cross-service acceptance tests",
+   "title": "AT02",
+   "text": "Link accounts with different contacts by ID. Reject a first request, expire another and approve the third. Replay and race approval. Confirm one link, six logical notifications, no duplicates and no third-party visibility. Test a failed SMS and recovery."
+  },
+  {
+   "id": "OM-AT03",
+   "section": "E15 Cross-service acceptance tests",
+   "title": "AT03",
+   "text": "Test email and phone discovery with missing, recycled and conflicting contacts. No account enumeration. Verify stale approval, replay, suspended target and changed scope are refused. Revoke from either side. A third connected app inherits no access."
+  },
+  {
+   "id": "OM-AT04",
+   "section": "E15 Cross-service acceptance tests",
+   "title": "AT04",
+   "text": "Submit an application to an owner and a company. Revoke an agent, request evidence, correct screening, sign, pay, move in, report a defect, challenge deductions and close. A roommate cannot retrieve another applicant’s private documents."
+  },
+  {
+   "id": "OM-AT05",
+   "section": "E15 Cross-service acceptance tests",
+   "title": "AT05",
+   "text": "Buy land with no owner login. Block premature transfer. Record the approved purchaser, verify building authority, commission six units, reject one milestone, correct and accept it. Link later, restart during import and confirm one parcel, one building and six units with authorised drawings and warranties."
+  },
+  {
+   "id": "OM-AT06",
+   "section": "E15 Cross-service acceptance tests",
+   "title": "AT06",
+   "text": "Repeat for a company, a director who leaves, joint buyers, a nominated email that differs from the verified buyer and an occupied property. Deny incorrect destinations. Confirm loss of former seller rights and preservation of historical evidence."
+  },
+  {
+   "id": "OM-AT07",
+   "section": "E15 Cross-service acceptance tests",
+   "title": "AT07",
+   "text": "Race two customers for one unit. Deliver callbacks twice and out of order. Interrupt checkout after collection. Verify one confirmed reservation or an explicit reconciliation case, correct refund balance and no double debit."
+  },
+  {
+   "id": "OM-AT08",
+   "section": "E15 Cross-service acceptance tests",
+   "title": "AT08",
+   "text": "Expire a listing’s legal evidence after search. Refuse commitment, remove the stale result and open review. Test lost broker events, revoked documents, stale sessions and unavailable verification."
+  },
+  {
+   "id": "OM-AT09",
+   "section": "E15 Cross-service acceptance tests",
+   "title": "AT09",
+   "text": "Confirm each M-series journey through success, denied access, conflict, interrupted submission and reload. Record both parties’ persisted views. Separately test client behaviour, assistive technology and provider delivery. No fabricated evidence or skipped cases counted as passes."
+  },
+  {
+   "id": "OM-01.01",
+   "section": "M01 User Modes and Customer Dashboard",
+   "title": "",
+   "text": "This section explains who uses the platform, the boundaries of each user role and the main information, tasks and decisions available from the user dashboard."
+  },
+  {
+   "id": "OM-01.02",
+   "section": "M01 User Modes and Customer Dashboard",
+   "title": "",
+   "text": "One account can act as property seeker, residential tenant, commercial tenant, land lessee, buyer, joint buyer, short-let guest, hotel guest or resort guest."
+  },
+  {
+   "id": "OM-01.03",
+   "section": "M01 User Modes and Customer Dashboard",
+   "title": "",
+   "text": "Dashboard for saved properties, searches, comparisons, viewings, applications, offers, bookings, leases, purchases, payments, maintenance, professional appointments, disputes and documents."
+  },
+  {
+   "id": "OM-01.04",
+   "section": "M01 User Modes and Customer Dashboard",
+   "title": "",
+   "text": "Personal, shared-household, family, corporate and travel booking contexts without duplicate identities."
+  },
+  {
+   "id": "OM-01.05",
+   "section": "M01 User Modes and Customer Dashboard",
+   "title": "",
+   "text": "Invite co-applicants, co-tenants, roommates, guarantors, joint buyers, company representatives and booking companions."
+  },
+  {
+   "id": "OM-01.06",
+   "section": "M01 User Modes and Customer Dashboard",
+   "title": "",
+   "text": "Personal calendar for viewings, payment dates, lease dates, appointments, check-ins, maintenance visits and deadlines."
+  },
+  {
+   "id": "OM-02.01",
+   "section": "M02 Registration, Security and Identity Verification",
+   "title": "",
+   "text": "This section explains how users create and secure their account, complete the verification appropriate to their role and keep important identity or business information current."
+  },
+  {
+   "id": "OM-02.02",
+   "section": "M02 Registration, Security and Identity Verification",
+   "title": "",
+   "text": "Authorised NIN, passport, driver’s-licence or other supported identity checks."
+  },
+  {
+   "id": "OM-02.03",
+   "section": "M02 Registration, Security and Identity Verification",
+   "title": "",
+   "text": "Automatic retention and deletion schedules for applications, identity documents, financial records, disputes and closed accounts."
+  },
+  {
+   "id": "OM-02.04",
+   "section": "M02 Registration, Security and Identity Verification",
+   "title": "",
+   "text": "Automatic warning when users attempt to request payment outside the platform or send unapproved bank details."
+  },
+  {
+   "id": "OM-02.05",
+   "section": "M02 Registration, Security and Identity Verification",
+   "title": "",
+   "text": "Bank-account-name matching before any payout or refund account is approved."
+  },
+  {
+   "id": "OM-02.06",
+   "section": "M02 Registration, Security and Identity Verification",
+   "title": "",
+   "text": "Biometric sign-in on supported mobile devices."
+  },
+  {
+   "id": "OM-02.07",
+   "section": "M02 Registration, Security and Identity Verification",
+   "title": "",
+   "text": "Business registration, TIN, director, authorised-representative and beneficial-owner checks where the user acts for an organisation."
+  },
+  {
+   "id": "OM-02.08",
+   "section": "M02 Registration, Security and Identity Verification",
+   "title": "",
+   "text": "Correction and appeal process for inaccurate identity or verification outcomes."
+  },
+  {
+   "id": "OM-02.09",
+   "section": "M02 Registration, Security and Identity Verification",
+   "title": "",
+   "text": "Government-issued identity document capture and verification."
+  },
+  {
+   "id": "OM-02.10",
+   "section": "M02 Registration, Security and Identity Verification",
+   "title": "",
+   "text": "Identity re-verification after material personal, business, banking or device-risk changes."
+  },
+  {
+   "id": "OM-02.11",
+   "section": "M02 Registration, Security and Identity Verification",
+   "title": "",
+   "text": "Notification history showing delivery, opening, acknowledgement and failed-delivery status."
+  },
+  {
+   "id": "OM-02.12",
+   "section": "M02 Registration, Security and Identity Verification",
+   "title": "",
+   "text": "One verified personal identity capable of holding more than one approved platform role while keeping each role’s permissions, documents, transactions and public profile separate."
+  },
+  {
+   "id": "OM-02.13",
+   "section": "M02 Registration, Security and Identity Verification continued",
+   "title": "",
+   "text": "Phone ownership, email risk and duplicate-identity checks."
+  },
+  {
+   "id": "OM-02.14",
+   "section": "M02 Registration, Security and Identity Verification continued",
+   "title": "",
+   "text": "Phone-number and email verification, password reset, account recovery and recovery-code management."
+  },
+  {
+   "id": "OM-02.15",
+   "section": "M02 Registration, Security and Identity Verification continued",
+   "title": "",
+   "text": "Protection from decisions made solely by automated screening where the decision has a significant effect."
+  },
+  {
+   "id": "OM-02.16",
+   "section": "M02 Registration, Security and Identity Verification continued",
+   "title": "",
+   "text": "Users can request human review and appeal."
+  },
+  {
+   "id": "OM-02.17",
+   "section": "M02 Registration, Security and Identity Verification continued",
+   "title": "",
+   "text": "Registration using email and password, mobile number with one-time password, and supported Google, Apple, Facebook or LinkedIn sign-in options."
+  },
+  {
+   "id": "OM-02.18",
+   "section": "M02 Registration, Security and Identity Verification continued",
+   "title": "",
+   "text": "Selfie liveness and face-to-document matching."
+  },
+  {
+   "id": "OM-02.19",
+   "section": "M02 Registration, Security and Identity Verification continued",
+   "title": "",
+   "text": "Structured dispute categories for listings, identity, ownership, hidden fees, viewings, applications, payments, deposits, contracts, property condition, maintenance, bookings, managers, professionals, privacy and harassment."
+  },
+  {
+   "id": "OM-02.20",
+   "section": "M02 Registration, Security and Identity Verification continued",
+   "title": "",
+   "text": "Trusted-device list, active-session list, remote logout and suspicious-login alerts."
+  },
+  {
+   "id": "OM-02.21",
+   "section": "M02 Registration, Security and Identity Verification continued",
+   "title": "",
+   "text": "Two-factor authentication through authenticator application, SMS or email, with stronger verification for payments, bank changes, document access and property transfers."
+  },
+  {
+   "id": "OM-02.22",
+   "section": "M02 Registration, Security and Identity Verification continued",
+   "title": "",
+   "text": "Verification badges with clear meaning, date, evidence level, expiry and limitations."
+  },
+  {
+   "id": "OM-02.23",
+   "section": "M02 Registration, Security and Identity Verification continued",
+   "title": "",
+   "text": "Account-status centre showing pending checks, verified items, expired documents, restrictions, appeals and required actions."
+  },
+  {
+   "id": "OM-02.24",
+   "section": "M02 Registration, Security and Identity Verification continued",
+   "title": "",
+   "text": "Emergency contact and trusted-contact settings where relevant."
+  },
+  {
+   "id": "OM-02.25",
+   "section": "M02 Registration, Security and Identity Verification continued",
+   "title": "",
+   "text": "User-controlled account deactivation, account closure, personal-data requests, records export and legally required record-retention notices."
+  },
+  {
+   "id": "OM-03.01",
+   "section": "M03 Customer Profile and Portable Trust Passport",
+   "title": "",
+   "text": "This section covers the user profile, verified credentials, preferences, reputation information and reusable records that support trusted interactions."
+  },
+  {
+   "id": "OM-03.02",
+   "section": "M03 Customer Profile and Portable Trust Passport",
+   "title": "",
+   "text": "Basic profile, occupation, employment type, income range, rental preferences, property preferences and preferred locations."
+  },
+  {
+   "id": "OM-03.03",
+   "section": "M03 Customer Profile and Portable Trust Passport",
+   "title": "",
+   "text": "Verified employment, income evidence, guarantor, co-applicant, rental references and previous tenancy records where voluntarily supplied."
+  },
+  {
+   "id": "OM-03.04",
+   "section": "M03 Customer Profile and Portable Trust Passport",
+   "title": "",
+   "text": "Reusable verified application profile so documents do not need to be uploaded repeatedly."
+  },
+  {
+   "id": "OM-03.05",
+   "section": "M03 Customer Profile and Portable Trust Passport",
+   "title": "",
+   "text": "On-time payment record, completed lease record, verified stay record and approved references."
+  },
+  {
+   "id": "OM-03.06",
+   "section": "M03 Customer Profile and Portable Trust Passport",
+   "title": "",
+   "text": "User chooses which trust-passport items are shared, with whom and for how long."
+  },
+  {
+   "id": "OM-03.07",
+   "section": "M03 Customer Profile and Portable Trust Passport",
+   "title": "",
+   "text": "Correction, reference challenge and appeal."
+  },
+  {
+   "id": "OM-03.08",
+   "section": "M03 Customer Profile and Portable Trust Passport",
+   "title": "",
+   "text": "No secret tenant or guest blacklist."
+  },
+  {
+   "id": "OM-03.09",
+   "section": "M03 Customer Profile and Portable Trust Passport",
+   "title": "",
+   "text": "Saved payment methods, refund account, emergency contact and trusted viewing contact."
+  },
+  {
+   "id": "OM-03.10",
+   "section": "M03 Customer Profile and Portable Trust Passport",
+   "title": "",
+   "text": "Export verified rental and payment history for future applications or approved credit-assessment use."
+  },
+  {
+   "id": "OM-03.11",
+   "section": "M03 Customer Profile and Portable Trust Passport",
+   "title": "",
+   "text": "User permission before any trust or payment history is shared with a financing or insurance partner."
+  },
+  {
+   "id": "OM-04.01",
+   "section": "M04 Unified Marketplace Navigation",
+   "title": "",
+   "text": "This section explains how customers move between Rent, Buy, Land, Commercial, New Developments, Short-Let, Hotels and Resorts without creating separate accounts or losing their saved activity."
+  },
+  {
+   "id": "OM-04.02",
+   "section": "M04 Unified Marketplace Navigation",
+   "title": "",
+   "text": "Top-level journeys for Rent, Buy, Short-Let, Hotels and Resorts, Commercial, Land and New Developments."
+  },
+  {
+   "id": "OM-04.03",
+   "section": "M04 Unified Marketplace Navigation",
+   "title": "",
+   "text": "Search by country, state, city, neighbourhood, street, estate, development, hotel, resort, landmark, map area or current location."
+  },
+  {
+   "id": "OM-04.04",
+   "section": "M04 Unified Marketplace Navigation",
+   "title": "",
+   "text": "Residential categories: apartment, flat, duplex, detached house, semi-detached house, room, self-contained unit, hostel, student housing, co-living and serviced residence."
+  },
+  {
+   "id": "OM-04.05",
+   "section": "M04 Unified Marketplace Navigation",
+   "title": "",
+   "text": "Commercial categories: office, shop, warehouse, factory, clinic, school, restaurant, petrol station, event centre, shopping facility, hotel building and mixed-use space."
+  },
+  {
+   "id": "OM-04.06",
+   "section": "M04 Unified Marketplace Navigation",
+   "title": "",
+   "text": "Land categories: residential, commercial, industrial, agricultural, mixed-use, development and temporary-use land."
+  },
+  {
+   "id": "OM-04.07",
+   "section": "M04 Unified Marketplace Navigation",
+   "title": "",
+   "text": "Hospitality categories: short-let apartment, serviced apartment, vacation home, villa, hotel, resort, guest house, lodge and chalet."
+  },
+  {
+   "id": "OM-04.08",
+   "section": "M04 Unified Marketplace Navigation",
+   "title": "",
+   "text": "Development discovery by project, phase, block, unit type, completion stage and payment plan."
+  },
+  {
+   "id": "OM-05.01",
+   "section": "M05 Search, Filters, Sorting and Recommendations",
+   "title": "",
+   "text": "This section covers keyword and map search, category-specific filters, total-cost ranges, sorting, saved searches, alerts and recommendations based on the customer’s stated needs."
+  },
+  {
+   "id": "OM-05.02",
+   "section": "M05 Search, Filters, Sorting and Recommendations",
+   "title": "",
+   "text": "Price range, all-in cost, transaction type, property type, bedrooms, bathrooms, size, furnishing, parking, security, power, water, internet, pets and amenities."
+  },
+  {
+   "id": "OM-05.03",
+   "section": "M05 Search, Filters, Sorting and Recommendations",
+   "title": "",
+   "text": "Rent frequency, lease duration, move-in date, service charge, deposit, flexible payment and total move-in cost."
+  },
+  {
+   "id": "OM-05.04",
+   "section": "M05 Search, Filters, Sorting and Recommendations",
+   "title": "",
+   "text": "Commercial filters for area, price per square metre, permitted use, zoning, power, loading access, ceiling height, parking, signage, lift and fit-out."
+  },
+  {
+   "id": "OM-05.05",
+   "section": "M05 Search, Filters, Sorting and Recommendations",
+   "title": "",
+   "text": "Land filters for area, measurement unit, title type, survey, road access, utilities, permitted use, lease duration, topography, fencing and boundary confirmation."
+  },
+  {
+   "id": "OM-05.06",
+   "section": "M05 Search, Filters, Sorting and Recommendations",
+   "title": "",
+   "text": "Hospitality filters for dates, guest count, room count, meal plan, cancellation, refundable rate, accessibility, airport pickup, pool, spa, beach and conference facilities."
+  },
+  {
+   "id": "OM-05.07",
+   "section": "M05 Search, Filters, Sorting and Recommendations",
+   "title": "",
+   "text": "Sort by relevance, newest confirmed, total cost, price, price per square metre, distance, verification, rating and availability confidence."
+  },
+  {
+   "id": "OM-05.08",
+   "section": "M05 Search, Filters, Sorting and Recommendations",
+   "title": "",
+   "text": "Saved searches, instant alerts, price-drop alerts, availability alerts, newly verified listing alerts and personalised recommendations."
+  },
+  {
+   "id": "OM-05.09",
+   "section": "M05 Search, Filters, Sorting and Recommendations",
+   "title": "",
+   "text": "Voice search, recent searches and recently viewed properties."
+  },
+  {
+   "id": "OM-05.10",
+   "section": "M05 Search, Filters, Sorting and Recommendations",
+   "title": "",
+   "text": "AI-assisted property matching based on stated preferences, affordability, verified availability and previous searches, with controls to reset or disable personalisation."
+  },
+  {
+   "id": "OM-06.01",
+   "section": "M06 Listing Details and Property Trust Information",
+   "title": "",
+   "text": "This section explains how property information, media, availability and listing status remain accurate, current, attributable and easy to evaluate."
+  },
+  {
+   "id": "OM-06.02",
+   "section": "M06 Listing Details and Property Trust Information",
+   "title": "",
+   "text": "Persistent property identifier, listing identifier, property and transaction type, address level shown, map, coordinates and directions."
+  },
+  {
+   "id": "OM-06.03",
+   "section": "M06 Listing Details and Property Trust Information",
+   "title": "",
+   "text": "Owner, operator and manager source label, verification badges, last-confirmed date, inspection status and verification limitations."
+  },
+  {
+   "id": "OM-06.04",
+   "section": "M06 Listing Details and Property Trust Information",
+   "title": "",
+   "text": "Description, room or unit details, size, floor plan, photographs, video, virtual tour, exterior, street and neighbourhood media."
+  },
+  {
+   "id": "OM-06.05",
+   "section": "M06 Listing Details and Property Trust Information",
+   "title": "",
+   "text": "Amenities, utilities, accessibility, rules, restrictions, permitted use, environmental information and physical condition."
+  },
+  {
+   "id": "OM-06.06",
+   "section": "M06 Listing Details and Property Trust Information",
+   "title": "",
+   "text": "Complete cost summary, refundable amounts, recurring charges, price history, fee history, payment schedule and cancellation or refund rules."
+  },
+  {
+   "id": "OM-06.07",
+   "section": "M06 Listing Details and Property Trust Information",
+   "title": "",
+   "text": "Availability, viewing slots, application status, reservation status, occupancy, unit inventory and similar properties."
+  },
+  {
+   "id": "OM-06.08",
+   "section": "M06 Listing Details and Property Trust Information",
+   "title": "",
+   "text": "Ownership and authority summary without exposing confidential documents."
+  },
+  {
+   "id": "OM-06.09",
+   "section": "M06 Listing Details and Property Trust Information",
+   "title": "",
+   "text": "Report stale, duplicate, misleading, unavailable, unsafe or unauthorised listing."
+  },
+  {
+   "id": "OM-07.01",
+   "section": "M07 Property Comparison and Decision Support",
+   "title": "",
+   "text": "This section enables customers to compare shortlisted properties side by side using total cost, verification, size, amenities, location, terms, risks and other category-specific decision factors."
+  },
+  {
+   "id": "OM-07.02",
+   "section": "M07 Property Comparison and Decision Support",
+   "title": "",
+   "text": "Compare several properties side by side."
+  },
+  {
+   "id": "OM-07.03",
+   "section": "M07 Property Comparison and Decision Support",
+   "title": "",
+   "text": "Compare rent or price, all-in cost, price per square metre, service charge, deposits, utilities, verification level and contract terms."
+  },
+  {
+   "id": "OM-07.04",
+   "section": "M07 Property Comparison and Decision Support",
+   "title": "",
+   "text": "Compare commute, transport, schools, hospitals, markets, internet, power, water, flood information and neighbourhood reviews."
+  },
+  {
+   "id": "OM-07.05",
+   "section": "M07 Property Comparison and Decision Support",
+   "title": "",
+   "text": "Compare commercial permitted use, power, parking, fit-out, loading, lease escalation and service charge."
+  },
+  {
+   "id": "OM-07.06",
+   "section": "M07 Property Comparison and Decision Support",
+   "title": "",
+   "text": "Compare land title, survey, access, boundary, utilities, use and lease obligations."
+  },
+  {
+   "id": "OM-07.07",
+   "section": "M07 Property Comparison and Decision Support",
+   "title": "",
+   "text": "Compare hospitality total price, room size, amenities, cancellation, meal plan, check-in and rating."
+  },
+  {
+   "id": "OM-07.08",
+   "section": "M07 Property Comparison and Decision Support",
+   "title": "",
+   "text": "Share comparison with family, co-applicant, business team or adviser and record collaborative notes."
+  },
+  {
+   "id": "OM-08.01",
+   "section": "M08 Neighbourhood and Location Intelligence",
+   "title": "",
+   "text": "This section presents location context such as commute, transport, utilities, connectivity, services, accessibility, environmental considerations and verified neighbourhood information."
+  },
+  {
+   "id": "OM-08.02",
+   "section": "M08 Neighbourhood and Location Intelligence",
+   "title": "",
+   "text": "Distance and estimated travel time to selected destinations."
+  },
+  {
+   "id": "OM-08.03",
+   "section": "M08 Neighbourhood and Location Intelligence",
+   "title": "",
+   "text": "Nearby transport, roads, schools, healthcare, markets, shopping, recreation, worship and emergency services."
+  },
+  {
+   "id": "OM-08.04",
+   "section": "M08 Neighbourhood and Location Intelligence",
+   "title": "",
+   "text": "Power, water, internet and mobile-network availability with source and freshness."
+  },
+  {
+   "id": "OM-08.05",
+   "section": "M08 Neighbourhood and Location Intelligence",
+   "title": "",
+   "text": "Flood, drainage, noise, traffic and construction information where reliable data exists."
+  },
+  {
+   "id": "OM-08.06",
+   "section": "M08 Neighbourhood and Location Intelligence",
+   "title": "",
+   "text": "Resident and verified-tenant reviews, area service charges, rent trends, sale trends and market activity."
+  },
+  {
+   "id": "OM-08.07",
+   "section": "M08 Neighbourhood and Location Intelligence",
+   "title": "",
+   "text": "Clear source, date and limitations."
+  },
+  {
+   "id": "OM-08.08",
+   "section": "M08 Neighbourhood and Location Intelligence",
+   "title": "",
+   "text": "No unverified discriminatory neighbourhood scoring."
+  },
+  {
+   "id": "OM-09.01",
+   "section": "M09 Viewing, Inspection and Physical Safety",
+   "title": "",
+   "text": "This section covers appointment scheduling, identity, safety, access, attendance, evidence and follow-up for physical or remote property activity."
+  },
+  {
+   "id": "OM-09.02",
+   "section": "M09 Viewing, Inspection and Physical Safety",
+   "title": "",
+   "text": "Book physical viewing, virtual viewing, live video tour, open house or professional inspection."
+  },
+  {
+   "id": "OM-09.03",
+   "section": "M09 Viewing, Inspection and Physical Safety",
+   "title": "",
+   "text": "Available slots, alternative-time request, reschedule, cancellation and reminders."
+  },
+  {
+   "id": "OM-09.04",
+   "section": "M09 Viewing, Inspection and Physical Safety",
+   "title": "",
+   "text": "Verified identity of owner, manager, business staff or viewing representative."
+  },
+  {
+   "id": "OM-09.05",
+   "section": "M09 Viewing, Inspection and Physical Safety",
+   "title": "",
+   "text": "One-time viewing code, check-in and check-out, directions and access instructions."
+  },
+  {
+   "id": "OM-09.06",
+   "section": "M09 Viewing, Inspection and Physical Safety",
+   "title": "",
+   "text": "Share viewing with trusted contact, emergency assistance and incident report."
+  },
+  {
+   "id": "OM-09.07",
+   "section": "M09 Viewing, Inspection and Physical Safety",
+   "title": "",
+   "text": "Occupied-property consent, privacy and restricted access."
+  },
+  {
+   "id": "OM-09.08",
+   "section": "M09 Viewing, Inspection and Physical Safety",
+   "title": "",
+   "text": "Viewing feedback, mismatch report, fee report, safety report and no-show record."
+  },
+  {
+   "id": "OM-09.09",
+   "section": "M09 Viewing, Inspection and Physical Safety",
+   "title": "",
+   "text": "Remote or diaspora customer can appoint an inspector or trusted representative and receive a structured report."
+  },
+  {
+   "id": "OM-10.01",
+   "section": "M10 Residential Rental Application and Screening",
+   "title": "",
+   "text": "This section covers the application, information-sharing, screening, review, decision, offer and appeal stages used to select a tenant or customer fairly."
+  },
+  {
+   "id": "OM-10.02",
+   "section": "M10 Residential Rental Application and Screening",
+   "title": "",
+   "text": "Start, save, edit, submit, withdraw and track a rental application."
+  },
+  {
+   "id": "OM-10.03",
+   "section": "M10 Residential Rental Application and Screening",
+   "title": "",
+   "text": "Add co-applicants, occupants, roommates, guarantors, proposed move-in date and lease term."
+  },
+  {
+   "id": "OM-10.04",
+   "section": "M10 Residential Rental Application and Screening",
+   "title": "",
+   "text": "Securely share identity, employment, income, guarantor, reference and previous-tenancy information."
+  },
+  {
+   "id": "OM-10.05",
+   "section": "M10 Residential Rental Application and Screening",
+   "title": "",
+   "text": "Alternative evidence for self-employed, informal-sector, student, pensioner and newly employed applicants."
+  },
+  {
+   "id": "OM-10.06",
+   "section": "M10 Residential Rental Application and Screening",
+   "title": "",
+   "text": "Owner information request, applicant response, deadline and full application timeline."
+  },
+  {
+   "id": "OM-10.07",
+   "section": "M10 Residential Rental Application and Screening",
+   "title": "",
+   "text": "Lawful screening criteria, explanation of automated flags, human review, correction and appeal."
+  },
+  {
+   "id": "OM-10.08",
+   "section": "M10 Residential Rental Application and Screening",
+   "title": "",
+   "text": "Approved, conditionally approved, declined, withdrawn, expired and waitlisted states."
+  },
+  {
+   "id": "OM-10.09",
+   "section": "M10 Residential Rental Application and Screening",
+   "title": "",
+   "text": "Review rental offer, full move-in cost, conditions, acceptance, decline and expiry."
+  },
+  {
+   "id": "OM-11.01",
+   "section": "M11 Residential Agreement and Occupancy",
+   "title": "",
+   "text": "This section covers offer acceptance, tenancy terms, signatures, payments, move-in evidence, active occupancy, rent obligations, renewal, notices and move-out for long-term residential rentals."
+  },
+  {
+   "id": "OM-11.02",
+   "section": "M11 Residential Agreement and Occupancy",
+   "title": "",
+   "text": "Review agreement, attachments, payment schedule, rules, inventory, condition report, deposit and notice requirements."
+  },
+  {
+   "id": "OM-11.03",
+   "section": "M11 Residential Agreement and Occupancy",
+   "title": "",
+   "text": "Request correction, negotiate permitted terms, sign electronically and receive signature certificate."
+  },
+  {
+   "id": "OM-11.04",
+   "section": "M11 Residential Agreement and Occupancy",
+   "title": "",
+   "text": "Move-in date, key or access handover, meter readings, room-by-room evidence and disagreement record."
+  },
+  {
+   "id": "OM-11.05",
+   "section": "M11 Residential Agreement and Occupancy",
+   "title": "",
+   "text": "Rent calendar, reminders, receipts, arrears, approved late fees, auto-pay and statements."
+  },
+  {
+   "id": "OM-11.06",
+   "section": "M11 Residential Agreement and Occupancy",
+   "title": "",
+   "text": "Renewal request, owner proposal, counterproposal, rent-change explanation, addendum and deadline."
+  },
+  {
+   "id": "OM-11.07",
+   "section": "M11 Residential Agreement and Occupancy",
+   "title": "",
+   "text": "Early termination request, notice delivery, penalty calculation, move-out scheduling and final inspection."
+  },
+  {
+   "id": "OM-11.08",
+   "section": "M11 Residential Agreement and Occupancy",
+   "title": "",
+   "text": "Deposit deduction evidence, tenant response, disputed balance hold, partial refund and final refund."
+  },
+  {
+   "id": "OM-12.01",
+   "section": "M12 Shared Housing and Co-Tenancy",
+   "title": "",
+   "text": "This section covers joint occupancy, co-tenants, roommates, shared payments, household communication, privacy and changes to the household."
+  },
+  {
+   "id": "OM-12.02",
+   "section": "M12 Shared Housing and Co-Tenancy",
+   "title": "",
+   "text": "Joint agreement, individual occupant record, roommate invitation and occupant change."
+  },
+  {
+   "id": "OM-12.03",
+   "section": "M12 Shared Housing and Co-Tenancy",
+   "title": "",
+   "text": "Rent, deposit, utility and shared-expense splitting with individual receipts."
+  },
+  {
+   "id": "OM-12.04",
+   "section": "M12 Shared Housing and Co-Tenancy",
+   "title": "",
+   "text": "Household group chat, shared notices, shared maintenance and household documents."
+  },
+  {
+   "id": "OM-12.05",
+   "section": "M12 Shared Housing and Co-Tenancy",
+   "title": "",
+   "text": "Replacement roommate request, owner approval, addendum and responsibility transfer."
+  },
+  {
+   "id": "OM-12.06",
+   "section": "M12 Shared Housing and Co-Tenancy",
+   "title": "",
+   "text": "Privacy so occupants cannot view one another’s sensitive identity or financial documents."
+  },
+  {
+   "id": "OM-13.01",
+   "section": "M13 Utilities, Meter and Service-Charge Features",
+   "title": "",
+   "text": "This section covers utility accounts, meter readings, payment responsibility, shared-service allocation, service-charge budgeting, reconciliation and customer communication."
+  },
+  {
+   "id": "OM-13.02",
+   "section": "M13 Utilities, Meter and Service-Charge Features",
+   "title": "",
+   "text": "Electricity, water, gas, generator, internet, waste and other property utility accounts where supported."
+  },
+  {
+   "id": "OM-13.03",
+   "section": "M13 Utilities, Meter and Service-Charge Features",
+   "title": "",
+   "text": "Move-in, periodic and move-out meter readings with photographs."
+  },
+  {
+   "id": "OM-13.04",
+   "section": "M13 Utilities, Meter and Service-Charge Features",
+   "title": "",
+   "text": "Utility bill, receipt, arrears, shared-meter allocation, estimated-bill challenge and interruption notice."
+  },
+  {
+   "id": "OM-13.05",
+   "section": "M13 Utilities, Meter and Service-Charge Features",
+   "title": "",
+   "text": "Service-charge budget, categories, amount billed, amount paid, actual spending, invoice evidence, balance and adjustment."
+  },
+  {
+   "id": "OM-13.06",
+   "section": "M13 Utilities, Meter and Service-Charge Features",
+   "title": "",
+   "text": "Utility payment and moving-service booking where available."
+  },
+  {
+   "id": "OM-14.01",
+   "section": "M14 Commercial Property Journey",
+   "title": "",
+   "text": "This section covers the property, business-use, lease, pricing, facility and corporate-customer requirements specific to commercial real estate."
+  },
+  {
+   "id": "OM-14.02",
+   "section": "M14 Commercial Property Journey",
+   "title": "",
+   "text": "Personal or corporate commercial-customer profile."
+  },
+  {
+   "id": "OM-14.03",
+   "section": "M14 Commercial Property Journey",
+   "title": "",
+   "text": "Business verification, TIN, beneficial owner, authorised signatory, board approval, references, financial information and use declaration."
+  },
+  {
+   "id": "OM-14.04",
+   "section": "M14 Commercial Property Journey",
+   "title": "",
+   "text": "Commercial viewing, fit-out inspection, facility review and technical questions."
+  },
+  {
+   "id": "OM-14.05",
+   "section": "M14 Commercial Property Journey",
+   "title": "",
+   "text": "Letter of intent, application, proof of funds, offer, counteroffer and conditional approval."
+  },
+  {
+   "id": "OM-14.06",
+   "section": "M14 Commercial Property Journey",
+   "title": "",
+   "text": "Lease terms including area, price per square metre, escalation, fit-out, rent-free period, break, service charge, parking, signage, subletting and repairs."
+  },
+  {
+   "id": "OM-14.07",
+   "section": "M14 Commercial Property Journey",
+   "title": "",
+   "text": "Corporate approval, signature, payment schedule, access, fit-out approval, insurance and obligation calendar."
+  },
+  {
+   "id": "OM-14.08",
+   "section": "M14 Commercial Property Journey",
+   "title": "",
+   "text": "Commercial purchase with valuation, inspection, professional appointments, conditions and closing."
+  },
+  {
+   "id": "OM-15.01",
+   "section": "M15 Land Rent, Lease and Purchase",
+   "title": "",
+   "text": "This section covers customer review of parcel, use, boundary, survey and title information; professional due diligence; negotiation; agreement; payment; possession and post-completion records for land."
+  },
+  {
+   "id": "OM-15.02",
+   "section": "M15 Land Rent, Lease and Purchase",
+   "title": "",
+   "text": "Search land for annual rent, multi-year lease, temporary use, agriculture, commerce, industry, residential development or purchase."
+  },
+  {
+   "id": "OM-15.03",
+   "section": "M15 Land Rent, Lease and Purchase",
+   "title": "",
+   "text": "Parcel size, plot, scheme, survey, coordinates, boundary, beacon, road access, easement, utilities, title and permitted use."
+  },
+  {
+   "id": "OM-15.04",
+   "section": "M15 Land Rent, Lease and Purchase",
+   "title": "",
+   "text": "Land inspection, surveyor appointment, boundary confirmation and encroachment report."
+  },
+  {
+   "id": "OM-15.05",
+   "section": "M15 Land Rent, Lease and Purchase",
+   "title": "",
+   "text": "Lease application, development obligations, restoration, renewal, break, sublease and rent review."
+  },
+  {
+   "id": "OM-15.06",
+   "section": "M15 Land Rent, Lease and Purchase",
+   "title": "",
+   "text": "Purchase offer, proof of funds, title search, charting, encumbrance, lawyer appointment, conditions, payment milestones and perfection tracking."
+  },
+  {
+   "id": "OM-15.07",
+   "section": "M15 Land Rent, Lease and Purchase",
+   "title": "",
+   "text": "Joint-venture expression of interest where the owner enables it."
+  },
+  {
+   "id": "OM-16.01",
+   "section": "M16 Property Purchase and Closing",
+   "title": "",
+   "text": "This section covers the offer, due-diligence, professional review, payment, completion and handover stages of a property sale."
+  },
+  {
+   "id": "OM-16.02",
+   "section": "M16 Property Purchase and Closing",
+   "title": "",
+   "text": "Buyer, joint buyer, corporate buyer and representative profiles."
+  },
+  {
+   "id": "OM-16.03",
+   "section": "M16 Property Purchase and Closing",
+   "title": "",
+   "text": "Proof of funds, mortgage pre-approval, source-of-funds information where required and buyer verification."
+  },
+  {
+   "id": "OM-16.04",
+   "section": "M16 Property Purchase and Closing",
+   "title": "",
+   "text": "Inspection, valuation, survey, title search, legal review and building assessment."
+  },
+  {
+   "id": "OM-16.05",
+   "section": "M16 Property Purchase and Closing",
+   "title": "",
+   "text": "Offer, conditions, expiry, reservation deposit, seller response and counteroffer."
+  },
+  {
+   "id": "OM-16.06",
+   "section": "M16 Property Purchase and Closing",
+   "title": "",
+   "text": "Secure data room, document requests, questions, professional reports and access history."
+  },
+  {
+   "id": "OM-16.07",
+   "section": "M16 Property Purchase and Closing",
+   "title": "",
+   "text": "Purchase agreement, electronic signatures, financing and due-diligence conditions."
+  },
+  {
+   "id": "OM-16.08",
+   "section": "M16 Property Purchase and Closing",
+   "title": "",
+   "text": "Closing checklist, final statement, outstanding charges, final inspection, possession, keys and documents."
+  },
+  {
+   "id": "OM-16.09",
+   "section": "M16 Property Purchase and Closing",
+   "title": "",
+   "text": "Milestone payments, disputed conditions, completion and registration or perfection tracking."
+  },
+  {
+   "id": "OM-17.01",
+   "section": "M17 New Development and Off-Plan Journey",
+   "title": "",
+   "text": "This section covers development inventory, approvals, construction progress, buyer payments, allocation, inspection and handover."
+  },
+  {
+   "id": "OM-17.02",
+   "section": "M17 New Development and Off-Plan Journey",
+   "title": "",
+   "text": "Browse project, phase, block, unit type, unit, plot, construction stage, target completion and availability."
+  },
+  {
+   "id": "OM-17.03",
+   "section": "M17 New Development and Off-Plan Journey",
+   "title": "",
+   "text": "Developer verification, land or development rights, approvals, project documents, plans and specifications."
+  },
+  {
+   "id": "OM-17.04",
+   "section": "M17 New Development and Off-Plan Journey",
+   "title": "",
+   "text": "Unit comparison, reservation hold, deposit, allocation and payment plan."
+  },
+  {
+   "id": "OM-17.05",
+   "section": "M17 New Development and Off-Plan Journey",
+   "title": "",
+   "text": "Construction milestones, independent progress certification, notifications, delays and variations."
+  },
+  {
+   "id": "OM-17.06",
+   "section": "M17 New Development and Off-Plan Journey",
+   "title": "",
+   "text": "Buyer visit, snagging, defect list, correction, final inspection, handover, keys and warranties."
+  },
+  {
+   "id": "OM-17.07",
+   "section": "M17 New Development and Off-Plan Journey",
+   "title": "",
+   "text": "Refund and remedy rules for qualifying delay, cancellation, variation or unmet condition."
+  },
+  {
+   "id": "OM-18.01",
+   "section": "M18 Short-Let Booking and Stay",
+   "title": "",
+   "text": "This section covers date-based search, unit availability, nightly and extended-stay pricing, guest verification, booking, check-in, access, cleaning, stay support, checkout, deposits and damage handling for short-lets."
+  },
+  {
+   "id": "OM-18.02",
+   "section": "M18 Short-Let Booking and Stay",
+   "title": "",
+   "text": "Search by destination, dates, adults, children, infants, pets and number of units."
+  },
+  {
+   "id": "OM-18.03",
+   "section": "M18 Short-Let Booking and Stay",
+   "title": "",
+   "text": "Nightly, weekly, monthly, weekend, seasonal and event prices, discounts, cleaning, deposit and total stay price."
+  },
+  {
+   "id": "OM-18.04",
+   "section": "M18 Short-Let Booking and Stay",
+   "title": "",
+   "text": "Availability, minimum or maximum stay, instant or approval booking, booking hold and waitlist."
+  },
+  {
+   "id": "OM-18.05",
+   "section": "M18 Short-Let Booking and Stay",
+   "title": "",
+   "text": "Guest identity, guest list, arrival, rules, access, early check-in and late check-out."
+  },
+  {
+   "id": "OM-18.06",
+   "section": "M18 Short-Let Booking and Stay",
+   "title": "",
+   "text": "Confirmation, modification, extension, cancellation, refund, no-show and reschedule."
+  },
+  {
+   "id": "OM-18.07",
+   "section": "M18 Short-Let Booking and Stay",
+   "title": "",
+   "text": "In-stay communication, cleaning, maintenance, add-ons and emergency support."
+  },
+  {
+   "id": "OM-18.08",
+   "section": "M18 Short-Let Booking and Stay",
+   "title": "",
+   "text": "Pre-stay and post-stay condition, damage claim, response, deduction, dispute and refund."
+  },
+  {
+   "id": "OM-18.09",
+   "section": "M18 Short-Let Booking and Stay",
+   "title": "",
+   "text": "Verified stay and property review."
+  },
+  {
+   "id": "OM-19.01",
+   "section": "M19 Hotel and Resort Booking and Guest Services",
+   "title": "",
+   "text": "This section covers destination and date search, room and facility selection, rate plans, reservations, guest details, check-in, hotel services, booking changes, checkout and settlement for hotels and resorts."
+  },
+  {
+   "id": "OM-19.02",
+   "section": "M19 Hotel and Resort Booking and Guest Services",
+   "title": "",
+   "text": "Search by dates, guests, rooms, destination, room type, meal plan, amenities, accessibility and cancellation."
+  },
+  {
+   "id": "OM-19.03",
+   "section": "M19 Hotel and Resort Booking and Guest Services",
+   "title": "",
+   "text": "Multi-room, group, connecting-room, corporate, conference, event and recreational booking."
+  },
+  {
+   "id": "OM-19.04",
+   "section": "M19 Hotel and Resort Booking and Guest Services",
+   "title": "",
+   "text": "Refundable, non-refundable, corporate, group, promotional and package rates."
+  },
+  {
+   "id": "OM-19.05",
+   "section": "M19 Hotel and Resort Booking and Guest Services",
+   "title": "",
+   "text": "Guest details, requests, arrival information, reservation modification and room assignment where shown."
+  },
+  {
+   "id": "OM-19.06",
+   "section": "M19 Hotel and Resort Booking and Guest Services",
+   "title": "",
+   "text": "Digital or front-desk check-in, room change, extension and check-out."
+  },
+  {
+   "id": "OM-19.07",
+   "section": "M19 Hotel and Resort Booking and Guest Services",
+   "title": "",
+   "text": "Guest folio, meals, spa, laundry, transfers, tours, recreation, event services and extra charges."
+  },
+  {
+   "id": "OM-19.08",
+   "section": "M19 Hotel and Resort Booking and Guest Services",
+   "title": "",
+   "text": "Incident, lost-and-found, maintenance, housekeeping and safety request."
+  },
+  {
+   "id": "OM-19.09",
+   "section": "M19 Hotel and Resort Booking and Guest Services",
+   "title": "",
+   "text": "Cancellation, no-show, refund, payment dispute and verified review."
+  },
+  {
+   "id": "OM-20.01",
+   "section": "M20 Payments, Deposits, Receipts and Refunds",
+   "title": "",
+   "text": "This section covers the amounts, obligations, approvals, receipts, reconciliations and protections required for transparent property-related financial activity."
+  },
+  {
+   "id": "OM-20.02",
+   "section": "M20 Payments, Deposits, Receipts and Refunds",
+   "title": "",
+   "text": "Bank transfer, card, supported mobile payment, virtual account, approved wallet and other local methods."
+  },
+  {
+   "id": "OM-20.03",
+   "section": "M20 Payments, Deposits, Receipts and Refunds",
+   "title": "",
+   "text": "Verified beneficiary, payment reference, status, receipt, invoice, statement and refund account."
+  },
+  {
+   "id": "OM-20.04",
+   "section": "M20 Payments, Deposits, Receipts and Refunds",
+   "title": "",
+   "text": "Annual, semi-annual, quarterly, monthly and approved custom schedules."
+  },
+  {
+   "id": "OM-20.05",
+   "section": "M20 Payments, Deposits, Receipts and Refunds",
+   "title": "",
+   "text": "Separate rent, service charge, deposit, booking, purchase, professional and maintenance payment records."
+  },
+  {
+   "id": "OM-20.06",
+   "section": "M20 Payments, Deposits, Receipts and Refunds",
+   "title": "",
+   "text": "Conditional release, partial payment, split payment, disputed hold, chargeback, refund and failed-payment recovery."
+  },
+  {
+   "id": "OM-20.07",
+   "section": "M20 Payments, Deposits, Receipts and Refunds",
+   "title": "",
+   "text": "Foreign-currency or diaspora payment where supported, with fee and conversion disclosure."
+  },
+  {
+   "id": "OM-20.08",
+   "section": "M20 Payments, Deposits, Receipts and Refunds",
+   "title": "",
+   "text": "Undeclared off-platform payments do not receive platform transaction protection."
+  },
+  {
+   "id": "OM-21.01",
+   "section": "M21 Maintenance and Property Services",
+   "title": "",
+   "text": "This section explains how property work is requested, assessed, quoted, assigned, completed, evidenced, paid and reviewed."
+  },
+  {
+   "id": "OM-21.02",
+   "section": "M21 Maintenance and Property Services",
+   "title": "",
+   "text": "Create request with category, description, media, urgency, access time and safety concern."
+  },
+  {
+   "id": "OM-21.03",
+   "section": "M21 Maintenance and Property Services",
+   "title": "",
+   "text": "Guided diagnosis, immediate safety instruction, responsibility and emergency escalation."
+  },
+  {
+   "id": "OM-21.04",
+   "section": "M21 Maintenance and Property Services",
+   "title": "",
+   "text": "Track triage, quotation, approval, provider, appointment, attendance, progress, completion, rework and warranty."
+  },
+  {
+   "id": "OM-21.05",
+   "section": "M21 Maintenance and Property Services",
+   "title": "",
+   "text": "View labour, materials, fees, duration, warranty and total quotation."
+  },
+  {
+   "id": "OM-21.06",
+   "section": "M21 Maintenance and Property Services",
+   "title": "",
+   "text": "Communicate with owner, manager or provider without exposing unnecessary information."
+  },
+  {
+   "id": "OM-21.07",
+   "section": "M21 Maintenance and Property Services",
+   "title": "",
+   "text": "Confirm access, provider identity and completion."
+  },
+  {
+   "id": "OM-21.08",
+   "section": "M21 Maintenance and Property Services",
+   "title": "",
+   "text": "Reject incomplete work and rate verified work."
+  },
+  {
+   "id": "OM-21.09",
+   "section": "M21 Maintenance and Property Services",
+   "title": "",
+   "text": "View relevant property maintenance and asset history."
+  },
+  {
+   "id": "OM-22.01",
+   "section": "M22 Professional Property Services",
+   "title": "",
+   "text": "This section covers the discovery, appointment, secure collaboration, reports, fees and accountability of verified property professionals."
+  },
+  {
+   "id": "OM-22.02",
+   "section": "M22 Professional Property Services",
+   "title": "",
+   "text": "Search verified lawyer, surveyor, valuer, inspector, quantity surveyor and title professional."
+  },
+  {
+   "id": "OM-22.03",
+   "section": "M22 Professional Property Services",
+   "title": "",
+   "text": "Filter by location, licence, specialisation, fee, availability, rating and completed work."
+  },
+  {
+   "id": "OM-22.04",
+   "section": "M22 Professional Property Services",
+   "title": "",
+   "text": "Request quote, compare, appoint, sign mandate, pay and track."
+  },
+  {
+   "id": "OM-22.05",
+   "section": "M22 Professional Property Services",
+   "title": "",
+   "text": "Secure data room, document request, questions, visit, report progress and signed report."
+  },
+  {
+   "id": "OM-22.06",
+   "section": "M22 Professional Property Services",
+   "title": "",
+   "text": "Conflict disclosure, licence status, complaint and replacement request."
+  },
+  {
+   "id": "OM-23.01",
+   "section": "M23 Communication and Notifications",
+   "title": "",
+   "text": "This section explains how relevant parties communicate, receive time-sensitive information, share records and obtain assistance."
+  },
+  {
+   "id": "OM-23.02",
+   "section": "M23 Communication and Notifications",
+   "title": "",
+   "text": "Automated notifications for status changes, deadlines, approvals, expiring documents, payments, viewing times, maintenance visits and disputes."
+  },
+  {
+   "id": "OM-23.03",
+   "section": "M23 Communication and Notifications",
+   "title": "",
+   "text": "In-app messaging with conversation history connected to the relevant property, application, booking, lease, job, appointment or dispute."
+  },
+  {
+   "id": "OM-23.04",
+   "section": "M23 Communication and Notifications",
+   "title": "",
+   "text": "Profile photograph or business logo, legal name, preferred name, contact information, communication language, notification preferences and accessibility preferences."
+  },
+  {
+   "id": "OM-23.05",
+   "section": "M23 Communication and Notifications",
+   "title": "",
+   "text": "SMS, email, in-app and consent-based WhatsApp notifications with secure links back to the platform."
+  },
+  {
+   "id": "OM-23.06",
+   "section": "M23 Communication and Notifications",
+   "title": "",
+   "text": "Voice and video call options where permitted, with masked contact details before the relevant parties agree to exchange direct information."
+  },
+  {
+   "id": "OM-24.01",
+   "section": "M24 Reviews, Reputation, Loyalty and Referrals",
+   "title": "",
+   "text": "This section covers verified reviews, ratings, responses, reputation history, loyalty benefits and referral activity linked to genuine platform interactions."
+  },
+  {
+   "id": "OM-24.02",
+   "section": "M24 Reviews, Reputation, Loyalty and Referrals",
+   "title": "",
+   "text": "Verified-transaction reviews for property, owner, operator, manager, provider, professional, short-let, hotel and resort."
+  },
+  {
+   "id": "OM-24.03",
+   "section": "M24 Reviews, Reputation, Loyalty and Referrals",
+   "title": "",
+   "text": "Separate ratings for accuracy, communication, cleanliness, maintenance, safety, value and service."
+  },
+  {
+   "id": "OM-24.04",
+   "section": "M24 Reviews, Reputation, Loyalty and Referrals",
+   "title": "",
+   "text": "Review response, factual challenge, moderation, appeal and removal of abusive or fraudulent reviews."
+  },
+  {
+   "id": "OM-24.05",
+   "section": "M24 Reviews, Reputation, Loyalty and Referrals",
+   "title": "",
+   "text": "Rewards for verified referrals, on-time payments, renewal or responsible activity where offered."
+  },
+  {
+   "id": "OM-24.06",
+   "section": "M24 Reviews, Reputation, Loyalty and Referrals",
+   "title": "",
+   "text": "No reward that hides fees or pressures customers to give a positive review."
+  },
+  {
+   "id": "OM-25.01",
+   "section": "M25 Safety, Fraud Reporting and Disputes",
+   "title": "",
+   "text": "This section covers customer safety reporting, suspected fraud, hidden fees, harassment, unsafe property conditions, payment diversion, evidence submission, case tracking, remedies and appeal."
+  },
+  {
+   "id": "OM-25.02",
+   "section": "M25 Safety, Fraud Reporting and Disputes",
+   "title": "",
+   "text": "Emergency viewing and stay support, verified host or manager identity and unsafe-property report."
+  },
+  {
+   "id": "OM-25.03",
+   "section": "M25 Safety, Fraud Reporting and Disputes",
+   "title": "",
+   "text": "Report prohibited camera, harassment, discrimination, unsafe access, false property, hidden fee, impersonation or payment diversion."
+  },
+  {
+   "id": "OM-26.01",
+   "section": "M26 Privacy, Document Control and Screening Rights",
+   "title": "",
+   "text": "This section explains how sensitive information and documents are collected, shared, reviewed, retained and corrected while protecting the rights of the people involved."
+  },
+  {
+   "id": "OM-26.02",
+   "section": "M26 Privacy, Document Control and Screening Rights",
+   "title": "",
+   "text": "Privacy incident reporting and status tracking."
+  },
+  {
+   "id": "OM-26.03",
+   "section": "M26 Privacy, Document Control and Screening Rights",
+   "title": "",
+   "text": "Purpose-based document access so owners, managers, tenants, professionals and platform staff only see information needed for the active transaction or task."
+  },
+  {
+   "id": "OM-26.04",
+   "section": "M26 Privacy, Document Control and Screening Rights",
+   "title": "",
+   "text": "Role-specific privacy notice and clear explanation of why each category of personal information is required."
+  },
+  {
+   "id": "OM-26.05",
+   "section": "M26 Privacy, Document Control and Screening Rights",
+   "title": "",
+   "text": "Shared-device privacy controls, automatic logout and sensitive-information masking."
+  },
+  {
+   "id": "OM-26.06",
+   "section": "M26 Privacy, Document Control and Screening Rights",
+   "title": "",
+   "text": "Time-limited access to sensitive documents, dynamic watermarking, view history, download history and access revocation."
+  },
+  {
+   "id": "OM-26.07",
+   "section": "M26 Privacy, Document Control and Screening Rights",
+   "title": "",
+   "text": "User-controlled consent, consent withdrawal, data-access request, data-correction request, data-portability request, deletion request and processing objection."
+  },
+  {
+   "id": "OM-26.08",
+   "section": "M26 Privacy, Document Control and Screening Rights",
+   "title": "",
+   "text": "Applicants can see why screening information is requested, correct inaccurate information, request human review of significant automated decisions and appeal an adverse outcome."
+  },
+  {
+   "id": "OM-26.09",
+   "section": "M26 Privacy, Document Control and Screening Rights",
+   "title": "",
+   "text": "Sensitive application and transaction documents remain available only to the people who require them for the active application, booking, purchase, lease or dispute."
+  },
+  {
+   "id": "OM-27.01",
+   "section": "M27 Accessibility, Languages and Low-Bandwidth Use",
+   "title": "",
+   "text": "This section covers inclusive access, low-connectivity support, assisted service, accessibility preferences and orderly account or relationship closure where relevant."
+  },
+  {
+   "id": "OM-27.02",
+   "section": "M27 Accessibility, Languages and Low-Bandwidth Use",
+   "title": "",
+   "text": "Low-data mode, compressed media, resumable uploads and text-first listing views."
+  },
+  {
+   "id": "OM-27.03",
+   "section": "M27 Accessibility, Languages and Low-Bandwidth Use",
+   "title": "",
+   "text": "Progressive web access for users who cannot install the mobile application."
+  },
+  {
+   "id": "OM-27.04",
+   "section": "M27 Accessibility, Languages and Low-Bandwidth Use",
+   "title": "",
+   "text": "Screen-reader support, keyboard navigation, scalable text, captions for videos and text alternatives for images."
+  },
+  {
+   "id": "OM-27.05",
+   "section": "M27 Accessibility, Languages and Low-Bandwidth Use",
+   "title": "",
+   "text": "English is supported from launch, with phased support for Hausa, Yoruba, Igbo and additional Nigerian languages."
+  },
+  {
+   "id": "OM-27.06",
+   "section": "M27 Accessibility, Languages and Low-Bandwidth Use",
+   "title": "",
+   "text": "Assisted onboarding supports customers who require help with identity documents, applications, digital signatures, payments or accessibility needs."
+  },
+  {
+   "id": "OM-27.07",
+   "section": "M27 Accessibility, Languages and Low-Bandwidth Use",
+   "title": "",
+   "text": "Consent-based SMS, email and WhatsApp notifications allow users to continue important journeys even when mobile data is limited."
+  },
+  {
+   "id": "OM-28.01",
+   "section": "M28 Account Closure and Record Continuity",
+   "title": "",
+   "text": "This section covers account status, restrictions, role changes, closure, record continuity and the responsibilities that continue after active use ends."
+  },
+  {
+   "id": "OM-28.02",
+   "section": "M28 Account Closure and Record Continuity",
+   "title": "",
+   "text": "Withdraw active applications, cancel eligible bookings, close saved searches and manage active agreements before closure."
+  },
+  {
+   "id": "OM-28.03",
+   "section": "M28 Account Closure and Record Continuity",
+   "title": "",
+   "text": "Retain access to receipts, agreements and completed transaction records for the required period."
+  },
+  {
+   "id": "OM-28.04",
+   "section": "M28 Account Closure and Record Continuity",
+   "title": "",
+   "text": "Transfer an active corporate relationship to an authorised replacement where approved."
+  },
+  {
+   "id": "OM-28.05",
+   "section": "M28 Account Closure and Record Continuity",
+   "title": "",
+   "text": "Closure does not erase open obligations, disputes, unpaid amounts or required records."
+  },
+  {
+   "id": "OM-28.06",
+   "section": "M28 Account Closure and Record Continuity",
+   "title": "",
+   "text": "Reactivation or appeal for voluntarily closed or restricted accounts."
+  },
+  {
+   "id": "OM-29.01",
+   "section": "M29 Rent, Deposit, Mortgage and Purchase Financing",
+   "title": "",
+   "text": "This section covers optional finance products, eligibility, total cost, repayment terms, partner involvement, consent, payment status and customer protection."
+  },
+  {
+   "id": "OM-29.02",
+   "section": "M29 Rent, Deposit, Mortgage and Purchase Financing",
+   "title": "",
+   "text": "View approved partner options for monthly or instalment rent while the owner receives the agreed payment structure."
+  },
+  {
+   "id": "OM-29.03",
+   "section": "M29 Rent, Deposit, Mortgage and Purchase Financing",
+   "title": "",
+   "text": "Rent advance, rent guarantee, security-deposit support and moving-cost support where offered."
+  },
+  {
+   "id": "OM-29.04",
+   "section": "M29 Rent, Deposit, Mortgage and Purchase Financing",
+   "title": "",
+   "text": "Mortgage pre-qualification, lender comparison, repayment illustration, required deposit and eligibility checklist."
+  },
+  {
+   "id": "OM-29.05",
+   "section": "M29 Rent, Deposit, Mortgage and Purchase Financing",
+   "title": "",
+   "text": "Developer and seller payment plans with total cost, interest or fee, due dates and early settlement information."
+  },
+  {
+   "id": "OM-29.06",
+   "section": "M29 Rent, Deposit, Mortgage and Purchase Financing",
+   "title": "",
+   "text": "Clear separation between a financing decision and the owner’s tenancy or sale decision."
+  },
+  {
+   "id": "OM-29.07",
+   "section": "M29 Rent, Deposit, Mortgage and Purchase Financing",
+   "title": "",
+   "text": "Consent before sharing income, identity or transaction information with a financing partner."
+  },
+  {
+   "id": "OM-29.08",
+   "section": "M29 Rent, Deposit, Mortgage and Purchase Financing",
+   "title": "",
+   "text": "Financing application, offer, acceptance, repayment status, early settlement, missed payment support and dispute."
+  },
+  {
+   "id": "OM-29.09",
+   "section": "M29 Rent, Deposit, Mortgage and Purchase Financing",
+   "title": "",
+   "text": "No hidden finance fee or misleading monthly-price advertisement."
+  },
+  {
+   "id": "OM-30.01",
+   "section": "M30 Insurance and Customer Protection Products",
+   "title": "",
+   "text": "This section covers optional insurance and protection products, policy information, eligibility, coverage, claims, evidence and partner responsibilities."
+  },
+  {
+   "id": "OM-30.02",
+   "section": "M30 Insurance and Customer Protection Products",
+   "title": "",
+   "text": "Tenant contents insurance, renter liability, rent-payment protection, security-deposit protection and emergency accommodation cover where offered."
+  },
+  {
+   "id": "OM-30.03",
+   "section": "M30 Insurance and Customer Protection Products",
+   "title": "",
+   "text": "Buyer title-risk, building, mortgage, transaction and property-condition protection where commercially and legally available."
+  },
+  {
+   "id": "OM-30.04",
+   "section": "M30 Insurance and Customer Protection Products",
+   "title": "",
+   "text": "Short-let and hotel travel, cancellation, guest damage and personal-property protection."
+  },
+  {
+   "id": "OM-30.05",
+   "section": "M30 Insurance and Customer Protection Products",
+   "title": "",
+   "text": "Policy comparison, price, coverage, exclusion, beneficiary, start date, expiry and document storage."
+  },
+  {
+   "id": "OM-30.06",
+   "section": "M30 Insurance and Customer Protection Products",
+   "title": "",
+   "text": "Consent-based purchase through verified insurance partners."
+  },
+  {
+   "id": "OM-30.07",
+   "section": "M30 Insurance and Customer Protection Products",
+   "title": "",
+   "text": "Claim creation, evidence, claim status, decision, payout and complaint."
+  },
+  {
+   "id": "OM-30.08",
+   "section": "M30 Insurance and Customer Protection Products",
+   "title": "",
+   "text": "Insurance remains optional unless a lawful agreement clearly requires it."
+  },
+  {
+   "id": "OM-31.01",
+   "section": "M31 Digital Access and Smart Property Features",
+   "title": "",
+   "text": "This section covers controlled physical and digital access, keys, access codes, property devices, access history, revocation and safety alerts."
+  },
+  {
+   "id": "OM-31.02",
+   "section": "M31 Digital Access and Smart Property Features",
+   "title": "",
+   "text": "One-time access code, digital key, smart-lock invitation and access expiry where the property supports it."
+  },
+  {
+   "id": "OM-31.03",
+   "section": "M31 Digital Access and Smart Property Features",
+   "title": "",
+   "text": "Access history visible to authorised parties and connected to viewing, check-in, maintenance, move-in or move-out."
+  },
+  {
+   "id": "OM-31.04",
+   "section": "M31 Digital Access and Smart Property Features",
+   "title": "",
+   "text": "Lost key or compromised code report and immediate revocation."
+  },
+  {
+   "id": "OM-31.05",
+   "section": "M31 Digital Access and Smart Property Features",
+   "title": "",
+   "text": "Smart meter, utility reading and approved property-device information where available."
+  },
+  {
+   "id": "OM-31.06",
+   "section": "M31 Digital Access and Smart Property Features",
+   "title": "",
+   "text": "No remote access control by a manager or owner after the customer’s lawful access period ends."
+  },
+  {
+   "id": "OM-32.01",
+   "section": "M32 Primary User Journeys",
+   "title": "",
+   "text": "The following journeys illustrate how the major feature areas work together from the user’s perspective."
+  },
+  {
+   "id": "OM-32.02",
+   "section": "M32 Primary User Journeys",
+   "title": "",
+   "text": "Rent a home"
+  },
+  {
+   "id": "OM-32.03",
+   "section": "M32 Primary User Journeys",
+   "title": "",
+   "text": "Search, compare, book a viewing, apply, complete screening, sign, pay, move in, manage rent, request maintenance and renew or move out."
+  },
+  {
+   "id": "OM-32.04",
+   "section": "M32 Primary User Journeys",
+   "title": "",
+   "text": "Lease commercial property"
+  },
+  {
+   "id": "OM-32.05",
+   "section": "M32 Primary User Journeys",
+   "title": "",
+   "text": "Assess location and building capability, submit business information, negotiate commercial terms, sign the lease and manage recurring obligations."
+  },
+  {
+   "id": "OM-32.06",
+   "section": "M32 Primary User Journeys",
+   "title": "",
+   "text": "Rent or buy land"
+  },
+  {
+   "id": "OM-32.07",
+   "section": "M32 Primary User Journeys",
+   "title": "",
+   "text": "Review parcel, use, survey and title information, appoint professionals, complete due diligence, sign and track possession or registration."
+  },
+  {
+   "id": "OM-32.08",
+   "section": "M32 Primary User Journeys",
+   "title": "",
+   "text": "Buy a property"
+  },
+  {
+   "id": "OM-32.09",
+   "section": "M32 Primary User Journeys",
+   "title": "",
+   "text": "Submit interest or an offer, complete proof of funds and due diligence, satisfy conditions, make protected payments and complete handover."
+  },
+  {
+   "id": "OM-32.10",
+   "section": "M32 Primary User Journeys",
+   "title": "",
+   "text": "Book accommodation"
+  },
+  {
+   "id": "OM-32.11",
+   "section": "M32 Primary User Journeys",
+   "title": "",
+   "text": "Choose dates and guests, compare total prices, book a short-let, hotel or resort, complete check-in, use guest services and check out."
+  },
+  {
+   "id": "OM-33.01",
+   "section": "M33 How the Platform Connects to the Ecosystem",
+   "title": "",
+   "text": "Listings and availability originate from the Individual Property Owner and Business Property Operations platforms."
+  },
+  {
+   "id": "OM-33.02",
+   "section": "M33 How the Platform Connects to the Ecosystem",
+   "title": "",
+   "text": "Owner-appointed managers may conduct viewings, tenant communication, check-in, inspections and maintenance coordination."
+  },
+  {
+   "id": "OM-33.03",
+   "section": "M33 How the Platform Connects to the Ecosystem",
+   "title": "",
+   "text": "Maintenance requests connect customers with owners, managers and approved service providers."
+  },
+  {
+   "id": "OM-33.04",
+   "section": "M33 How the Platform Connects to the Ecosystem",
+   "title": "",
+   "text": "Professional appointments connect buyers and lessees with lawyers, surveyors, valuers and inspectors."
+  },
+  {
+   "id": "OM-33.05",
+   "section": "M33 How the Platform Connects to the Ecosystem",
+   "title": "",
+   "text": "Platform operations teams support verification, payments, refunds, complaints and disputes."
+  },
+  {
+   "id": "OM-34.01",
+   "section": "M34 Closing Product Summary",
+   "title": "",
+   "text": "The Unified Property Marketplace forms a distinct but connected part of the CosmicForge real-estate ecosystem. Its features are designed to give the relevant users a clear, trustworthy and complete experience from onboarding through active transactions, ongoing property activity, support and account closure. The document is intended to guide product discussion, investor review, business planning and UI/UX design while preserving the full approved product vision."
+  },
+  {
+   "id": "OM-SC-A",
+   "section": "Mandatory end-to-end acceptance scenarios",
+   "title": "Scenario A",
+   "text": "A customer registers, verifies their identity, finds a home, books a viewing, submits an application, signs an agreement, pays, moves in, requests maintenance and eventually moves out."
+  },
+  {
+   "id": "OM-SC-B",
+   "section": "Mandatory end-to-end acceptance scenarios",
+   "title": "Scenario B",
+   "text": "A corporate customer leases commercial property, completes company verification, negotiates terms and manages obligations."
+  },
+  {
+   "id": "OM-SC-C",
+   "section": "Mandatory end-to-end acceptance scenarios",
+   "title": "Scenario C",
+   "text": "A customer purchases land, completes legal due diligence, hires professionals, procures materials, constructs a six-unit building and completes handover."
+  },
+  {
+   "id": "OM-SC-D",
+   "section": "Mandatory end-to-end acceptance scenarios",
+   "title": "Scenario D",
+   "text": "The customer in Scenario C creates a Property Operations account later, links through Ownesto ID, approves the connection in-app and receives all applicable notifications. The customer then discovers the original parcel, completed building, six units and authorised construction documentation without duplicate property creation."
+  },
+  {
+   "id": "OM-SC-E",
+   "section": "Mandatory end-to-end acceptance scenarios",
+   "title": "Scenario E",
+   "text": "The customer appoints a property manager through Property Operations and verifies that delegated authority works and can subsequently be revoked."
+  },
+  {
+   "id": "OM-SC-F",
+   "section": "Mandatory end-to-end acceptance scenarios",
+   "title": "Scenario F",
+   "text": "A customer purchases property through a verified company and the property is associated only with the approved company workspace."
+  },
+  {
+   "id": "OM-SC-G",
+   "section": "Mandatory end-to-end acceptance scenarios",
+   "title": "Scenario G",
+   "text": "Joint ownership is preserved without granting one buyer unrestricted access to another buyer's private information."
+  },
+  {
+   "id": "OM-SC-H",
+   "section": "Mandatory end-to-end acceptance scenarios",
+   "title": "Scenario H",
+   "text": "A customer books short-let accommodation and completes payment, check-in, checkout, review and applicable refund."
+  },
+  {
+   "id": "OM-SC-I",
+   "section": "Mandatory end-to-end acceptance scenarios",
+   "title": "Scenario I",
+   "text": "A customer purchases materials, hires an artisan, rejects unsatisfactory work, receives corrections and exercises warranty rights."
+  },
+  {
+   "id": "OM-SC-J",
+   "section": "Mandatory end-to-end acceptance scenarios",
+   "title": "Scenario J",
+   "text": "Account linking is tested through Ownesto ID, email and phone, including different contact information, rejection, expiry, revocation, replay and notification failure."
+  },
+  {
+   "id": "OM-SC-K",
+   "section": "Mandatory end-to-end acceptance scenarios",
+   "title": "Scenario K",
+   "text": "Two customers attempt to reserve the same property."
+  },
+  {
+   "id": "OM-SC-L",
+   "section": "Mandatory end-to-end acceptance scenarios",
+   "title": "Scenario L",
+   "text": "Verification evidence expires after discovery but before a transaction."
+  },
+  {
+   "id": "OM-SC-M",
+   "section": "Mandatory end-to-end acceptance scenarios",
+   "title": "Scenario M",
+   "text": "A payment succeeds while the client loses connectivity, and reconciliation prevents a duplicate payment."
+  },
+  {
+   "id": "OM-SC-N",
+   "section": "Mandatory end-to-end acceptance scenarios",
+   "title": "Scenario N",
+   "text": "A former owner loses unauthorised access following a completed ownership transfer."
+  },
+  {
+   "id": "OM-SC-O",
+   "section": "Mandatory end-to-end acceptance scenarios",
+   "title": "Scenario O",
+   "text": "A customer closes an account with outstanding obligations and required historical records."
+  },
+  {
+   "id": "OM-SC-P",
+   "section": "Mandatory end-to-end acceptance scenarios",
+   "title": "Scenario P",
+   "text": "A fraudulent or unauthorised property claim is detected, held for review and resolved without leaking private records."
+  }
+ ]
+}

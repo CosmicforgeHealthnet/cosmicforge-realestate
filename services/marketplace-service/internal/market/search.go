@@ -83,16 +83,16 @@ func cards(ctx context.Context, q database.Querier, sql string, args ...any) ([]
 // sorts give every order a number that rises with quality or falls with it,
 // so that a cursor can continue after the last row.
 var sorts = map[string]struct{ key, order string }{
-	"newest":        {"coalesce(extract(epoch FROM p.published_at),0)", "DESC"},
-	"confirmed":     {"coalesce(extract(epoch FROM p.confirmed_at),0)", "DESC"},
-	"price":         {"coalesce(p.price_minor,9e15)", "ASC"},
+	"newest":        {"coalesce(date_part('epoch',p.published_at),0)", "DESC"},
+	"confirmed":     {"coalesce(date_part('epoch',p.confirmed_at),0)", "DESC"},
+	"price":         {"coalesce(p.price_minor,9e15::float8)", "ASC"},
 	"price_desc":    {"coalesce(p.price_minor,-1)", "DESC"},
-	"total":         {"coalesce(p.upfront_minor,9e15)", "ASC"},
-	"price_per_sqm": {"coalesce(p.price_sqm_minor,9e15)", "ASC"},
-	"verification":  {"coalesce(extract(epoch FROM p.verified_at),0)", "DESC"},
+	"total":         {"coalesce(p.upfront_minor,9e15::float8)", "ASC"},
+	"price_per_sqm": {"coalesce(p.price_sqm_minor,9e15::float8)", "ASC"},
+	"verification":  {"coalesce(date_part('epoch',p.verified_at),0)", "DESC"},
 	"rating":        {"coalesce(p.rating_average,0)", "DESC"},
 	// Without words to rank by, the fullest and freshest statement comes first.
-	"relevance": {`(CASE WHEN p.confirmed_at>now()-interval '14 days' THEN 2 ELSE 0 END+CASE WHEN p.cover_media_id IS NOT NULL THEN 1 ELSE 0 END+CASE WHEN p.charges_unknown THEN 0 ELSE 1 END)*1e6+coalesce(extract(epoch FROM p.published_at),0)/1e4`, "DESC"},
+	"relevance": {"p.fullness", "DESC"},
 	"distance":  {"", "ASC"},
 }
 
@@ -137,7 +137,7 @@ func (s *Service) find(ctx context.Context, f map[string]string, order, after st
 		w.add("p.id=ANY(%s)", only)
 	}
 	filtered := w.sql()
-	key := "round((" + o.key + ")::numeric,6)"
+	key := "(" + o.key + ")::float8"
 	fields := cardFields
 	if w.distance != "" {
 		fields += ",round(" + w.distance + "::numeric,2)::float8 AS distance_km"
@@ -160,9 +160,10 @@ func (s *Service) find(ctx context.Context, f map[string]string, order, after st
 			compare = ">"
 		}
 		k, id := w.arg(c.Key), w.arg(c.ID)
-		filtered += fmt.Sprintf(" AND (%s%s%s::text::numeric OR %s=%s::text::numeric AND p.id<%s)", key, compare, k, key, k, id)
+		filtered += fmt.Sprintf(" AND (%s%s%s::text::float8 OR %s=%s::text::float8 AND p.id<%s)", key, compare, k, key, k, id)
 	}
-	rows, err := s.RT.Pool.Query(ctx, `SELECT `+fields+`,`+key+`::text AS sort_key FROM market_properties p WHERE `+filtered+` ORDER BY `+key+` `+o.order+`,p.id DESC LIMIT `+strconv.Itoa(limit+1), w.args...)
+	// Only the page is read whole. The rest gives its key and nothing more.
+	rows, err := s.RT.Pool.Query(ctx, `SELECT `+fields+`,k.sort_key::text AS sort_key FROM (SELECT p.id,`+key+` AS sort_key FROM market_properties p WHERE `+filtered+` ORDER BY 2 `+o.order+`,1 DESC LIMIT `+strconv.Itoa(limit+1)+`) k JOIN market_properties p ON p.id=k.id ORDER BY k.sort_key `+o.order+`,p.id DESC`, w.args...)
 	if err != nil {
 		return nil, "", nil, err
 	}
@@ -262,9 +263,9 @@ func (s *Service) facets(ctx context.Context, f map[string]string) (map[string][
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.RT.Pool.Query(ctx, `WITH m AS MATERIALIZED (SELECT p.journey,p.category,p.property_type,p.city,p.currency,p.source,p.furnishing,p.bedrooms,p.features FROM market_properties p WHERE `+w.sql()+`),
- v AS (SELECT k.name,k.value,count(*) n FROM m,LATERAL (VALUES ('journey',journey),('category',category),('property_type',property_type),('city',city),('currency',currency),('source',source),('furnishing',furnishing),('bedrooms',bedrooms::text)) k(name,value) WHERE k.value<>'' GROUP BY 1,2
-  UNION ALL SELECT 'features',x,count(*) FROM m,unnest(features) x GROUP BY 2)
+	rows, err := s.RT.Pool.Query(ctx, `WITH m AS MATERIALIZED (SELECT p.journey,p.category,p.property_type,p.city,p.currency,p.source,p.furnishing,p.bedrooms,p.features,count(*) n FROM market_properties p WHERE `+w.sql()+` GROUP BY 1,2,3,4,5,6,7,8,9),
+ v AS (SELECT k.name,k.value,sum(n)::bigint n FROM m,LATERAL (VALUES ('journey',journey),('category',category),('property_type',property_type),('city',city),('currency',currency),('source',source),('furnishing',furnishing),('bedrooms',bedrooms::text)) k(name,value) WHERE k.value<>'' GROUP BY 1,2
+  UNION ALL SELECT 'features',x,sum(n)::bigint FROM m,unnest(features) x GROUP BY 2)
  SELECT name,value,n FROM (SELECT *,row_number() OVER (PARTITION BY name ORDER BY n DESC,value) r FROM v) t WHERE r<=30 ORDER BY name,r`, w.args...)
 	if err != nil {
 		return nil, err

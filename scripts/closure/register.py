@@ -155,7 +155,7 @@ def load(name):
 
 def build():
     errors, lines = [], {}
-    for name in ("system.map", "property_operations.map", "supplement.map"):
+    for name in ("system.map", "marketplace.map", "property_operations.map", "supplement.map"):
         found, wrong = evidence.reviewed(name)
         errors += wrong
         lines[name] = {x["id"]: x for x in found}
@@ -166,6 +166,12 @@ def build():
         rows.append(from_map(extra[key], document, text))
 
     rows += [from_map(x, "System-wide closure instruction with its authentication and administration corrections") for x in lines["system.map"].values()]
+
+    document = "Ownesto Marketplace Specification v1.0"
+    wanted = {r["id"]: r for r in load("ownesto-marketplace/specification.json")["requirements"]}
+    errors += [f"{key}: not reviewed in marketplace.map" for key in wanted if key not in lines["marketplace.map"]]
+    errors += [f"{key}: not in the specification" for key in lines["marketplace.map"] if key not in wanted]
+    rows += [from_map(line, document, ": ".join(x for x in (wanted[key]["title"], wanted[key]["text"]) if x)) for key, line in lines["marketplace.map"].items() if key in wanted]
 
     document = "Professional Property Services Specification v1.0"
     for r in load("professional-services/REQUIREMENTS_TRACEABILITY.json")["requirements"]:

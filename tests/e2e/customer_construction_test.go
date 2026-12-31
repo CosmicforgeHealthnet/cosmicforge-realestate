@@ -574,7 +574,6 @@ func (s *shopper) claims(m managedListing, project string) {
 		} `json:"sections"`
 	}
 	papers.data(t, &passport)
-	t.Logf("passport %.2500s", papers.body)
 	if len(passport.Sections.Construction) != 1 {
 		t.Fatalf("construction records %s", papers.body)
 	}
@@ -595,7 +594,7 @@ func (s *shopper) claims(m managedListing, project string) {
 	// The new owner lets a manager in through Property Operations, and out
 	// again. Marketplace gives the manager nothing.
 	mgrTok, mgr := p.domainAccount(platform.DomainPropertyManager, "keeper@site.cross")
-	kept := p.ownerOffer(t, managedListing{tok: own, mgrTok: mgrTok, mgrEmail: "keeper@site.cross", propertyID: m.propertyID}, mgr, []string{"property.view", "maintenance.manage"}, 0, true)
+	kept := p.ownerOffer(t, managedListing{tok: own, mgrTok: mgrTok, mgrEmail: "keeper@site.cross", propertyID: m.propertyID}, mgr, []string{"property.view", "maintenance.request"}, 0, true)
 	acting := serviceauth.Delegation{ActorDomain: platform.DomainPropertyManager, ActorID: mgr}
 	managed := func(want int) {
 		t.Helper()
@@ -610,5 +609,10 @@ func (s *shopper) claims(m managedListing, project string) {
 	p.ownerCommand(own, "/manager-assignments/"+kept.assignmentID+"/revoke", fields{"reason_code": "OWNER_DECISION"})
 	managed(404)
 	// The seller lost the plot at the same moment.
-	mustStatus(t, units(m.tok), 404)
+	if r := units(m.tok); strings.Contains(string(r.body), "Flat 1") || strings.Contains(string(r.body), "Block A") {
+		t.Fatalf("the seller reads what was built after the sale: %s", r.body)
+	}
+	if r := p.as(m.tok, "POST", "/api/v1/owner/properties/"+m.propertyID.String()+"/units", fields{"label": "Mine again", "unit_type": "UNIT"}); r.status < 400 {
+		t.Fatalf("the seller still changes the plot: %d", r.status)
+	}
 }
