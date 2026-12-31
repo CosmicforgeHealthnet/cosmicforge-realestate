@@ -122,3 +122,5 @@ J08 personal sale data room. An owner opens the room, assigns a file category, s
 J08 personal seller continuation. Publish a sale listing, receive an offer from a separate signed Marketplace test actor, accept it for external settlement, provide synthetic evidence, wait for the buyer's separate confirmation, finish the required checklist and open a guarded ownership case.
 
 J06 and J08. An eligible owner opens a transfer, succession or incapacity case, or follows a completed whole-property sale. Only the addressed recipient can accept. Evidence follows acceptance, with up to 20 files. Cancellation is available while OPEN or EVIDENCE_PENDING. Review and final authority stay with the backend.
+
+J06 property rights. Inspect a property, invite a representative with one permitted capability and future expiry, review and revoke the invitation, read consent history and request consent for an exact property. Incoming role and vote decisions require the corresponding recipient.

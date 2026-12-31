@@ -59,6 +59,7 @@ jobs:
       - run: python scripts/operations/property_operations/frontend_directory.py --check
       - run: python scripts/operations/property_operations/frontend_inventory.py --check
       - run: python scripts/operations/property_operations/frontend_policies.py --check
+      - run: python scripts/operations/property_operations/frontend_grants.py --check
   android:
     runs-on: ubuntu-latest
     defaults:

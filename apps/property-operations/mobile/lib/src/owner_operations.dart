@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'owner_grants.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
@@ -17,6 +18,7 @@ part 'agreement_controls.dart';
 part 'sale_room.dart';
 part 'closing.dart';
 part 'transfers.dart';
+part 'rights.dart';
 part 'utility_ledger.dart';
 part 'service_charges.dart';
 part 'repair_controls.dart';

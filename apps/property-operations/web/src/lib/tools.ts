@@ -43,6 +43,13 @@ export const tools = [
     "scope": "personal"
   },
   {
+    "key": "rights",
+    "title": "Co-ownership and consent",
+    "detail": "Review roles, permissions, shares and decisions",
+    "keywords": "co-owner coownership invitations property consent representatives executor beneficial rights",
+    "scope": "personal"
+  },
+  {
     "key": "transfers",
     "title": "Ownership transfers",
     "detail": "Open a case, accept an invitation or submit evidence",

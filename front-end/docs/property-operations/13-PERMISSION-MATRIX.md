@@ -93,3 +93,5 @@ Personal data rooms use the current workspace and sale management capability. Th
 Offer acceptance and counter-offers require seller authority, identity policy and any applicable co-owner consents. Transfer requires fresh proof and separate ownership authority. Unit transactions cannot transfer a whole property.
 
 Transfer list and acceptance rely on the current personal account and verified email. Case actions check the current property, case and version. Opening and evidence submission require fresh proof when challenged. No client decision can approve an ownership change.
+
+The 30 representative capabilities are generated directly from DelegableCapabilities in the owner's authz/property_rules.go. Run `python scripts/operations/property_operations/frontend_grants.py --check` to detect drift. Owner-only authority, transfer, payout, manager assignment, property archive and sale capabilities cannot be selected. Party changes require owner.sensitive_grant and property ownership management. The backend evaluates co-owner thresholds.

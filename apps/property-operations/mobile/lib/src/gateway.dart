@@ -1,4 +1,5 @@
 import 'dart:convert' show utf8, jsonDecode;
+import 'owner_grants.dart';
 import 'dart:math';
 import 'dart:typed_data' show BytesBuilder;
 
@@ -61,6 +62,7 @@ part 'agreement_gateway.dart';
 part 'claims_gateway.dart';
 part 'sale_gateway.dart';
 part 'title_gateway.dart';
+part 'rights_gateway.dart';
 part 'tenancy_gateway.dart';
 part 'deposit.dart';
 part 'tenancy_notice.dart';
@@ -267,6 +269,12 @@ abstract class GatewayTransport {
         if (code == 'INVITATION_UNAVAILABLE') throw Problem.invitation;
         if (code == 'STEP_UP_METHOD_UNAVAILABLE') {
           throw Problem.methodUnavailable;
+        }
+        if (code == 'NO_CONSENT_REQUIRED') throw Problem.noConsent;
+        if (code == 'OWNERSHIP_SHARES_EXCEED_TOTAL') throw Problem.excessShare;
+        if (code == 'CANNOT_INVITE_SELF') throw Problem.selfInvite;
+        if (code == 'TRANSFER_INVITATION_EXPIRED') {
+          throw Problem.transferExpired;
         }
         if (code == 'STEP_UP_REQUIRED') throw Problem.stepUp;
         if (code == 'SESSION_REVOKED' ||

@@ -147,3 +147,5 @@ Personal → Sales → Sale data room. Check for an existing room, explicitly op
 Personal → Sales → Offers and closing checklist. Accept, counter or decline a current buyer offer, review required milestones, record clean evidence, add conditions or waive non-payment items, advance one stage and request transfer of a completed whole-property sale.
 
 Personal → Ownership transfers. Received invitations, active property selection, pending transfers, case detail, recipient acceptance, private evidence selection, submission and cancellation.
+
+Personal → Co-ownership and consent. Verified email role invitations, decisions, paged property list, parties, mandate and authority documents, share and delegation selection, removal, consent history, request and immutable decisions.

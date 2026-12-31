@@ -453,7 +453,8 @@ class _FileState extends State<_AgreementFile> {
       final media = await p.run(
         (s) => p.api.uploadProof(
           s,
-          p is _TitleState ||
+          p is _RightsState ||
+                  p is _TitleState ||
                   p is _ClosingState ||
                   p is _SaleRoomState ||
                   p is UtilityLedger ||
@@ -517,7 +518,8 @@ class _FileState extends State<_AgreementFile> {
     });
     widget.ready(
       result.status == 'READY' &&
-              ((widget.parent is! _TitleState &&
+              ((widget.parent is! _RightsState &&
+                      widget.parent is! _TitleState &&
                       widget.kind != 'SALE_EVIDENCE') ||
                   result.scan == 'CLEAN')
           ? result.id
@@ -540,7 +542,8 @@ class _FileState extends State<_AgreementFile> {
         Text('Document · ${displayWords(s.status)} · ${displayWords(s.scan)}'),
       if (id != null &&
           (scan?.status != 'READY' ||
-              (widget.parent is _TitleState ||
+              (widget.parent is _RightsState ||
+                      widget.parent is _TitleState ||
                       widget.kind == 'SALE_EVIDENCE') &&
                   scan?.scan != 'CLEAN'))
         TextButton(

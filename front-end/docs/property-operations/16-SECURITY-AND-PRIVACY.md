@@ -87,3 +87,5 @@ Data room access is limited to selected categories. Empty category lists have br
 The closing controls re-read the sale before a decision and check the reviewed amount, currency, expiry, version and selected milestone. No payment milestone can be waived. External proof remains pending until buyer confirmation. Platform settlement uses Payment Service state only. Starting a transfer can lock new work and pause listings.
 
 Opening can suspend related activity. Check the recipient email twice. The transfer request re-reads current authority, and file submission validates distinct scanned files. Clients withhold cancellation once the case is under review.
+
+Parties and votes are checked against the current owner record or addressed pending list before mutation. The primary owner cannot be removed. Co-owner and beneficial owner changes may require re-verification. Users confirm the party, property, authority and decision before submission.

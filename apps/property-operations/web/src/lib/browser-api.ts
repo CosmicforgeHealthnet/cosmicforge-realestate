@@ -10,6 +10,10 @@ export class ApiProblem extends Error {
   }
 
   get hint() {
+    if(this.code==="NO_CONSENT_REQUIRED")return "There are no other principals whose consent is required for this property.";
+    if(this.code==="OWNERSHIP_SHARES_EXCEED_TOTAL")return "Reduce the share to leave a remainder for the primary owner.";
+    if(this.code==="CANNOT_INVITE_SELF")return "Enter another person's verified account email.";
+    if(this.code==="TRANSFER_INVITATION_EXPIRED")return "This transfer invitation expired. Ask the sender to review the case.";
     if(this.code==="SALE_ALREADY_OPEN")return "There is already a sale for this property. Review it in the sales register.";
     if(this.code==="SALE_ENDED")return "This sale has ended. Reload the register for the final record.";
     if(this.code==="BLOCKING_DILIGENCE_OPEN")return "Resolve or waive the outstanding blocking checks before contracting.";

@@ -354,6 +354,14 @@ enum Problem implements Exception {
   methodUnavailable(
     'This method is unavailable for this sign-in. Choose another security method.',
   ),
+  noConsent(
+    'There are no other principals whose consent is required for this property.',
+  ),
+  excessShare('Reduce the share to leave a remainder for the primary owner.'),
+  selfInvite('Enter another person’s verified account email.'),
+  transferExpired(
+    'This transfer invitation expired. Ask the sender to review the case.',
+  ),
   stepUp(
     'Additional authentication is required. Confirm your identity to continue.',
   ),

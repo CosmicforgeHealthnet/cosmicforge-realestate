@@ -889,6 +889,41 @@ export const fixture=createServer(async (req, res) => {
       res.end(JSON.stringify({data:rows,page:{has_more:false,next_cursor:null}}));
     };
     const propertyPath="/api/v1/owner/properties/"+draft.id;
+    const roleRoot="/api/v1/owner/co-owner-invitations",consentRoot="/api/v1/owner/consents";
+    if(path.startsWith(roleRoot)||path.startsWith(consentRoot)||path.startsWith(propertyPath+"/co-owners")||path===propertyPath+"/ownership"||path===propertyPath+"/consents"){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      if(req.method!=="GET")assert.ok(req.headers["idempotency-key"]);
+      const created_at="2026-03-01T10:00:00Z";
+      const invite={party_id:uuid(9301),property_id:draft.id,property_title:"Test apartment",party_role:"CO_OWNER",share_bps:2000,capabilities:[],created_at};
+      const voter={id:uuid(9302),property_id:draft.id,property_title:"Test apartment",party_id:invite.party_id,action_type:"OWNERSHIP_TRANSFER",target_type:"property",target_id:draft.id,decision:"PENDING",expires_at:"2035-09-10T09:30:00Z",created_at};
+      state.roles??=[{id:uuid(9303),linked:true,display_name:"Test Principal",party_role:"OWNER",status:"ACTIVE",share_bps:8000,capabilities:[],created_at}];
+      if(path===roleRoot)return collection(state.roleReply?[]:[invite]);
+      if(path.startsWith(roleRoot+"/")){
+        const yes=path.endsWith("/accept");
+        assert.equal(path,roleRoot+"/"+invite.party_id+(yes?"/accept":"/decline"));
+        state.roleReply=true;
+        return output(200,{...invite,id:invite.party_id,display_name:"Test invitee",linked:yes,status:yes?"ACTIVE":"REVOKED"});
+      }
+      if(path===consentRoot)return collection(state.vote?[]:[voter]);
+      if(path===consentRoot+"/"+voter.id+"/decision"){
+        state.vote=input.decision;
+        return output(200,{...voter,decision:input.decision});
+      }
+      if(path===propertyPath+"/ownership")return output(200,{property_id:draft.id,primary:{status:"DRAFT",claim_type:"SOLE",documents:[]},parties:state.roles});
+      if(path===propertyPath+"/consents"){
+        if(req.method==="GET")return collection(state.requests??[]);
+        assert.equal(input.target_id,draft.id);
+        state.requests=[{...voter,...input}];
+        return output(201,{...input,threshold:"ALL",satisfied:false,consents:state.requests});
+      }
+      if(req.method==="DELETE"){
+        const p=state.roles.find(r=>path.endsWith("/"+r.id));
+        assert.notEqual(p.party_role,"OWNER");p.status="REVOKED";return output(200,p);
+      }
+      const entry={...input,invite_email:input.email,id:uuid(9310+state.roles.length),created_at,status:input.email?"INVITED":"ACTIVE",linked:false};
+      state.roles.push(entry);
+      return output(201,entry);
+    }
     if(path===propertyPath+"/assets"){
       assert.equal(auth,"Bearer fixture-owner-token");
       assert.equal(url.searchParams.get("include_retired"),"true");

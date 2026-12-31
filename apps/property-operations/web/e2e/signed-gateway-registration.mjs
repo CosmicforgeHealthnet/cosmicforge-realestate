@@ -1644,6 +1644,41 @@ try {
     assert.equal(restored.status,"CANCELLED");
     await wait(button("Review Ownesto Browser Test Apartment"));
   }
+  {
+    const invited=await throughGateway("Co-ownership and consent","rights-invites");
+    assert.deepEqual(invited.data,[]);
+    const votes=await throughGateway("My decisions","rights-mine");
+    assert.deepEqual(votes.data,[]);
+    await throughGateway("Property parties","owner-properties");
+    const accountParties=await throughGateway("Review Ownesto Browser Test Apartment","rights-parties");
+    assert.equal(accountParties.data.primary.status,"VERIFIED");
+    const check=()=>page.getByLabel("I have checked the property, terms and authority").check();
+    await button("Add a party").click();
+    await page.getByLabel("Role on property").selectOption("AUTHORIZED_REPRESENTATIVE");
+    await page.getByLabel("Full name",{exact:true}).fill("Test delegate");
+    await page.getByLabel("Invitee email").fill("delegate@example.test");
+    await page.getByLabel("Authority expires (local time)").fill(new Date(Date.now()+7*86400000).toISOString().slice(0,16));
+    await page.getByLabel("property.view",{exact:true}).check();
+    await check();
+    const added=(await throughGateway("Confirm add a party","rights-add")).data;
+    assert.equal(added.status,"INVITED");
+    assert.deepEqual(added.capabilities,["property.view"]);
+    await button("Remove Test delegate").click();
+    await check();
+    const removed=(await throughGateway("Confirm remove party","rights-remove")).data;
+    assert.equal(removed.id,added.id);
+    assert.equal(removed.status,"REVOKED");
+    await throughGateway("Consent history","rights-history");
+    await button("Request consent").click();
+    await page.getByLabel("Proposed action").selectOption("OWNERSHIP_TRANSFER");
+    await check();
+    const refusal=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/rights-request");
+    await button("Confirm request consent").click();
+    const answer=await refusal;
+    assert.equal(answer.status(),422);
+    assert.equal((await answer.json()).error.code,"NO_CONSENT_REQUIRED");
+    await wait(page.getByText(/There are no other principals/));
+  }
   await button("Switch workspace").click();
   await wait(heading("Your workspaces"));
   await button("Create a company").click();

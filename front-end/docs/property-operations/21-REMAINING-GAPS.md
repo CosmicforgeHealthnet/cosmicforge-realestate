@@ -109,3 +109,5 @@ No native signed data room evidence yet. Offer decisions, closing milestones and
 No live provider or real payment. The signed seller case uses external settlement evidence with a signed Marketplace test actor. Counter-offers, other kinds of sale, native execution, recipient review and business transactions still need broader signed coverage.
 
 Recipient acceptance and evidence submission require signed testing with two eligible owners. Native signed transfer verification, co-owner controls and final review evidence remain open.
+
+No signed recipient invitation decision or successful multi-owner consent vote. Native co-ownership device checks and wider role coverage remain. Confirm authority evidence with a signed recipient fixture.
