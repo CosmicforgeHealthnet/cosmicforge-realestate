@@ -233,6 +233,10 @@ func TestMarketRentalApplicationIsDraftedAndSubmittedOnce(t *testing.T) {
 	id := draft["id"].(string)
 	m.do(ada, "POST", "/applications", map[string]any{"property_id": place, "content": content}, 409)
 	m.get(ben, "/applications/"+id, 404)
+	m.do(ben, "DELETE", "/applications/"+id, nil, 404)
+	// A draft that was thrown away makes room for another.
+	m.do(ada, "DELETE", "/applications/"+id, nil, 200)
+	id = m.do(ada, "POST", "/applications", map[string]any{"property_id": place, "content": content}, 201).Data()["id"].(string)
 	if missing := m.get(ada, "/applications/"+id, 200).Data()["missing"].([]any); !slices.Equal(missing, []any{"term_months"}) {
 		t.Fatalf("missing %v", missing)
 	}
@@ -331,6 +335,42 @@ func TestMarketCompanyRequestsKeepTheOffer(t *testing.T) {
 		return 409, nil
 	}
 	m.do(ada, "POST", "/transactions/"+r["id"].(string)+"/actions", map[string]any{"action": "COUNTER", "version": 1, "amount_minor": 105_000_000, "currency": "NGN"}, 409)
+}
+
+// Holding a unit of a development goes to the company that sells it, for the
+// offer and the version that the customer saw.
+func TestCustomerHoldsAUnit(t *testing.T) {
+	m := newMarket(t)
+	ada := m.named("ada.holds@example.test")
+	d := newDesk(m)
+	org, flat, office := ids.New(), ids.New(), ids.New()
+	for id, kind := range map[ids.ID]string{flat: "OFF_PLAN", office: "COMMERCIAL_LEASE"} {
+		o := offer(kind, "Unit "+kind, map[string]any{"floor_area_sqm": 90})
+		m.companySays(org, id, 3, "PUBLISHED", o)
+		d.offers[id] = map[string]any{"record": map[string]any{"id": id, "kind": kind, "state": "PUBLISHED", "title": o["title"], "scope_id": o["scope_id"], "subject_id": o["subject_id"], "amount_minor": 120_000_000, "currency": "NGN", "version": 3}, "attributes": o["attributes"]}
+	}
+	places := map[string]string{}
+	for _, x := range m.get(ada, "/properties/search", 200).Items() {
+		places[obj(x)["title"].(string)] = obj(x)["id"].(string)
+	}
+	free := true
+	d.onWrite = func(c domaintest.Call) (int, any) {
+		if c.Path != company+"/customer-records" || c.Org != org || c.Actor != ada || c.Body["kind"] != "RESERVATION" || c.Body["offer_id"] != flat.String() || c.Body["offer_version"] != 3.0 {
+			t.Errorf("unexpected %+v", c)
+		}
+		if !free {
+			return 409, nil
+		}
+		return 201, map[string]any{"id": d.add(ada, map[string]any{"source_domain": "business-operations", "kind": "commercial_deal", "listing_id": flat, "organisation_id": org, "state": "RESERVED", "next_actions": []string{"WITHDRAW"}})}
+	}
+	hold := map[string]any{"property_id": places["Unit OFF_PLAN"], "property_version": 3, "note": "Second floor please"}
+	m.do(ada, "POST", "/reservations", map[string]any{"property_id": places["Unit COMMERCIAL_LEASE"], "property_version": 3}, 409)
+	m.do(ada, "POST", "/reservations", map[string]any{"property_id": places["Unit OFF_PLAN"], "property_version": 2}, 409)
+	if r := m.do(ada, "POST", "/reservations", hold, 201).Data(); r["state"] != "RESERVED" || r["property_id"] != places["Unit OFF_PLAN"] {
+		t.Fatalf("record %v", r)
+	}
+	free = false
+	m.do(ada, "POST", "/reservations", hold, 409)
 }
 
 func TestMarketGroupsShareOnlyWhatTheyShould(t *testing.T) {

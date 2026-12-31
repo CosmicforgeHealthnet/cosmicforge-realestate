@@ -391,6 +391,21 @@ func mountCustomerRelations(r chi.Router, rt *domainkit.Runtime) {
 	})
 }
 
+// originProperty accepts a property by its canonical number, which the
+// workspace shows, or by the number at its origin, which records keep.
+func (h propertyClaims) originProperty(ctx context.Context, p relations.Party, property ids.ID) (ids.ID, error) {
+	origin := authority.Owner
+	if !p.Org.IsZero() {
+		origin = authority.Business
+	}
+	source := property
+	err := h.rt.Pool.QueryRow(ctx, `SELECT source_property_id FROM property_operations.property_origins WHERE property_id=$1 AND origin=$2`, property, string(origin)).Scan(&source)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return property, nil
+	}
+	return source, err
+}
+
 // mountHolderRelations serves the owner's and the company's side.
 func (h propertyClaims) mountHolderRelations(r chi.Router) {
 	const base = Prefix + "/workspaces/{id}"
@@ -408,6 +423,9 @@ func (h propertyClaims) mountHolderRelations(r chi.Router) {
 			var p relations.Party
 			if err == nil {
 				p, err = party(r.Context())
+			}
+			if err == nil {
+				property, err = h.originProperty(r.Context(), p, property)
 			}
 			if err == nil {
 				err = may(r.Context(), p, capability, property)

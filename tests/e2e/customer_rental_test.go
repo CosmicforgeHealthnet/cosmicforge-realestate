@@ -198,9 +198,10 @@ func TestCustomerRentalRealProcess(t *testing.T) {
 	p.opens("RESIDENTIAL_DEPOSIT", "RESIDENTIAL_LEASE", "SECURITY_DEPOSIT", "ONE_TIME", "MOVE_OUT", "APPROVED_CLAIM", "DISPUTE_DECISION")
 	admin := serviceauth.Delegation{ActorDomain: platform.DomainAdmin, ActorID: ids.New()}
 	ada, eve := p.shopper("ada.rents@home.cross"), p.shopper("eve.looks@home.cross")
-	home := p.managedListingOf(t, "home", "RENT_LONG_TERM", []string{"property.view", "tenancy.manage"}, 0)
+	home, adopt := p.managedListingIdentity(t, "home", "RENT_LONG_TERM", []string{"property.view", "tenancy.manage"}, 0)
 	owner := func(path string, body any) fields { t.Helper(); return p.ownerCommand(home.tok, path, body) }
 	place, placeVersion := ada.seen("RENT", home)
+	eve.looksAround(place)
 
 	// A visit at a time that the owner opened. The code to get in is Ada's.
 	start := time.Now().UTC().Add(48 * time.Hour).Truncate(time.Hour)
@@ -309,6 +310,7 @@ func TestCustomerRentalRealProcess(t *testing.T) {
 	if len(repairs) != 1 {
 		t.Fatalf("repairs of the owner %v", repairs)
 	}
+	ada.livesThere(adopt(), idIn(ada.matter("TENANCY", "tenancy", "ACTIVE")), eve)
 	ada.stepUp()
 	ada.call(409, "POST", "/account-closure-requests", fields{"reason": "Moving away", "confirm": "CLOSE_MY_ACCOUNT"})
 

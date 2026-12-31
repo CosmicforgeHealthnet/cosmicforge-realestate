@@ -168,7 +168,11 @@ func (s *svc) accept(w http.ResponseWriter, r *http.Request) {
 		}
 		expected := in.Version
 		if expected == 0 {
-			expected = m.Version
+			// News of the company may have arrived since the reading above.
+			// Without a version of the caller only the state decides.
+			if err := tx.QueryRow(ctx, `SELECT version FROM mandates WHERE id=$1 FOR UPDATE`, m.ID).Scan(&expected); err != nil {
+				return domainkit.Change{}, err
+			}
 		}
 		st, err := domainkit.Move(ctx, tx, "mandates", m.ID, expected, []string{"OFFERED"}, "ACTIVE")
 		if err != nil {

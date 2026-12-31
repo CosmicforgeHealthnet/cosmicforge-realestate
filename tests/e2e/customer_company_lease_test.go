@@ -46,6 +46,12 @@ func TestCustomerCompanyLeaseRealProcess(t *testing.T) {
 		return false
 	})
 
+	// Everybody who sees the offer can open its plan; nothing else of the company.
+	if link := eve.call(200, "POST", "/properties/"+place+"/media/"+photo.String()+"/link", nil); link["url"] == nil {
+		t.Fatalf("the floor plan opens as %v", link)
+	}
+	eve.call(404, "POST", "/properties/"+place+"/media/"+ids.New().String()+"/link", nil)
+
 	// The proposal, the letter and the lease.
 	ada.call(201, "POST", "/letters-of-intent", fields{"property_id": place, "property_version": version, "business_name": "Ada Trading Ltd", "rent_minor": rent, "currency": "NGN", "frequency": "ANNUAL", "term_months": 24, "start_on": onDay(0),
 		"commercial": fields{"permitted_use": "Retail showroom", "repairs_by": "SHARED", "insurance_by": "TENANT", "service_charge_by": "TENANT"}, "note": "We sell furniture"})

@@ -25,6 +25,37 @@ func (s *shopper) cleared(purchase string) {
 	s.p.decides("/purchases/"+purchase+"/decision", fields{"version": bought["version"], "decision": "CLEAR", "reason": "Deed and survey agree with the sale", "checks": checks})
 }
 
+// plansWith plans a building on a plot that two people bought. Nothing starts
+// without the other buyer, and a helper has no say about money.
+func (s *shopper) plansWith(partner *shopper, purchase string) {
+	t := s.p.t
+	t.Helper()
+	project := s.call(201, "POST", "/projects", fields{"acquisition_id": purchase, "title": "Two houses", "kind": "NEW_BUILD", "budget_minor": 10_000_000_00, "starts_on": onDay(0), "ends_on": onDay(200), "brief": fields{"purpose": "A house for each of us", "storeys": 1}})
+	path := "/projects/" + idIn(project)
+	partner.call(200, "POST", path+"/consents", fields{"plan_version": project["plan_version"], "agree": true})
+	family := s.call(201, "POST", "/groups", fields{"kind": "FAMILY", "name": "Helpers"})["circle"].(fields)
+	invite := s.call(201, "POST", "/groups/"+idIn(family)+"/invitations", fields{"name": "Fay", "role": "REPRESENTATIVE", "permissions": []string{"VIEW"}})
+	fay := s.p.shopper("fay.helps@buyers.cross")
+	fay.call(200, "POST", "/group-invitations/answer", fields{"token": invite["token"], "accept": true})
+	var member any
+	for _, m := range s.call(200, "GET", "/groups/"+idIn(family), nil)["members"].([]any) {
+		if m.(fields)["me"] == false {
+			member = m.(fields)["id"]
+		}
+	}
+	fay.call(404, "GET", path, nil)
+	s.call(200, "POST", path+"/people", fields{"group_id": family["id"], "member_id": member, "name": "Fay", "permissions": []string{"EVIDENCE"}, "days": 30})
+	helped := fay.call(200, "POST", path+"/people/answer", fields{"accept": true})
+	fay.call(403, "POST", path+"/cancel", fields{"version": helped["version"], "reason": "I say so"})
+	helper := s.call(200, "GET", path, nil)["people"].([]any)[0].(fields)
+	s.call(200, "DELETE", path+"/people/"+idIn(helper), nil)
+	fay.call(404, "GET", path, nil)
+	if v := s.call(200, "POST", path+"/cancel", fields{"version": s.call(200, "GET", path, nil)["version"], "reason": "We build later"}); v["state"] != "CANCELLED" {
+		t.Fatalf("project %v", v["state"])
+	}
+	s.call(200, "DELETE", "/groups/"+idIn(family), nil)
+}
+
 // TestCustomerBuyersRealProcess has two people buy one plot together and a
 // third person buy another for a company. Partners see what they share and
 // nothing private of each other. The company's plot reaches the company and
@@ -67,6 +98,7 @@ func TestCustomerBuyersRealProcess(t *testing.T) {
 	}
 	eve.call(404, "GET", path, nil)
 	ada.cleared(purchase)
+	ada.plansWith(ben, purchase)
 
 	// Each buyer receives their own share, by their own decision.
 	first := ada.opensSpace(p.linker(platform.DomainPropertyOperations, "ada.keeps@buyers.cross"))

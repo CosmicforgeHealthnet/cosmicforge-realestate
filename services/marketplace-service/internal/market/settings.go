@@ -130,7 +130,7 @@ func (s *Service) channels(ctx context.Context, account ids.ID, method string, b
 	if s.Notifications == nil {
 		return out.Data, apperrors.Unavailable("Message settings cannot be read at the moment.")
 	}
-	err := s.Notifications.Do(ctx, httpx.Request{Method: method, Path: "/internal/v1/recipients/" + string(platform.DomainMarketplace) + "/" + account.String() + "/preferences", Body: body}, &out)
+	err := s.Notifications.Do(ctx, httpx.Request{Method: method, Path: "/internal/v1/notifications/recipients/" + string(platform.DomainMarketplace) + "/" + account.String() + "/preferences", Body: body}, &out)
 	if err != nil {
 		return out.Data, httpx.ToAppError(err)
 	}

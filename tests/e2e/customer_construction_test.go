@@ -45,6 +45,14 @@ func (s *shopper) items(path string) []any {
 }
 
 // stepUp proves the customer again before a binding step.
+func (s *shopper) list(path string) (out []fields) {
+	s.p.t.Helper()
+	for _, v := range s.items(path) {
+		out = append(out, v.(fields))
+	}
+	return out
+}
+
 func (s *shopper) stepUp() {
 	s.p.t.Helper()
 	var sent fields
@@ -316,7 +324,7 @@ func TestCustomerConstructionRealProcess(t *testing.T) {
 
 	// Materials from the shop, and the artisan of the same company.
 	company.supplies(builder, inspector, schedule)
-	exerciseProjectTrade(t, p, schedule, fitting, j.owner, builder, inspector, func(name, purpose, booking string) ids.ID {
+	taken := exerciseProjectTrade(t, p, schedule, fitting, j.owner, builder, inspector, func(name, purpose, booking string) ids.ID {
 		return ids.MustParse(j.workspaceUpload(name, purpose, "", "", booking))
 	})
 	current := dataOf[struct {
@@ -331,7 +339,34 @@ func TestCustomerConstructionRealProcess(t *testing.T) {
 	pro(builder, "POST", contract+"/handover/review", finding, 403)
 	approved := dataOf[domainkit.ProjectHandover](t, pro(inspector, "POST", contract+"/handover/review", finding, 200))
 
+	// The contractor asks for more time; only the customer agrees to it.
+	pro(builder, "POST", contract+"/site", fields{"action": "ASK_CHANGE", "change": fields{"kind": "TIME", "reason": "The rain cost us two weeks", "ends_on": onDay(310)}}, 200)
+	change := ada.list(path + "/changes")[0]
+	if change["state"] != "PROPOSED" {
+		t.Fatalf("the change that was asked for %v", change)
+	}
+	act(200, "/changes/"+idIn(change)+"/answer", fields{"version": change["version"], "accept": true, "note": "Agreed"})
+	act(200, "/changes", fields{"kind": "COST", "amount_minor": 1_000_000_00, "reason": "A better roof"})
+	if b := ada.call(200, "GET", path+"/budget", nil); b["original_budget_minor"] != float64(budget) || b["budget_minor"] != float64(budget+1_000_000_00) {
+		t.Fatalf("budget after the change %v", b)
+	}
+	for _, part := range []string{"/works", "/milestones", "/files", "/changes", "/inspections"} {
+		if len(ada.list(path+part)) == 0 {
+			t.Fatalf("%s of the project is empty", part)
+		}
+	}
+	// A second contract is ended before it began: its people see nothing.
+	act(200, "/works", fields{"contractor_account_id": builderID, "inspector_account_id": inspectorID, "scope": "Build a wall", "budget_minor": 100000, "expires_at": time.Now().UTC().AddDate(0, 1, 0).Truncate(time.Second)})
+	for _, w := range ada.list(path + "/works") {
+		if w["id"] != works["id"] {
+			act(200, "/works/"+idIn(w)+"/revoke", fields{"version": w["version"], "digest": w["digest"], "reason": "No wall is needed"})
+		}
+	}
+
 	ada.pays(path, works, company)
+	if n := len(ada.list(path + "/charges?works_id=" + idIn(works))); n != 1 {
+		t.Fatalf("%d payments of the contract", n)
+	}
 	act(200, "/handover", fields{"works_id": works["id"], "version": approved.Version, "digest": approved.Digest})
 
 	// After the handover the builder must repair what is wrong.
@@ -340,6 +375,11 @@ func TestCustomerConstructionRealProcess(t *testing.T) {
 	if acceptance == "" {
 		t.Fatalf("the accepted handover has no reference: %v", receipt)
 	}
+	photo := fields{"works_id": works["id"], "request_id": taken.Request, "booking_id": taken.Booking, "report_digest": taken.Digest, "phase": taken.Phase}
+	if link := ada.call(200, "POST", path+"/handover/photo", photo); link["url"] == nil {
+		t.Fatalf("the picture of the finished works opens as %v", link)
+	}
+	eve.call(404, "POST", path+"/handover/photo", photo)
 	defect := fields{"works_id": works["id"], "reference": ids.New(), "acceptance_id": acceptance, "handover_digest": approved.Digest, "issue": "One panel is loose"}
 	for range 2 { // a repeated report is one report
 		ada.call(201, "POST", path+"/defects", defect)
@@ -358,7 +398,14 @@ func TestCustomerConstructionRealProcess(t *testing.T) {
 	if done["state"] != "COMPLETED" {
 		t.Fatalf("project %v", done["state"])
 	}
+	act(200, "/aftercare", fields{"kind": "SERVICING", "title": "Service the solar system", "due_on": onDay(90), "every_days": 90})
+	care := ada.list(path + "/aftercare")[0]
+	act(200, "/aftercare/"+idIn(care)+"/done", fields{"version": care["version"], "reason": "Cleaned the panels"})
+	if n := len(ada.list(path + "/aftercare")); n != 2 {
+		t.Fatalf("%d services: a repeated one has its next date", n)
+	}
 	ada.claims(plot, path)
+	ada.readsEverything()
 }
 
 // act2 is a call with another method than POST.

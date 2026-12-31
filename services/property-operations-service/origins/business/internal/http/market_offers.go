@@ -62,6 +62,7 @@ func init() {
 	for _, key := range []string{"market_offer", "development_offer"} {
 		partnerAttributes[key] = append(slices.Clone(offerPresentation), offerProof...)
 		opsHooks[key] = marketOfferRule
+		opsPreflight[key] = offerFilesReady
 	}
 }
 
@@ -157,6 +158,11 @@ func marketOfferRule(ctx context.Context, tx pgx.Tx, h *Handler, t tenant, d *op
 	}
 	if (stage == "before:SUBMIT" || stage == "before:PUBLISH" || stage == "before:RESUME") && cmd.AmountMinor != nil {
 		rec.AmountMinor = cmd.AmountMinor
+	}
+	if offerGoesOut(stage) {
+		if err := offerFilesUnchanged(ctx, m); err != nil {
+			return err
+		}
 	}
 	switch stage {
 	case "before:SUBMIT":

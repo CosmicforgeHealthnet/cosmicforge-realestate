@@ -32,7 +32,7 @@ ADDED = {
               "internal/integrations/verification/attest.go", "migrations/00046_customer_collections.sql"},
     "business": {"internal/auth/factor.go", "migrations/00059_one_identity.sql",
                  "internal/http/platform_administration.go", "migrations/00060_platform_holds.sql", "tests/integration/platform_hold_test.go",
-                 "internal/workers/verification_subjects.go", "migrations/00061_market_offers.sql", "internal/http/market_offers.go",
+                 "internal/workers/verification_subjects.go", "migrations/00061_market_offers.sql", "internal/http/market_offers.go", "internal/http/market_offer_media.go", "internal/integrations/media/share.go",
                  "internal/http/market_desk.go", "internal/http/market_reviews.go", "internal/http/purchases.go", "internal/http/buildings.go", "tests/integration/market_desk_test.go",
                  "migrations/00062_stay_desk.sql", "internal/http/stay_desk.go", "internal/http/listing_place.go", "tests/integration/stay_desk_test.go",
                  "customer_bills.go", "internal/http/customer_bills.go", "internal/integrations/payment/customer_bill.go",

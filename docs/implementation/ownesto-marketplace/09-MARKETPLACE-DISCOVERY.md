@@ -16,6 +16,8 @@ never change.
   personalisation off and forgets the views.
 - Area facts need a source and a date; without them the answer is `UNKNOWN`. Distances are
   straight lines with an estimate that says so.
+- Pictures of an offer belong to its owner or company and were scanned; Marketplace may read them
+  once the offer goes out.
 - `facets=true` adds counts, `view=compact` and small pictures save data.
 
 Orders: `relevance` (words, otherwise the freshest and most complete statement), `newest`,

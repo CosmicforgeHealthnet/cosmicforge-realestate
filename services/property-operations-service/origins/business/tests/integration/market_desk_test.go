@@ -3,6 +3,7 @@ package integration
 import (
 	"context"
 	"encoding/json"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/integrations/media"
 	"sync"
 	"testing"
 	"time"
@@ -97,13 +98,71 @@ func (a *annexD) offer(path, kind string, place, unit *ids.ID, fields map[string
 	return opsMove(a.commercialHarness, a.owner, path, o, businesshttp.OpsRecordTransition{Action: "SUBMIT"}, 200)
 }
 
+// offerMedia answers for Media: the files belong to the company unless foreign.
+type offerMedia struct {
+	org     ids.ID
+	foreign map[ids.ID]bool
+	waiting map[ids.ID]bool
+	shared  map[ids.ID]platform.Service
+}
+
+func (f *offerMedia) Get(_ context.Context, id ids.ID) (media.Metadata, error) {
+	m := media.Metadata{ID: id, OwnerDomain: string(platform.DomainBusinessOperations), OwnerType: "ORGANIZATION", OwnerID: f.org, Status: "READY", Classification: "PRIVATE", Class: "IMAGE", MimeType: "image/jpeg"}
+	if f.foreign[id] {
+		m.OwnerID = ids.New()
+	}
+	if f.waiting[id] {
+		m.Status = "SCANNING"
+	}
+	return m, nil
+}
+
+func (f *offerMedia) DownloadURL(context.Context, ids.ID, string) (media.Access, error) {
+	return media.Access{}, nil
+}
+
+func (f *offerMedia) Share(_ context.Context, m media.Metadata, reader platform.Service) error {
+	f.shared[m.ID] = reader
+	return nil
+}
+
 func newDesk(t *testing.T) (*annexD, *partner) {
 	a := newAnnexD(t)
+	a.domain.Media = &offerMedia{org: a.owner.registered.OrganisationID, foreign: map[ids.ID]bool{}, waiting: map[ids.ID]bool{}, shared: map[ids.ID]platform.Service{}}
 	originfixture.Canonical(t, a.db)
 	if err := passport.SetRule(t.Context(), a.db.Pool, true, 0, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	return a, a.partner(platform.MarketplaceService)
+}
+
+// An offer shows only files of the company, and Marketplace may read them
+// before a customer sees the offer.
+func TestOfferPicturesBelongToTheCompany(t *testing.T) {
+	a, _ := newDesk(t)
+	files := a.domain.Media.(*offerMedia)
+	photo, stolen, fresh := ids.New(), ids.New(), ids.New()
+	files.foreign[stolen], files.waiting[fresh] = true, true
+	price, place, unit := int64(5000000), a.property.ID, a.unit.ID
+	create := func(id ids.ID, want int) (o businesshttp.OpsRecord) {
+		t.Helper()
+		raw := a.must(a.owner, "POST", "/market-offers", businesshttp.OpsRecordCreate{ScopeID: &place, SubjectID: &unit, Kind: "RENT", Title: "Place on offer", AmountMinor: &price, Currency: "NGN", Attributes: offerFields(map[string]any{"media": []any{id}}), Reason: "Offer it on Marketplace"}, want)
+		if want == 201 {
+			o = commercialData[businesshttp.OpsRecord](t, raw)
+		}
+		return o
+	}
+	create(stolen, 422)
+	o := create(fresh, 201)
+	if len(files.shared) != 0 {
+		t.Fatal("a draft was shared")
+	}
+	opsMove(a.commercialHarness, a.owner, "/market-offers", o, businesshttp.OpsRecordTransition{Action: "SUBMIT"}, 409)
+	opsMove(a.commercialHarness, a.owner, "/market-offers", o, businesshttp.OpsRecordTransition{Action: "SUBMIT", Attributes: map[string]any{"media": []any{stolen}}}, 422)
+	opsMove(a.commercialHarness, a.owner, "/market-offers", o, businesshttp.OpsRecordTransition{Action: "SUBMIT", Attributes: map[string]any{"media": []any{photo}}}, 200)
+	if files.shared[photo] != platform.MarketplaceService || len(files.shared) != 1 {
+		t.Fatalf("shared %v", files.shared)
+	}
 }
 
 // A person rents a company's home: legal review before publication, a

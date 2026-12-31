@@ -71,7 +71,8 @@ show success because the page closed.
 link and the customer's consent at Marketplace. Received places stand in the usual property lists
 of the owner or company. Owners and staff answer customers under
 `/api/v1/property-operations/workspaces/{id}/…`: conversations, reviews, works permissions, access,
-shared files, construction files and remedies. The listing screen must show `legal_review` and the
+shared files, construction files and remedies. Their lists take `property_id`, either the number
+the workspace shows or the one of the owner or company record; answers name the latter. The listing screen must show `legal_review` and the
 reasons `PROOF_REQUIRED` and `PROOF_ENDED`; only the holder resumes a paused listing.
 
 ## To replace
