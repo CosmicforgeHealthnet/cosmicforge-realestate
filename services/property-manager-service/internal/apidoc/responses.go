@@ -58,7 +58,10 @@ func parameterSchema(name, path string) schema {
 			return api.Enum("ALL", "WITH_AGREEMENT")
 		}
 	}
-	if path == "/communication-contexts" || path == "/appointment-requests" || path == "/agreements" {
+	if path == "/reconciliation-tasks" && name == "state" {
+		return api.Enum("OPEN", "DISCARDED", "RESOLVED")
+	}
+	if path == "/reconciliation-tasks" || path == "/communication-contexts" || path == "/appointment-requests" || path == "/agreements" {
 		switch name {
 		case "limit":
 			return schema{"type": "integer", "minimum": 1, "maximum": 200, "default": 200}
@@ -656,7 +659,7 @@ func success(rt api.Route) schema {
 	case "/ratings":
 		return obj(schema{"items": array(obj(schema{"id": id, "mandate_source": str, "score": n, "comment": nullable(str), "state": str, "created_at": timestamp})), "published_count": n, "average": nullable(schema{"type": "number"}), "source": str})
 	case "/reconciliation-tasks":
-		return obj(schema{"items": array(obj(schema{"id": id, "task_id": nullable(id), "reason_code": str, "payload": schema{"type": "object"}, "state": str, "resolution": nullable(str), "created_at": timestamp, "resolved_at": nullable(timestamp)}))})
+		return obj(schema{"items": array(obj(schema{"id": id, "task_id": nullable(id), "reason_code": str, "operation": api.Enum("TASK_START", "TASK_SUBMIT", "INSPECTION_RESPONSE", "TASK_EVIDENCE"), "recorded_at": timestamp, "payload": schema{"type": "object"}, "state": api.Enum("OPEN", "DISCARDED", "RESOLVED"), "resolution": nullable(str), "created_at": timestamp, "resolved_at": nullable(timestamp)})), "next_cursor": nullable(str)})
 	case "/vendors", "/supply-offers":
 		item := obj(schema{"product_id": id, "version": n, "vendor_ref": str, "title": str, "region": str})
 		kind := api.Enum("VENDORS")

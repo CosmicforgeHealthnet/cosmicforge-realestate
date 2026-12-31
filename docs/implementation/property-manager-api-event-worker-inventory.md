@@ -266,7 +266,7 @@ Sign-in is passwordless (email one-time code); every state-changing call takes a
 | POST | `/api/v1/property-manager/provider-matches` | Explainable artisan suggestions for a job: deterministic scored factors (trade, region, skill, availability, completed work, rework, fee within budget) or a configured model with deterministic fallback; suggestions never commit work, spend or access. |
 | GET | `/api/v1/property-manager/ratings` | The manager's verified relationship ratings (published ones count) with count and average. |
 | POST | `/api/v1/property-manager/ratings/{rating_id}/report` | Report a rating that breaks the rules; Admin moderates it (the rating stays until Admin decides). |
-| GET | `/api/v1/property-manager/reconciliation-tasks` | The actor's reconciliation tasks. |
+| GET | `/api/v1/property-manager/reconciliation-tasks` | The actor's reconciliation tasks, with submission details only for visible current assignments. |
 | POST | `/api/v1/property-manager/reconciliation-tasks/{reconciliation_id}/resolve` | Resolve (after re-applying online) or discard a reconciliation task. |
 | GET | `/api/v1/property-manager/rent-obligations` | Rent obligations of a managed property with the payment state the source read back from payment-service (no PM copy). |
 | GET | `/api/v1/property-manager/rentals` | My equipment requests under a current mandate. |

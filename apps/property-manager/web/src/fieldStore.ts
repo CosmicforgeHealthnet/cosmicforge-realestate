@@ -285,7 +285,7 @@ export function fieldBook(actor: string, firm: string) {
             throw new Problem(502, "NO_RECEIPT");
           v.reference = receipt.reconciliation_id || key;
           v.reason = receipt.reason_code || undefined;
-          v.queue.shift();
+          if (receipt.outcome === "APPLIED") v.queue.shift();
           v.status =
             receipt.outcome === "APPLIED"
               ? v.queue.length

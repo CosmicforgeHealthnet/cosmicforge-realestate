@@ -1326,16 +1326,55 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                       if (filter.isEmpty && firm == null)
                         TrustPanel(sdk, reload),
                       if (filter == 'sync' || filter.isEmpty)
-                        Load(
-                          () => sdk.p235(
-                            query: const P235Query({'state': 'OPEN'}),
+                        _CursorPages<P235Result>(
+                          (page) => sdk.p235(
+                            query: P235Query({
+                              ...page,
+                              'state': 'OPEN',
+                              if (firm != null) 'firm_id': firm,
+                            }),
                           ),
                           (p) => records(
                             p.items.map(
                               (x) => ExpansionTile(
-                                title: Text(title(x.reason_code)),
-                                subtitle: Text(when(x.created_at)),
+                                title: Text(
+                                  '${title(x.operation)} · ${title(x.reason_code)}',
+                                ),
+                                subtitle: Text(
+                                  'Recorded ${when(x.recorded_at)}',
+                                ),
                                 children: [
+                                  SelectableText('Receipt · ${x.id}'),
+                                  if (x.task_id != null)
+                                    if (x.payload['payload']
+                                        case final Map<String, dynamic>
+                                            saved) ...[
+                                      for (final key in [
+                                        'result',
+                                        'kind',
+                                        'value',
+                                        'note',
+                                      ])
+                                        if (saved[key] case final String value
+                                            when value.trim().isNotEmpty)
+                                          _fact(
+                                            key == 'note'
+                                                ? 'Field notes'
+                                                : title(key),
+                                            ['kind', 'result'].contains(key)
+                                                ? title(value)
+                                                : value,
+                                          ),
+                                    ],
+                                  if (x.task_id != null)
+                                    TextButton(
+                                      onPressed: () => task(x.task_id!, scope),
+                                      child: const Text('Review current task'),
+                                    )
+                                  else
+                                    const Text(
+                                      'Task details unavailable. Check your access.',
+                                    ),
                                   const Text(
                                     'Review the task before closing this issue. This will not repeat the original work.',
                                   ),
@@ -1363,6 +1402,8 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                               ),
                             ),
                           ),
+                          (p) => p.next_cursor,
+                          'issues',
                         ),
                       if (filter.isEmpty)
                         DeliveryHistory(

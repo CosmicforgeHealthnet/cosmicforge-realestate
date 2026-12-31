@@ -1,4 +1,4 @@
-import { AccountPage } from "./ui";
+import { CursorPanel } from "./ui";
 import { DeliveryHistory } from "./delivery";
 import { ControlChoices, controls } from "./controls";
 import { InspectionStart } from "./inspectionStart";
@@ -225,6 +225,30 @@ const textOf = (row: Record<string, unknown>, ...keys: string[]) => {
   }
   return "";
 };
+function SavedFinding({ operation }: { operation: Record<string, unknown> }) {
+  const values = operation.payload;
+  if (!values || typeof values !== "object" || Array.isArray(values))
+    return null;
+  const fields = values as Record<string, unknown>;
+  const finding = textOf(fields, "result", "kind"),
+    note = textOf(fields, "note"),
+    reading = textOf(fields, "value");
+  return (
+    <>
+      {finding && (
+        <p>
+          <b>Saved finding</b> · {label(finding)}
+        </p>
+      )}
+      {reading && (
+        <p>
+          <b>Reading</b> · {reading}
+        </p>
+      )}
+      {note && <blockquote>{note}</blockquote>}
+    </>
+  );
+}
 function RepairUpdates({
   record: r,
 }: {
@@ -2941,10 +2965,12 @@ function Inbox({
         </Panel>
       )}
       {(!filter || filter === "sync") && (
-        <Panel
+        <CursorPanel
           ctx={ctx}
           op="P235"
-          args={{ query: { state: "OPEN" } }}
+          args={{
+            query: { state: "OPEN", firm_id: ctx.workspace || undefined },
+          }}
           title="Items to reconcile"
         >
           {(d) => (
@@ -2953,18 +2979,31 @@ function Inbox({
                 <article key={x.id}>
                   <Row
                     key={x.id}
-                    title={label(x.reason_code)}
-                    sub={date(x.created_at)}
+                    title={label(x.operation) + " · " + label(x.reason_code)}
+                    sub={"Recorded " + date(x.recorded_at)}
                     open={
                       x.task_id ? () => ctx.go("work/" + x.task_id) : undefined
                     }
                   />
+                  <small>Receipt · {x.id}</small>
+                  {x.task_id && <SavedFinding operation={x.payload} />}
+                  {x.task_id ? (
+                    <p>
+                      Open the task to compare your saved work with the current
+                      record.
+                    </p>
+                  ) : (
+                    <p>
+                      Task details are unavailable. Review your access before
+                      continuing.
+                    </p>
+                  )}
                   <Reconcile ctx={ctx} id={x.id} />
                 </article>
               )}
             </Rows>
           )}
-        </Panel>
+        </CursorPanel>
       )}
       {!filter && !ctx.workspace && <Trust ctx={ctx} />}
       {!filter && <DeliveryHistory ctx={ctx} />}
@@ -2996,7 +3035,7 @@ function Account({ ctx }: { ctx: Context }) {
       </section>
       <AccountSettings ctx={ctx} />
       <LinkCenter ctx={ctx} />
-      <AccountPage op="P253" ctx={ctx} title="Sessions">
+      <CursorPanel op="P253" ctx={ctx} title="Sessions">
         {(d) =>
           d.items.map((s) => (
             <div key={s.id}>
@@ -3022,7 +3061,7 @@ function Account({ ctx }: { ctx: Context }) {
             </div>
           ))
         }
-      </AccountPage>
+      </CursorPanel>
       <Panel op="P054" ctx={ctx} title="Privacy choices">
         {(d) =>
           d.items.map((c) => (
@@ -3047,7 +3086,7 @@ function Account({ ctx }: { ctx: Context }) {
           ))
         }
       </Panel>
-      <AccountPage op="P249" ctx={ctx} title="Recent security events">
+      <CursorPanel op="P249" ctx={ctx} title="Recent security events">
         {(d) => (
           <Rows items={d.items}>
             {(e) => (
@@ -3055,7 +3094,7 @@ function Account({ ctx }: { ctx: Context }) {
             )}
           </Rows>
         )}
-      </AccountPage>
+      </CursorPanel>
     </>
   );
 }

@@ -385,8 +385,10 @@ class FieldQueue extends ChangeNotifier {
             ].contains(receipt.outcome)) {
           throw const GatewayError(502, 'UNCONFIRMED');
         }
-        ops.removeAt(0);
         final applied = receipt.outcome == 'APPLIED';
+        if (applied) {
+          ops.removeAt(0);
+        }
         entry = {
           ...entry,
           'queue': [...ops],

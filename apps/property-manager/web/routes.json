@@ -1866,7 +1866,10 @@
     "auth": true,
     "keyed": false,
     "query": [
-      "state"
+      "state",
+      "firm_id",
+      "limit",
+      "cursor"
     ]
   },
   "P236": {

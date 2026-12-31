@@ -87,18 +87,21 @@ export function VisitQueue({
         .read()
         .then(set, () => fail("Local field storage is unavailable."));
     };
-    read();
+    // A company reconnect refreshes membership before this component
+    // remounts. Resume sealed entries only after that live read succeeds.
+    if (workspace && navigator.onLine) void sync();
+    else read();
     const timer = setInterval(() => update(Date.now()), 30000);
     const connect = () => void sync();
     window.addEventListener(change, read);
-    window.addEventListener("online", connect);
+    if (!workspace) window.addEventListener("online", connect);
     return () => {
       clearInterval(timer);
       controller.abort();
       window.removeEventListener(change, read);
       window.removeEventListener("online", connect);
     };
-  }, [book, controller]);
+  }, [book, controller, workspace]);
   if (!visible || (!visits.length && !error)) return null;
   return (
     <section aria-label="Offline visits">

@@ -65941,6 +65941,39 @@
             "name": "state",
             "required": false,
             "schema": {
+              "enum": [
+                "OPEN",
+                "DISCARDED",
+                "RESOLVED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "firm_id",
+            "required": false,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
               "type": "string"
             }
           }
@@ -65964,10 +65997,23 @@
                                 "format": "uuid",
                                 "type": "string"
                               },
+                              "operation": {
+                                "enum": [
+                                  "TASK_START",
+                                  "TASK_SUBMIT",
+                                  "INSPECTION_RESPONSE",
+                                  "TASK_EVIDENCE"
+                                ],
+                                "type": "string"
+                              },
                               "payload": {
                                 "type": "object"
                               },
                               "reason_code": {
+                                "type": "string"
+                              },
+                              "recorded_at": {
+                                "format": "date-time",
                                 "type": "string"
                               },
                               "resolution": {
@@ -65992,6 +66038,11 @@
                                 ]
                               },
                               "state": {
+                                "enum": [
+                                  "OPEN",
+                                  "DISCARDED",
+                                  "RESOLVED"
+                                ],
                                 "type": "string"
                               },
                               "task_id": {
@@ -66009,8 +66060,10 @@
                             "required": [
                               "created_at",
                               "id",
+                              "operation",
                               "payload",
                               "reason_code",
+                              "recorded_at",
                               "resolution",
                               "resolved_at",
                               "state",
@@ -66019,10 +66072,21 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "next_cursor": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
-                        "items"
+                        "items",
+                        "next_cursor"
                       ],
                       "type": "object"
                     }
@@ -66052,7 +66116,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "The actor's reconciliation tasks."
+        "summary": "The actor's reconciliation tasks, with submission details only for visible current assignments."
       }
     },
     "/api/v1/property-manager/reconciliation-tasks/{reconciliation_id}/resolve": {

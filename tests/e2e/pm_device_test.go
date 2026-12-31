@@ -50,7 +50,7 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 		"template_version_id": template["version_id"], "assignee_id": dataMap(t, pm("GET", "/me", nil), 200)["id"],
 	}), 201)
 	var visitScreen atomic.Bool
-	var prior atomic.Pointer[string]
+	var prior, previousRegistration atomic.Pointer[string]
 	var signed, proof atomic.Bool
 	email := "pm" + ids.New().String()[24:] + "@browser.cross"
 	var read, screen, published atomic.Bool
@@ -61,8 +61,16 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 			return
 		}
 		switch r.URL.Path {
+		case "/registration-retry":
+			old := p.lastCode(email)
+			if read.Load() || !previousRegistration.CompareAndSwap(nil, &old) {
+				w.WriteHeader(409)
+				return
+			}
+			w.WriteHeader(204)
 		case "/message":
-			if code := p.lastCode(email); code != "" && read.CompareAndSwap(false, true) {
+			previous := previousRegistration.Load()
+			if code := p.lastCode(email); code != "" && (previous == nil || code != *previous) && read.CompareAndSwap(false, true) {
 				fmt.Fprint(w, code)
 				return
 			}

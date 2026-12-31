@@ -744944,7 +744944,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/reconciliation-tasks?state={{state}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/reconciliation-tasks?state={{state}}&firm_id={{firm_id}}&limit={{limit}}&cursor={{cursor}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -744958,10 +744958,22 @@
                     {
                       "key": "state",
                       "value": "{{state}}"
+                    },
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
                     }
                   ]
                 },
-                "description": "The actor's reconciliation tasks."
+                "description": "The actor's reconciliation tasks, with submission details only for visible current assignments."
               }
             },
             {

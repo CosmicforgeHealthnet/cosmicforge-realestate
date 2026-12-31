@@ -144,6 +144,7 @@ void main() {
       expect(keys.first, keys.last);
       expect(restored.records[task.id]['status'], 'Requires reconciliation');
       expect(restored.records[task.id]['reference'], 'case123');
+      expect(restored.records[task.id]['queue'], hasLength(1));
     },
   );
 }

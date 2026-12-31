@@ -79,7 +79,7 @@ func (m *Module) Routes() []api.Route {
 			api.Param{Name: "from"}, api.Param{Name: "to"}, api.Param{Name: "firm_id"},
 			api.Param{Name: "calendar_limit", Description: "Visit page size, 1–500."}, api.Param{Name: "calendar_after", Description: "Continue within the same schedule window and workspace."}, api.Param{Name: "calendar_zone", Description: "IANA zone for day totals. Defaults to UTC."}),
 		a(p, "/offline-sync", 200, offlineInput{}, m.offlineSync, "Replay offline field operations with client operation ids and expected versions; stale or unauthorised ones become reconciliation tasks."),
-		a(g, "/reconciliation-tasks", 200, nil, m.listReconciliation, "The actor's reconciliation tasks.", api.Param{Name: "state"}),
+		a(g, "/reconciliation-tasks", 200, nil, m.listReconciliation, "The actor's reconciliation tasks, with submission details only for visible current assignments.", api.Param{Name: "state"}, api.Param{Name: "firm_id"}, api.Param{Name: "limit"}, api.Param{Name: "cursor"}),
 		a(p, "/reconciliation-tasks/{reconciliation_id}/resolve", 200, resolveInput{}, m.resolveReconciliation, "Resolve (after re-applying online) or discard a reconciliation task."),
 	}
 }

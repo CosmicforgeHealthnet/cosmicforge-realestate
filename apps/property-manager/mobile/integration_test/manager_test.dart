@@ -70,6 +70,7 @@ class DeviceGateway extends Gateway {
   final Set<String> seen;
   bool Function(String)? matchesDelivery;
   bool disconnected = false;
+  bool registrationUnavailable = false;
   String? lostPhotoKey;
   int attachments = 0;
   int mediaStarts = 0;
@@ -98,6 +99,9 @@ class DeviceGateway extends Gateway {
         key: key,
       );
     } on GatewayError catch (e) {
+      if (ref == 'P039' && e.status == 503) {
+        registrationUnavailable = true;
+      }
       debugPrint('Device request failed $ref HTTP ${e.status}');
       rethrow;
     }
@@ -181,6 +185,17 @@ void main() {
         const String.fromEnvironment('TEST_ADDRESS'),
       );
       await tap('Send code');
+      // Only a transient 503 on the initial registration challenge permits
+      // one retry via the visible action. It can arrive after a delivery, so
+      // allow the full resend interval and read only the new code.
+      if (g.registrationUnavailable) {
+        final before = await http.post(inbox.resolve('/registration-retry'));
+        expect(before.statusCode, 204);
+        await tester.pump(const Duration(seconds: 65));
+        g.registrationUnavailable = false;
+        await tap('Send code');
+        expect(g.registrationUnavailable, isFalse);
+      }
       await waitFor(find.text('Check your messages'));
       for (var i = 0; i < 80; i++) {
         final r = await http.post(inbox.resolve('/message'));

@@ -1870,7 +1870,10 @@ const routes = {
     "auth": true,
     "keyed": false,
     "query": [
-      "state"
+      "state",
+      "firm_id",
+      "limit",
+      "cursor"
     ]
   },
   "P236": {
@@ -14638,14 +14641,19 @@ class P235Query {
   final Json data;
   const P235Query(this.data);
   String? get state => data['state'] == null ? null : data['state'] as String;
+  String? get firm_id => data['firm_id'] == null ? null : data['firm_id'] as String;
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
 }
 class P235ResultItemsItem {
   final Json data;
   const P235ResultItemsItem(this.data);
   String get created_at => data['created_at'] as String;
   String get id => data['id'] as String;
+  String get operation => data['operation'] as String;
   Json get payload => data['payload'] as Json;
   String get reason_code => data['reason_code'] as String;
+  String get recorded_at => data['recorded_at'] as String;
   String? get resolution => data['resolution'] == null ? null : data['resolution'] as String;
   String? get resolved_at => data['resolved_at'] == null ? null : data['resolved_at'] as String;
   String get state => data['state'] as String;
@@ -14655,6 +14663,7 @@ class P235Result {
   final Json data;
   const P235Result(this.data);
   List<P235ResultItemsItem> get items => (data['items'] as List).map<P235ResultItemsItem>((item) => P235ResultItemsItem(item as Json)).toList();
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
 }
 class P236Path {
   final Json data;

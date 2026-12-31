@@ -133,3 +133,9 @@ Account paging, device recognition and closure guidance passed flutter analyze a
 The declared conflict details change passed flutter analyze and all 94 tests. Native runtime waiver and consent verification remains open.
 
 Scope revision changes passed Flutter analysis and 95 tests. Two widget scenarios dismiss an open detail for membership removal and a scope-only change. Physical device verification remains open.
+
+All 95 Flutter tests passed including keeping the offline entry across restart and holding it on reconciliation. A subsequent inbox change renders saved notes. Flutter analysis passed. Full native field conflict verification remains open.
+
+The [fbb79cf0 iOS job](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52867332465/job/163663792187) built and opened the app. Registration returned HTTP 503. The device harness now allows one retry through Send code after 65 seconds for that status and rejects reuse of a previously delivered code. This does not establish a pass for that revision.
+
+After updating offline receipt handling and the device harness, the tagged Go test compiled, flutter analyze passed and all 95 Flutter tests passed locally (pm-bind-flutter2). Device-level conflict resolution remains open.

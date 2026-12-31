@@ -71,14 +71,17 @@ export function Panel<K extends Exclude<Ref, "P035">>({
     </section>
   );
 }
-export function AccountPage<K extends "P062" | "P253" | "P249">({
+export function CursorPanel<K extends "P062" | "P253" | "P249" | "P235">({
+  args: base,
   op,
   ctx,
   title,
   children,
 }: ListProps<K>) {
   const [pages, setPages] = useState<string[]>([]);
-  const args: Args<K> = { query: { limit: 20, cursor: pages.at(-1) } };
+  const args: Args<K> = {
+    query: { ...base?.query, limit: 20, cursor: pages.at(-1) },
+  };
   return (
     <Panel key={pages.length} {...{ op, ctx, title, args }}>
       {(d) => {

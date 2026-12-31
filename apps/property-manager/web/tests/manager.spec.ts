@@ -1658,6 +1658,11 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await local.getByText("Sync pending work").click();
   await expect(local.getByText(/Requires reconciliation/)).toBeVisible();
   expect(offlineKeys).toEqual([offlineKeys[0], offlineKeys[0]]);
+  await expect(local.getByText(/Requires reconciliation.*\(1\)/)).toBeVisible();
+  page.once("dialog", (d) => d.dismiss());
+  await local.getByText("Remove local copy").click();
+  await expect(local.getByText(/Requires reconciliation.*\(1\)/)).toBeVisible();
+  page.once("dialog", (d) => d.accept());
   await local.getByText("Remove local copy").click();
   await expect(local).toHaveCount(0);
   await page.getByText("Save for offline use").click();

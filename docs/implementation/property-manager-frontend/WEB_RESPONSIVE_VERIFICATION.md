@@ -61,3 +61,7 @@ pm-appt-web passed the production build and lint and all 12 Playwright checks in
 The account changes passed type checking, production build, ESLint and all 12 Playwright checks across Chromium, Firefox and WebKit. [Recognised devices](evidence/pm-devices.png) shows the current browser and revoked record from the separate signed desktop test. The complete contact and closure journey was exercised in Chromium only.
 
 The access changes passed production build, ESLint and all 12 Chromium, WebKit and Firefox checks. The two-party signed staff test additionally ran on Chromium.
+
+pm-bind-web2 passed production build, ESLint and all 12 Chromium, WebKit and Firefox scenarios. The conflict fixture now verifies cancellation of removal leaves the sealed submission intact, then verifies explicit confirmation removes it.
+
+After the firm reconnect change, pm-bind-web3 timed out in WebKit waiting for Older emails to become stable. The unchanged twelve fixture tests passed on a new run (pm-bind-web4, 2.3 minutes, Chromium, Firefox and WebKit). Intermittent timeout cause not established. The signed conflict run used Chromium only.

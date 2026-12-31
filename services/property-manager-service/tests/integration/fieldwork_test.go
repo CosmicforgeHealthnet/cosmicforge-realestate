@@ -349,7 +349,21 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 		}
 		return r.Data()["receipts"].([]any)
 	}
-	rs := sync(op("op-start-01", "TASK_START", meter["version"], nil), op("op-photo-01", "TASK_EVIDENCE", nil, map[string]any{"media_id": ids.New(), "kind": "READING",
+	// Six callers race the same initial mutation and must receive one result.
+	startOp := op("op-start-01", "TASK_START", meter["version"], nil)
+	race := make(chan domaintest.Response, 6)
+	for i := 0; i < cap(race); i++ {
+		go func() {
+			race <- k.Actor(ada, "POST", "/offline-sync", "", map[string]any{"device_id": "tablet-7", "operations": []any{startOp}})
+		}()
+	}
+	for i := 0; i < cap(race); i++ {
+		r := <-race
+		if r.Status != 200 || r.Data()["receipts"].([]any)[0].(map[string]any)["outcome"] != "APPLIED" {
+			t.Errorf("concurrent receipt %d %s", r.Status, r.Raw)
+		}
+	}
+	rs := sync(startOp, op("op-photo-01", "TASK_EVIDENCE", nil, map[string]any{"media_id": ids.New(), "kind": "READING",
 		"captured_at": time.Now().UTC().Add(-30 * time.Second)}), op("op-cmd-0001", "DELEGATED_COMMAND", nil, nil), op("op-stale-01", "TASK_START", meter["version"], nil))
 	outcome := func(i int) string { return rs[i].(map[string]any)["outcome"].(string) }
 	if outcome(0) != "APPLIED" || outcome(1) != "APPLIED" || outcome(2) != "REJECTED" || outcome(3) != "RECONCILIATION_REQUIRED" {
@@ -360,6 +374,24 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 		if stale["outcome"] != "RECONCILIATION_REQUIRED" || stale["reason_code"] != "VERSION_STALE" {
 			t.Fatalf("stale %s accepted: %v", kind, stale)
 		}
+	}
+	for _, altered := range []map[string]any{
+		op("op-start-01", "TASK_SUBMIT", meter["version"], nil),
+		op("op-start-01", "TASK_START", 100, nil),
+		op("op-photo-01", "TASK_EVIDENCE", nil, map[string]any{"media_id": ids.New(), "kind": "READING"}),
+		{"client_op_id": "op-start-01", "op": "TASK_START", "task_id": ids.New(), "recorded_at": time.Now(), "expected_version": meter["version"]},
+	} {
+		r := sync(altered)[0].(map[string]any)
+		if r["outcome"] != "REJECTED" || r["reason_code"] != "OFFLINE_OPERATION_MISMATCH" {
+			t.Fatal("altered operation reused receipt", r)
+		}
+	}
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE offline_operation_receipts SET payload_digest=NULL WHERE actor_id=$1 AND client_op_id='op-photo-01'`, ada); err != nil {
+		t.Fatal(err)
+	}
+	legacy := sync(op("op-photo-01", "TASK_EVIDENCE", nil, map[string]any{"media_id": ids.New(), "kind": "READING"}))[0].(map[string]any)
+	if legacy["outcome"] != "REJECTED" || legacy["reason_code"] != "CHECK_ORIGINAL_SUBMISSION" {
+		t.Fatal("unbound legacy evidence acknowledged")
 	}
 	if again := sync(op("op-start-01", "TASK_START", meter["version"], nil)); again[0].(map[string]any)["outcome"] != "APPLIED" {
 		t.Fatalf("replay returns the receipt %v", again)
@@ -429,6 +461,34 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 	open := k.Actor(ada, "GET", "/reconciliation-tasks?state=OPEN", "", nil).Items()
 	if len(open) != 6 {
 		t.Fatalf("reconciliation tasks %v", open)
+	}
+	for _, item := range open {
+		row := item.(map[string]any)
+		if row["task_id"] != nil || len(row["payload"].(map[string]any)) != 0 {
+			t.Fatal("revoked task data returned")
+		}
+	}
+	for _, q := range []string{"limit=201", "state=BAD", "cursor=no", "firm_id=invalid"} {
+		if r := k.Actor(ada, "GET", "/reconciliation-tasks?"+q, "", nil); r.Status != 400 {
+			t.Fatalf("invalid issue query %s status %d", q, r.Status)
+		}
+	}
+	pageQ := "/reconciliation-tasks?state=OPEN&limit=2"
+	for i := 0; i < 3; i++ {
+		page := k.Actor(ada, "GET", pageQ, "", nil)
+		if page.Status != 200 || len(page.Items()) != 2 {
+			t.Fatalf("issue page %d status %d", i, page.Status)
+		}
+		for j, row := range page.Items() {
+			if row.(map[string]any)["id"] != open[2*i+j].(map[string]any)["id"] {
+				t.Fatal("repeated or missing issue")
+			}
+		}
+		if i < 2 {
+			pageQ = "/reconciliation-tasks?state=OPEN&limit=2&cursor=" + url.QueryEscape(page.Data()["next_cursor"].(string))
+		} else if page.Data()["next_cursor"] != nil {
+			t.Fatal("nonterminal issue page")
+		}
 	}
 	rid := open[0].(map[string]any)["id"].(string)
 	if r := k.Actor(ada, "POST", "/reconciliation-tasks/"+rid+"/resolve", "res-1", map[string]any{"resolution": "DISCARDED", "note": "Mandate revoked by the owner"}); r.Status != 200 {

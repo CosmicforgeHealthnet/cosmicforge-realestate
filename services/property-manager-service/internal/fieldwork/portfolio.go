@@ -526,24 +526,54 @@ func (m *Module) applyOffline(ctx context.Context, device string, op OfflineOp) 
 	if len(op.ClientOpID) < 8 || len(op.ClientOpID) > 128 {
 		return Receipt{}, apperrors.InvalidRequest("client_op_id must be 8-128 characters.")
 	}
+	if len(device) > 128 || op.TaskID.IsZero() || op.RecordedAt.IsZero() || strings.TrimSpace(op.Op) == "" {
+		return Receipt{}, apperrors.InvalidRequest("A task, operation and recording time are required. The device identifier may contain up to 128 characters.")
+	}
+	// Read the winning receipt before execution and after rollback of
+	// concurrent duplicates. A delivery timestamp is not an edit to work.
+	lookup := func() (Receipt, error) {
+		var rc Receipt
+		var same, unbound bool
+		err := m.rt.Pool.QueryRow(ctx, `SELECT r.client_op_id,r.outcome,r.reason_code,r.result,c.id,
+        r.op=$3 AND r.task_id IS NOT DISTINCT FROM $4::uuid AND r.expected_version IS NOT DISTINCT FROM $5::bigint
+        AND (r.payload_digest IS NULL OR r.payload_digest=sha256(convert_to(coalesce($6::jsonb,'null')::text,'UTF8'))),
+        r.payload_digest IS NULL AND r.op IN ('TASK_EVIDENCE','INSPECTION_RESPONSE')
+        FROM offline_operation_receipts r LEFT JOIN reconciliation_tasks c ON c.receipt_id=r.id
+        WHERE r.actor_id=$1 AND r.client_op_id=$2`, actor, op.ClientOpID, op.Op, op.TaskID, op.ExpectedVersion, op.Payload).Scan(
+			&rc.ClientOpID, &rc.Outcome, &rc.ReasonCode, &rc.Result, &rc.ReconciliationID, &same, &unbound)
+		if err == nil && same && unbound {
+			// The old receipt cannot attest that these are the original
+			// answers or files. Hold for a live read, never reapply them.
+			reason := "CHECK_ORIGINAL_SUBMISSION"
+			return Receipt{ClientOpID: op.ClientOpID, Outcome: "REJECTED", ReasonCode: &reason}, nil
+		}
+		if err == nil && !same {
+			reason := "OFFLINE_OPERATION_MISMATCH"
+			return Receipt{ClientOpID: op.ClientOpID, Outcome: "REJECTED", ReasonCode: &reason}, nil
+		}
+		return rc, err
+	}
+	if saved, err := lookup(); !errors.Is(err, pgx.ErrNoRows) {
+		return saved, err
+	}
+	afterFailure := func(cause error) (Receipt, error) {
+		if saved, err := lookup(); !errors.Is(err, pgx.ErrNoRows) {
+			return saved, err
+		}
+		return Receipt{}, cause
+	}
+	var err error
 	var rc Receipt
-	var recon *ids.ID
-	err := m.rt.Pool.QueryRow(ctx, `SELECT r.client_op_id,r.outcome,r.reason_code,r.result,(SELECT c.id FROM reconciliation_tasks c WHERE c.receipt_id=r.id) FROM offline_operation_receipts r WHERE r.actor_id=$1 AND r.client_op_id=$2`,
-		actor, op.ClientOpID).Scan(&rc.ClientOpID, &rc.Outcome, &rc.ReasonCode, &rc.Result, &recon)
-	if err == nil {
-		rc.ReconciliationID = recon
-		return rc, nil
-	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return Receipt{}, err
-	}
 	rc = Receipt{ClientOpID: op.ClientOpID, Outcome: "APPLIED"}
 	if !slices.Contains(offlineOps, op.Op) {
 		code := "HIGH_RISK_REQUIRES_LIVE"
 		rc.Outcome, rc.ReasonCode = "REJECTED", &code
-		_, err = m.rt.Pool.Exec(ctx, `INSERT INTO offline_operation_receipts(id,actor_id,client_op_id,device_id,op,task_id,expected_version,recorded_at,outcome,reason_code) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'REJECTED',$9)`,
-			ids.New(), actor, op.ClientOpID, nullStr(device), op.Op, op.TaskID, op.ExpectedVersion, op.RecordedAt, code)
-		return rc, err
+		_, err = m.rt.Pool.Exec(ctx, `INSERT INTO offline_operation_receipts(id,actor_id,client_op_id,device_id,op,task_id,expected_version,recorded_at,outcome,reason_code,payload_digest) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'REJECTED',$9,sha256(convert_to(coalesce($10::jsonb,'null')::text,'UTF8')))`,
+			ids.New(), actor, op.ClientOpID, nullStr(device), op.Op, op.TaskID, op.ExpectedVersion, op.RecordedAt, code, op.Payload)
+		if err != nil {
+			return afterFailure(err)
+		}
+		return rc, nil
 	}
 	receiptID := ids.New()
 	applyErr := database.WithTx(ctx, m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
@@ -609,8 +639,8 @@ func (m *Module) applyOffline(ctx context.Context, device string, op OfflineOp) 
 				return err
 			}
 		}
-		if _, err = tx.Exec(ctx, `INSERT INTO offline_operation_receipts(id,actor_id,client_op_id,device_id,op,task_id,expected_version,recorded_at,outcome) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'APPLIED')`,
-			receiptID, actor, op.ClientOpID, nullStr(device), op.Op, op.TaskID, op.ExpectedVersion, op.RecordedAt); err != nil {
+		if _, err = tx.Exec(ctx, `INSERT INTO offline_operation_receipts(id,actor_id,client_op_id,device_id,op,task_id,expected_version,recorded_at,outcome,payload_digest) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'APPLIED',sha256(convert_to(coalesce($9::jsonb,'null')::text,'UTF8')))`,
+			receiptID, actor, op.ClientOpID, nullStr(device), op.Op, op.TaskID, op.ExpectedVersion, op.RecordedAt, op.Payload); err != nil {
 			return err
 		}
 		return m.rt.Commit(ctx, tx, domainkit.Change{Events: evs, Audit: &audit.Event{Action: "fieldwork.offline_applied", TargetType: "field_task", TargetID: op.TaskID, Metadata: map[string]any{"op": op.Op, "client_op_id": op.ClientOpID}}})
@@ -620,25 +650,25 @@ func (m *Module) applyOffline(ctx context.Context, device string, op OfflineOp) 
 	}
 	var ae *apperrors.Error
 	if !errors.As(applyErr, &ae) || ae.Status >= 500 {
-		return Receipt{}, applyErr
+		return afterFailure(applyErr)
 	}
 	// Not applied: kept for the person to reconcile online.
 	code := ae.Code
 	reconID := ids.New()
 	payload, _ := json.Marshal(op)
 	var task *ids.ID
-	if err = m.rt.Pool.QueryRow(ctx, `SELECT id FROM field_tasks WHERE id=$1`, op.TaskID).Scan(new(ids.ID)); err == nil {
+	if ae.Status != 403 && ae.Status != 404 {
 		task = &op.TaskID
 	}
 	if err = database.WithTx(ctx, m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `INSERT INTO offline_operation_receipts(id,actor_id,client_op_id,device_id,op,task_id,expected_version,recorded_at,outcome,reason_code) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'RECONCILIATION_REQUIRED',$9)`,
-			receiptID, actor, op.ClientOpID, nullStr(device), op.Op, op.TaskID, op.ExpectedVersion, op.RecordedAt, code); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO offline_operation_receipts(id,actor_id,client_op_id,device_id,op,task_id,expected_version,recorded_at,outcome,reason_code,payload_digest) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'RECONCILIATION_REQUIRED',$9,sha256(convert_to(coalesce($10::jsonb,'null')::text,'UTF8')))`,
+			receiptID, actor, op.ClientOpID, nullStr(device), op.Op, op.TaskID, op.ExpectedVersion, op.RecordedAt, code, op.Payload); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, `INSERT INTO reconciliation_tasks(id,receipt_id,actor_id,task_id,reason_code,payload) VALUES($1,$2,$3,$4,$5,$6)`, reconID, receiptID, actor, task, code, payload)
 		return err
 	}); err != nil {
-		return Receipt{}, err
+		return afterFailure(err)
 	}
 	rc.Outcome, rc.ReasonCode, rc.ReconciliationID = "RECONCILIATION_REQUIRED", &code, &reconID
 	return rc, nil
@@ -651,24 +681,65 @@ type resolveInput struct {
 
 func (m *Module) listReconciliation(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	state := r.URL.Query().Get("state")
-	rows, err := m.rt.Pool.Query(ctx, `SELECT jsonb_build_object('id',id,'task_id',task_id,'reason_code',reason_code,'payload',payload,'state',state,'resolution',resolution,'created_at',created_at,'resolved_at',resolved_at)
-		FROM reconciliation_tasks WHERE actor_id=$1 AND ($2='' OR state=$2) ORDER BY created_at DESC LIMIT 200`, domainkit.ActorID(ctx), state)
+	q := r.URL.Query()
+	state := q.Get("state")
+	if q.Has("state") && (len(q["state"]) != 1 || !slices.Contains([]string{"OPEN", "DISCARDED", "RESOLVED"}, state)) {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose an open, resolved or discarded issue."))
+		return
+	}
+	limit, before, lastID, err := api.BeforePage(q, 200)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var firm *ids.ID
+	if q.Has("firm_id") {
+		v, parseErr := ids.ParseV7(q.Get("firm_id"))
+		if parseErr != nil || len(q["firm_id"]) != 1 {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a firm."))
+			return
+		}
+		firm = &v
+	}
+	// Always retain a personal receipt. Do not send the original submission
+	// or a task link when the live task or mandate has left this user's scope.
+	rows, err := m.rt.Pool.Query(ctx, portfolioSQL+`
+      SELECT r.id,r.created_at,jsonb_build_object('id',r.id,'task_id',CASE WHEN v.freshness='FRESH' THEN t.id END,
+        'reason_code',r.reason_code,'operation',rc.op,'recorded_at',rc.recorded_at,
+        'payload',CASE WHEN v.freshness='FRESH' THEN r.payload ELSE '{}'::jsonb END,
+        'state',r.state,'resolution',r.resolution,'created_at',r.created_at,'resolved_at',r.resolved_at)
+      FROM reconciliation_tasks r JOIN offline_operation_receipts rc ON rc.id=r.receipt_id AND rc.actor_id=r.actor_id
+      LEFT JOIN field_tasks t ON t.id=r.task_id AND `+taskVisibility+`
+      LEFT JOIN visible v ON v.src=t.mandate_source AND v.id=t.mandate_id
+      WHERE r.actor_id=$1 AND ($3::uuid IS NULL OR (t.manager_owner_type='FIRM' AND t.manager_owner_id=$3))
+        AND ($4='' OR r.state=$4) AND ($5::timestamptz IS NULL OR (r.created_at,r.id)<($5,$6::uuid))
+      ORDER BY r.created_at DESC,r.id DESC LIMIT $7`, domainkit.ActorID(ctx), m.rt.Now().Add(-FreshFor), firm, state, before, lastID, limit+1)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
 	defer rows.Close()
 	out := []json.RawMessage{}
+	var next *string
+	var at time.Time
+	var id ids.ID
 	for rows.Next() {
-		var raw []byte
-		if err = rows.Scan(&raw); err != nil {
+		if len(out) == limit {
+			next = api.BeforeCursor(at, id)
+			break
+		}
+		var raw json.RawMessage
+		if err = rows.Scan(&id, &at, &raw); err != nil {
 			domainkit.Fail(w, r, err)
 			return
 		}
 		out = append(out, raw)
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+	if err = rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out, "next_cursor": next})
 }
 
 func (m *Module) resolveReconciliation(w http.ResponseWriter, r *http.Request) {

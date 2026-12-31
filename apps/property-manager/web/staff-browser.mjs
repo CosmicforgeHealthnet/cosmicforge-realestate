@@ -241,6 +241,102 @@ try {
   await action(inspector, "P088", "Resume work");
   await action(inspector, "P086", "Start work");
   await action(inspector, "P081", "Open inspection");
+  step = "offline observation before supervisor action";
+  await click(inspector, "Save for offline use");
+  const local = inspector.getByRole("region", { name: "Offline visits" });
+  await local.getByText(/Saved locally/).click();
+  await inspector.context().setOffline(true);
+  await local.getByLabel("Offline finding").selectOption("FAIL");
+  await local
+    .getByLabel("Field notes")
+    .fill("Light was off before the supervisor checked the key");
+  await local.getByText("Queue observation").click();
+  await inspector.getByText("Choose a severity for a failed item.").waitFor();
+  await local.getByLabel("Impact").selectOption("MEDIUM");
+  await local.getByText("Queue observation").click();
+  await expect(local.getByText(/Awaiting upload/)).toBeVisible();
+  await click(lead, "Refresh");
+  await lead.locator("summary").filter({ hasText: "Report a blocker" }).click();
+  await lead
+    .locator("input[name=reason]:visible")
+    .fill("Need a replacement switch");
+  await action(lead, "P078", "Block task");
+  step = "reconnect against a changed version";
+  const synced = inspector.waitForResponse((r) =>
+    r.url().endsWith("/session/P147"),
+  );
+  await inspector.context().setOffline(false);
+  const receipts = (await (await synced).json()).data.receipts;
+  expect(receipts).toHaveLength(1);
+  const receipt = receipts[0];
+  expect(receipt.outcome).toBe("RECONCILIATION_REQUIRED");
+  expect(receipt.reason_code).toBe("VERSION_STALE");
+  expect(receipt.reconciliation_id).toBeTruthy();
+  await expect(local.getByText(/Requires reconciliation/)).toBeVisible();
+  const openIssues = async () => {
+    const page = inspector.waitForResponse(
+      (r) =>
+        r.url().endsWith("/session/P235") &&
+        !!r.request().postDataJSON().query.firm_id,
+    );
+    await click(inspector, "Inbox");
+    return (await (await page).json()).data.items;
+  };
+  step = "verify current task before discarding";
+  const issues = await openIssues();
+  expect(issues).toHaveLength(1);
+  expect(issues[0].id).toBe(receipt.reconciliation_id);
+  expect(issues[0].operation).toBe("INSPECTION_RESPONSE");
+  expect(issues[0].task_id).toBe(event.task_id);
+  await inspector
+    .getByText("Light was off before the supervisor checked the key", {
+      exact: true,
+    })
+    .waitFor();
+  await inspector
+    .getByText(/Inspection response.*Version stale/i)
+    .first()
+    .click();
+  await inspector.getByText("Blocked", { exact: true }).first().waitFor();
+  await expect(
+    inspector.getByText("Light was off before the supervisor checked the key", {
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await openIssues();
+  const issue = inspector
+    .locator("section[data-guide=P235] article")
+    .filter({ hasText: receipt.reconciliation_id })
+    .first();
+  await issue
+    .locator("summary")
+    .filter({ hasText: "Resolve synchronisation issue" })
+    .click();
+  await issue.getByLabel("Outcome").selectOption("DISCARDED");
+  await issue
+    .getByLabel("Details")
+    .fill("The supervisor paused this visit. A new measurement is needed.");
+  if (process.env.PM_REVIEW_DIR)
+    await issue.screenshot({
+      path: process.env.PM_REVIEW_DIR + "/pm-reconcile.png",
+    });
+  const cleared = inspector.waitForResponse((r) =>
+    r.url().endsWith("/session/P235"),
+  );
+  await action(inspector, "P236", "Record resolution", true);
+  expect((await (await cleared).json()).data.items).toHaveLength(0);
+  await click(inspector, "Work");
+  if (!(await local.locator("details").getAttribute("open"))) {
+    if (await local.locator("details:not([open])").count())
+      await local.getByText(/Requires reconciliation/).click();
+  }
+  inspector.once("dialog", (d) => d.accept());
+  await local.getByText("Remove local copy").click();
+  await expect(local).toHaveCount(0);
+  await inspector.getByText(title, { exact: true }).first().click();
+  await action(inspector, "P088", "Resume work");
+  await action(inspector, "P086", "Start work");
+  expect(seen.filter(([id]) => id === "P147")).toHaveLength(1);
   await inspector
     .locator("summary")
     .filter({ hasText: "Light and timer" })

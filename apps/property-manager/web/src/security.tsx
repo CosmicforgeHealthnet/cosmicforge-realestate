@@ -1,4 +1,4 @@
-import { AccountPage } from "./ui";
+import { CursorPanel } from "./ui";
 import { useState, useRef } from "react";
 import { Action, Panel, Rows, Row, StepUp, type Context } from "./ui";
 import { call, date, label, Problem } from "./api";
@@ -407,7 +407,7 @@ export function AccountSettings({ ctx }: { ctx: Context }) {
         <ChangeContact email />
         <ChangeContact email={false} />
       </section>
-      <AccountPage op="P062" ctx={ctx} title="Recognised devices">
+      <CursorPanel op="P062" ctx={ctx} title="Recognised devices">
         {(d) => (
           <Rows items={d.items}>
             {(x) => (
@@ -440,7 +440,7 @@ export function AccountSettings({ ctx }: { ctx: Context }) {
             )}
           </Rows>
         )}
-      </AccountPage>
+      </CursorPanel>
       <Panel op="P169" ctx={ctx} title="Delivery preferences">
         {(d) => (
           <Action
