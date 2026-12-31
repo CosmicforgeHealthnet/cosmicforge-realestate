@@ -43,6 +43,13 @@ export const tools = [
     "scope": "personal"
   },
   {
+    "key": "transfers",
+    "title": "Ownership transfers",
+    "detail": "Open a case, accept an invitation or submit evidence",
+    "keywords": "transfer title succession incapacity property ownership cases invitations",
+    "scope": "personal"
+  },
+  {
     "key": "sales",
     "title": "Sales",
     "detail": "Property sales, offers, due diligence and closing",

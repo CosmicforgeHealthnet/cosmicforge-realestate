@@ -66,6 +66,202 @@ const root = '/api/v1/property-operations/personal/transactions/sales',
     owner = '/api/v1/owner/transactions/sales';
 void main() {
   test(
+    "Ownership transfers validate recipient, case version, property and evidence before changes",
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final client = Gateway('http://127.0.0.1:${server.port}');
+      addTearDown(client.close);
+      addTearDown(() => server.close(force: true));
+      const ownerRoot = '/api/v1/owner';
+      const incoming = '$ownerRoot/ownership-transfers',
+          propertyPath = '$ownerRoot/properties/$property',
+          path = '$propertyPath/ownership-transfer';
+      const input = {
+        'case_type': 'SUCCESSION',
+        'to_email': 'recipient@example.test',
+      };
+      const base = <String, dynamic>{
+        'id': checkId,
+        'version': 1,
+        'property_id': property,
+        'recipient_accepted': false,
+        'status': 'OPEN',
+        'created_at': '2026-03-01T10:00:00Z',
+        'updated_at': '2026-03-01T10:00:00Z',
+        ...input,
+      };
+      const evidence = {
+        'documents': [
+          {'document_type': 'DEED_OF_ASSIGNMENT', 'media_id': record},
+        ],
+      };
+      var exists = false, foreign = false;
+      final writes = <String>[];
+      final state = <String, dynamic>{...base};
+      server.listen((r) async {
+        final url = r.uri.path, token = r.headers.value('Authorization');
+        final data = await utf8.decoder.bind(r).join();
+        Object answer = state;
+        r.response.headers.contentType = ContentType.json;
+        if (url.endsWith('/switch')) {
+          expect(token, 'Bearer test-account');
+          answer = {
+            'session_id': record,
+            'access_token': 'scope',
+            'access_token_expires_at': DateTime.now()
+                .toUtc()
+                .add(const Duration(minutes: 10))
+                .toIso8601String(),
+            'workspace': {
+              'id': id,
+              'kind': 'INDIVIDUAL',
+              'name': 'Personal',
+              'role': 'OWNER',
+              'membership_version': 1,
+            },
+          };
+        } else if (url.endsWith('/origin-access')) {
+          expect(token, 'Bearer test-account');
+          answer = {'origin': 'OWNER', 'access_token': 'fixture'};
+        } else {
+          expect(token, 'Bearer fixture');
+          if (r.method == 'GET') {
+            if (url == '$incoming/incoming') {
+              answer = [base];
+            } else if (url == propertyPath) {
+              answer = {
+                'id': property,
+                'title': 'Plot D',
+                'status': 'ACTIVE',
+                'property_type': 'PLOT',
+                'category': 'LAND',
+                'version': 4,
+              };
+            } else {
+              expect(url, path);
+              if (!exists) {
+                r.response.statusCode = 404;
+                r.response.write(
+                  jsonEncode({
+                    'error': {'code': 'OWNERSHIP_TRANSFER_NOT_FOUND'},
+                  }),
+                );
+                await r.response.close();
+                return;
+              }
+              if (foreign) {
+                answer = {...state, 'property_id': id};
+              }
+            }
+          } else {
+            expect(r.headers.value('idempotency-key'), isNotNull);
+            writes.add(url);
+            if (url == path) {
+              expect(jsonDecode(data), input);
+              exists = true;
+            } else if (url == '$path/cancel') {
+              state.addAll({'version': 2, 'status': 'CANCELLED'});
+            } else if (url == '$incoming/$checkId/accept') {
+              answer = {
+                ...base,
+                'version': 2,
+                'recipient_accepted': true,
+                'status': 'EVIDENCE_PENDING',
+              };
+            } else if (url == '$path/submit') {
+              expect(jsonDecode(data), evidence);
+              state.addAll({'version': 3, 'status': 'UNDER_REVIEW'});
+            } else {
+              fail('Unexpected write');
+            }
+          }
+        }
+        r.response.write(
+          jsonEncode({
+            'data': answer,
+            'page': {'has_more': false},
+          }),
+        );
+        await r.response.close();
+      });
+      Future<TitleCase> change(
+        TitleAction a,
+        InboxRow data, {
+        TitleCase? before,
+      }) => client.changeTitle(
+        account,
+        personal,
+        a,
+        data,
+        client.newIntent(),
+        before: before,
+        site: a == TitleAction.accept ? null : site,
+      );
+      expect(
+        (await client.currentTitle(account, personal, property)).item,
+        isNull,
+      );
+      final opened = await change(TitleAction.open, input);
+      expect(opened.status, 'OPEN');
+      await expectLater(
+        change(TitleAction.submit, evidence, before: opened),
+        throwsA(Problem.conflict),
+      );
+      foreign = true;
+      await expectLater(
+        change(TitleAction.cancel, {}, before: opened),
+        throwsA(Problem.contract),
+      );
+      foreign = false;
+      await expectLater(
+        change(
+          TitleAction.cancel,
+          {},
+          before: TitleCase({...base, 'version': 5}),
+        ),
+        throwsA(Problem.conflict),
+      );
+      expect(
+        (await change(TitleAction.cancel, {}, before: opened)).status,
+        'CANCELLED',
+      );
+      final received = (await client.incomingTitles(account, personal)).single;
+      await expectLater(
+        change(
+          TitleAction.accept,
+          {},
+          before: TitleCase({...base, 'property_id': record}),
+        ),
+        throwsA(Problem.conflict),
+      );
+      final accepted = await change(TitleAction.accept, {}, before: received);
+      expect(accepted.canSubmit, true);
+      state.addAll(accepted.raw);
+      await expectLater(
+        change(TitleAction.submit, {
+          'documents': [...evidence['documents']!, ...evidence['documents']!],
+        }, before: accepted),
+        throwsA(Problem.invalid),
+      );
+      final review = await change(
+        TitleAction.submit,
+        evidence,
+        before: accepted,
+      );
+      expect(review.canCancel, false);
+      await expectLater(
+        change(TitleAction.cancel, {}, before: review),
+        throwsA(Problem.denied),
+      );
+      expect(writes, [
+        path,
+        '$path/cancel',
+        '$incoming/$checkId/accept',
+        '$path/submit',
+      ]);
+    },
+  );
+  test(
     'Seller checks current terms, buyer confirmation and a separate whole-property transfer',
     () async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

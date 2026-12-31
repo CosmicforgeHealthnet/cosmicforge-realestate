@@ -120,3 +120,5 @@ J08 personal sale. Open an active property sale, inspect the saved record, enter
 J08 personal sale data room. An owner opens the room, assigns a file category, selects a recipient and categories, confirms the grant, checks the resulting scope and expiry, revokes access and removes the file. See signed-gateway-registration.mjs and sale_test.dart.
 
 J08 personal seller continuation. Publish a sale listing, receive an offer from a separate signed Marketplace test actor, accept it for external settlement, provide synthetic evidence, wait for the buyer's separate confirmation, finish the required checklist and open a guarded ownership case.
+
+J06 and J08. An eligible owner opens a transfer, succession or incapacity case, or follows a completed whole-property sale. Only the addressed recipient can accept. Evidence follows acceptance, with up to 20 files. Cancellation is available while OPEN or EVIDENCE_PENDING. Review and final authority stay with the backend.

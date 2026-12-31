@@ -60,6 +60,7 @@ part 'rental_gateway.dart';
 part 'agreement_gateway.dart';
 part 'claims_gateway.dart';
 part 'sale_gateway.dart';
+part 'title_gateway.dart';
 part 'tenancy_gateway.dart';
 part 'deposit.dart';
 part 'tenancy_notice.dart';
@@ -160,6 +161,7 @@ abstract class GatewayTransport {
     bool paginated = false,
     String? missingHandoverFor,
     String? missingRoomFor,
+    String? missingTitleFor,
     bool allowMissingCompanyReview = false,
     bool allowMissingStayRules = false,
     String? canonicalProperty,
@@ -202,6 +204,15 @@ abstract class GatewayTransport {
             code == 'SHORTLET_NOT_CONFIGURED' &&
             path.endsWith('/shortlet/settings')) {
           return {};
+        }
+        if (missingTitleFor != null &&
+            uuidV7.hasMatch(missingTitleFor) &&
+            status == 404 &&
+            method == 'GET' &&
+            code == 'OWNERSHIP_TRANSFER_NOT_FOUND' &&
+            path ==
+                '/api/v1/owner/properties/$missingTitleFor/ownership-transfer') {
+          return {'_absent': true};
         }
         if (missingRoomFor != null &&
             uuidV7.hasMatch(missingRoomFor) &&

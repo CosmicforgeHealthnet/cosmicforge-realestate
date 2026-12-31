@@ -747,6 +747,33 @@ export const fixture=createServer(async (req, res) => {
       res.writeHead(200,{"Content-Type":"application/json"});
       return res.end(JSON.stringify({data:rows,page:{has_more:false,next_cursor:null}}));
     };
+    const outgoing="/api/v1/owner/properties/"+saleProperty.id+"/ownership-transfer",incoming="/api/v1/owner/ownership-transfers";
+    const title={case_type:"TRANSFER",id:uuid(9678),property_id:uuid(9679),to_email:"ada@example.test",status:"OPEN",
+      created_at:"2026-03-01T10:00:00Z",updated_at:"2026-03-01T10:00:00Z",version:1,recipient_accepted:false};
+    if(path.startsWith(incoming)||path.startsWith(outgoing)){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      if(req.method!=="GET")assert.ok(req.headers["idempotency-key"]);
+      if(path===incoming+"/incoming")return salePage(state.acceptedTransfer?[]:[title]);
+      if(path===incoming+"/"+title.id+"/accept"){
+        assert.equal(state.acceptedTransfer,undefined);state.acceptedTransfer=true;
+        return output(200,{...title,status:"EVIDENCE_PENDING",recipient_accepted:true,version:2});
+      }
+      if(path===outgoing&&req.method==="POST"){
+        assert.equal(input.case_type,"SUCCESSION");
+        assert.equal(input.to_email,"estate@example.test");
+        state.transfer={...title,...input,property_id:saleProperty.id,id:uuid(9680)};
+        return output(201,state.transfer);
+      }
+      if(!state.transfer)return output(404,"OWNERSHIP_TRANSFER_NOT_FOUND");
+      if(path===outgoing+"/cancel"){
+        assert.equal(state.transfer.status,"OPEN");
+        state.transfer.version++;state.transfer.status="CANCELLED";
+      }
+      return output(200,state.transfer);
+    }
+    if(path==="/api/v1/owner/properties"&&url.searchParams.get("status")==="TRANSFER_PENDING"){
+      return salePage(state.transfer?.status==="OPEN"?[{...saleProperty,status:"TRANSFER_PENDING",version:saleProperty.version+1}]:[]);
+    }
     if(path==="/api/v1/owner/properties"&&url.searchParams.get("status")==="ACTIVE"){
        assert.equal(auth,"Bearer fixture-owner-token");
        return salePage([saleProperty]);

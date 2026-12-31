@@ -55,7 +55,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   late final SessionController _session;
   late ThemeMode _appearance;
   late bool _reducedMotion;
-  bool _team = false, _claims = false, _sales = false;
+  bool _team = false, _claims = false, _sales = false, _transfers = false;
   bool _supply = false;
   bool _projects = false;
   bool _passports = false;
@@ -106,6 +106,10 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
     }
     if (_professionals) {
       setState(() => _professionals = false);
+      return;
+    }
+    if (_transfers) {
+      setState(() => _transfers = false);
       return;
     }
     if (_sales) {
@@ -195,6 +199,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
       _authority = false;
       _professionals = false;
       _reports = false;
+      _transfers = false;
       _sales = false;
       _claims = false;
       _tool = null;
@@ -378,6 +383,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
             _authority ||
             _professionals ||
             _reports ||
+            _transfers ||
             _sales ||
             _claims ||
             _tool != null ||
@@ -416,6 +422,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                     !_authority &&
                     !_professionals &&
                     !_reports &&
+                    !_transfers &&
                     !_sales &&
                     !_claims &&
                     _tool == null &&
@@ -521,10 +528,21 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                 status: _toolStatus,
                               )
                             : current != null && _session.area == Area.dashboard
-                            ? _sales &&
+                            ? _transfers &&
                                       current.kind ==
                                           WorkspaceKind.individual &&
                                       current.role == 'OWNER'
+                                  ? TitleTransfersPanel(
+                                      picking: (v) => _picking = v,
+                                      key: ValueKey(_session.scope),
+                                      session: _session,
+                                      api: widget.gateway,
+                                      workspace: current,
+                                    )
+                                  : _sales &&
+                                        current.kind ==
+                                            WorkspaceKind.individual &&
+                                        current.role == 'OWNER'
                                   ? Sales(
                                       picking: (v) => _picking = v,
                                       key: ValueKey(_session.scope),
@@ -610,6 +628,8 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                           setState(() => _authority = true),
                                       professionals: () =>
                                           setState(() => _professionals = true),
+                                      transfers: () =>
+                                          setState(() => _transfers = true),
                                       sales: () =>
                                           setState(() => _sales = true),
                                       claims: () =>

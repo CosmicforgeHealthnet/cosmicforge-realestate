@@ -67,3 +67,5 @@ Property passports is a workspace tool on Home and in All tools. Professionals â
 Orders and suppliers is in both Home navigation and All tools. Catalogue search is scoped to the selected source property. Company ledgers include five server-side filters and use the last ID as the next cursor on full pages.
 
 Sales is in the personal All tools directory on both clients and the personal web sidebar. Company sale actions remain separate work.
+
+Ownership transfers is a personal tool reachable directly from web navigation and the searchable All tools directory in both clients. Filter pending or active properties and move between server pages.

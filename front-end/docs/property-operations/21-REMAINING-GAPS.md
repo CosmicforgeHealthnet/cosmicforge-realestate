@@ -107,3 +107,5 @@ Sales register, creation, due diligence and end decisions are connected. Remaini
 No native signed data room evidence yet. Offer decisions, closing milestones and sale transfers remain outstanding. Business sale controls require a separate permission review.
 
 No live provider or real payment. The signed seller case uses external settlement evidence with a signed Marketplace test actor. Counter-offers, other kinds of sale, native execution, recipient review and business transactions still need broader signed coverage.
+
+Recipient acceptance and evidence submission require signed testing with two eligible owners. Native signed transfer verification, co-owner controls and final review evidence remain open.

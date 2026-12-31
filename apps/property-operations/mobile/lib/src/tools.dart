@@ -36,6 +36,12 @@ enum WorkspaceTool {
     "tenancy lease contract signatories templates activation",
     "personal",
   ),
+  transfers(
+    "Ownership transfers",
+    "Open a case, accept an invitation or submit evidence",
+    "transfer title succession incapacity property ownership cases invitations",
+    "personal",
+  ),
   sales(
     "Sales",
     "Property sales, offers, due diligence and closing",

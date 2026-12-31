@@ -145,3 +145,5 @@ Personal → Sales. The register supports stage filters and cursor navigation. O
 Personal → Sales → Sale data room. Check for an existing room, explicitly open it, attach scanned files by category, issue time-limited access and revoke access or remove files.
 
 Personal → Sales → Offers and closing checklist. Accept, counter or decline a current buyer offer, review required milestones, record clean evidence, add conditions or waive non-payment items, advance one stage and request transfer of a completed whole-property sale.
+
+Personal → Ownership transfers. Received invitations, active property selection, pending transfers, case detail, recipient acceptance, private evidence selection, submission and cancellation.

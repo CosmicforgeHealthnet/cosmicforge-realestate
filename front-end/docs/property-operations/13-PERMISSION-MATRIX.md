@@ -91,3 +91,5 @@ Sales require the personal OWNER role. The current workspace token selects the p
 Personal data rooms use the current workspace and sale management capability. The sensitive grant action can demand fresh proof. A grant requires explicit categories, purpose, recipient domain and ID, expiry and confirmation.
 
 Offer acceptance and counter-offers require seller authority, identity policy and any applicable co-owner consents. Transfer requires fresh proof and separate ownership authority. Unit transactions cannot transfer a whole property.
+
+Transfer list and acceptance rely on the current personal account and verified email. Case actions check the current property, case and version. Opening and evidence submission require fresh proof when challenged. No client decision can approve an ownership change.
