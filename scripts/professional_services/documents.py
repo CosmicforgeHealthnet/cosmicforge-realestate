@@ -141,7 +141,8 @@ def certification():
         text.append(f"| {s} | {sum(len(w) for w in e['tests'].values())} | {e['totals'].get('pass', 0)} | {e['totals'].get('fail', 0)} | {e['totals'].get('skip', 0)} | {len(e['packages'])} |")
     text += ["", "Not passed: " + ("none." if not bad and not broken else ""), *[f"- {s}: {t} ({p}): {a}" for s, t, p, a in bad], *[f"- {s}: package {p} failed" for s, p in broken], "",
              "## Against the reference commit\n", f"`{stock['reference']}` had {stock['before']} test functions outside the archive; this commit has {stock['after']}.",
-             "No test of the reference commit was removed or renamed." if not stock["removed"] else "Removed or renamed: " + ", ".join(stock["removed"]), "",
+             "No test of the reference commit was removed or renamed." if not stock["removed"] else "Removed or renamed: " + ", ".join(stock["removed"]),
+             *[f"`{a}` moved with its code to `{b}`." for a, b in stock.get("moved", {}).items()], "",
              "## Acceptance journeys\n", "| Journey | Status | Tests |", "|---|---|---|"]
     text += [f"| {r['id']} | {r['status']} | {', '.join(t['name'] for t in r['tests'])} |" for r in lines if r["id"].startswith("PS-J")]
     open_ = [r for r in lines if r["status"] in ("INTERNAL_BLOCKER_REMAINS", "IN_PROGRESS", "NOT_STARTED")]

@@ -129,8 +129,7 @@ def judge(sha, found, waiting):
             problems.append(f"suite {name} has failed, skipped or no tests")
     expected = {"shared/go", "gateway/api-gateway", "e2e-platform", "e2e-manager", "e2e-ownesto", "e2e-professional", "e2e-provider"} | {f"services/{s}" for s in SERVICES if s != "api-gateway"}
     problems += [f"suite {name} has no log" for name in sorted(expected - set(suites))]
-    before, after = results.functions(results.BASE), results.functions(sha)
-    evidence["inventory"] = {"reference": results.BASE, "before": len(before), "after": len(after), "removed": sorted(before - after)}
+    evidence["inventory"] = results.inventory(sha)
     problems += [f"{t} is no longer tested" for t in evidence["inventory"]["removed"]]
     evidence["migration_heads"] = {s: max(p.name for p in (ROOT / "services" / s / "migrations").glob("*.sql")) for s in SERVICES if (ROOT / "services" / s / "migrations").exists()}
     clean, lines = not problems, []
@@ -163,7 +162,7 @@ def report(e):
     text += ["", "| Suite | Top-level tests | Passed, with subtests | Failed | Skipped |", "|---|---:|---:|---:|---:|"]
     text += [f"| {n} | {s['tests']} | {s['with_subtests'].get('pass', 0)} | {s['with_subtests'].get('fail', 0)} | {s['with_subtests'].get('skip', 0)} |" for n, s in e["suites"].items()]
     i = e["inventory"]
-    text += ["", f"Test functions: {i['before']} at the reference commit, {i['after']} now, {len(i['removed'])} removed.", "", "| Image |", "|---|", *[f"| `{v}` |" for _, v in sorted(e["images"].items())],
+    text += ["", f"Test functions: {i['before']} at the reference commit, {i['after']} now, {len(i['removed'])} removed, {len(i['moved'])} moved with their code.", *[f"- `{a}` is now `{b}`" for a, b in i["moved"].items()], "", "| Image |", "|---|", *[f"| `{v}` |" for _, v in sorted(e["images"].items())],
              "", "| Migration head | |", "|---|---|", *[f"| {k} | {v} |" for k, v in e["migration_heads"].items()], "", "| Requirement status | Lines |", "|---|---:|", *[f"| {k} | {v} |" for k, v in sorted(status.items())],
              "", "| Journey | Status | Tests |", "|---|---|---|"]
     text += [f"| {r['id']} | {r['status']} | {', '.join(f'{t} ({a})' for t, a in r['tests'].items())} |" for r in e["requirements"] if r["id"].startswith("PS-J")]

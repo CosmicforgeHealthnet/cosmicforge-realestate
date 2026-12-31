@@ -16,6 +16,12 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs/implementation/professional-services/test-results.json"
 BASE = "9947be9d92d82f2e1f3d6aa8b5138105e4d7ea0b"
+# Tests that moved with the code they test. Each is named; one that is not at
+# its new place still counts as removed.
+MOVED = {
+    "services/property-operations-service/internal/projectpayments/TestProjectControlledRelease": "shared/go/domainkit/projectcharge/TestProjectControlledRelease",
+    "services/property-operations-service/internal/projectpayments/TestProjectOriginalInstrumentReadback": "shared/go/domainkit/projectcharge/TestProjectOriginalInstrumentReadback",
+}
 
 
 def functions(commit):
@@ -28,6 +34,14 @@ def functions(commit):
         elif line:
             head = line.split(":", 1)[1]
     return {t for t in out if not t.endswith("/TestMain")}
+
+
+def inventory(commit):
+    """Compares the test functions with those of the reference commit."""
+    before, after = functions(BASE), functions(commit)
+    gone = before - after
+    moved = {t: MOVED[t] for t in sorted(gone) if MOVED.get(t) in after}
+    return {"reference": BASE, "before": len(before), "after": len(after), "moved": moved, "removed": sorted(gone - set(moved))}
 
 
 def read(log, entry):
@@ -57,9 +71,7 @@ def main():
     for arg in sys.argv[2:]:
         suite, log = arg.split("=", 1)
         read(log, suites.setdefault(suite, {"totals": {}, "packages": {}, "tests": {}}))
-    before, after = functions(BASE), functions(commit)
-    inventory = {"reference": BASE, "before": len(before), "after": len(after), "removed": sorted(before - after)}
-    OUT.write_text(json.dumps({"commit": commit, "inventory": inventory, "suites": suites}, indent=1, sort_keys=True) + "\n")
+    OUT.write_text(json.dumps({"commit": commit, "inventory": inventory(commit), "suites": suites}, indent=1, sort_keys=True) + "\n")
     for suite, entry in suites.items():
         print(suite, entry["totals"], "packages", {a: list(entry["packages"].values()).count(a) for a in set(entry["packages"].values())})
 
