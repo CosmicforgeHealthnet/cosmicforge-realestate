@@ -10,6 +10,7 @@ export class ApiProblem extends Error {
   }
 
   get hint() {
+    if(this.code==="REQUEST_ALREADY_OPEN")return "A request of this type is in progress. Open Data requests to review it.";
     if(this.code==="NO_CONSENT_REQUIRED")return "There are no other principals whose consent is required for this property.";
     if(this.code==="OWNERSHIP_SHARES_EXCEED_TOTAL")return "Reduce the share to leave a remainder for the primary owner.";
     if(this.code==="CANNOT_INVITE_SELF")return "Enter another person's verified account email.";

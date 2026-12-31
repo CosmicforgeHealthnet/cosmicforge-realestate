@@ -14,6 +14,7 @@ import { companyActions, companyData } from "@/lib/company-data";
 import { securityActions, securityData } from "@/lib/account-security";
 import { deviceActions, deviceData } from "@/lib/push-devices";
 import { identityActions, identityData } from "@/lib/verification-data";
+import {privacyActions,privacyData} from "@/lib/privacy-data";
 import {ownerProfileActions,ownerProfileData} from "@/lib/owner-profile";
 import { portfolioActions, scopedData } from "@/lib/scoped-data";
 
@@ -234,9 +235,10 @@ async function dispatch(request: NextRequest, action: string) {
     await accountCall(prefix + "/auth/" + kind + "/confirm", "POST", input);
     return reply({ data: null });
   }
-  if (ownerProfileActions.has(action) || securityActions.has(action) || deviceActions.has(action) || identityActions.has(action) || action === "notifications" || action === "save-notifications" || action === "profile") {
+  if (privacyActions.has(action) || ownerProfileActions.has(action) || securityActions.has(action) || deviceActions.has(action) || identityActions.has(action) || action === "notifications" || action === "save-notifications" || action === "profile") {
     const proof = await accountCall(prefix + "/auth/origin-access", "POST", { origin: "OWNER" });
     const { access_token } = checked(z.object({ access_token: token }), proof);
+    if(privacyActions.has(action))return reply({data:await privacyData(action,await body(request),access_token)});
     if(ownerProfileActions.has(action))return reply({data:await ownerProfileData(action,await body(request),access_token)});
     if (securityActions.has(action)) {
       return reply({ data: await securityData(action, await body(request), access_token) });

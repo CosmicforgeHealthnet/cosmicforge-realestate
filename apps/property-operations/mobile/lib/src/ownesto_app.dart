@@ -744,7 +744,11 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
           onTap: _session.busy ? null : _startReview,
         ),
       if (_session.signedIn)
-        MobileAccountSettings(controller: _session, gateway: widget.gateway),
+        MobileAccountSettings(
+          controller: _session,
+          gateway: widget.gateway,
+          picking: (v) => _picking = v,
+        ),
     ],
   );
 }

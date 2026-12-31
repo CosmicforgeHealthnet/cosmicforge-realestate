@@ -1845,6 +1845,32 @@ try {
   await button("Cancel").click();
   await button("Settings").click();
   {
+    const preferences=(await throughGateway("Privacy choices","privacy-preferences")).data;
+    assert.equal(preferences.notice.version,"test-v1");
+    await button("Review Product analytics").click();
+    await wait(page.getByText(/Synthetic notice for isolated process tests/));
+    await page.getByLabel("I confirm this privacy choice for the selected purpose").check();
+    const granted=(await throughGateway("Confirm consent","privacy-consent")).data;
+    assert.equal(granted.decision,"GRANTED");
+    await button("Withdraw Product analytics").click();
+    await page.getByLabel("I confirm this privacy choice for the selected purpose").check();
+    const withdrawn=(await throughGateway("Confirm withdrawal","privacy-consent")).data;
+    assert.equal(withdrawn.decision,"WITHDRAWN");
+    await throughGateway("Data requests","privacy-list");
+    await button("New data request").click();
+    await page.getByRole("combobox",{name:"Request type",exact:true}).selectOption("CORRECTION");
+    await page.getByLabel("What should the review team know?").fill("Test only. Check spelling on the synthetic owner account.");
+    await page.getByLabel("I confirm this correction request").check();
+    const created=(await throughGateway("Submit data request","privacy-open")).data;
+    assert.ok(["VERIFIED_REQUESTER","SUBMITTED"].includes(created.status));
+    const viewed=(await throughGateway("Refresh data request","privacy-read")).data;
+    assert.equal(viewed.id,created.id);
+    assert.equal(viewed.request_type,"CORRECTION");
+    const records=(await throughGateway("Data requests","privacy-list")).data;
+    assert.ok(records.some(r=>r.id===created.id));
+    await button("Close privacy details").click();
+  }
+  {
     const status=(await throughGateway("Check account eligibility","owner-eligibility")).data;
     assert.deepEqual(status.gates.map(g=>g.action).sort(),["LISTING_PUBLISH","OWNERSHIP_TRANSFER","PAYOUT","SALE"]);
     await button("Close personal details").click();

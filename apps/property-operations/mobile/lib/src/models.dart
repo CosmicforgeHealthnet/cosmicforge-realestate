@@ -354,6 +354,9 @@ enum Problem implements Exception {
   methodUnavailable(
     'This method is unavailable for this sign-in. Choose another security method.',
   ),
+  openPrivacy(
+    'A request of this type is in progress. Open Data requests to review it.',
+  ),
   noConsent(
     'There are no other principals whose consent is required for this property.',
   ),

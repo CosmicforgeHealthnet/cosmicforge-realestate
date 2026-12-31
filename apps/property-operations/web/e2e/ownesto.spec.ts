@@ -2146,3 +2146,33 @@ test("co-ownership reviews roles, restricted permissions and immutable consent",
  await button("Confirm request consent").click();
  await expect(page.getByText(/Awaiting consent/)).toBeVisible();
 });
+
+test("owner privacy separates notice decisions and verified data requests",async({page},run)=>{
+ const button=(name:string)=>page.getByRole("button",{name,exact:true});
+ await enter(page);await confirm(page);
+ await page.getByRole("button",{name:/^Personal Personal/}).click();
+ await button("Maybe later").click();
+ await button("Settings").click();
+ await button("Privacy choices").click();
+ await button("Review Product analytics").click();
+ await expect(page.getByText(/Synthetic consent test only/)).toBeVisible();
+ await page.getByLabel("I confirm this privacy choice for the selected purpose").check();
+ await button("Confirm consent").click();
+ await button("Withdraw Product analytics").click();
+ await page.getByLabel("I confirm this privacy choice for the selected purpose").check();
+ await button("Confirm withdrawal").click();
+ await expect(page.getByText("Product analytics · Withdrawn")).toBeVisible();
+ await button("Data requests").click();
+ await button("New data request").click();
+ await page.getByRole("combobox",{name:"Request type",exact:true}).selectOption("EXPORT");
+ await page.getByLabel("I confirm this export request").check();
+ await button("Submit data request").click();
+ await button("Verify requester").click();
+ await expect(page.getByRole("heading",{name:"Export · Verified requester"})).toBeVisible();
+ await capture(page,run.project.name+"-privacy-request");
+ await button("Data requests").click();
+ await page.getByRole("button",{name:/^Review request [0-9a-f]{8}$/}).click();
+ await expect(button("Verify requester")).toHaveCount(0);
+ await button("Close privacy details").click();
+ await expect(page.getByText(/Requester confirmed/)).toHaveCount(0);
+});

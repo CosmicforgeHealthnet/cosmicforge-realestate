@@ -275,7 +275,7 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 		base := "http://" + address
 		next := exec.CommandContext(ctx, "node", filepath.Join("node_modules", "next", "dist", "bin", "next"), "start", "-H", "127.0.0.1", "-p", port)
 		next.Dir = web
-		next.Env = append(os.Environ(), "PO_GATEWAY_URL="+p.gateway, "OWNESTO_WEB_ORIGIN="+base, "OWNESTO_SESSION_DATABASE_URL="+sessions.URL, "OWNESTO_SESSION_KEY="+secret, "NEXT_TELEMETRY_DISABLED=1")
+		next.Env = append(os.Environ(), "PO_GATEWAY_URL="+p.gateway, "OWNESTO_WEB_ORIGIN="+base, "OWNESTO_SESSION_DATABASE_URL="+sessions.URL, "OWNESTO_SESSION_KEY="+secret, "NEXT_TELEMETRY_DISABLED=1", "OWNESTO_PRIVACY_VERSION=test-v1", "OWNESTO_PRIVACY_NOTICE=Synthetic notice for isolated process tests. No marketing or analytics provider runs in this test.")
 		next.Stdout, next.Stderr = logFile, logFile
 		if err := next.Start(); err != nil {
 			t.Fatal(err)

@@ -89,3 +89,5 @@ The closing controls re-read the sale before a decision and check the reviewed a
 Opening can suspend related activity. Check the recipient email twice. The transfer request re-reads current authority, and file submission validates distinct scanned files. Clients withhold cancellation once the case is under review.
 
 Parties and votes are checked against the current owner record or addressed pending list before mutation. The primary owner cannot be removed. Co-owner and beneficial owner changes may require re-verification. Users confirm the party, property, authority and decision before submission.
+
+Privacy choices are separate from message delivery preferences. Compare the latest consent before writing. Retain the original notice version for withdrawals. Recheck the request ID, linked report, report type and personal scope before displaying a private export. The data request does not itself close an account.

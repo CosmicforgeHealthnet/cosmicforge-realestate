@@ -23,3 +23,5 @@ In apps/property-operations/web run `npm ci` then `npm run review:local`. Open h
 For native screenshots from the review widget, set OWNESTO_FLUTTER_EVIDENCE to an existing local directory and run `flutter test test/rental_widget_test.dart` in apps/property-operations/mobile. These renders are independent of simulator evidence.
 
 Use the same screenshot command with test/agreement_widget_test.dart for the pending lease in both themes. The demo tenant Tomi Adebayo is available under Personal → Agreements. The development server returns fixtures only. The Android arm64 and iOS simulator artefacts in the frontend workflow are launch builds. For a connected native test, use an approved PO_GATEWAY_URL build configuration and isolated test account.
+
+Provide approved OWNESTO_PRIVACY_VERSION (up to 40 characters) and OWNESTO_PRIVACY_NOTICE (plain text up to 50,000 characters) to Next runtime and Flutter builds via Dart defines. Keep versions aligned. Missing or invalid settings disable new consent grants. Do not copy test values into deployment.

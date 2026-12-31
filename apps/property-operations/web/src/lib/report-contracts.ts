@@ -12,7 +12,7 @@ export const portfolioReport = z.object({
   maintenance_spend: money, professional_fees: money, net_income: money, sources: z.string(),
 });
 export const report = z.object({
-  id, report_type: reportTypes, from: z.iso.date().nullish(), to: z.iso.date().nullish(),
+  id, report_type: z.union([reportTypes,z.literal("PRIVACY_EXPORT")]), from: z.iso.date().nullish(), to: z.iso.date().nullish(),
   status: z.string(), created_at: z.iso.datetime({ offset: true }),
   failure_reason: z.string().nullish(),
 });

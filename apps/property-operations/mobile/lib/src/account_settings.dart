@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'gateway.dart';
 import 'owner_profile.dart';
+import 'privacy.dart';
 import 'account_security.dart';
 import 'security_proof.dart';
 import 'push_devices.dart';
@@ -17,10 +18,12 @@ class MobileAccountSettings extends StatefulWidget {
     super.key,
     required this.controller,
     required this.gateway,
+    this.picking,
   });
 
   final SessionController controller;
   final Gateway gateway;
+  final ValueChanged<bool>? picking;
 
   @override
   State<MobileAccountSettings> createState() => _MobileAccountSettingsState();
@@ -94,6 +97,23 @@ class _MobileAccountSettingsState extends State<MobileAccountSettings> {
                   : () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => OwnerProfileScreen(
+                          session: widget.controller,
+                          api: widget.gateway,
+                        ),
+                      ),
+                    ),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Privacy'),
+              subtitle: const Text('Personal owner consents and data requests'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: widget.controller.busy
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => PrivacyScreen(
+                          picking: widget.picking,
                           session: widget.controller,
                           api: widget.gateway,
                         ),

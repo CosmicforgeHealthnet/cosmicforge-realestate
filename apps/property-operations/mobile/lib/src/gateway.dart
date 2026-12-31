@@ -35,6 +35,7 @@ part 'passport_gateway.dart';
 part 'authority_gateway.dart';
 part 'policy_gateway.dart';
 part 'owner_profile_gateway.dart';
+part 'privacy_gateway.dart';
 part 'hierarchy_gateway.dart';
 part 'staff_transition_gateway.dart';
 part 'professional_gateway.dart';
@@ -269,6 +270,9 @@ abstract class GatewayTransport {
         if (code == 'INVITATION_UNAVAILABLE') throw Problem.invitation;
         if (code == 'STEP_UP_METHOD_UNAVAILABLE') {
           throw Problem.methodUnavailable;
+        }
+        if (code == 'REQUEST_ALREADY_OPEN') {
+          throw Problem.openPrivacy;
         }
         if (code == 'NO_CONSENT_REQUIRED') throw Problem.noConsent;
         if (code == 'OWNERSHIP_SHARES_EXCEED_TOTAL') throw Problem.excessShare;

@@ -124,3 +124,5 @@ J08 personal seller continuation. Publish a sale listing, receive an offer from 
 J06 and J08. An eligible owner opens a transfer, succession or incapacity case, or follows a completed whole-property sale. Only the addressed recipient can accept. Evidence follows acceptance, with up to 20 files. Cancellation is available while OPEN or EVIDENCE_PENDING. Review and final authority stay with the backend.
 
 J06 property rights. Inspect a property, invite a representative with one permitted capability and future expiry, review and revoke the invitation, read consent history and request consent for an exact property. Incoming role and vote decisions require the corresponding recipient.
+
+J02 privacy extension. Select a purpose and review the configured notice before confirming. Withdraw separately. Submit access, export, correction, deletion, objection or restriction requests. Review the case, confirm the requester when required and inspect the resulting decision or linked report.

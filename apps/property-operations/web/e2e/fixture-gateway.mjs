@@ -178,6 +178,28 @@ export const fixture=createServer(async (req, res) => {
         activation_rule:"EMAIL_OR_PHONE",policy_version:"owner-v1",identity_verification_expires_at:null,closure_effective_at:null,
         gates:[{action:"LISTING_PUBLISH",allowed:false,missing:["IDENTITY_VERIFIED"]},{action:"PAYOUT",allowed:true,missing:[]}]});
     }
+    if(path.startsWith("/api/v1/owner/privacy/")){
+     assert.equal(auth,"Bearer fixture-owner-token");
+     const list=rows=>{res.writeHead(200,{"Content-Type":"application/json"});return res.end(JSON.stringify({data:rows,page:{has_more:false,next_cursor:null}}));};
+     if(req.method!=="GET")assert.ok(req.headers["idempotency-key"]);
+     if(path.endsWith("/consents")){
+       const choices=state.privacyChoices??={};
+       if(req.method==="GET")return list(Object.values(choices));
+       assert.equal(input.policy_version,"fixture-v1");
+       return output(200,choices[input.purpose]={...input,decided_at:new Date().toISOString()});
+     }
+     if(path.endsWith("/requests")){
+       if(req.method==="GET")return list(state.privacyRequest?[state.privacyRequest]:[]);
+       return output(201,state.privacyRequest={...input,id:uuid(9341),status:"SUBMITTED",created_at:new Date().toISOString(),due_at:"2035-09-10T09:30:00Z",version:1,retained_categories:[]});
+     }
+     const v=state.privacyRequest;
+     if(!v)return output(404,"NOT_FOUND");
+     if(path.endsWith("/"+v.id+"/verify")){
+       assert.equal(v.status,"SUBMITTED");
+       v.version++;v.verified_at=new Date().toISOString();v.status="VERIFIED_REQUESTER";
+     }
+     return output(200,v);
+    }
     if(path.startsWith("/api/v1/owner/profile")){
       assert.equal(auth,"Bearer fixture-owner-token");
       const profile=state.profile??={account_id:uuid(811),display_name:"Ada Okafor",preferred_name:null,bio:null,avatar_media_id:null,

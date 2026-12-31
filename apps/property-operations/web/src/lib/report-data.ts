@@ -14,7 +14,7 @@ export async function reportData(action: string, value: unknown, bearer: string)
   }
   if (action === "owner-export-report") {
     const input = z.object({ period: reportPeriod, type: reportTypes, intent: id }).parse(value);
-    return checked(report, await gateway(path + "/export", "POST", {
+    return checked(report.refine(v=>v.report_type===input.type), await gateway(path + "/export", "POST", {
       report_type: input.type, ...input.period,
     }, bearer, { idempotencyKey: input.intent }));
   }

@@ -16,7 +16,7 @@ export default defineConfig({
       command: "npm run dev -- --port 3106",
       url: baseURL,
       reuseExistingServer: false,
-      env: { PO_GATEWAY_URL: "http://127.0.0.1:3107", OWNESTO_WEB_ORIGIN: baseURL, NEXT_TELEMETRY_DISABLED: "1", OWNESTO_BROWSER_TEST: "1" },
+      env: { PO_GATEWAY_URL: "http://127.0.0.1:3107", OWNESTO_WEB_ORIGIN: baseURL, NEXT_TELEMETRY_DISABLED: "1", OWNESTO_BROWSER_TEST: "1", OWNESTO_PRIVACY_NOTICE: "Synthetic consent test only. No data will leave this fixture.", OWNESTO_PRIVACY_VERSION: "fixture-v1" },
     },
   ],
 });

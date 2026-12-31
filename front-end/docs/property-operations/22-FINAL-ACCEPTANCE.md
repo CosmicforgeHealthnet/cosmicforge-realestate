@@ -134,3 +134,5 @@ INTERNAL_BLOCKER_REMAINS. Personal seller checkpoint has 564 web and 565 mobile 
 INTERNAL_BLOCKER_REMAINS. Personal ownership changes checkpoint has 570 web and 571 mobile mappings, 353 with gateway evidence and 1,368 remaining unmapped required rows.
 
 INTERNAL_BLOCKER_REMAINS. Personal rights checkpoint has 579 web and 580 Flutter mappings, 1,359 unmapped and 359 with some gateway evidence, including refusals.
+
+Six privacy operations connected on both clients, five exercised through the local signed browser workflow. INTERNAL_BLOCKER_REMAINS.

@@ -111,3 +111,5 @@ No live provider or real payment. The signed seller case uses external settlemen
 Recipient acceptance and evidence submission require signed testing with two eligible owners. Native signed transfer verification, co-owner controls and final review evidence remain open.
 
 No signed recipient invitation decision or successful multi-owner consent vote. Native co-ownership device checks and wider role coverage remain. Confirm authority evidence with a signed recipient fixture.
+
+Privacy request verification still needs a signed session outside the fresh proof window. Test final export delivery with an authorised fixture. Native device coverage and an approved privacy notice remain open.
