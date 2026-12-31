@@ -122,6 +122,9 @@ func (s *Service) PrepareCoreCollection(ctx context.Context, subj authz.Subject,
 	if receipt.IntentID != nil {
 		intent, e = c.Collection(coreOwnerContext(ctx, b.OwnerID), *receipt.IntentID)
 	} else {
+		if q.Ended, e = s.endedCollections(ctx, b.Type, b.ID); e != nil {
+			return out, e
+		}
 		intent, e = c.CreateAcceptedCollection(ctx, b.OwnerID, q, in.PayerEmail)
 	}
 	if e != nil {

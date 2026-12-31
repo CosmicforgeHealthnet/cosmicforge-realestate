@@ -116,6 +116,35 @@ func (s *shopper) opened(matter, step string) (ref string, bill fields) {
 	return strings.TrimPrefix(link, "https://checkout.paystack.test/"), bill
 }
 
+// retried lets the provider refuse the first payment of a bill. The same
+// bill is then paid on a new page, and the refused payment stays on record.
+func (s *shopper) retried(matter, ref string) string {
+	p, t := s.p, s.p.t
+	t.Helper()
+	if !p.paystack.pay(ref, "failed") {
+		t.Fatalf("the provider has no charge %s", ref)
+	}
+	if r := p.paystack.webhook(t, p.gateway, p.providerAccount, "charge.failed", ref); r.status >= 300 {
+		t.Fatalf("notice of the provider: %d %s", r.status, r.body)
+	}
+	path := "/transactions/" + matter + "/payment"
+	var bill fields
+	eventually(t, 150*time.Second, "the payment failed", func() bool {
+		bill = s.call(200, "GET", path, nil)
+		return bill["payment_state"] == "FAILED"
+	})
+	if bill["payable"] != true {
+		t.Fatalf("a refused payment ends the bill: %v", bill)
+	}
+	next := s.call(200, "POST", path, fields{"amount_minor": bill["amount_minor"]})
+	link, _ := next["checkout_url"].(string)
+	again := strings.TrimPrefix(link, "https://checkout.paystack.test/")
+	if again == "" || again == ref || next["payment_state"] != "OPEN" || s.call(200, "POST", path, fields{"amount_minor": bill["amount_minor"]})["checkout_url"] != link {
+		t.Fatalf("second payment %v", next)
+	}
+	return again
+}
+
 // onlyOne is the single entry of a list that the owner reads. A customer
 // never sees the owner's own identifiers.
 func (p *crossEnv) onlyOne(m managedListing, path string) string {
@@ -235,6 +264,7 @@ func TestCustomerRentalRealProcess(t *testing.T) {
 	if shown["deposit_minor"] != shown["amount_minor"] || shown["amount_minor"] != 50000000.0 {
 		t.Fatalf("deposit bill %v", shown)
 	}
+	ref = ada.retried(idIn(deposit), ref)
 	p.receives(ref, true)
 	ada.matter("DEPOSIT", "deposit", "HELD")
 	held := ref
@@ -246,6 +276,7 @@ func TestCustomerRentalRealProcess(t *testing.T) {
 	if shown["amount_minor"] != 360000000.0 || shown["deposit_minor"] != 0.0 {
 		t.Fatalf("rent bill %v", shown)
 	}
+	ref = ada.retried(idIn(rent), ref)
 	if b := ada.call(200, "GET", "/transactions/"+idIn(rent)+"/payment", nil); b["payment_state"] != "OPEN" {
 		t.Fatalf("a bill is paid when Payment says so: %v", b)
 	}
@@ -307,4 +338,6 @@ func TestCustomerRentalRealProcess(t *testing.T) {
 	if n := len(eve.items("/transactions?family=TENANCY")); n != 0 {
 		t.Fatalf("a stranger reads %d matters of the lease", n)
 	}
+	ada.readsEverything()
+	eve.readsEverything()
 }

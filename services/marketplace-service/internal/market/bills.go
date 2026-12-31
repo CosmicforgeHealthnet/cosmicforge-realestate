@@ -120,7 +120,7 @@ func billView(r Record, step *ids.ID, b sourceBill) AgreedBill {
 	case "VERIFIED_SUCCESS":
 		out.Payment, out.Notice = "RECEIVED", "Your payment arrived. The record follows when the money is settled."
 	case "VERIFIED_FAILURE":
-		out.Payment, out.Notice = "FAILED", "The payment failed and nothing was kept. Ask for help before you pay again."
+		out.Payment, out.Notice = "FAILED", "The payment failed or its page expired. You can start it again. Money that still arrives for the old page is looked into and never counted twice."
 	case "CANCELLED", "REVERSED":
 		out.Payment = b.State
 	}

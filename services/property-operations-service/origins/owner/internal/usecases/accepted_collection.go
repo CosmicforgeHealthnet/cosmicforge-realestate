@@ -88,6 +88,9 @@ func (s *Service) PrepareAcceptedRentCollection(ctx context.Context, subj authz.
 	if receipt.IntentID != nil {
 		intent, e = client.Collection(coreOwnerContext(ctx, p.OwnerAccountID), *receipt.IntentID)
 	} else {
+		if q.Ended, e = s.endedCollections(ctx, AggRentObligation, id); e != nil {
+			return out, e
+		}
 		intent, e = client.CreateAcceptedCollection(ctx, p.OwnerAccountID, q, in.PayerEmail)
 	}
 	if e == nil && (intent.WalletID != q.WalletID || intent.AmountMinor != q.AmountMinor || intent.Currency != q.Currency) {

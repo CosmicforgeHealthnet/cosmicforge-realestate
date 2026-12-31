@@ -35,7 +35,7 @@ The Backend workflow applies all migrations to an empty database, and the migrat
 | --- | --- | --- |
 | `00044_account_changes.sql` | — | Changed accounts are looked up by time, to keep their linked accounts right. |
 | `00045_market_desk.sql` | — | The customer desk reads every record of one Marketplace customer. |
-| `00046_customer_collections.sql` | `customer_collections` | What a customer started to pay from their own account. The accepted terms and the intent stay in the financial bindings; this row says who asked and whether the money that arrived was divided among the owners. |
+| `00046_customer_collections.sql` | `customer_collections`, `ended_collections` | What a customer started to pay from their own account. The accepted terms and the intent stay in the financial bindings; this row says who asked and whether the money that arrived was divided among the owners. |
 
 ## `services/property-operations-service/origins/business/migrations`
 
@@ -141,6 +141,7 @@ The states that the database itself allows in the new tables.
 | `property_operations.remedies` | `state` | ASKED, OFFERED, ACCEPTED, REFUSED, DONE, CONFIRMED, ESCALATED, WITHDRAWN |
 | `property_operations.financing_statuses` | `status` | PENDING, MET, NOT_MET, NO_LONGER_SHARED |
 | `customer_collections` | `state` | OPEN, DIVIDED, LEFT_TO_OWNER, ENDED |
+| `ended_collections` | `state` | VERIFIED_FAILURE, CANCELLED |
 | `ownesto_accounts` | `state` | ACTIVE, SUSPENDED, RETIRED |
 | `ownesto_link_requests` | `state` | PENDING, APPROVED, REJECTED, CANCELLED, EXPIRED, REVIEW |
 | `ownesto_links` | `state` | ACTIVE, SUSPENDED, REVOKED |

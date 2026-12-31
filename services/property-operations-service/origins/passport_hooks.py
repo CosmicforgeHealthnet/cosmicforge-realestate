@@ -140,7 +140,26 @@ HOOKS = {
             (b'\tif acc == nil || acc.AccountID.IsZero() || acc.SessionID.IsZero() {\n',
              b'\tif acc != nil && acc.Standing {\n\t\tif acc.AccountID.IsZero() || !acc.SessionID.IsZero() || r.RequireMFA || r.StepUp || !r.PropertyScoped && r.Action != ActAccountRead {\n\t\t\treturn deny(http.StatusForbidden, "OWNER_SESSION_REQUIRED", "The owner must do this in person.")\n\t\t}\n\t} else if acc == nil || acc.AccountID.IsZero() || acc.SessionID.IsZero() {\n'),
         ],
+        # A payment that failed or expired is put aside and the bill can be paid again.
+        "internal/integrations/payment/accepted_collection.go": [
+            (b'shared/go/requestcontext"\n)',
+             b'shared/go/requestcontext"\n\t"strconv"\n)'),
+            (b'type AcceptedQuote struct {\n',
+             b'type AcceptedQuote struct {\n\t// Ended counts the payments of the same business that failed before.\n\tEnded            int             `json:"-"`\n'),
+            (b'\te := p.Client.Do(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/payment-intents", IdempotencyKey: "owner-accepted:" + quote.BusinessRef, Body',
+             b'\tkey := "owner-accepted:" + quote.BusinessRef // one payment at a time for one business\n\tif quote.Ended > 0 {\n\t\tkey += ":" + strconv.Itoa(quote.Ended)\n\t}\n\te := p.Client.Do(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/payment-intents", IdempotencyKey: key, Body'),
+        ],
+        "internal/usecases/accepted_collection.go": [
+            (b'\t} else {\n\t\tintent, e = client.CreateAcceptedCollection(',
+             b'\t} else {\n\t\tif q.Ended, e = s.endedCollections(ctx, AggRentObligation, id); e != nil {\n\t\t\treturn out, e\n\t\t}\n\t\tintent, e = client.CreateAcceptedCollection('),
+        ],
+        "internal/usecases/core_financial_events.go": [
+            (b'\tif e != nil {\n\t\treturn e\n\t}\n\tif resourceType != "" {',
+             b'\tif e != nil && ref.IntentID != ids.Nil {\n\t\t// Late news of a payment that was put aside changes nothing here; money\n\t\t// that arrives after all is an exception that payment-service holds.\n\t\tvar ended bool\n\t\tif err := s.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM ended_collections WHERE intent_id=$1)`, ref.IntentID).Scan(&ended); err != nil {\n\t\t\treturn err\n\t\t} else if ended {\n\t\t\treturn s.InTx(ctx, func(ctx context.Context) error { return s.completeCoreEvent(ctx, event) })\n\t\t}\n\t}\n\tif e != nil {\n\t\treturn e\n\t}\n\tif resourceType != "" {'),
+        ],
         "internal/usecases/core_financial_workflows.go": [
+            (b'\t} else {\n\t\tintent, e = c.CreateAcceptedCollection(',
+             b'\t} else {\n\t\tif q.Ended, e = s.endedCollections(ctx, b.Type, b.ID); e != nil {\n\t\t\treturn out, e\n\t\t}\n\t\tintent, e = c.CreateAcceptedCollection('),
             (b'\tif e = s.validateCoreBeneficiaries(ctx, b, r.Quote, in.Lines); e != nil {\n\t\treturn payment.CoreAllocation{}, e\n',
              b'\tif len(in.Lines) == 0 {\n'
              b'\t\tif in.Lines, e = s.ownerLines(ctx, b, r.Quote.Components); e != nil {\n'

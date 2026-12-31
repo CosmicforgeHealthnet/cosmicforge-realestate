@@ -13,24 +13,24 @@ GET /api/v1/marketplace/account-links/notices,TestAccountLinksAcrossServices Tes
 POST /api/v1/marketplace/account-links/{id}/report,,TestCustomerAccountLinks
 POST /api/v1/marketplace/account-links/{id}/restore,,
 POST /api/v1/marketplace/account-links/{id}/revoke,TestCustomerAccountLinks,TestAccountLinksAcrossServices TestCustomerAccountLinks
-GET /api/v1/marketplace/acquisitions,TestMarketAcquisitionsNameOnlyKnownPeople,TestMarketAcquisitionsNameOnlyKnownPeople
-GET /api/v1/marketplace/acquisitions/{id},TestMarketAcquisitionsNameOnlyKnownPeople,TestMarketAcquisitionsNameOnlyKnownPeople
+GET /api/v1/marketplace/acquisitions,TestCustomerConstructionRealProcess TestMarketAcquisitionsNameOnlyKnownPeople,TestMarketAcquisitionsNameOnlyKnownPeople
+GET /api/v1/marketplace/acquisitions/{id},TestCustomerConstructionRealProcess TestMarketAcquisitionsNameOnlyKnownPeople,TestMarketAcquisitionsNameOnlyKnownPeople
 POST /api/v1/marketplace/acquisitions/{id}/answer,,
 POST /api/v1/marketplace/acquisitions/{id}/buyers,TestMarketAcquisitionsNameOnlyKnownPeople,TestMarketAcquisitionsNameOnlyKnownPeople
 POST /api/v1/marketplace/acquisitions/{id}/disputes,TestMarketAcquisitionsNameOnlyKnownPeople,
 GET /api/v1/marketplace/acquisitions/{id}/history,TestMarketAcquisitionsNameOnlyKnownPeople,
-POST /api/v1/marketplace/acquisitions/{id}/reviews,TestMarketAcquisitionsNameOnlyKnownPeople,TestMarketAcquisitionsNameOnlyKnownPeople
+POST /api/v1/marketplace/acquisitions/{id}/reviews,TestCustomerConstructionRealProcess TestMarketAcquisitionsNameOnlyKnownPeople,TestMarketAcquisitionsNameOnlyKnownPeople
 DELETE /api/v1/marketplace/acquisitions/{id}/sharing-consents,TestMarketAcquisitionsNameOnlyKnownPeople,
-POST /api/v1/marketplace/acquisitions/{id}/sharing-consents,TestMarketAcquisitionsNameOnlyKnownPeople,
+POST /api/v1/marketplace/acquisitions/{id}/sharing-consents,TestCustomerConstructionRealProcess TestMarketAcquisitionsNameOnlyKnownPeople,
 GET /api/v1/marketplace/activity,,
 GET /api/v1/marketplace/alerts,TestCrossServiceCertificationFlows TestCustomerWritesAndReviews TestGuestAsksTheHotelThroughTheirStay TestHotelRoomsAreFoundByTheirNights TestMarketSavedSearchAlertsAndComparisons TestMarketTransactionsWithAnOwner,
 POST /api/v1/marketplace/alerts/read,TestMarketSavedSearchAlertsAndComparisons,
 GET /api/v1/marketplace/applications,,
-POST /api/v1/marketplace/applications,TestMarketRentalApplicationIsDraftedAndSubmittedOnce,TestMarketRentalApplicationIsDraftedAndSubmittedOnce
+POST /api/v1/marketplace/applications,TestCustomerProtectionRealProcess TestMarketRentalApplicationIsDraftedAndSubmittedOnce,TestMarketRentalApplicationIsDraftedAndSubmittedOnce
 DELETE /api/v1/marketplace/applications/{id},,
 GET /api/v1/marketplace/applications/{id},TestMarketRentalApplicationIsDraftedAndSubmittedOnce,TestMarketRentalApplicationIsDraftedAndSubmittedOnce
 PATCH /api/v1/marketplace/applications/{id},TestMarketRentalApplicationIsDraftedAndSubmittedOnce,TestMarketRentalApplicationIsDraftedAndSubmittedOnce
-POST /api/v1/marketplace/applications/{id}/submit,TestMarketRentalApplicationIsDraftedAndSubmittedOnce,TestMarketRentalApplicationIsDraftedAndSubmittedOnce
+POST /api/v1/marketplace/applications/{id}/submit,TestMarketRentalApplicationIsDraftedAndSubmittedOnce,TestCustomerProtectionRealProcess TestMarketRentalApplicationIsDraftedAndSubmittedOnce
 GET /api/v1/marketplace/areas/indicators,TestMarketAreaFactsAreSourcedOrUnknown,
 GET /api/v1/marketplace/artisans,,
 POST /api/v1/marketplace/auth/contact,TestAccountLinksAcrossServices,
@@ -47,8 +47,8 @@ POST /api/v1/marketplace/auth/logout,,
 POST /api/v1/marketplace/auth/otp/verify,TestAccountLinksAcrossServices TestAccountRecovery TestAccountRecoveryAcrossServices TestAccountRecoveryIsGuarded TestAccountRecoveryIsRefused TestBookingPaymentConsent,
 POST /api/v1/marketplace/auth/refresh,,TestAccountRecovery
 POST /api/v1/marketplace/auth/register,TestAccountLinksAcrossServices TestAccountRecovery TestAccountRecoveryAcrossServices TestAccountRecoveryIsGuarded TestAccountRecoveryIsRefused TestBookingPaymentConsent,
-POST /api/v1/marketplace/auth/step-up,TestStepUpConfirmsAnOlderSession,TestStepUpConfirmsAnOlderSession
-POST /api/v1/marketplace/auth/step-up/challenge,TestStepUpConfirmsAnOlderSession,
+POST /api/v1/marketplace/auth/step-up,TestCustomerConstructionRealProcess TestStepUpConfirmsAnOlderSession,TestStepUpConfirmsAnOlderSession
+POST /api/v1/marketplace/auth/step-up/challenge,TestCustomerConstructionRealProcess TestStepUpConfirmsAnOlderSession,
 GET /api/v1/marketplace/calendar,TestMarketTransactionsWithAnOwner,
 GET /api/v1/marketplace/cases,TestBuyerFollowsTheBuildAndEscalates TestSettingsAndHelp TestSomebodyKnowsAboutAVisit,
 GET /api/v1/marketplace/cases/{id},TestMarketTrustPassportProvesOnlyWhatWasChecked,
@@ -195,12 +195,12 @@ POST /api/v1/marketplace/insurance/claims/{id}/record-outcome,,TestCustomerIncid
 POST /api/v1/marketplace/insurance/claims/{id}/refer,TestCustomerIncidentEvidenceAndClaim,
 POST /api/v1/marketplace/insurance/claims/{id}/work-response,TestCustomerIncidentEvidenceAndClaim,TestCustomerIncidentEvidenceAndClaim
 GET /api/v1/marketplace/insurance/products,,
-POST /api/v1/marketplace/letters-of-intent,TestMarketCompanyRequestsKeepTheOffer,TestMarketCompanyRequestsKeepTheOffer
-GET /api/v1/marketplace/link-requests,TestAccountLinksAcrossServices TestCustomerAccountLinks,
+POST /api/v1/marketplace/letters-of-intent,TestCustomerCompanyLeaseRealProcess TestMarketCompanyRequestsKeepTheOffer,TestMarketCompanyRequestsKeepTheOffer
+GET /api/v1/marketplace/link-requests,TestAccountLinksAcrossServices TestCustomerAccountLinks TestCustomerConstructionRealProcess,
 POST /api/v1/marketplace/link-requests,TestAccountLinksAcrossServices TestCustomerAccountLinks,TestAccountLinksAcrossServices TestCustomerAccountLinks
 POST /api/v1/marketplace/link-requests/contact-codes,TestAccountLinksAcrossServices TestCustomerAccountLinks TestStepUpConfirmsAnOlderSession,TestCustomerAccountLinks TestStepUpConfirmsAnOlderSession
 POST /api/v1/marketplace/link-requests/contact-codes/verify,TestAccountLinksAcrossServices TestCustomerAccountLinks,TestCustomerAccountLinks
-POST /api/v1/marketplace/link-requests/{id}/approve,TestAccountLinksAcrossServices TestCustomerAccountLinks,TestAccountLinksAcrossServices TestCustomerAccountLinks
+POST /api/v1/marketplace/link-requests/{id}/approve,TestAccountLinksAcrossServices TestCustomerAccountLinks TestCustomerConstructionRealProcess,TestAccountLinksAcrossServices TestCustomerAccountLinks
 POST /api/v1/marketplace/link-requests/{id}/cancel,,
 POST /api/v1/marketplace/link-requests/{id}/reject,TestCustomerAccountLinks,
 POST /api/v1/marketplace/link-requests/{id}/report,,
@@ -211,8 +211,8 @@ POST /api/v1/marketplace/listings/{id}/reports,TestOwnerListingProjectionAndCust
 POST /api/v1/marketplace/listings/{id}/views,TestMarketplaceCustomerDiscoveryCheckoutPaymentReviewAndFunnel,TestMarketplacePersonalDiscoveryAndSourceIsolation
 GET /api/v1/marketplace/managers,TestManagerProjectionSearchAndLiveReadback,
 GET /api/v1/marketplace/managers/{id},TestManagerProjectionSearchAndLiveReadback,TestManagerProjectionSearchAndLiveReadback
-GET /api/v1/marketplace/me,TestAccountRecoveryAcrossServices TestCrossServiceCertificationFlows TestPlatformSuspension,TestAccountRecovery TestAccountRecoveryAcrossServices TestPlatformSuspension
-GET /api/v1/marketplace/me/ownesto-id,TestAccountLinksAcrossServices TestCustomerAccountLinks,
+GET /api/v1/marketplace/me,TestAccountRecoveryAcrossServices TestCrossServiceCertificationFlows TestCustomerCompanyLeaseRealProcess TestCustomerConstructionRealProcess TestCustomerProtectionRealProcess TestPlatformSuspension,TestAccountRecovery TestAccountRecoveryAcrossServices TestPlatformSuspension
+GET /api/v1/marketplace/me/ownesto-id,TestAccountLinksAcrossServices TestCustomerAccountLinks TestCustomerCompanyLeaseRealProcess TestCustomerConstructionRealProcess TestCustomerProtectionRealProcess,
 POST /api/v1/marketplace/occurrences/{id}/decline-reschedule,TestMarketplaceContractApproval,TestMarketplaceContractApproval
 POST /api/v1/marketplace/occurrences/{id}/report-missed,TestMarketplaceContractApproval,TestMarketplaceContractApproval
 POST /api/v1/marketplace/occurrences/{id}/reschedule,TestMarketplaceContractApproval,TestMarketplaceContractApproval
@@ -327,58 +327,58 @@ GET /api/v1/marketplace/professional-services/offerings,TestCustomersReachProfes
 GET /api/v1/marketplace/professional-services/offerings/{id},,
 GET /api/v1/marketplace/professional-services/practices/{id}/reviews,,
 GET /api/v1/marketplace/projects,,
-POST /api/v1/marketplace/projects,TestMarketProjectsBindTheCustomer,
-GET /api/v1/marketplace/projects/{id},,TestMarketProjectsBindTheCustomer
+POST /api/v1/marketplace/projects,TestCustomerConstructionRealProcess TestMarketProjectsBindTheCustomer,TestCustomerConstructionRealProcess
+GET /api/v1/marketplace/projects/{id},TestCustomerConstructionRealProcess,TestMarketProjectsBindTheCustomer
 GET /api/v1/marketplace/projects/{id}/aftercare,,
 POST /api/v1/marketplace/projects/{id}/aftercare,,
 POST /api/v1/marketplace/projects/{id}/aftercare/{task_id}/done,,
 PATCH /api/v1/marketplace/projects/{id}/brief,TestMarketProjectsBindTheCustomer,TestMarketProjectsBindTheCustomer
-GET /api/v1/marketplace/projects/{id}/budget,TestMarketProjectsBindTheCustomer,TestMarketProjectsBindTheCustomer
+GET /api/v1/marketplace/projects/{id}/budget,TestCustomerConstructionRealProcess TestMarketProjectsBindTheCustomer,TestMarketProjectsBindTheCustomer
 POST /api/v1/marketplace/projects/{id}/cancel,,
 GET /api/v1/marketplace/projects/{id}/changes,,
 POST /api/v1/marketplace/projects/{id}/changes,,
 POST /api/v1/marketplace/projects/{id}/changes/{change_id}/answer,,
 GET /api/v1/marketplace/projects/{id}/charges,,
-POST /api/v1/marketplace/projects/{id}/charges,TestMarketProjectsBindTheCustomer,TestMarketProjectsBindTheCustomer
-POST /api/v1/marketplace/projects/{id}/charges/terms,TestMarketProjectsBindTheCustomer,TestMarketProjectsBindTheCustomer
-GET /api/v1/marketplace/projects/{id}/charges/{charge_id},TestMarketProjectsBindTheCustomer,
-POST /api/v1/marketplace/projects/{id}/charges/{charge_id}/checkout,,
+POST /api/v1/marketplace/projects/{id}/charges,TestCustomerConstructionRealProcess TestMarketProjectsBindTheCustomer,TestMarketProjectsBindTheCustomer
+POST /api/v1/marketplace/projects/{id}/charges/terms,TestCustomerConstructionRealProcess TestMarketProjectsBindTheCustomer,TestMarketProjectsBindTheCustomer
+GET /api/v1/marketplace/projects/{id}/charges/{charge_id},TestCustomerConstructionRealProcess TestMarketProjectsBindTheCustomer,
+POST /api/v1/marketplace/projects/{id}/charges/{charge_id}/checkout,TestCustomerConstructionRealProcess,TestCustomerConstructionRealProcess
 GET /api/v1/marketplace/projects/{id}/charges/{charge_id}/refunds/{refund_id},,
-POST /api/v1/marketplace/projects/{id}/charges/{charge_id}/release,,
-POST /api/v1/marketplace/projects/{id}/charges/{charge_id}/set-aside,,
-POST /api/v1/marketplace/projects/{id}/complete,,TestMarketProjectsBindTheCustomer
+POST /api/v1/marketplace/projects/{id}/charges/{charge_id}/release,TestCustomerConstructionRealProcess,
+POST /api/v1/marketplace/projects/{id}/charges/{charge_id}/set-aside,TestCustomerConstructionRealProcess,
+POST /api/v1/marketplace/projects/{id}/complete,TestCustomerConstructionRealProcess,TestMarketProjectsBindTheCustomer
 POST /api/v1/marketplace/projects/{id}/consents,,
-GET /api/v1/marketplace/projects/{id}/defects,,
-POST /api/v1/marketplace/projects/{id}/defects,,
+GET /api/v1/marketplace/projects/{id}/defects,TestCustomerConstructionRealProcess,
+POST /api/v1/marketplace/projects/{id}/defects,TestCustomerConstructionRealProcess,
 GET /api/v1/marketplace/projects/{id}/files,,
-POST /api/v1/marketplace/projects/{id}/files,,
-GET /api/v1/marketplace/projects/{id}/files/{file_id}/link,,
-GET /api/v1/marketplace/projects/{id}/handover,,
-POST /api/v1/marketplace/projects/{id}/handover,,TestMarketProjectsBindTheCustomer
+POST /api/v1/marketplace/projects/{id}/files,TestCustomerConstructionRealProcess,
+GET /api/v1/marketplace/projects/{id}/files/{file_id}/link,TestCustomerConstructionRealProcess,
+GET /api/v1/marketplace/projects/{id}/handover,TestCustomerConstructionRealProcess,
+POST /api/v1/marketplace/projects/{id}/handover,TestCustomerConstructionRealProcess,TestMarketProjectsBindTheCustomer
 POST /api/v1/marketplace/projects/{id}/handover/photo,,
 GET /api/v1/marketplace/projects/{id}/inspections,TestMarketProjectsBindTheCustomer,
 GET /api/v1/marketplace/projects/{id}/milestones,,
-PUT /api/v1/marketplace/projects/{id}/milestones,,
-POST /api/v1/marketplace/projects/{id}/milestones/{milestone_id}/decision,,
-GET /api/v1/marketplace/projects/{id}/orders,,
+PUT /api/v1/marketplace/projects/{id}/milestones,TestCustomerConstructionRealProcess,
+POST /api/v1/marketplace/projects/{id}/milestones/{milestone_id}/decision,TestCustomerConstructionRealProcess,TestCustomerConstructionRealProcess
+GET /api/v1/marketplace/projects/{id}/orders,TestCustomerConstructionRealProcess,
 POST /api/v1/marketplace/projects/{id}/people,TestMarketProjectsBindTheCustomer,TestMarketProjectsBindTheCustomer
 POST /api/v1/marketplace/projects/{id}/people/answer,,
 DELETE /api/v1/marketplace/projects/{id}/people/{person_id},,
-POST /api/v1/marketplace/projects/{id}/start,,
-POST /api/v1/marketplace/projects/{id}/units,,
-POST /api/v1/marketplace/projects/{id}/units/record,,
+POST /api/v1/marketplace/projects/{id}/start,TestCustomerConstructionRealProcess,TestCustomerConstructionRealProcess
+POST /api/v1/marketplace/projects/{id}/units,TestCustomerConstructionRealProcess,
+POST /api/v1/marketplace/projects/{id}/units/record,TestCustomerConstructionRealProcess,
 GET /api/v1/marketplace/projects/{id}/works,,
-POST /api/v1/marketplace/projects/{id}/works,,
-POST /api/v1/marketplace/projects/{id}/works/{works_id}/approve,TestMarketProjectsBindTheCustomer,TestMarketProjectsBindTheCustomer
-GET /api/v1/marketplace/projects/{id}/works/{works_id}/quantities,,
-POST /api/v1/marketplace/projects/{id}/works/{works_id}/quantities,,TestMarketProjectsBindTheCustomer
+POST /api/v1/marketplace/projects/{id}/works,TestCustomerConstructionRealProcess,
+POST /api/v1/marketplace/projects/{id}/works/{works_id}/approve,TestCustomerConstructionRealProcess TestMarketProjectsBindTheCustomer,TestCustomerConstructionRealProcess TestMarketProjectsBindTheCustomer
+GET /api/v1/marketplace/projects/{id}/works/{works_id}/quantities,TestCustomerConstructionRealProcess,TestCustomerConstructionRealProcess
+POST /api/v1/marketplace/projects/{id}/works/{works_id}/quantities,TestCustomerConstructionRealProcess,TestMarketProjectsBindTheCustomer
 POST /api/v1/marketplace/projects/{id}/works/{works_id}/revoke,,
 GET /api/v1/marketplace/properties/categories,,
 DELETE /api/v1/marketplace/properties/recent,,
 GET /api/v1/marketplace/properties/recent,TestMarketSavedSearchAlertsAndComparisons,
 GET /api/v1/marketplace/properties/recommended,TestMarketSavedSearchAlertsAndComparisons,
-GET /api/v1/marketplace/properties/search,TestCrossServiceCertificationFlows TestHotelRoomsAreFoundByTheirNights TestMarketAreaFactsAreSourcedOrUnknown TestMarketCompanyRequestsKeepTheOffer TestMarketDiscoveryFindsOwnersAndCompanies TestMarketRentalApplicationIsDraftedAndSubmittedOnce,TestMarketDiscoveryFindsOwnersAndCompanies
-GET /api/v1/marketplace/properties/{id},TestHotelRoomsAreFoundByTheirNights TestMarketDiscoveryFindsOwnersAndCompanies TestMarketSavedSearchAlertsAndComparisons,TestMarketDiscoveryFindsOwnersAndCompanies
+GET /api/v1/marketplace/properties/search,TestCrossServiceCertificationFlows TestCustomerCompanyLeaseRealProcess TestCustomerConstructionRealProcess TestCustomerProtectionRealProcess TestHotelRoomsAreFoundByTheirNights TestMarketAreaFactsAreSourcedOrUnknown,TestMarketDiscoveryFindsOwnersAndCompanies
+GET /api/v1/marketplace/properties/{id},TestCustomerCompanyLeaseRealProcess TestCustomerConstructionRealProcess TestCustomerProtectionRealProcess TestHotelRoomsAreFoundByTheirNights TestMarketDiscoveryFindsOwnersAndCompanies TestMarketSavedSearchAlertsAndComparisons,TestMarketDiscoveryFindsOwnersAndCompanies
 GET /api/v1/marketplace/properties/{id}/area,TestMarketAreaFactsAreSourcedOrUnknown,
 GET /api/v1/marketplace/properties/{id}/cost,TestMarketDiscoveryFindsOwnersAndCompanies,
 POST /api/v1/marketplace/properties/{id}/media/{media_id}/link,,
@@ -400,7 +400,7 @@ DELETE /api/v1/marketplace/property-comparisons/{id}/shares/{share_id},TestMarke
 GET /api/v1/marketplace/property-preferences,,
 PUT /api/v1/marketplace/property-preferences,TestMarketSavedSearchAlertsAndComparisons,
 POST /api/v1/marketplace/protection-requests,TestMarketReportsPassOnFraudAndKeepSafety,TestMarketReportsPassOnFraudAndKeepSafety
-POST /api/v1/marketplace/purchase-offers,,TestMarketTransactionsWithAnOwner
+POST /api/v1/marketplace/purchase-offers,TestCustomerConstructionRealProcess,TestMarketTransactionsWithAnOwner
 POST /api/v1/marketplace/quotes,TestCrossServiceCertificationFlows TestMarketplaceCustomerDiscoveryCheckoutPaymentReviewAndFunnel,TestMarketplaceCustomerDiscoveryCheckoutPaymentReviewAndFunnel TestMarketplacePersonalDiscoveryAndSourceIsolation
 POST /api/v1/marketplace/references/answer,TestMarketTrustPassportProvesOnlyWhatWasChecked,TestMarketTrustPassportProvesOnlyWhatWasChecked
 POST /api/v1/marketplace/references/open,TestMarketTrustPassportProvesOnlyWhatWasChecked,
@@ -510,16 +510,16 @@ GET /api/v1/marketplace/stays/{id},TestCrossServiceCertificationFlows TestGuestA
 POST /api/v1/marketplace/stays/{id}/requests,TestCrossServiceCertificationFlows TestGuestAsksTheHotelThroughTheirStay,TestCrossServiceCertificationFlows TestGuestAsksTheHotelThroughTheirStay
 POST /api/v1/marketplace/stays/{id}/requests/{request_id}/withdraw,TestCrossServiceCertificationFlows TestGuestAsksTheHotelThroughTheirStay,
 GET /api/v1/marketplace/tasks,TestCompanyDealPassesToAColleague TestMarketTransactionsWithAnOwner,
-GET /api/v1/marketplace/transactions,TestBuyerFollowsTheBuildAndEscalates TestCompanyDealPassesToAColleague TestCustomerAsksForFinance TestCustomerOpensACode TestCustomerWritesAndReviews TestMarketAcquisitionsNameOnlyKnownPeople,
-GET /api/v1/marketplace/transactions/{id},TestCompanyDealPassesToAColleague TestMarketTransactionsWithAnOwner,TestCompanyDealPassesToAColleague TestMarketGroupsShareOnlyWhatTheyShould TestMarketTransactionsWithAnOwner
+GET /api/v1/marketplace/transactions,TestBuyerFollowsTheBuildAndEscalates TestCompanyDealPassesToAColleague TestCustomerAsksForFinance TestCustomerCompanyLeaseRealProcess TestCustomerConstructionRealProcess TestCustomerOpensACode,
+GET /api/v1/marketplace/transactions/{id},TestCompanyDealPassesToAColleague TestMarketTransactionsWithAnOwner,TestCompanyDealPassesToAColleague TestCustomerCompanyLeaseRealProcess TestMarketGroupsShareOnlyWhatTheyShould TestMarketTransactionsWithAnOwner
 GET /api/v1/marketplace/transactions/{id}/access,,
-POST /api/v1/marketplace/transactions/{id}/actions,TestBuyerFollowsTheBuildAndEscalates TestCompanyDealPassesToAColleague TestMarketAcquisitionsNameOnlyKnownPeople TestMarketGroupsShareOnlyWhatTheyShould TestMarketTransactionsWithAnOwner,TestCompanyDealPassesToAColleague TestMarketCompanyRequestsKeepTheOffer TestMarketGroupsShareOnlyWhatTheyShould TestMarketTransactionsWithAnOwner
+POST /api/v1/marketplace/transactions/{id}/actions,TestBuyerFollowsTheBuildAndEscalates TestCompanyDealPassesToAColleague TestCustomerCompanyLeaseRealProcess TestCustomerConstructionRealProcess TestMarketAcquisitionsNameOnlyKnownPeople TestMarketGroupsShareOnlyWhatTheyShould,TestCompanyDealPassesToAColleague TestMarketCompanyRequestsKeepTheOffer TestMarketGroupsShareOnlyWhatTheyShould TestMarketTransactionsWithAnOwner
 GET /api/v1/marketplace/transactions/{id}/files/{file_id}/link,,TestBuyerFollowsTheBuildAndEscalates
-GET /api/v1/marketplace/transactions/{id}/payment,,
-POST /api/v1/marketplace/transactions/{id}/payment,,
+GET /api/v1/marketplace/transactions/{id}/payment,TestCustomerCompanyLeaseRealProcess,TestCustomerCompanyLeaseRealProcess
+POST /api/v1/marketplace/transactions/{id}/payment,TestCustomerCompanyLeaseRealProcess,TestCustomerCompanyLeaseRealProcess
 GET /api/v1/marketplace/transactions/{id}/progress,TestBuyerFollowsTheBuildAndEscalates,TestBuyerFollowsTheBuildAndEscalates
-GET /api/v1/marketplace/trust-passport,TestMarketTrustPassportProvesOnlyWhatWasChecked,
-POST /api/v1/marketplace/trust-passport/checks,TestMarketTrustPassportProvesOnlyWhatWasChecked,TestMarketTrustPassportProvesOnlyWhatWasChecked
+GET /api/v1/marketplace/trust-passport,TestCustomerConstructionRealProcess TestMarketTrustPassportProvesOnlyWhatWasChecked,
+POST /api/v1/marketplace/trust-passport/checks,TestCustomerConstructionRealProcess TestMarketTrustPassportProvesOnlyWhatWasChecked,TestMarketTrustPassportProvesOnlyWhatWasChecked
 POST /api/v1/marketplace/trust-passport/items,TestMarketTrustPassportProvesOnlyWhatWasChecked,TestMarketTrustPassportProvesOnlyWhatWasChecked
 DELETE /api/v1/marketplace/trust-passport/items/{id},,
 PATCH /api/v1/marketplace/trust-passport/items/{id},,

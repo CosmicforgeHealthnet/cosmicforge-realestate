@@ -176,6 +176,16 @@ func (s *Service) applyCanonicalCoreEvent(ctx context.Context, event events.Enve
 			b, e = s.coreBindingByIntent(ctx, ref.IntentID)
 		}
 	}
+	if e != nil && ref.IntentID != ids.Nil {
+		// Late news of a payment that was put aside changes nothing here; money
+		// that arrives after all is an exception that payment-service holds.
+		var ended bool
+		if err := s.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT FROM ended_collections WHERE intent_id=$1)`, ref.IntentID).Scan(&ended); err != nil {
+			return err
+		} else if ended {
+			return s.InTx(ctx, func(ctx context.Context) error { return s.completeCoreEvent(ctx, event) })
+		}
+	}
 	if e != nil {
 		return e
 	}

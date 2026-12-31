@@ -6,10 +6,13 @@ import (
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
+	"strconv"
 )
 
 // AcceptedQuote is the published Financial Core locked-quote consumer contract.
 type AcceptedQuote struct {
+	// Ended counts the payments of the same business that failed before.
+	Ended            int             `json:"-"`
 	ID               ids.ID          `json:"quote_id"`
 	Domain           string          `json:"domain"`
 	BusinessRef      string          `json:"business_ref"`
@@ -70,7 +73,11 @@ func (p *WalletProvisioner) CreateAcceptedCollection(ctx context.Context, accoun
 	var out struct {
 		Data CollectionIntent `json:"data"`
 	}
-	e := p.Client.Do(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/payment-intents", IdempotencyKey: "owner-accepted:" + quote.BusinessRef, Body: map[string]any{
+	key := "owner-accepted:" + quote.BusinessRef // one payment at a time for one business
+	if quote.Ended > 0 {
+		key += ":" + strconv.Itoa(quote.Ended)
+	}
+	e := p.Client.Do(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/payment-intents", IdempotencyKey: key, Body: map[string]any{
 		"locked_quote_id": quote.ID, "wallet_id": quote.WalletID, "amount_minor": quote.AmountMinor, "currency": quote.Currency, "country": quote.Jurisdiction, "category": policy.Data.Key, "evidence_ref": quote.QuoteVersion, "policy_version": policy.Data.Version, "email": email, "requires_custody": policy.Data.RequiresCustody, "required_liquidity_minor": int64(0)}}, &out)
 	if e == nil && (out.Data.ID.ValidateV7() != nil || out.Data.WalletID != quote.WalletID || out.Data.AmountMinor != quote.AmountMinor || out.Data.Currency != quote.Currency || out.Data.LegalEntity != p.LegalEntity) {
 		e = fmt.Errorf("collection response context mismatch")

@@ -320,7 +320,7 @@ func (s *Service) CustomerBill(ctx context.Context, customer ids.ID, kind string
 		if out.Reason == "PROPERTY_ON_HOLD" {
 			out.CheckoutURL = ""
 		}
-		out.Payable = out.CheckoutURL != "" && err == nil
+		out.Payable = (out.CheckoutURL != "" || slices.Contains(paymentEnded, intent.State)) && err == nil
 		if intent.State == "VERIFIED_SUCCESS" || intent.State == "REVERSED" {
 			r, readErr := s.readCoreReceipt(ctx, bound)
 			if readErr != nil {
@@ -340,6 +340,59 @@ func (s *Service) CustomerBill(ctx context.Context, customer ids.ID, kind string
 
 // paymentDecided are the states in which the provider's page is no use.
 var paymentDecided = []string{"VERIFIED_SUCCESS", "VERIFIED_FAILURE", "CANCELLED", "REVERSED"}
+
+// paymentEnded are the states in which nothing was collected and nothing will
+// be. Money that a provider reports later is an exception of payment-service.
+var paymentEnded = []string{"VERIFIED_FAILURE", "CANCELLED"}
+
+// clearEnded puts a failed payment of a bill aside, so that a new one can
+// start, and says how many were put aside so far.
+func (s *Service) clearEnded(ctx context.Context, pay customerPayments, kind string, id ids.ID) (int, error) {
+	bound, err := s.coreBinding(ctx, kind, id)
+	if err == nil {
+		intent, err := pay.Collection(coreOwnerContext(ctx, bound.Business.OwnerID), bound.Intent.ID)
+		if err != nil {
+			return 0, downstream("payment-service", err)
+		}
+		if slices.Contains(paymentEnded, intent.State) {
+			if err = s.InTx(ctx, func(ctx context.Context) error { return s.setAside(ctx, bound, intent) }); err != nil {
+				return 0, err
+			}
+		}
+	}
+	return s.endedCollections(ctx, kind, id)
+}
+
+func (s *Service) endedCollections(ctx context.Context, kind string, id ids.ID) (n int, err error) {
+	err = s.dbq(ctx).QueryRow(ctx, `SELECT count(*) FROM ended_collections WHERE business_type=$1 AND business_id=$2`, kind, id).Scan(&n)
+	return n, err
+}
+
+func (s *Service) setAside(ctx context.Context, b CoreBinding, intent payment.CollectionIntent) error {
+	bindings, column, table := "financial_core_business_bindings", "business_id", coreBusinessTable(b.Business.Type)
+	if b.Business.Type == AggRentObligation {
+		bindings, column, table = "financial_core_collections", "obligation_id", "rent_obligations"
+	}
+	tx, now := mustTx(ctx), s.now()
+	tag, err := tx.Exec(ctx, `UPDATE `+bindings+` SET observed_state=$2,settlement_state=$3,updated_at=$4 WHERE intent_id=$1`, intent.ID, intent.State, intent.SettlementState, now)
+	if err != nil || tag.RowsAffected() == 0 {
+		return err // somebody else put it aside at the same moment
+	}
+	if _, err = tx.Exec(ctx, `INSERT INTO ended_collections(intent_id,quote_id,business_type,business_id,property_id,owner_account_id,state,binding,ended_at) SELECT b.intent_id,b.quote_id,$2,b.`+column+`,$3,$4,b.observed_state,to_jsonb(b),$5 FROM `+bindings+` b WHERE b.intent_id=$1`,
+		intent.ID, b.Business.Type, b.Business.PropertyID, b.Business.OwnerID, now); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM `+bindings+` WHERE intent_id=$1`, intent.ID); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `UPDATE `+table+` SET payment_intent_ref=NULL,last_payment_status=$3,last_checked_at=$4 WHERE id=$1 AND payment_intent_ref=$2`, b.Business.ID, intent.ID.String(), "FINANCIAL_CORE:"+intent.State, now); err != nil {
+		return err
+	}
+	if _, err = tx.Exec(ctx, `UPDATE customer_collections SET state='ENDED',reason_code=$3,updated_at=$4 WHERE business_type=$1 AND business_id=$2`, b.Business.Type, b.Business.ID, "PAYMENT_"+intent.State, now); err != nil {
+		return err
+	}
+	return s.record(ctx, "customer.payment_ended", b.Business.Type, b.Business.ID, map[string]any{"intent_id": intent.ID, "state": intent.State}, nil)
+}
 
 // heldFor gives something the same ID however often it is asked for.
 func heldFor(base ids.ID, parts ...string) ids.ID {
@@ -395,6 +448,15 @@ func (s *Service) PrepareCustomerCheckout(ctx context.Context, customer ids.ID, 
 	if out.Subject, err = s.ownerActs(ctx, b.OwnerID); err != nil {
 		return out, err
 	}
+	ended, err := s.clearEnded(ctx, pay, kind, id)
+	if err != nil {
+		return out, err
+	}
+	if ended > 0 { // the earlier payment is no longer named on the record
+		if b, err = s.customerBusiness(ctx, customer, kind, id); err != nil {
+			return out, err
+		}
+	}
 	var quote ids.ID
 	bound, err := s.coreBinding(ctx, kind, id)
 	if err == nil {
@@ -427,7 +489,11 @@ func (s *Service) PrepareCustomerCheckout(ctx context.Context, customer ids.ID, 
 		if _, _, err = s.ownerShares(ctx, pay, b, t.components); err != nil {
 			return out, err
 		}
-		quote = heldFor(b.ID, b.Type, "quote", in.Wallet.String(), policy.ID.String(), b.AgreementVersion)
+		parts := []string{b.Type, "quote", in.Wallet.String(), policy.ID.String(), b.AgreementVersion}
+		if ended > 0 {
+			parts = append(parts, itoa(ended))
+		}
+		quote = heldFor(b.ID, parts...)
 		q := payment.FeeQuote{ID: quote, Domain: "individual-owner", BusinessRef: b.Type + ":" + b.ID.String(), WalletID: in.Wallet, PayerType: b.PayerTypes[0],
 			PayerConsentRef: t.consent, LegalPartyRef: in.Party, QuoteVersion: policy.Version, AgreementRef: b.AgreementRef, AgreementVersion: b.AgreementVersion, PolicyID: policy.ID,
 			Currency: b.Currency, Jurisdiction: policy.Jurisdiction, Schedule: t.schedule, AmountMinor: t.total, Components: t.components}
@@ -445,7 +511,8 @@ func (s *Service) RecordCustomerCheckout(ctx context.Context, kind string, id id
 		return err
 	}
 	b, now := ev.Collection.Business, s.now()
-	tag, err := mustTx(ctx).Exec(ctx, `INSERT INTO customer_collections(business_type,business_id,property_id,owner_account_id,customer_ref_id,deposit_authority_id,next_attempt_at,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$7,$7) ON CONFLICT DO NOTHING`,
+	tag, err := mustTx(ctx).Exec(ctx, `INSERT INTO customer_collections(business_type,business_id,property_id,owner_account_id,customer_ref_id,deposit_authority_id,next_attempt_at,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$7,$7)
+ ON CONFLICT (business_type,business_id) DO UPDATE SET deposit_authority_id=excluded.deposit_authority_id,state='OPEN',reason_code=NULL,attempts=0,next_attempt_at=excluded.next_attempt_at,created_at=excluded.created_at,updated_at=excluded.updated_at WHERE customer_collections.state='ENDED'`,
 		kind, id, b.PropertyID, b.OwnerID, ev.Customer, ev.Deposit, now)
 	if err != nil || tag.RowsAffected() == 0 {
 		return err

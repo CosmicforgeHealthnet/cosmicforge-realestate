@@ -22,6 +22,7 @@ or provider data. Amounts are integers in minor units of one currency.
 |---|---|
 | The page is opened twice, two devices pay | One payment for one bill; a second collection goes to reconciliation |
 | The notice comes twice or late | Counted once |
+| The card is refused or the page expires | The bill says `FAILED` and can be paid again on a new page. The old attempt stays on record; money that still arrives for it is an exception for staff |
 | The hold ended before the money came | Review: confirm if still free, otherwise refund |
 | The outcome is unknown | `UNDER_REVIEW`; no new attempt before it is known |
 | A refund | Returns to the instrument that paid; the state follows the provider |
