@@ -150,8 +150,9 @@ func (s *Service) bill(ctx context.Context, c *Call) (AgreedBill, error) {
 }
 
 type startedBill struct {
-	Bill  AgreedBill
-	Fresh bool
+	Bill   AgreedBill
+	Fresh  bool
+	Holder ids.ID
 }
 
 func (s *Service) payBill(ctx context.Context, c *Call, in PayInput, key string) (startedBill, error) {
@@ -161,7 +162,13 @@ func (s *Service) payBill(ctx context.Context, c *Call, in PayInput, key string)
 		return out, err
 	}
 	if holder != c.Account {
-		return out, apperrors.PermissionDenied("Only the person who made the agreement can pay it from here.")
+		mine, err := s.takenOver(ctx, c.Account, r.ID)
+		if err != nil {
+			return out, err
+		}
+		if !mine {
+			return out, apperrors.PermissionDenied("Only the person who made the agreement can pay it from here.")
+		}
 	}
 	if b.State != "NOT_STARTED" && b.CheckoutURL != "" {
 		out.Bill = billView(r, in.Step, b)
@@ -183,23 +190,23 @@ func (s *Service) payBill(ctx context.Context, c *Call, in PayInput, key string)
 	if err != nil {
 		return out, err
 	}
-	purse, err := s.Cashier.Purse(ctx, c.Account, b.Currency)
+	purse, err := s.Cashier.Purse(ctx, holder, b.Currency)
 	if err != nil {
 		return out, err
 	}
 	body := map[string]any{"wallet_id": purse.Wallet, "party_ref": purse.Party, "email": email, "amount_minor": in.Amount}
 	if b.Deposit > 0 {
-		deposit, err := s.keepDeposit(ctx, c.Account, purse, b)
+		deposit, err := s.keepDeposit(ctx, holder, purse, b)
 		if err != nil {
 			return out, err
 		}
 		body["deposit_authority_id"] = deposit
 	}
 	var now sourceBill
-	if err = s.call(ctx, c.Account, ids.Nil, http.MethodPost, path+"/payment", key, body, &now); err != nil {
+	if err = s.call(ctx, holder, ids.Nil, http.MethodPost, path+"/payment", key, body, &now); err != nil {
 		return out, err
 	}
-	out.Bill, out.Fresh = billView(r, in.Step, now), true
+	out.Bill, out.Fresh, out.Holder = billView(r, in.Step, now), true, holder
 	return out, nil
 }
 
@@ -247,7 +254,7 @@ func (s *Service) billOpened(ctx context.Context, tx pgx.Tx, c *Call, _ PayInput
 	if !v.Fresh {
 		return Done[AgreedBill]{Body: v.Bill}, nil
 	}
-	if err := markRecords(ctx, tx, c.Account); err != nil {
+	if err := markRecords(ctx, tx, v.Holder); err != nil {
 		return Done[AgreedBill]{}, err
 	}
 	return done(v.Bill, "market.bill.opened", "market_record", v.Bill.Record, map[string]any{"amount_minor": v.Bill.Amount, "currency": v.Bill.Currency})

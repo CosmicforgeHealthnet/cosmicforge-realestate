@@ -282,6 +282,8 @@ func (h *handler) listByOwner(w http.ResponseWriter, r *http.Request) {
 
 type downloadBody struct {
 	Purpose string `json:"purpose"`
+	Size    string `json:"size"`
+	Mark    string `json:"mark"`
 }
 
 func (h *handler) download(w http.ResponseWriter, r *http.Request) {
@@ -301,7 +303,12 @@ func (h *handler) download(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, apperrors.InvalidRequest("purpose must be at most 100 characters."))
 		return
 	}
-	v, err := h.svc.RequestDownload(r.Context(), usecases.PrincipalFrom(r.Context()), id, b.Purpose)
+	want := usecases.Copy{Size: b.Size, Mark: b.Mark}
+	if err := want.Check(); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	v, err := h.svc.RequestDownload(r.Context(), usecases.PrincipalFrom(r.Context()), id, b.Purpose, want)
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return

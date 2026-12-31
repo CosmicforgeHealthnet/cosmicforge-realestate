@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/hex"
 	"errors"
+	"path"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -263,16 +265,23 @@ type DownloadView struct {
 	URL       string    `json:"url"`
 	Method    string    `json:"method"`
 	ExpiresAt time.Time `json:"expires_at"`
+	// Size is ORIGINAL when no copy was asked for or none can be made.
+	Size   string `json:"size"`
+	Marked bool   `json:"marked"`
 }
 
 // RequestDownload authorizes p and issues a short-lived signed URL.
 // Authorization happens here; the signed URL itself carries no authority
 // beyond its short lifetime. Privileged downloads are audited.
-func (s *Service) RequestDownload(ctx context.Context, p domain.Principal, id ids.ID, purpose string) (DownloadView, error) {
+func (s *Service) RequestDownload(ctx context.Context, p domain.Principal, id ids.ID, purpose string, want Copy) (DownloadView, error) {
 	var res downloadResult
-	err := database.WithTx(ctx, s.db, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
+	made, err := s.copyFor(ctx, p, id, purpose, want)
+	if err != nil {
+		return DownloadView{}, err
+	}
+	err = database.WithTx(ctx, s.db, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		var err error
-		res, err = s.download(ctx, tx, p, id, purpose)
+		res, err = s.download(ctx, tx, p, id, purpose, made)
 		return err
 	})
 	if err != nil {
@@ -288,7 +297,7 @@ type downloadResult struct {
 	denied error
 }
 
-func (s *Service) download(ctx context.Context, tx pgx.Tx, p domain.Principal, id ids.ID, purpose string) (downloadResult, error) {
+func (s *Service) download(ctx context.Context, tx pgx.Tx, p domain.Principal, id ids.ID, purpose string, made *madeCopy) (downloadResult, error) {
 	m, err := s.lock(ctx, tx, id)
 	if err != nil {
 		return downloadResult{denied: err}, nil
@@ -321,7 +330,13 @@ func (s *Service) download(ctx context.Context, tx pgx.Tx, p domain.Principal, i
 			return downloadResult{denied: domain.ErrNotFound()}, nil
 		}
 	}
-	url, err := s.store.CreateDownloadURL(ctx, storage.DownloadRequest{Key: m.StorageKey, Filename: m.Filename, ContentType: m.MimeType, TTL: ttl})
+	file := storage.DownloadRequest{Key: m.StorageKey, Filename: m.Filename, ContentType: m.MimeType, TTL: ttl}
+	size, marked := "ORIGINAL", false
+	if made != nil {
+		file.Key, file.ContentType, size, marked = made.key, "image/jpeg", made.size, made.marked
+		file.Filename = strings.TrimSuffix(m.Filename, path.Ext(m.Filename)) + "-" + strings.ToLower(size) + ".jpg"
+	}
+	url, err := s.store.CreateDownloadURL(ctx, file)
 	if err != nil {
 		return downloadResult{}, err
 	}
@@ -344,7 +359,7 @@ func (s *Service) download(ctx context.Context, tx pgx.Tx, p domain.Principal, i
 			return downloadResult{}, err
 		}
 	}
-	return downloadResult{view: DownloadView{MediaID: id, URL: url.URL, Method: url.Method, ExpiresAt: url.ExpiresAt}}, nil
+	return downloadResult{view: DownloadView{MediaID: id, URL: url.URL, Method: url.Method, ExpiresAt: url.ExpiresAt, Size: size, Marked: marked}}, nil
 }
 
 // GrantInput is an explicit read grant.

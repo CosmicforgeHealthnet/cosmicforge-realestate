@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"errors"
@@ -228,6 +229,12 @@ func (s *S3) DeleteObject(ctx context.Context, key string) error {
 	if err != nil && isNotFound(err) {
 		return nil
 	}
+	return err
+}
+
+func (s *S3) PutObject(ctx context.Context, key, contentType string, body []byte) error {
+	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{Bucket: aws.String(s.cfg.Bucket), Key: aws.String(key), ContentType: aws.String(contentType),
+		ContentLength: aws.Int64(int64(len(body))), Body: bytes.NewReader(body)})
 	return err
 }
 

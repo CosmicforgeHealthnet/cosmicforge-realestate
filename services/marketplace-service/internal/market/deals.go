@@ -50,14 +50,14 @@ func (s *Service) listRecords(ctx context.Context, c *Call) (RecordList, error) 
 		return out, err
 	}
 	const open = `(NOT r.state=ANY(` + closed + `) OR cardinality(r.next_actions)>0)`
-	out.Items, err = s.records(ctx, s.RT.Pool, `r.account_id=$1 AND r.ended_access_at IS NULL AND ($2='' OR r.family=$2) AND ($3='' OR `+open+`=($3='OPEN')) AND ($4::uuid IS NULL OR (r.changed_at,r.id)<(SELECT b.changed_at,b.id FROM market_records b WHERE b.id=$4 AND b.account_id=$1)) ORDER BY r.changed_at DESC,r.id DESC LIMIT $5`, c.Account, family, state, after, limit+1)
+	out.Items, err = s.records(ctx, s.RT.Pool, `(r.account_id=$1 AND r.ended_access_at IS NULL OR r.id IN (SELECT id FROM market_taken_over($1))) AND ($2='' OR r.family=$2) AND ($3='' OR `+open+`=($3='OPEN')) AND ($4::uuid IS NULL OR (r.changed_at,r.id)<(SELECT b.changed_at,b.id FROM market_records b WHERE b.id=$4)) ORDER BY r.changed_at DESC,r.id DESC LIMIT $5`, c.Account, family, state, after, limit+1)
 	if err != nil {
 		return out, err
 	}
 	if len(out.Items) > limit {
 		out.Items, out.Next = out.Items[:limit], out.Items[limit-1].ID.String()
 	}
-	rows, err := s.RT.Pool.Query(ctx, `SELECT r.family,count(*) FROM market_records r WHERE r.account_id=$1 AND r.ended_access_at IS NULL AND `+open+` GROUP BY 1`, c.Account)
+	rows, err := s.RT.Pool.Query(ctx, `SELECT r.family,count(*) FROM market_held($1) r WHERE `+open+` GROUP BY 1`, c.Account)
 	if err != nil {
 		return out, err
 	}
@@ -148,7 +148,13 @@ func (s *Service) readRecord(ctx context.Context, c *Call) (RecordPage, error) {
 	if err != nil {
 		return RecordPage{}, err
 	}
-	return s.recordPage(ctx, holder, id, current)
+	page, err := s.recordPage(ctx, holder, id, current)
+	if err == nil {
+		if page.Handed, err = s.handedAway(ctx, id); page.Handed && holder == c.Account {
+			page.Record.NextActions = []string{}
+		}
+	}
+	return page, err
 }
 
 // Access is how to get into an agreed viewing. The code is shown to the
@@ -386,7 +392,18 @@ func (s *Service) act(ctx context.Context, c *Call, in ActInput, key string) (Re
 		return RecordPage{}, err
 	}
 	if holder != c.Account && slices.Contains([]string{"CONFIRM_SIGNATURE", "SIGN", "CONFIRM_SHARE", "DECLINE_SHARE"}, in.Action) {
-		return RecordPage{}, apperrors.PermissionDenied("Only the person who is named can answer this.")
+		mine, err := s.takenOver(ctx, c.Account, id)
+		if err != nil {
+			return RecordPage{}, err
+		}
+		if !mine || strings.HasSuffix(in.Action, "_SHARE") {
+			return RecordPage{}, apperrors.PermissionDenied("Only the person who is named can answer this.")
+		}
+		name, err := person(ctx)
+		if err != nil {
+			return RecordPage{}, err
+		}
+		in.Statement = signedFor(in.Statement, name, s.RT.Now())
 	}
 	if in.Version != r.Version {
 		return RecordPage{}, apperrors.Conflict("VERSION_CONFLICT", "The record changed. Read it again.")

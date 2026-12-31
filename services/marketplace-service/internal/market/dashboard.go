@@ -32,8 +32,8 @@ type Task struct {
 
 func (s *Service) taskList(ctx context.Context, account ids.ID) ([]Task, error) {
 	rows, err := s.RT.Pool.Query(ctx, `WITH mine AS (
- SELECT r.*,NULL::uuid AS circle FROM market_records r WHERE r.account_id=$1 AND r.ended_access_at IS NULL
- UNION ALL SELECT r.*,x.circle_id FROM market_circle_members m JOIN market_circles c ON c.id=m.circle_id AND c.closed_at IS NULL JOIN market_circle_records x ON x.circle_id=c.id JOIN market_records r ON r.id=x.record_id AND r.account_id<>$1 AND r.ended_access_at IS NULL WHERE m.account_id=$1 AND m.state='ACTIVE' AND m.permissions && '{ACT,SIGN}'::text[])
+ SELECT r.*,NULL::uuid AS circle FROM market_held($1) r
+ UNION ALL SELECT r.*,x.circle_id FROM market_circle_members m JOIN market_circles c ON c.id=m.circle_id AND c.closed_at IS NULL JOIN market_circle_records x ON x.circle_id=c.id JOIN market_records r ON r.id=x.record_id AND r.account_id<>$1 AND r.ended_access_at IS NULL AND NOT market_handed_away(r) WHERE m.account_id=$1 AND m.state='ACTIVE' AND m.permissions && '{ACT,SIGN}'::text[])
  SELECT * FROM (
  SELECT 'RECORD' AS kind,id,family,title,state,(SELECT array_agg(a) FROM unnest(next_actions) a WHERE NOT a=ANY($2)) AS actions,respond_by AS due,circle FROM mine WHERE EXISTS (SELECT 1 FROM unnest(next_actions) a WHERE NOT a=ANY($2))
  UNION ALL SELECT 'APPLICATION_DRAFT',a.id,'APPLICATION',p.title,'DRAFT','{SUBMIT}',NULL,NULL FROM market_applications a JOIN market_properties p ON p.id=a.property_id WHERE a.account_id=$1 AND a.state='DRAFT'
@@ -105,7 +105,7 @@ type Calendar struct {
 }
 
 func (s *Service) days(ctx context.Context, account ids.ID, from, to time.Time, limit int) ([]Day, error) {
-	rows, err := s.RT.Pool.Query(ctx, `WITH r AS (SELECT * FROM market_records WHERE account_id=$1 AND ended_access_at IS NULL AND state NOT IN ('CANCELLED','WITHDRAWN','REJECTED','DECLINED','EXPIRED'))
+	rows, err := s.RT.Pool.Query(ctx, `WITH r AS (SELECT * FROM market_held($1) WHERE state NOT IN ('CANCELLED','WITHDRAWN','REJECTED','DECLINED','EXPIRED'))
  SELECT * FROM (
  SELECT CASE family WHEN 'VIEWING' THEN 'VIEWING' WHEN 'STAY' THEN 'CHECK_IN' WHEN 'REPAIR' THEN 'REPAIR_VISIT' ELSE family||'_STARTS' END AS kind,id,family,title,state,starts_at AS at,CASE WHEN family='VIEWING' THEN ends_at END AS until,family NOT IN ('VIEWING','REPAIR') AS day FROM r WHERE starts_at IS NOT NULL
  UNION ALL SELECT CASE family WHEN 'STAY' THEN 'CHECK_OUT' ELSE family||'_ENDS' END,id,family,title,state,ends_at,NULL,true FROM r WHERE ends_at IS NOT NULL AND family<>'VIEWING'
@@ -293,7 +293,7 @@ func (s *Service) home(ctx context.Context, c *Call) (Home, error) {
 			return err
 		},
 		"transactions": func() error {
-			rows, err := s.RT.Pool.Query(ctx, `SELECT family,count(*) FROM market_records r WHERE account_id=$1 AND ended_access_at IS NULL AND (NOT state=ANY(`+closed+`) OR cardinality(next_actions)>0) GROUP BY 1`, c.Account)
+			rows, err := s.RT.Pool.Query(ctx, `SELECT family,count(*) FROM market_held($1) r WHERE (NOT state=ANY(`+closed+`) OR cardinality(next_actions)>0) GROUP BY 1`, c.Account)
 			if err != nil {
 				return err
 			}

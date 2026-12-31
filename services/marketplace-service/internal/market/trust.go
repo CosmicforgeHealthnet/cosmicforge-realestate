@@ -772,6 +772,24 @@ func (s *Service) sharedPassport(w http.ResponseWriter, r *http.Request) {
 	s.reply(w, r, out, err)
 }
 
+// FileLink opens one file for a few minutes.
+type FileLink struct {
+	Media   ids.ID    `json:"media_id"`
+	URL     string    `json:"url"`
+	Method  string    `json:"method" schema:"enum=GET"`
+	Expires time.Time `json:"expires_at"`
+	Size    string    `json:"size" schema:"enum=ORIGINAL|THUMBNAIL|SMALL|LARGE"`
+	Marked  bool      `json:"marked"`
+}
+
+// handedOver is a link for somebody who is not the owner of a document. A
+// picture says when it was opened and by whom or for which opening, so that a
+// copy that travels on can be traced. No name is written on it.
+func (s *Service) handedOver(ctx context.Context, media, reader ids.ID) (json.RawMessage, error) {
+	ref := reader.String()
+	return s.RT.MediaCopy(ctx, media, "VIEW", "", "Shared copy "+s.RT.Now().UTC().Format("2006-01-02 15:04")+" UTC / "+strings.ToUpper(ref[len(ref)-8:]))
+}
+
 // sharedDocument gives a link of a few minutes to one file. Identity papers
 // are never handed on: the result of their check is what is shared.
 func (s *Service) sharedDocument(w http.ResponseWriter, r *http.Request) {
@@ -780,6 +798,7 @@ func (s *Service) sharedDocument(w http.ResponseWriter, r *http.Request) {
 		err = bad("media_id", "Name the document.")
 	}
 	var link json.RawMessage
+	opening := ids.New()
 	if err == nil {
 		err = inTx(r.Context(), s, func(ctx context.Context, tx pgx.Tx) error {
 			x, err := s.openShare(ctx, tx, in.Token)
@@ -794,12 +813,12 @@ func (s *Service) sharedDocument(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				return err
 			}
-			_, err = tx.Exec(ctx, `INSERT INTO market_trust_reads(id,share_id,action,item_id,reader) VALUES($1,$2,'DOCUMENT_LINK',$3,$4)`, ids.New(), x.id, item, in.Reader)
+			_, err = tx.Exec(ctx, `INSERT INTO market_trust_reads(id,share_id,action,item_id,reader) VALUES($1,$2,'DOCUMENT_LINK',$3,$4)`, opening, x.id, item, in.Reader)
 			return err
 		})
 	}
 	if err == nil {
-		link, err = s.RT.MediaLink(r.Context(), *in.MediaID, "VIEW")
+		link, err = s.handedOver(r.Context(), *in.MediaID, opening)
 	}
 	private(w)
 	s.reply(w, r, link, err)

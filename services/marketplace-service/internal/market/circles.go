@@ -441,7 +441,27 @@ func (s *Service) shareRecord(ctx context.Context, tx pgx.Tx, c *Call, in ShareR
 func (s *Service) reach(ctx context.Context, account, id ids.ID, permission string) (Record, ids.ID, error) {
 	r, err := s.record(ctx, s.RT.Pool, account, id)
 	if err == nil {
+		if permission != "VIEW" {
+			away, err := s.handedAway(ctx, id)
+			if err == nil && away {
+				err = apperrors.Conflict("HANDED_OVER", "A colleague took this over. You can still read it.")
+			}
+			return r, account, err
+		}
 		return r, account, nil
+	}
+	if yes, e := s.takenOver(ctx, account, id); e != nil {
+		return r, account, e
+	} else if yes {
+		rows, e := s.records(ctx, s.RT.Pool, `r.id=$1`, id)
+		var from ids.ID
+		if e == nil {
+			e = s.RT.Pool.QueryRow(ctx, `SELECT account_id FROM market_records WHERE id=$1`, id).Scan(&from)
+		}
+		if e != nil || len(rows) != 1 {
+			return r, account, errors.Join(e, err)
+		}
+		return rows[0], from, nil
 	}
 	var owner ids.ID
 	var can []string

@@ -22,7 +22,7 @@ func (s *Service) discoveryRoutes() []Route {
 		route("GET", "/properties/{id}/price-history", find, "The prices that were public, newest first", nil, typeOf[Page[anything]](), s.priceHistory, everyone),
 		route("GET", "/properties/{id}/area", area, "The surroundings of a place, with sources, and straight-line distances to up to five points", nil, typeOf[AreaPage](), s.area, everyone, q("to", "latitude,longitude; may be repeated")),
 		route("GET", "/properties/{id}/passport", find, "The verified public records of the property. A record is no guarantee of title", nil, typeOf[anything](), s.propertyPassport, everyone),
-		route("POST", "/properties/{id}/media/{media_id}/link", find, "A short-lived link to a picture or plan of a live place", nil, typeOf[anything](), s.media, everyone, keyless),
+		route("POST", "/properties/{id}/media/{media_id}/link", find, "A short-lived link to a picture or plan of a live place. A small copy saves data; other files than pictures stay ORIGINAL", nil, typeOf[FileLink](), s.media, everyone, keyless, q("size", "THUMBNAIL (320 pixels), SMALL (960) or LARGE (2048); without it the original")),
 		route("GET", "/areas/indicators", area, "Sourced facts and asking prices of an area. An indicator without a source says UNKNOWN", nil, typeOf[AreaPage](), s.areaIndicators, everyone, q("country", "Two letters, default NG"), q("state", "State or region"), q("city", "City"), q("area", "Neighbourhood")),
 		route("POST", "/property-comparisons/shared", side, "Open a comparison that somebody shared", typeOf[TokenInput](), typeOf[ComparisonPage](), s.sharedComparison, everyone, keyless),
 

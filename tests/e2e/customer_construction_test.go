@@ -548,7 +548,7 @@ func (s *shopper) claims(m managedListing, project string) {
 	names := map[any]bool{}
 	for _, u := range page {
 		if u["unit_type"] == "UNIT" {
-			names[u["name"]] = true
+			names[u["label"]] = true
 		}
 	}
 	if len(names) != 6 {
@@ -561,10 +561,10 @@ func (s *shopper) claims(m managedListing, project string) {
 	if mustStatus(t, units(own), 200).data(t, &again); len(again) != len(page) {
 		t.Fatalf("a repeated record made %d of %d", len(again), len(page))
 	}
-	var parcels struct{ Items []fields }
-	mustStatus(t, p.as(open, "GET", "/api/v1/property-operations/workspaces/"+space+"/properties", nil), 200).data(t, &parcels)
-	if len(parcels.Items) != 1 {
-		t.Fatalf("the workspace has %d properties", len(parcels.Items))
+	var parcels []fields
+	mustStatus(t, p.as(own, "GET", "/api/v1/owner/properties", nil), 200).data(t, &parcels)
+	if len(parcels) != 1 || parcels[0]["id"] != m.propertyID.String() {
+		t.Fatalf("the new owner has %v", parcels)
 	}
 	papers := mustStatus(t, p.as(own, "GET", "/api/v1/owner/properties/"+m.propertyID.String()+"/passport", nil), 200)
 	var passport struct {

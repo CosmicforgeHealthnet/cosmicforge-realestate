@@ -141,7 +141,7 @@ func (s *Service) dealFile(w http.ResponseWriter, r *http.Request) {
 			if err = s.call(r.Context(), holder, ids.Nil, http.MethodPost, deskPrefix+"/deal-files/"+file.String()+"/read", "read:"+ids.New().String(), map[string]any{}, &found); err != nil {
 				return nil, err
 			}
-			return s.RT.MediaLink(r.Context(), found.Media, "VIEW")
+			return s.handedOver(r.Context(), found.Media, c.Account)
 		}
 		if in.Room == nil {
 			return nil, apperrors.NotFound("FILE_NOT_FOUND", "There is no such file, or it is no longer shared.")
@@ -403,7 +403,7 @@ func (s *Service) dealRoutes() []Route {
 	const deals, safety, bills = "Purchases and remedies", "Safe visits", "Payments to owners"
 	return []Route{
 		get("/transactions/{id}/progress", deals, "Closing, conditions, building progress, approved changes, delay and shared documents of one deal", s.progress),
-		route("GET", "/transactions/{id}/files/{file_id}/link", deals, "A short-lived link to a document that the seller shared. The seller sees that it was read", nil, typeOf[anything](), s.dealFile),
+		route("GET", "/transactions/{id}/files/{file_id}/link", deals, "A short-lived link to a document that the seller shared. The seller sees that it was read, and pictures carry a mark with the time and the reader", nil, typeOf[FileLink](), s.dealFile),
 		get("/transactions/{id}/payment", bills, "What I owe on a rent, a deposit, a purchase step or a stay, its parts, and how its payment stands at the payment service", s.bill, q("step_id", "Of a purchase: the CLOSING step of its progress that I pay")),
 		remote(s, "POST", "/transactions/{id}/payment", bills, "Open the payment page for a bill. A bill has one payment, however often this is asked. Returning from the page proves nothing: read the bill again", s.payBill, s.billOpened),
 		get("/remedies", deals, "What I asked for when a promise was not kept. Answer through the transaction", s.remedies),

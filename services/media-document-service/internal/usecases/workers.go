@@ -181,7 +181,7 @@ func (s *Service) DeleteDue(ctx context.Context, owner string, batch int) (int, 
 	}
 	done := 0
 	for _, m := range claimed {
-		if err := s.store.DeleteObject(ctx, m.StorageKey); err != nil {
+		if err := errors.Join(s.dropCopies(ctx, m.MediaID), s.store.DeleteObject(ctx, m.StorageKey)); err != nil {
 			s.log.WarnContext(ctx, "object deletion failed; will retry", "media_id", m.MediaID.String(), "error", err.Error())
 			_ = s.q.RescheduleWork(ctx, s.db, db.RescheduleWorkParams{MediaID: m.MediaID, NextWorkAt: timePtr(s.now().Add(time.Minute)),
 				UpdatedAt: s.now(), Status: string(domain.StatusDeletePending)})

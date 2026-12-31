@@ -45,9 +45,12 @@ func TestCustomerBuyersRealProcess(t *testing.T) {
 	ben.call(200, "POST", "/group-invitations/answer", fields{"token": invite["token"], "accept": true})
 	var partner any
 	for _, m := range ada.call(200, "GET", "/groups/"+idIn(group), nil)["members"].([]any) {
-		if m.(fields)["name"] == "Ben" {
+		if m.(fields)["me"] == false {
 			partner = m.(fields)["id"]
 		}
+	}
+	if partner == nil {
+		t.Fatal("Ben did not join")
 	}
 	buyers := fields{"version": ada.call(200, "GET", path, nil)["version"], "group_id": group["id"], "buyers": []fields{{"kind": "PERSON", "name": "Ada Half", "share_bps": 6000}, {"kind": "PERSON", "name": "Ben Half", "member_id": partner, "share_bps": 4000}}}
 	ada.call(200, "POST", path+"/buyers", buyers)
@@ -91,6 +94,7 @@ func TestCustomerBuyersRealProcess(t *testing.T) {
 	// One person buys for a company, which is not that person.
 	dee := p.shopper("dee.signs@buyers.cross")
 	b := onboardBusinessAs(t, p, "Dee Holdings", "RC-771204")
+	b.must(b.owner, "POST", "/branches", fields{"name": "Lagos branch", "timezone": "Africa/Lagos", "currency": "NGN"}, 201)
 	single := p.managedListingOf(t, "corporate", "SALE", []string{"property.view"}, 0)
 	bought := dee.buys(single)
 	mandate := p.upload(dee.token, "DOCUMENT", "resolution.pdf", "application/pdf", pdf("board resolution"), fields{"document_type": "BOARD_RESOLUTION"})
@@ -113,20 +117,22 @@ func TestCustomerBuyersRealProcess(t *testing.T) {
 		t.Fatalf("a company's plot in a personal workspace: %d %s", r.status, r.body)
 	}
 	office := p.link(home, "POST", "/workspaces/import-origin", fields{"origin": "BUSINESS"}, 200)["id"].(string)
-	open := p.link(home, "POST", "/workspaces/"+office+"/switch", nil, 200)["access_token"].(string)
 	personal.receives(p, office)
-	holds := func(token, space string) int {
-		t.Helper()
-		var page struct{ Items []fields }
-		mustStatus(t, p.as(token, "GET", "/api/v1/property-operations/workspaces/"+space+"/properties", nil), 200).data(t, &page)
-		return len(page.Items)
+	held := b.must(b.owner, "GET", "/properties", nil, 200)
+	if n := strings.Count(string(held.body), `"code":"PUR-`); n != 1 {
+		t.Fatalf("the company has %d plots: %s", n, held.body)
 	}
-	if n := holds(open, office); n != 1 {
-		t.Fatalf("the company's workspace has %d properties", n)
+	var own []fields
+	mustStatus(t, p.as(personal.own, "GET", "/api/v1/owner/properties", nil), 200).data(t, &own)
+	if len(own) != 0 {
+		t.Fatalf("the representative personally has %v", own)
 	}
-	personal.open = p.link(home, "POST", "/workspaces/"+personal.space+"/switch", nil, 200)["access_token"].(string)
-	if n := holds(personal.open, personal.space); n != 0 {
-		t.Fatalf("the representative's own workspace has %d properties", n)
+	stranger := onboardBusinessAs(t, p, "Eve Holdings", "RC-771205")
+	if r := stranger.must(stranger.owner, "GET", "/properties", nil, 200); strings.Contains(string(r.body), `"code":"PUR-`) {
+		t.Fatalf("another company reads the plot: %s", r.body)
 	}
-	mustStatus(t, p.as(single.tok, "GET", "/api/v1/owner/properties/"+single.propertyID.String(), nil), 404)
+	// The seller keeps their own closed record, and nothing of the company's.
+	if kept := p.checked(p.as(single.tok, "GET", "/api/v1/owner/properties/"+single.propertyID.String(), nil), 200); kept["status"] != "ARCHIVED" {
+		t.Fatalf("the seller still holds %v", kept["status"])
+	}
 }

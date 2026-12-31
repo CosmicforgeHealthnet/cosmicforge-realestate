@@ -121,6 +121,11 @@ paths:
               additionalProperties: false
               properties:
                 purpose: {type: string, maxLength: 100}
+                size:
+                  type: string
+                  enum: [THUMBNAIL, SMALL, LARGE]
+                  description: A smaller JPEG of a JPEG, PNG or WebP picture, with a longest side of 320, 960 or 2048 pixels and without camera data. Other files stay ORIGINAL; the answer says which one the link opens.
+                mark: {type: string, maxLength: 80, description: "Printable ASCII that is drawn over a picture, for example who opened it and when. marked says whether that was possible."}
       responses:
         "200": {$ref: "#/components/responses/Download"}
         "403": {$ref: "#/components/responses/Error"}
@@ -281,6 +286,8 @@ components:
                   url: {type: string, format: uri}
                   method: {const: GET}
                   expires_at: {type: string, format: date-time}
+                  size: {enum: [ORIGINAL, THUMBNAIL, SMALL, LARGE], description: What the link opens.}
+                  marked: {type: boolean, description: The wanted mark is drawn over the picture.}
   schemas:
     UUIDv7: {type: string, format: uuid}
     Domain: {enum: [marketplace, individual-owner, business-operations, property-manager, artisan, professional-services, admin]}

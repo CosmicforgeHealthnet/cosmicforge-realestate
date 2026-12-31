@@ -106,13 +106,27 @@ func TestCustomerProtectionRealProcess(t *testing.T) {
 	if mustStatus(t, p.as(home.tok, "GET", "/api/v1/owner/applications?property_id="+home.propertyID.String(), nil), 200).data(t, &none); len(none) != 0 {
 		t.Fatalf("the owner received %v", none)
 	}
+	// The owner hears why, proves it anew and offers the home again.
+	again := func() {
+		t.Helper()
+		p.ownerCommand(home.tok, "/listings/"+home.listingID.String()+"/publish", nil)
+	}
+	stopped := func() bool {
+		t.Helper()
+		return p.checked(p.as(home.tok, "GET", "/api/v1/owner/listings/"+home.listingID.String(), nil), 200)["status"] == "PAUSED"
+	}
+	eventually(t, 90*time.Second, "the listing paused at its source", stopped)
+	if r := p.as(home.tok, "POST", "/api/v1/owner/listings/"+home.listingID.String()+"/publish", nil); r.status < 400 {
+		t.Fatalf("a home without a clearance went public: %s", r.body)
+	}
 	clears(p.checked(p.as(home.tok, "POST", passport+"/legal-reviews", fields{"intended_use": "RENT", "evidence": []ids.ID{deed}}), 201))
+	again()
 	eventually(t, 90*time.Second, "the cleared home back in the search", func() bool { return listed(eve) })
 
 	// Eve says it is her late father's house. A report alone stops nothing;
 	// a person holds the home while they look.
-	will := eve.p.upload(eve.token, "DOCUMENT", "will.pdf", "application/pdf", pdf("the will"), fields{"access_classification": "DOMAIN_RESTRICTED"})
-	claim := eve.call(201, "POST", "/cases", fields{"area": "FRAUD", "category": "FALSE_OWNERSHIP", "property_id": place, "statement": "This was my late father's house and it is not theirs to let.", "evidence": []ids.ID{will}})["case"].(fields)
+	will := eve.p.upload(eve.token, "DOCUMENT", "will.pdf", "application/pdf", pdf("the will"), fields{"document_type": "WILL"})
+	claim := eve.call(201, "POST", "/protection-requests", fields{"area": "FRAUD", "category": "FALSE_OWNERSHIP", "property_id": place, "statement": "This was my late father's house and it is not theirs to let.", "evidence": []ids.ID{will}})["case"].(fields)
 	ada.call(404, "GET", "/cases/"+idIn(claim), nil)
 	if !listed(ada) {
 		t.Fatal("a report alone removed the home")
@@ -149,6 +163,13 @@ func TestCustomerProtectionRealProcess(t *testing.T) {
 	clear := fields{"version": answered["version"], "decision": "CLEAR", "reason": "The transfer is documented"}
 	p.asStaff(first, "POST", "/cases/"+idIn(open)+"/decision", clear, 409)
 	p.asStaff(second, "POST", "/cases/"+idIn(open)+"/decision", clear, 200)
+	eventually(t, 90*time.Second, "the held listing paused at its source", stopped)
+	// The confirmed doubt took the old clearance, so the papers are read anew.
+	if r := p.as(home.tok, "POST", "/api/v1/owner/listings/"+home.listingID.String()+"/publish", nil); r.status != 422 {
+		t.Fatalf("the home went public on a revoked clearance: %d %s", r.status, r.body)
+	}
+	clears(p.checked(p.as(home.tok, "POST", passport+"/legal-reviews", fields{"intended_use": "RENT", "evidence": []ids.ID{deed}}), 201))
+	again()
 	eventually(t, 90*time.Second, "the cleared home back in the search", func() bool { return listed(ada) })
 	outcome := p.as(eve.token, "GET", "/api/v1/marketplace/cases/"+idIn(claim), nil)
 	if outcome.status != 200 || strings.Contains(string(outcome.body), "2019") || strings.Contains(string(outcome.body), home.mgrEmail) {

@@ -202,7 +202,7 @@ const closureDays = 30
 var kept = []string{"Receipts, agreements and records of completed transactions, for the period that the law requires.", "Open disputes until they are decided.", "Your Ownesto ID, as used. It is never given to anybody else.", "The record of a property stays with the property."}
 
 func (s *Service) obligations(ctx context.Context, q database.Querier, account ids.ID) ([]Obligation, error) {
-	rows, err := q.Query(ctx, `WITH r AS (SELECT * FROM market_records WHERE account_id=$1 AND ended_access_at IS NULL AND NOT state=ANY(`+closed+`))
+	rows, err := q.Query(ctx, `WITH r AS (SELECT * FROM market_held($1) WHERE NOT state=ANY(`+closed+`))
  SELECT * FROM (
  SELECT CASE WHEN family IN ('INQUIRY','VIEWING','APPLICATION','RENTAL_OFFER','PURCHASE_OFFER','LETTER_OF_INTENT') THEN 'OPEN_REQUESTS' WHEN family IN ('TENANCY','AGREEMENT','COMMERCIAL_LEASE','DEPOSIT','MOVE_IN','MOVE_OUT','RENEWAL','NOTICE','RENT','ACCESS') THEN 'AGREEMENTS' WHEN family IN ('PURCHASE','LAND','RESERVATION','CONDITION','MILESTONE','DEFECT') THEN 'PURCHASES' WHEN family IN ('STAY','STAY_EXTENSION') THEN 'STAYS' ELSE 'DISPUTES_AND_REPAIRS' END AS kind,
   count(*) AS n,(array_agg(id ORDER BY changed_at DESC))[1] AS example FROM r GROUP BY 1

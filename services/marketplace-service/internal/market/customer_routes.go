@@ -50,6 +50,9 @@ func (s *Service) customerRoutes() []Route {
 		command(s, "POST", "/group-invitations/answer", people, "Accept or decline an invitation", s.answerInvitation),
 		command(s, "PATCH", "/groups/{id}/members/{member_id}", people, "Change what a person may do, or end their part", s.changeMember),
 		command(s, "POST", "/groups/{id}/records", people, "Show one of my matters to the group, or stop it", s.shareRecord),
+		get("/groups/{id}/handovers", people, "The company's deals that passed from one colleague to another, or wait for an answer", s.handovers),
+		command(s, "POST", "/groups/{id}/handovers", people, "Hand a deal of the company to a colleague who may sign. Nothing changes before they agree", s.proposeHandover, created),
+		command(s, "POST", "/groups/{id}/handovers/{handover_id}/answer", people, "Take a deal over, or not. After that I act, sign and pay in it, and my colleague can only read it", s.answerHandover),
 		get("/groups/{id}/messages", people, "The conversation of the group since I joined", s.messages, q("cursor", "The next_cursor of the previous page")),
 		command(s, "POST", "/groups/{id}/messages", people, "Write to the group, or leave a notice", s.say, created),
 		get("/groups/{id}/expenses", people, "Shared costs and who bears what", s.expenses),
@@ -67,7 +70,7 @@ func (s *Service) customerRoutes() []Route {
 		command(s, "DELETE", "/trust-passport/shares/{share_id}", proof, "End a share at once", s.revokeTrustShare),
 		get("/trust-passport/shares/{share_id}/reads", proof, "Who opened a share and when", s.trustReads),
 		route("POST", "/trust-shares/open", proof, "Open what a customer shared", typeOf[SharedInput](), typeOf[SharedPassport](), s.sharedPassport, everyone, keyless),
-		route("POST", "/trust-shares/document", proof, "A link of a few minutes to one shared document", typeOf[SharedInput](), typeOf[anything](), s.sharedDocument, everyone, keyless),
+		route("POST", "/trust-shares/document", proof, "A link of a few minutes to one shared document. Pictures carry a mark with the time and the reference of this opening", typeOf[SharedInput](), typeOf[FileLink](), s.sharedDocument, everyone, keyless),
 		route("POST", "/references/open", proof, "Read what a customer asks a referee to confirm", typeOf[TokenInput](), typeOf[RefereeAsk](), s.readRefereeAsk, everyone, keyless),
 		route("POST", "/references/answer", proof, "Confirm or decline as a referee. The link works once", typeOf[RefereeAnswer](), typeOf[anything](), s.answerReferee, everyone, keyless),
 

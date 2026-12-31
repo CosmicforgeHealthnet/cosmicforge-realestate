@@ -22,6 +22,7 @@ import (
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
@@ -385,7 +386,8 @@ func (h propertyClaims) decide(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		linked, err = h.linked(ctx, c.Account)
+		// The application asks for itself: staff act for no account of it.
+		linked, err = h.linked(requestcontext.WithActor(ctx, requestcontext.Actor{}), c.Account)
 		return err
 	}, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		out, err := passport.DecideClaim(ctx, tx, id, who, linked, in, h.move, h.rt.Now())

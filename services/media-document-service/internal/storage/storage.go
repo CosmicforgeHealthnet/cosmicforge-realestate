@@ -55,6 +55,8 @@ type Storage interface {
 	GetObject(ctx context.Context, key string) (io.ReadCloser, ObjectInfo, error)
 	// DeleteObject is idempotent: deleting a missing object succeeds.
 	DeleteObject(ctx context.Context, key string) error
+	// PutObject writes a small object that this service made itself.
+	PutObject(ctx context.Context, key, contentType string, body []byte) error
 	CopyObject(ctx context.Context, srcKey, dstKey string) error
 	Ready(ctx context.Context) error
 

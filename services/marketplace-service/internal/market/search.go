@@ -598,17 +598,23 @@ func (s *Service) media(w http.ResponseWriter, r *http.Request) {
 	}
 	var out json.RawMessage
 	if err == nil {
-		out, err = s.RT.MediaLink(r.Context(), file, "marketplace property")
+		size := r.URL.Query().Get("size")
+		if size != "" && size != "THUMBNAIL" && size != "SMALL" && size != "LARGE" {
+			err = bad("size", "Ask for THUMBNAIL, SMALL or LARGE.")
+		} else {
+			out, err = s.RT.MediaCopy(r.Context(), file, "marketplace property", size, "")
+		}
 	}
 	s.reply(w, r, out, err)
 }
 
-// Backfill reads listings that Marketplace knew before it kept their places.
+// Backfill reads listings that Marketplace knew before it kept their places,
+// and those that a live check hid although their owner never took them down.
 func (s *Service) Backfill(ctx context.Context) error {
 	if s.Properties == nil {
 		return nil
 	}
-	rows, err := s.RT.Pool.Query(ctx, `SELECT listing_id,last_occurred_at,version_no FROM owner_listings o WHERE status='PUBLISHED' AND NOT EXISTS (SELECT 1 FROM market_properties p WHERE p.source='OWNER' AND p.listing_id=o.listing_id) AND place_checked_at<now()-interval '1 hour' ORDER BY place_checked_at LIMIT 20`)
+	rows, err := s.RT.Pool.Query(ctx, `SELECT listing_id,last_occurred_at,version_no FROM owner_listings o WHERE status='PUBLISHED' AND NOT EXISTS (SELECT 1 FROM market_properties p WHERE p.source='OWNER' AND p.listing_id=o.listing_id AND p.state='LIVE') AND place_checked_at<now()-interval '1 hour' ORDER BY place_checked_at LIMIT 20`)
 	if err != nil {
 		return err
 	}

@@ -143,6 +143,9 @@ func (a *App) Worker(ctx context.Context) (func(context.Context), *jetstream.Con
 			if _, err := a.Service.ExpireUploadSessions(ctx); err != nil {
 				return err
 			}
+			if err := a.Service.DropMarkedCopies(ctx); err != nil {
+				return err
+			}
 			if _, err := a.Idem.Purge(ctx); err != nil {
 				return err
 			}

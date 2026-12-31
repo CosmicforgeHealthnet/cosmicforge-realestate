@@ -400,4 +400,6 @@ type RecordPage struct {
 	Steps    []Step          `json:"timeline"`
 	Current  bool            `json:"checked_with_source"`
 	Property *Card           `json:"property"`
+	// Handed says that a colleague of the company holds this deal now.
+	Handed bool `json:"handed_over"`
 }

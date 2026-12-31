@@ -199,16 +199,58 @@ CREATE TABLE market_reward_uses (
 CREATE INDEX market_reward_uses_open ON market_reward_uses (created_at) WHERE state='REQUESTED';
 CREATE INDEX market_reward_uses_account ON market_reward_uses (account_id, id DESC);
 
+-- A company's deal passes from one colleague to another. It covers what
+-- belongs to the same listing at the same source, and what follows later.
+CREATE TABLE market_handovers (
+    id           uuid PRIMARY KEY,
+    circle_id    uuid NOT NULL REFERENCES market_circles(id),
+    record_id    uuid NOT NULL REFERENCES market_records(id),
+    from_account uuid NOT NULL REFERENCES domain_accounts(id),
+    asked_by     uuid NOT NULL REFERENCES domain_accounts(id),
+    to_account   uuid NOT NULL REFERENCES domain_accounts(id),
+    reason       text NOT NULL CHECK (length(reason) BETWEEN 3 AND 500),
+    state        text NOT NULL CHECK (state IN ('PROPOSED','ACCEPTED','DECLINED','REPLACED')),
+    answer_by    timestamptz NOT NULL,
+    answered_at  timestamptz,
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    CHECK (to_account<>from_account AND to_account<>asked_by)
+);
+CREATE UNIQUE INDEX market_handovers_open ON market_handovers (record_id) WHERE state='PROPOSED';
+CREATE INDEX market_handovers_from ON market_handovers (from_account) WHERE state='ACCEPTED';
+CREATE INDEX market_handovers_to ON market_handovers (to_account) WHERE state='ACCEPTED';
+CREATE INDEX market_handovers_circle ON market_handovers (circle_id,id);
+CREATE FUNCTION market_same_deal(a market_records, b market_records) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$
+ SELECT a.account_id=b.account_id AND a.source=b.source AND (a.id=b.id OR a.listing_id=b.listing_id OR a.parent_id=b.source_id OR b.parent_id=a.source_id OR a.parent_id=b.parent_id) IS TRUE
+$$;
+CREATE FUNCTION market_handed_away(r market_records) RETURNS boolean LANGUAGE sql STABLE AS $$
+ SELECT EXISTS (SELECT FROM market_handovers h JOIN market_records x ON x.id=h.record_id WHERE h.from_account=r.account_id AND h.state='ACCEPTED' AND market_same_deal(r,x))
+$$;
+CREATE FUNCTION market_taken_over(account uuid) RETURNS SETOF market_records LANGUAGE sql STABLE AS $$
+ SELECT r.* FROM market_records r WHERE r.ended_access_at IS NULL AND EXISTS (SELECT FROM market_handovers h JOIN market_records x ON x.id=h.record_id
+  WHERE h.to_account=account AND h.state='ACCEPTED' AND r.account_id=h.from_account AND market_same_deal(r,x))
+  AND r.account_id IN (SELECT from_account FROM market_handovers WHERE to_account=account AND state='ACCEPTED')
+$$;
+-- What a person holds now: their own deals less those that went to a
+-- colleague, and those that came from one.
+CREATE FUNCTION market_held(account uuid) RETURNS SETOF market_records LANGUAGE sql STABLE AS $$
+ SELECT r.* FROM market_records r WHERE r.account_id=account AND r.ended_access_at IS NULL AND NOT market_handed_away(r) UNION ALL SELECT * FROM market_taken_over(account)
+$$;
+
 -- +goose Down
 -- +goose StatementBegin
 DO $$
 BEGIN
-    IF EXISTS (SELECT 1 FROM market_partner_requests) OR EXISTS (SELECT 1 FROM market_reward_entries) OR EXISTS (SELECT 1 FROM market_deposit_keepers) OR EXISTS (SELECT 1 FROM market_cases WHERE area='HELP') THEN
+    IF EXISTS (SELECT 1 FROM market_partner_requests) OR EXISTS (SELECT 1 FROM market_reward_entries) OR EXISTS (SELECT 1 FROM market_deposit_keepers) OR EXISTS (SELECT 1 FROM market_handovers) OR EXISTS (SELECT 1 FROM market_cases WHERE area='HELP') THEN
         RAISE EXCEPTION 'retain partner requests, rewards and cases';
     END IF;
 END
 $$;
 -- +goose StatementEnd
+DROP FUNCTION market_held(uuid);
+DROP FUNCTION market_taken_over(uuid);
+DROP FUNCTION market_handed_away(market_records);
+DROP FUNCTION market_same_deal(market_records,market_records);
+DROP TABLE market_handovers;
 DROP TABLE market_reward_uses;
 DROP TABLE market_reward_entries;
 DROP TABLE market_referrals;

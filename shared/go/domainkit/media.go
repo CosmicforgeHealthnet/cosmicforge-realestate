@@ -110,12 +110,26 @@ func (rt *Runtime) ShareMediaWith(ctx context.Context, id ids.ID, services ...pl
 // MediaLink asks Media for a short-lived link to a file this service may
 // read. The caller has checked before that its person may see the file.
 func (rt *Runtime) MediaLink(ctx context.Context, id ids.ID, purpose string) (json.RawMessage, error) {
+	return rt.MediaCopy(ctx, id, purpose, "", "")
+}
+
+// MediaCopy is MediaLink to a smaller copy of a picture (THUMBNAIL, SMALL or
+// LARGE), or to one that a mark is drawn over. Other files open as they are;
+// size and marked in the answer say what the link opens.
+func (rt *Runtime) MediaCopy(ctx context.Context, id ids.ID, purpose, size, mark string) (json.RawMessage, error) {
 	if rt.Media == nil {
 		return nil, apperrors.Unavailable("Media is not configured.")
 	}
 	ctx = requestcontext.WithOrganization(requestcontext.WithActor(ctx, requestcontext.Actor{}), ids.Nil)
+	body := map[string]string{"purpose": purpose}
+	if size != "" {
+		body["size"] = size
+	}
+	if mark != "" {
+		body["mark"] = mark
+	}
 	var out struct{ Data json.RawMessage }
-	if err := rt.Media.Do(ctx, httpx.Request{Method: http.MethodPost, Path: "/internal/v1/media/" + url.PathEscape(id.String()) + "/download-url", Body: map[string]string{"purpose": purpose}}, &out); err != nil {
+	if err := rt.Media.Do(ctx, httpx.Request{Method: http.MethodPost, Path: "/internal/v1/media/" + url.PathEscape(id.String()) + "/download-url", Body: body}, &out); err != nil {
 		return nil, httpx.ToAppError(err)
 	}
 	return out.Data, nil
