@@ -286,7 +286,12 @@ def main():
                     if expected.count(old) != 1:
                         raise ValueError("review the business manager approval expiry check")
                     expected = expected.replace(old, new)
-            if name == "internal/http/commercial_manager_records.go":
+            if name in {
+                "internal/http/commercial_manager_records.go",
+                "internal/http/commercial_manager_commands.go",
+                "internal/http/commercial_manager_letting.go",
+                "tests/integration/market_desk_test.go",
+            }:
                 manager = runpy.run_path(str(HERE.parent / "owner_manager_changes.py"))
                 expected = manager["apply"](name, expected, "business")
             if args.seed and not dest.exists():

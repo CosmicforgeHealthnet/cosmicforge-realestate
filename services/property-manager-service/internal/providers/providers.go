@@ -25,6 +25,7 @@ import (
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/pagination"
 )
 
 const tag = "07 Field Work & Maintenance"
@@ -39,6 +40,7 @@ type Module struct {
 	rt                      *domainkit.Runtime
 	artisans, professionals Doer
 	ranker                  Ranker
+	stepUp                  func(context.Context) error
 }
 
 // New builds the module; a nil client fails that search closed. model may be
@@ -46,6 +48,9 @@ type Module struct {
 func New(rt *domainkit.Runtime, artisans, professionals Doer, model Ranker) *Module {
 	return &Module{rt: rt, artisans: artisans, professionals: professionals, ranker: model}
 }
+
+// WithStepUp uses the caller's current login for sensitive delegated decisions.
+func (m *Module) WithStepUp(verify func(context.Context) error) *Module { m.stepUp = verify; return m }
 
 // Routes declares the module's HTTP operations.
 func (m *Module) Routes() []api.Route {
@@ -58,7 +63,7 @@ func (m *Module) Routes() []api.Route {
 		a(http.MethodGet, "/supply-offers", 200, nil, m.supplyOffers(false), "Live goods, service or equipment offers available to this mandate.", append(mandate, api.Param{Name: "kind"}, api.Param{Name: "q"}, api.Param{Name: "region"}, api.Param{Name: "cursor"})...),
 		a(http.MethodGet, "/artisans", 200, nil, m.searchArtisans, "Verified, listed, available artisans for a live mandate, searched at artisan-service (trade, region, skill, availability); no contact details.",
 			append(mandate, api.Param{Name: "trade"}, api.Param{Name: "region"}, api.Param{Name: "skill"}, api.Param{Name: "availability"})...),
-		a(http.MethodGet, "/professionals", 200, nil, m.searchProfessionals, "Verified, listed professionals for a live mandate, searched at professional-services-service (profession, region, language).",
+		a(http.MethodGet, "/professionals", 200, nil, m.searchProfessionals, "Up to 20 verified, listed professionals under a live mandate with professionals.appoint. Filter by profession, region or language at professional-services-service.",
 			append(mandate, api.Param{Name: "profession"}, api.Param{Name: "region"}, api.Param{Name: "language"})...),
 		a(http.MethodPost, "/provider-matches", 200, matchInput{}, m.match, "Explainable artisan suggestions for a job: deterministic scored factors (trade, region, skill, availability, completed work, rework, fee within budget) or a configured model with deterministic fallback; suggestions never commit work, spend or access."),
 		a(http.MethodGet, "/maintenance-quotes", 200, nil, m.compareQuotes, "The source's quotes for a maintenance request (owner) or work order (Business) side by side: amount per currency, warranty, start and validity; cheapest, longest warranty and earliest start flagged per currency. Amounts are the source's; nothing is converted or combined.",
@@ -130,6 +135,10 @@ func (m *Module) searchProfessionals(w http.ResponseWriter, r *http.Request) {
 	md, err := m.liveMandate(r.Context(), r)
 	var items []map[string]any
 	if err == nil {
+		if !slices.Contains(md.Capabilities, appointCapability) {
+			domainkit.Fail(w, r, apperrors.PermissionDenied("This mandate does not let you work with professionals."))
+			return
+		}
 		items, err = m.search(r.Context(), m.professionals, "/internal/v1/professionals/search", filters(r.URL.Query(), "profession", "region", "language"))
 	}
 	if err != nil {
@@ -385,43 +394,57 @@ func (m *Module) sourceQuotes(ctx context.Context, md commands.Mandate, request 
 	if md.OrganisationID == nil {
 		return nil, apperrors.Unavailable("The mandate has no source organisation.")
 	}
-	var out struct {
-		PropertyID   ids.ID `json:"property_id"`
-		DelegationID ids.ID `json:"delegation_id"`
-		Items        []struct {
-			ID           string         `json:"id"`
-			ParentID     *string        `json:"parent_id"`
-			State        string         `json:"state"`
-			Counterparty string         `json:"counterparty_reference"`
-			AmountMinor  *int64         `json:"amount_minor"`
-			Currency     *string        `json:"currency"`
-			StartsAt     *string        `json:"starts_at"`
-			EndsAt       *string        `json:"ends_at"`
-			Attributes   map[string]any `json:"attributes"`
-		} `json:"items"`
-	}
-	v := url.Values{"account_id": {md.ManagerAccountID.String()}, "kind": {"vendor-quotes"}}
-	if err := m.rt.CallBusiness(ctx, *md.OrganisationID, http.MethodGet, "/manager-records/"+md.AssignmentID.String()+"?"+v.Encode(), "", nil, &out); err != nil {
-		return nil, err
-	}
-	if out.PropertyID != md.PropertyID || out.DelegationID != md.AssignmentID {
-		return nil, apperrors.Unavailable("Business did not confirm the requested delegation and property.")
-	}
-	for _, q := range out.Items {
-		if q.ParentID == nil || *q.ParentID != request.String() {
-			continue
+	v := url.Values{"account_id": {md.ManagerAccountID.String()}, "kind": {"vendor-quotes"}, "work_order_id": {request.String()}}
+	seen := map[string]bool{}
+	for {
+		var out struct {
+			Page         pagination.Page `json:"page"`
+			PropertyID   ids.ID          `json:"property_id"`
+			DelegationID ids.ID          `json:"delegation_id"`
+			Items        []struct {
+				ID           string         `json:"id"`
+				ParentID     *string        `json:"parent_id"`
+				State        string         `json:"state"`
+				Counterparty string         `json:"counterparty_reference"`
+				AmountMinor  *int64         `json:"amount_minor"`
+				Currency     *string        `json:"currency"`
+				StartsAt     *string        `json:"starts_at"`
+				EndsAt       *string        `json:"ends_at"`
+				Attributes   map[string]any `json:"attributes"`
+			} `json:"items"`
 		}
-		row := QuoteRow{ID: q.ID, Source: "BUSINESS", Provider: q.Counterparty, Status: q.State, AmountMinor: q.AmountMinor, EarliestStartAt: q.StartsAt, ValidUntil: q.EndsAt}
-		if q.Currency != nil {
-			row.Currency = *q.Currency
+		if err := m.rt.CallBusiness(ctx, *md.OrganisationID, http.MethodGet, "/manager-records/"+md.AssignmentID.String()+"?"+v.Encode(), "", nil, &out); err != nil {
+			return nil, err
 		}
-		if d, ok := q.Attributes["warranty_days"].(float64); ok {
-			days := int64(d)
-			row.WarrantyDays = &days
+		if out.PropertyID != md.PropertyID || out.DelegationID != md.AssignmentID {
+			return nil, apperrors.Unavailable("Business did not confirm the requested delegation and property.")
 		}
-		rows = append(rows, row)
+		for _, q := range out.Items {
+			if q.ParentID == nil || *q.ParentID != request.String() {
+				continue
+			}
+			row := QuoteRow{ID: q.ID, Source: "BUSINESS", Provider: q.Counterparty, Status: q.State, AmountMinor: q.AmountMinor, EarliestStartAt: q.StartsAt, ValidUntil: q.EndsAt}
+			if q.Currency != nil {
+				row.Currency = *q.Currency
+			}
+			if d, ok := q.Attributes["warranty_days"].(float64); ok {
+				days := int64(d)
+				row.WarrantyDays = &days
+			}
+			rows = append(rows, row)
+		}
+		if !out.Page.HasMore {
+			return rows, nil
+		}
+		next := out.Page.NextCursor
+		// Fail closed on partial results. A cheapest flag based on one page
+		// would mislead the manager. Never retry a cyclic source cursor.
+		if next == nil || *next == "" || len(*next) > 1024 || seen[*next] || len(out.Items) == 0 {
+			return nil, apperrors.Unavailable("Business did not confirm the complete quote list.")
+		}
+		seen[*next] = true
+		v.Set("cursor", *next)
 	}
-	return rows, nil
 }
 
 // flagQuotes marks, per currency and among unexpired quotes with an amount,
@@ -437,20 +460,31 @@ func flagQuotes(rows []QuoteRow, now time.Time) {
 		}
 	}
 	best := func(flag string, better func(a, b QuoteRow) bool, has func(QuoteRow) bool) {
-		winners := map[string]int{}
+		winners := map[string][]int{}
 		for i, q := range rows {
 			if (q.Status != "SUBMITTED" && q.Status != "RECEIVED") || q.Currency == "" || q.Expired || q.AmountMinor == nil || !has(q) {
 				continue
 			}
-			if j, ok := winners[q.Currency]; !ok || better(q, rows[j]) {
-				winners[q.Currency] = i
+			if js := winners[q.Currency]; len(js) == 0 || better(q, rows[js[0]]) {
+				winners[q.Currency] = []int{i}
+			} else if !better(rows[js[0]], q) {
+				winners[q.Currency] = append(js, i)
 			}
 		}
-		for _, i := range winners {
-			rows[i].Flags = append(rows[i].Flags, flag)
+		for _, group := range winners {
+			for _, i := range group {
+				rows[i].Flags = append(rows[i].Flags, flag)
+			}
 		}
 	}
 	best("CHEAPEST", func(a, b QuoteRow) bool { return *a.AmountMinor < *b.AmountMinor }, func(QuoteRow) bool { return true })
 	best("LONGEST_WARRANTY", func(a, b QuoteRow) bool { return *a.WarrantyDays > *b.WarrantyDays }, func(q QuoteRow) bool { return q.WarrantyDays != nil && *q.WarrantyDays > 0 })
-	best("EARLIEST_START", func(a, b QuoteRow) bool { return *a.EarliestStartAt < *b.EarliestStartAt }, func(q QuoteRow) bool { return q.EarliestStartAt != nil })
+	start := func(q QuoteRow) (time.Time, bool) {
+		if q.EarliestStartAt == nil {
+			return time.Time{}, false
+		}
+		t, err := time.Parse(time.RFC3339, *q.EarliestStartAt)
+		return t, err == nil
+	}
+	best("EARLIEST_START", func(a, b QuoteRow) bool { x, _ := start(a); y, _ := start(b); return x.Before(y) }, func(q QuoteRow) bool { _, ok := start(q); return ok })
 }

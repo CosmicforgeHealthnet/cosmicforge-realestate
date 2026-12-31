@@ -30,29 +30,16 @@ type managedAgreement struct {
 // at the published price; both accept; the owner binds; the agreement is
 // ACTIVE in property-manager-service.
 func (p *platformEnv) activeManagedAgreement(t *testing.T, tag string, rule map[string]any) managedAgreement {
-	t.Helper()
-	tok, ownerID := p.activeOwner(t)
-	pdf := func(s string) []byte { return append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(s), 200)...) }
-	mgrTok, mgrID := p.domainAccount(platform.DomainPropertyManager, tag+"-"+ids.New().String()[24:]+"@pm.e2e")
-	m := managedAgreement{tok: tok, mgrTok: mgrTok, ownerID: ownerID, mgrID: mgrID}
-	m.pm = func(method, path string, body any) response {
-		return p.asUser(mgrTok, method, "/api/v1/property-manager"+path, body, ids.New().String())
-	}
-	m.owner = func(method, path string, body any) response {
-		return p.asUser(tok, method, "/api/v1/owner"+path, body, ids.New().String())
-	}
-	idDoc := p.upload(t, tok, "VERIFICATION_DOCUMENT", "application/pdf", "NATIONAL_ID", pdf("identity "))
-	dataMap(t, m.owner("POST", "/verification", map[string]any{"evidence": []map[string]any{{"media_id": idDoc, "evidence_type": "ID_DOCUMENT_FRONT"}}}), 201)
-	testkit.Eventually(t, 45*time.Second, func() bool {
-		r := p.asUser(tok, "GET", "/api/v1/owner/verification", nil, "")
-		return r.status == 200 && strings.Contains(string(r.body), `"status":"VERIFIED"`)
-	}, "owner identity never verified")
-	deed := p.upload(t, tok, "DOCUMENT", "application/pdf", "DEED_OF_ASSIGNMENT", pdf("deed "))
-	propertyID, _ := p.primaryListing(tok, "RESIDENTIAL", "APARTMENT", "RENT_LONG_TERM", map[string]any{"furnishing": "SEMI_FURNISHED", "min_term_months": 12},
-		map[string]any{"currency": "NGN", "base_amount_minor": 360000000, "base_period": "YEAR", "payment_cycle": "ANNUAL", "deposit_amount_minor": 50000000}, 3, deed)
-	m.propertyID = propertyID.String()
-	p.secureOwnerFixture(tok)
+	return p.createManagedAgreement(t, tag, rule, false)
+}
 
+func (p *platformEnv) createManagedAgreement(t *testing.T, tag string, rule map[string]any, browser bool) managedAgreement {
+	t.Helper()
+	m := p.managerListing(t, func() (string, ids.ID) {
+		return p.domainAccount(platform.DomainPropertyManager, tag+"-"+ids.New().String()[24:]+"@pm.e2e")
+	})
+	mgrTok := m.mgrTok
+	pdf := func(s string) []byte { return append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(s), 200)...) }
 	mgrDoc := p.upload(t, mgrTok, "VERIFICATION_DOCUMENT", "application/pdf", "NATIONAL_ID", pdf("manager identity "))
 	vc := dataMap(t, m.pm("POST", "/verification-cases", map[string]any{"verification_type": "IDENTITY"}), 201)
 	vid := vc["id"].(string)
@@ -73,7 +60,39 @@ func (p *platformEnv) activeManagedAgreement(t *testing.T, tag string, rule map[
 	prof := dataMap(t, m.pm("GET", "/profile", nil), 200)
 	dataMap(t, m.pm("POST", "/profile/publish", map[string]any{"consent": true, "version": prof["version"]}), 200)
 
-	quote := dataMap(t, m.owner("POST", "/manager-quotes", map[string]any{"profile_id": prof["id"], "price_book_id": book, "property_id": propertyID,
+	return p.appointPublishedManager(t, m, prof["id"].(string), book, browser)
+}
+
+func (p *platformEnv) managerListing(t *testing.T, register func() (string, ids.ID)) managedAgreement {
+	t.Helper()
+	tok, ownerID := p.activeOwner(t)
+	pdf := func(s string) []byte { return append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(s), 200)...) }
+	mgrTok, mgrID := register()
+	m := managedAgreement{tok: tok, mgrTok: mgrTok, ownerID: ownerID, mgrID: mgrID}
+	m.pm = func(method, path string, body any) response {
+		return p.asUser(mgrTok, method, "/api/v1/property-manager"+path, body, ids.New().String())
+	}
+	m.owner = func(method, path string, body any) response {
+		return p.asUser(tok, method, "/api/v1/owner"+path, body, ids.New().String())
+	}
+	idDoc := p.upload(t, tok, "VERIFICATION_DOCUMENT", "application/pdf", "NATIONAL_ID", pdf("identity "))
+	dataMap(t, m.owner("POST", "/verification", map[string]any{"evidence": []map[string]any{{"media_id": idDoc, "evidence_type": "ID_DOCUMENT_FRONT"}}}), 201)
+	testkit.Eventually(t, 45*time.Second, func() bool {
+		r := p.asUser(tok, "GET", "/api/v1/owner/verification", nil, "")
+		return r.status == 200 && strings.Contains(string(r.body), `"status":"VERIFIED"`)
+	}, "owner identity never verified")
+	deed := p.upload(t, tok, "DOCUMENT", "application/pdf", "DEED_OF_ASSIGNMENT", pdf("deed "))
+	propertyID, _ := p.primaryListing(tok, "RESIDENTIAL", "APARTMENT", "RENT_LONG_TERM", map[string]any{"furnishing": "SEMI_FURNISHED", "min_term_months": 12},
+		map[string]any{"currency": "NGN", "base_amount_minor": 360000000, "base_period": "YEAR", "payment_cycle": "ANNUAL", "deposit_amount_minor": 50000000}, 3, deed)
+	m.propertyID = propertyID.String()
+	p.secureOwnerFixture(tok)
+
+	return m
+}
+
+func (p *platformEnv) appointPublishedManager(t *testing.T, m managedAgreement, profile, book string, browser bool) managedAgreement {
+	t.Helper()
+	quote := dataMap(t, m.owner("POST", "/manager-quotes", map[string]any{"profile_id": profile, "price_book_id": book, "property_id": m.propertyID,
 		"billing_start": time.Now().UTC().Format("2006-01-02"), "term_months": 12}), 201)
 	appt := dataMap(t, m.owner("POST", "/manager-appointments", map[string]any{"quote_id": quote["id"]}), 201)
 	var request map[string]any
@@ -81,10 +100,39 @@ func (p *platformEnv) activeManagedAgreement(t *testing.T, tag string, rule map[
 		request = firstItem(t, m.pm("GET", "/appointment-requests", nil))
 		return request != nil && request["id"] == appt["id"]
 	}, "appointment request never reached the manager")
-	accepted := dataMap(t, m.pm("POST", "/appointment-requests/"+appt["id"].(string)+"/accept", map[string]any{"version": request["version"]}), 200)
-	m.agreementID = accepted["agreement_id"].(string)
+	if browser {
+		email := dataMap(t, m.pm("GET", "/me", nil), 200)["email"].(string)
+		alternative := func(months int) string {
+			q := dataMap(t, m.owner("POST", "/manager-quotes", map[string]any{"profile_id": profile, "price_book_id": book, "property_id": m.propertyID, "billing_start": time.Now().UTC().Format("2006-01-02"), "term_months": months}), 201)
+			return dataMap(t, m.owner("POST", "/manager-appointments", map[string]any{"quote_id": q["id"]}), 201)["id"].(string)
+		}
+		decline, scope := alternative(6), alternative(9)
+		runManagerClient(t, p, email, freeAddr(t), "appointment-browser.mjs", "PM_TEST_REQUEST="+appt["id"].(string), "PM_TEST_DECLINE="+decline, "PM_TEST_SCOPE="+scope)
+		for id, state := range map[string]string{decline: "DECLINED", scope: "REQUOTE_REQUIRED"} {
+			result := dataMap(t, m.pm("GET", "/appointment-requests/"+id, nil), 200)
+			if result["state"] != state || result["agreement_id"] != nil || result["reason"] == nil {
+				t.Fatalf("alternative decision %v", result["state"])
+			}
+			mustStatus(t, m.pm("POST", "/appointment-requests/"+id+"/accept", map[string]any{"version": result["version"]}), 409)
+		}
+		agreement := firstItem(t, m.pm("GET", "/agreements", nil))
+		if agreement == nil || agreement["state"] != "PENDING_SIGNATURES" {
+			t.Fatal("manager signature alone must not activate a mandate")
+		}
+		m.agreementID = agreement["id"].(string)
+	} else {
+		accepted := dataMap(t, m.pm("POST", "/appointment-requests/"+appt["id"].(string)+"/accept", map[string]any{"version": request["version"]}), 200)
+		m.agreementID = accepted["agreement_id"].(string)
+	}
 	agreement := dataMap(t, m.pm("GET", "/agreements/"+m.agreementID, nil), 200)
-	dataMap(t, m.pm("POST", "/agreements/"+m.agreementID+"/accept", map[string]any{"digest": agreement["digest"]}), 200)
+	if browser {
+		receipts, ok := agreement["acceptances"].([]any)
+		if !ok || len(receipts) != 1 || receipts[0].(map[string]any)["party"] != "MANAGER" || receipts[0].(map[string]any)["digest"] != agreement["digest"] {
+			t.Fatal("manager consent must match the pending agreement digest")
+		}
+	} else {
+		dataMap(t, m.pm("POST", "/agreements/"+m.agreementID+"/accept", map[string]any{"digest": agreement["digest"]}), 200)
+	}
 	dataMap(t, m.owner("POST", "/manager-agreements/"+m.agreementID+"/accept", map[string]any{"digest": agreement["digest"]}), 200)
 	testkit.Eventually(t, 60*time.Second, func() bool {
 		return dataMap(t, m.pm("GET", "/agreements/"+m.agreementID, nil), 200)["state"] == "ACTIVE"
@@ -127,7 +175,18 @@ func (p *platformEnv) managerFeePolicy(t *testing.T) string {
 // final fee: after termination the settled fee lets the BALANCES item
 // resolve and the handover complete.
 func TestPMJ15ManagerFeePaidByOwnerRealProcess(t *testing.T) {
-	p := startOwnerPlatformOpts(t, map[string]string{pmCanonicalFixture: "1"}, true, true, true)
+	managerFeePaidByOwner(t, false)
+}
+func managerFeePaidByOwner(t *testing.T, browser bool) {
+	t.Helper()
+	var p *platformEnv
+	var full *crossEnv
+	if browser {
+		full = startManagerTransfer(t)
+		p = full.platformEnv
+	} else {
+		p = startOwnerPlatformOpts(t, map[string]string{pmCanonicalFixture: "1"}, true, true, true)
+	}
 	p.managerFeePolicy(t)
 	m := p.activeManagedAgreement(t, "j15", map[string]any{"model": "FIXED_PER_UNIT", "currency": "NGN", "interval": "MONTHLY", "unit_amount_minor": 5000000})
 
@@ -191,6 +250,10 @@ func TestPMJ15ManagerFeePaidByOwnerRealProcess(t *testing.T) {
 		return handover != nil && handover["agreement_id"] == m.agreementID && handover["state"] == "OPEN"
 	}, "PM never opened the handover")
 	hid := handover["id"].(string)
+	if browser {
+		runManagerFinance(t, full, m, fid, hid, amount-amount/10)
+		return
+	}
 	for _, it := range []string{"KEYS", "DOCUMENTS", "OPEN_TASKS"} {
 		dataMap(t, m.pm("POST", "/handover-cases/"+hid+"/items", map[string]any{"item": it, "state": "DONE"}), 200)
 	}

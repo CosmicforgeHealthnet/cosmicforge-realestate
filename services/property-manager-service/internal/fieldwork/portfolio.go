@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/api"
 	"net/http"
 	"net/url"
 	"slices"
@@ -33,6 +34,7 @@ type PortfolioItem struct {
 	PropertyID         ids.ID     `json:"property_id"`
 	SourceState        string     `json:"source_state"`
 	SourceVersion      int64      `json:"source_version"`
+	SupplyVersion      int64      `json:"supply_version"`
 	Capabilities       []string   `json:"capabilities"`
 	EndsAt             *time.Time `json:"ends_at"`
 	AgreementID        *ids.ID    `json:"agreement_id"`
@@ -48,11 +50,11 @@ type PortfolioItem struct {
 // live member of the holding firm with a firm-wide role or a scope grant.
 const portfolioSQL = `WITH firms_of AS (SELECT s.id AS membership_id,s.firm_id,r.all_mandates,r.capabilities FROM staff_memberships s JOIN firm_roles r ON r.id=s.role_id WHERE s.account_id=$1 AND s.state='ACTIVE' AND s.effective_from<=now() AND (s.effective_to IS NULL OR s.effective_to>now()) AND EXISTS(SELECT 1 FROM manager_firms mf WHERE mf.id=s.firm_id AND mf.state='ACTIVE')),
 p AS (
- SELECT 'OWNER' AS src,m.id,m.owner_assignment_id AS assignment_id,NULL::uuid AS organisation_id,m.property_id,m.owner_status AS state,m.owner_version AS sv,m.capabilities,m.ends_at,m.agreement_id,m.firm_id,
+ SELECT 'OWNER' AS src,m.id,m.owner_assignment_id AS assignment_id,NULL::uuid AS organisation_id,m.property_id,m.owner_status AS state,m.owner_version AS sv,m.permission_version AS supply_version,m.capabilities,m.ends_at,m.agreement_id,m.firm_id,
    greatest(m.updated_at,coalesce(m.last_verified_at,m.updated_at)) AS synced,(m.owner_status IN ('ACTIVE','EXPIRING') AND m.starts_at<=now() AND m.ends_at>now()) AS live,m.manager_account_id
  FROM owner_mandates m
  UNION ALL
- SELECT 'BUSINESS',m.id,m.business_assignment_id,m.organisation_id,m.property_id,m.business_state,m.business_version,m.capabilities,m.ends_at,m.agreement_id,m.firm_id,
+ SELECT 'BUSINESS',m.id,m.business_assignment_id,m.organisation_id,m.property_id,m.business_state,m.business_version,m.business_version,m.capabilities,m.ends_at,m.agreement_id,m.firm_id,
    greatest(m.updated_at,coalesce(m.last_verified_at,m.updated_at)),(m.state='ACTIVE' AND m.business_state IN ('ACTIVE','EXPIRING') AND (m.ends_at IS NULL OR m.ends_at>now())),m.manager_account_id
  FROM mandates m)
  ,visible AS (
@@ -74,7 +76,7 @@ const portfolioPageSQL = portfolioSQL + `, matches AS MATERIALIZED (
  SELECT * FROM matches ORDER BY synced DESC,src,id LIMIT $9 OFFSET $10
 ), details AS (
  SELECT p.src AS mandate_source,p.id AS mandate_id,p.assignment_id AS source_assignment_id,p.organisation_id,p.property_id,
- p.state AS source_state,p.sv AS source_version,p.capabilities,p.ends_at,p.agreement_id,p.firm_id,p.synced AS last_synced_at,p.freshness,
+ p.state AS source_state,p.sv AS source_version,p.supply_version,p.capabilities,p.ends_at,p.agreement_id,p.firm_id,p.synced AS last_synced_at,p.freshness,
  CASE WHEN $11 THEN 0 ELSE (SELECT count(*) FROM field_tasks t WHERE t.mandate_source=p.src AND t.mandate_id=p.id
  AND t.state NOT IN ('COMPLETED','CANCELLED') AND ` + taskVisibility + `) END AS open_tasks,
  CASE WHEN $11 AND p.firm_id IS NOT NULL THEN ARRAY(
@@ -122,19 +124,7 @@ func (m *Module) loadPortfolio(ctx context.Context, actor ids.ID, q url.Values, 
 	return out, err
 }
 
-func pageBounds(q url.Values) (int, int, error) {
-	limit, offset := 500, 0
-	for key, dst := range map[string]*int{"limit": &limit, "offset": &offset} {
-		if q.Has(key) {
-			n, err := strconv.Atoi(q.Get(key))
-			if err != nil || n < 0 || n > 10000000 || key == "limit" && (n < 1 || n > 500) {
-				return 0, 0, apperrors.InvalidRequest("Use a limit of 1–500 and a nonnegative offset.")
-			}
-			*dst = n
-		}
-	}
-	return limit, offset, nil
-}
+func pageBounds(q url.Values) (int, int, error) { return api.PageBounds(q, 500) }
 
 func (m *Module) portfolio(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
@@ -304,7 +294,7 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 	}
 	rows.Close()
 	var overdue, pendingApprovals, unknownCommands, openReconciliation int
-	if err = m.rt.Pool.QueryRow(ctx, portfolioSQL+` SELECT (SELECT count(*) FROM field_tasks t WHERE `+strings.ReplaceAll(visible, "$2", "$3")+` AND t.due_at<now() AND t.state NOT IN ('COMPLETED','CANCELLED')),
+	if err = m.rt.Pool.QueryRow(ctx, portfolioSQL+` SELECT (SELECT count(*) FROM field_tasks t WHERE `+strings.ReplaceAll(visible, "$2", "$3")+openTasks+` AND t.due_at<now()),
 		(SELECT count(*) FROM source_approval_refs a WHERE actor_account_id=$1 AND state IN ('REQUESTED','PENDING')
   AND ($3::uuid IS NULL OR EXISTS (SELECT 1 FROM visible v WHERE v.firm_id=$3 AND v.src=a.mandate_source AND v.id=a.mandate_id))),
 		(SELECT count(*) FROM delegated_commands c WHERE actor_account_id=$1 AND state='UNKNOWN_PENDING_READBACK'
@@ -313,6 +303,42 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
   AND ($3 IS NULL OR EXISTS (SELECT 1 FROM field_tasks t WHERE t.id=r.task_id AND `+strings.ReplaceAll(visible, "$2", "$3")+`)))`, actor, now.Add(-FreshFor), firmID).Scan(&overdue, &pendingApprovals, &unknownCommands, &openReconciliation); err != nil {
 		domainkit.Fail(w, r, err)
 		return
+	}
+	q := r.URL.Query()
+	limit := 500
+	if q.Has("calendar_limit") {
+		limit, err = strconv.Atoi(q.Get("calendar_limit"))
+		if err != nil || limit < 1 || limit > 500 {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a calendar limit from 1 to 500."))
+			return
+		}
+	}
+	var after *time.Time
+	var taskID ids.ID
+	if q.Has("calendar_after") {
+		stamp, raw, ok := strings.Cut(q.Get("calendar_after"), "|")
+		t, e := time.Parse(time.RFC3339Nano, stamp)
+		taskID, err = ids.ParseV7(raw)
+		if !ok || e != nil || err != nil || t.Before(from) || !t.Before(to) {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Use the next cursor from this schedule window."))
+			return
+		}
+		after = &t
+	}
+	zone := q.Get("calendar_zone")
+	if zone == "" {
+		zone = "UTC"
+	}
+	if zone != "UTC" {
+		var valid bool
+		if err = m.rt.Pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM pg_timezone_names WHERE name=$1)`, zone).Scan(&valid); err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		if !valid || (!strings.Contains(zone, "/") && zone != "GMT") {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Choose an IANA calendar time zone."))
+			return
+		}
 	}
 	type calendarItem struct {
 		TaskID          ids.ID     `json:"task_id"`
@@ -325,42 +351,66 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 		Timezone        string     `json:"timezone"`
 		DueAt           *time.Time `json:"due_at"`
 	}
-	calendar := []calendarItem{}
-	rows, err = m.rt.Pool.Query(ctx, `SELECT t.id,t.title,t.kind,t.state,t.assignee_id,t.scheduled_start,t.duration_minutes,t.timezone,t.due_at FROM field_tasks t WHERE `+visible+`
-		AND t.scheduled_start>=$3 AND t.scheduled_start<$4 AND t.state NOT IN ('CANCELLED') ORDER BY t.scheduled_start LIMIT 500`, actor, firmID, from, to)
+	// Page rows and complete day counts must use the same permission
+	// snapshot. The extra row indicates another page without an offset scan.
+	var calendar []calendarItem
+	var dayCounts map[string]int
+	query := `WITH visible_visits AS MATERIALIZED (
+        SELECT t.id,t.scheduled_start FROM field_tasks t WHERE ` + visible + `
+        AND t.scheduled_start >= $3 AND t.scheduled_start < $4 AND t.state <> 'CANCELLED'
+    ), agenda AS (
+        SELECT t.id AS task_id,t.title,t.kind,t.state,t.assignee_id,t.scheduled_start,t.duration_minutes,t.timezone,t.due_at
+        FROM visible_visits v JOIN field_tasks t ON t.id=v.id
+        WHERE $5::timestamptz IS NULL OR (v.scheduled_start,v.id)>($5,$6::uuid)
+        ORDER BY v.scheduled_start,v.id LIMIT $7
+    ), totals AS (
+        SELECT to_char(scheduled_start AT TIME ZONE $8,'YYYY-MM-DD') AS day,count(*) AS visits
+        FROM visible_visits GROUP BY 1
+    )
+    SELECT coalesce((SELECT jsonb_agg(agenda ORDER BY scheduled_start,task_id) FROM agenda),'[]'::jsonb),
+           coalesce((SELECT jsonb_object_agg(day,visits) FROM totals),'{}'::jsonb)`
+	if err = m.rt.Pool.QueryRow(ctx, query, actor, firmID, from, to, after, taskID, limit+1, zone).Scan(&calendar, &dayCounts); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var next *string
+	if len(calendar) > limit {
+		calendar = calendar[:limit]
+		last := calendar[limit-1]
+		cursor := last.ScheduledStart.UTC().Format(time.RFC3339Nano) + "|" + last.TaskID.String()
+		next = &cursor
+	}
+	workload := map[string]int{}
+	labels := map[string]string{}
+	var unassigned int
+	// Resolve names only in an explicitly selected firm, for current members.
+	// Count before joining so memberships cannot multiply the totals.
+	rows, err = m.rt.Pool.Query(ctx, `WITH work AS (
+      SELECT t.assignee_id,count(*) AS n FROM field_tasks t WHERE `+visible+openTasks+` GROUP BY t.assignee_id
+    ) SELECT coalesce(work.assignee_id::text,''),work.n,coalesce(a.display_name,'')
+      FROM work LEFT JOIN domain_accounts a ON a.id=work.assignee_id AND a.status='ACTIVE'
+      AND EXISTS(SELECT 1 FROM staff_memberships s WHERE s.account_id=a.id AND s.firm_id=$2
+      AND s.state='ACTIVE' AND s.effective_from<=now() AND (s.effective_to IS NULL OR s.effective_to>now()))`, actor, firmID)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
 	for rows.Next() {
-		var c calendarItem
-		if err = rows.Scan(&c.TaskID, &c.Title, &c.Kind, &c.State, &c.AssigneeID, &c.ScheduledStart, &c.DurationMinutes, &c.Timezone, &c.DueAt); err != nil {
+		var a, label string
+		var n int
+		if err = rows.Scan(&a, &n, &label); err != nil {
 			rows.Close()
 			domainkit.Fail(w, r, err)
 			return
 		}
-		calendar = append(calendar, c)
-	}
-	if err = rows.Err(); err != nil {
-		domainkit.Fail(w, r, err)
-		return
-	}
-	rows.Close()
-	workload := map[string]int{}
-	rows, err = m.rt.Pool.Query(ctx, `SELECT t.assignee_id::text,count(*) FROM field_tasks t WHERE `+visible+` AND t.assignee_id IS NOT NULL AND t.state NOT IN ('COMPLETED','CANCELLED') GROUP BY t.assignee_id`, actor, firmID)
-	if err != nil {
-		domainkit.Fail(w, r, err)
-		return
-	}
-	for rows.Next() {
-		var a string
-		var n int
-		if err = rows.Scan(&a, &n); err != nil {
-			rows.Close()
-			domainkit.Fail(w, r, err)
-			return
+		if a == "" {
+			unassigned = n
+			continue
 		}
 		workload[a] = n
+		if label != "" {
+			labels[a] = label
+		}
 	}
 	if err = rows.Err(); err != nil {
 		domainkit.Fail(w, r, err)
@@ -403,15 +453,17 @@ func (m *Module) dashboard(w http.ResponseWriter, r *http.Request) {
 		quick = append(quick, ma)
 	}
 	domainkit.Data(w, http.StatusOK, map[string]any{
-		"window":          map[string]any{"from": from, "to": to},
-		"mandates":        map[string]any{"total": page.Total, "fresh": page.Fresh, "stale": page.Stale, "not_live": page.Total - page.Fresh - page.Stale},
-		"activity":        activity,
-		"tasks":           map[string]any{"by_state": byState, "overdue": overdue},
-		"approvals":       map[string]any{"pending": pendingApprovals},
-		"commands":        map[string]any{"unknown_outcome": unknownCommands},
-		"reconciliation":  map[string]any{"open": openReconciliation},
-		"calendar":        calendar,
+		"window":         map[string]any{"from": from, "to": to},
+		"mandates":       map[string]any{"total": page.Total, "fresh": page.Fresh, "stale": page.Stale, "not_live": page.Total - page.Fresh - page.Stale},
+		"activity":       activity,
+		"tasks":          map[string]any{"by_state": byState, "overdue": overdue},
+		"approvals":      map[string]any{"pending": pendingApprovals},
+		"commands":       map[string]any{"unknown_outcome": unknownCommands},
+		"reconciliation": map[string]any{"open": openReconciliation},
+		"calendar":       calendar, "calendar_days": dayCounts, "calendar_next": next, "calendar_zone": zone,
 		"workload":        workload,
+		"workload_labels": labels,
+		"unassigned_open": unassigned,
 		"quick_actions":   quick,
 		"generated_at":    now,
 		"freshness_rules": map[string]any{"fresh_for_seconds": int(FreshFor.Seconds()), "stale_blocks_mutations": true},
@@ -474,24 +526,54 @@ func (m *Module) applyOffline(ctx context.Context, device string, op OfflineOp) 
 	if len(op.ClientOpID) < 8 || len(op.ClientOpID) > 128 {
 		return Receipt{}, apperrors.InvalidRequest("client_op_id must be 8-128 characters.")
 	}
+	if len(device) > 128 || op.TaskID.IsZero() || op.RecordedAt.IsZero() || strings.TrimSpace(op.Op) == "" {
+		return Receipt{}, apperrors.InvalidRequest("A task, operation and recording time are required. The device identifier may contain up to 128 characters.")
+	}
+	// Read the winning receipt before execution and after rollback of
+	// concurrent duplicates. A delivery timestamp is not an edit to work.
+	lookup := func() (Receipt, error) {
+		var rc Receipt
+		var same, unbound bool
+		err := m.rt.Pool.QueryRow(ctx, `SELECT r.client_op_id,r.outcome,r.reason_code,r.result,c.id,
+        r.op=$3 AND r.task_id IS NOT DISTINCT FROM $4::uuid AND r.expected_version IS NOT DISTINCT FROM $5::bigint
+        AND (r.payload_digest IS NULL OR r.payload_digest=sha256(convert_to(coalesce($6::jsonb,'null')::text,'UTF8'))),
+        r.payload_digest IS NULL AND r.op IN ('TASK_EVIDENCE','INSPECTION_RESPONSE')
+        FROM offline_operation_receipts r LEFT JOIN reconciliation_tasks c ON c.receipt_id=r.id
+        WHERE r.actor_id=$1 AND r.client_op_id=$2`, actor, op.ClientOpID, op.Op, op.TaskID, op.ExpectedVersion, op.Payload).Scan(
+			&rc.ClientOpID, &rc.Outcome, &rc.ReasonCode, &rc.Result, &rc.ReconciliationID, &same, &unbound)
+		if err == nil && same && unbound {
+			// The old receipt cannot attest that these are the original
+			// answers or files. Hold for a live read, never reapply them.
+			reason := "CHECK_ORIGINAL_SUBMISSION"
+			return Receipt{ClientOpID: op.ClientOpID, Outcome: "REJECTED", ReasonCode: &reason}, nil
+		}
+		if err == nil && !same {
+			reason := "OFFLINE_OPERATION_MISMATCH"
+			return Receipt{ClientOpID: op.ClientOpID, Outcome: "REJECTED", ReasonCode: &reason}, nil
+		}
+		return rc, err
+	}
+	if saved, err := lookup(); !errors.Is(err, pgx.ErrNoRows) {
+		return saved, err
+	}
+	afterFailure := func(cause error) (Receipt, error) {
+		if saved, err := lookup(); !errors.Is(err, pgx.ErrNoRows) {
+			return saved, err
+		}
+		return Receipt{}, cause
+	}
+	var err error
 	var rc Receipt
-	var recon *ids.ID
-	err := m.rt.Pool.QueryRow(ctx, `SELECT r.client_op_id,r.outcome,r.reason_code,r.result,(SELECT c.id FROM reconciliation_tasks c WHERE c.receipt_id=r.id) FROM offline_operation_receipts r WHERE r.actor_id=$1 AND r.client_op_id=$2`,
-		actor, op.ClientOpID).Scan(&rc.ClientOpID, &rc.Outcome, &rc.ReasonCode, &rc.Result, &recon)
-	if err == nil {
-		rc.ReconciliationID = recon
-		return rc, nil
-	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return Receipt{}, err
-	}
 	rc = Receipt{ClientOpID: op.ClientOpID, Outcome: "APPLIED"}
 	if !slices.Contains(offlineOps, op.Op) {
 		code := "HIGH_RISK_REQUIRES_LIVE"
 		rc.Outcome, rc.ReasonCode = "REJECTED", &code
-		_, err = m.rt.Pool.Exec(ctx, `INSERT INTO offline_operation_receipts(id,actor_id,client_op_id,device_id,op,task_id,expected_version,recorded_at,outcome,reason_code) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'REJECTED',$9)`,
-			ids.New(), actor, op.ClientOpID, nullStr(device), op.Op, op.TaskID, op.ExpectedVersion, op.RecordedAt, code)
-		return rc, err
+		_, err = m.rt.Pool.Exec(ctx, `INSERT INTO offline_operation_receipts(id,actor_id,client_op_id,device_id,op,task_id,expected_version,recorded_at,outcome,reason_code,payload_digest) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'REJECTED',$9,sha256(convert_to(coalesce($10::jsonb,'null')::text,'UTF8')))`,
+			ids.New(), actor, op.ClientOpID, nullStr(device), op.Op, op.TaskID, op.ExpectedVersion, op.RecordedAt, code, op.Payload)
+		if err != nil {
+			return afterFailure(err)
+		}
+		return rc, nil
 	}
 	receiptID := ids.New()
 	applyErr := database.WithTx(ctx, m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
@@ -557,8 +639,8 @@ func (m *Module) applyOffline(ctx context.Context, device string, op OfflineOp) 
 				return err
 			}
 		}
-		if _, err = tx.Exec(ctx, `INSERT INTO offline_operation_receipts(id,actor_id,client_op_id,device_id,op,task_id,expected_version,recorded_at,outcome) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'APPLIED')`,
-			receiptID, actor, op.ClientOpID, nullStr(device), op.Op, op.TaskID, op.ExpectedVersion, op.RecordedAt); err != nil {
+		if _, err = tx.Exec(ctx, `INSERT INTO offline_operation_receipts(id,actor_id,client_op_id,device_id,op,task_id,expected_version,recorded_at,outcome,payload_digest) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'APPLIED',sha256(convert_to(coalesce($9::jsonb,'null')::text,'UTF8')))`,
+			receiptID, actor, op.ClientOpID, nullStr(device), op.Op, op.TaskID, op.ExpectedVersion, op.RecordedAt, op.Payload); err != nil {
 			return err
 		}
 		return m.rt.Commit(ctx, tx, domainkit.Change{Events: evs, Audit: &audit.Event{Action: "fieldwork.offline_applied", TargetType: "field_task", TargetID: op.TaskID, Metadata: map[string]any{"op": op.Op, "client_op_id": op.ClientOpID}}})
@@ -568,25 +650,25 @@ func (m *Module) applyOffline(ctx context.Context, device string, op OfflineOp) 
 	}
 	var ae *apperrors.Error
 	if !errors.As(applyErr, &ae) || ae.Status >= 500 {
-		return Receipt{}, applyErr
+		return afterFailure(applyErr)
 	}
 	// Not applied: kept for the person to reconcile online.
 	code := ae.Code
 	reconID := ids.New()
 	payload, _ := json.Marshal(op)
 	var task *ids.ID
-	if err = m.rt.Pool.QueryRow(ctx, `SELECT id FROM field_tasks WHERE id=$1`, op.TaskID).Scan(new(ids.ID)); err == nil {
+	if ae.Status != 403 && ae.Status != 404 {
 		task = &op.TaskID
 	}
 	if err = database.WithTx(ctx, m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `INSERT INTO offline_operation_receipts(id,actor_id,client_op_id,device_id,op,task_id,expected_version,recorded_at,outcome,reason_code) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'RECONCILIATION_REQUIRED',$9)`,
-			receiptID, actor, op.ClientOpID, nullStr(device), op.Op, op.TaskID, op.ExpectedVersion, op.RecordedAt, code); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO offline_operation_receipts(id,actor_id,client_op_id,device_id,op,task_id,expected_version,recorded_at,outcome,reason_code,payload_digest) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'RECONCILIATION_REQUIRED',$9,sha256(convert_to(coalesce($10::jsonb,'null')::text,'UTF8')))`,
+			receiptID, actor, op.ClientOpID, nullStr(device), op.Op, op.TaskID, op.ExpectedVersion, op.RecordedAt, code, op.Payload); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, `INSERT INTO reconciliation_tasks(id,receipt_id,actor_id,task_id,reason_code,payload) VALUES($1,$2,$3,$4,$5,$6)`, reconID, receiptID, actor, task, code, payload)
 		return err
 	}); err != nil {
-		return Receipt{}, err
+		return afterFailure(err)
 	}
 	rc.Outcome, rc.ReasonCode, rc.ReconciliationID = "RECONCILIATION_REQUIRED", &code, &reconID
 	return rc, nil
@@ -599,24 +681,65 @@ type resolveInput struct {
 
 func (m *Module) listReconciliation(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	state := r.URL.Query().Get("state")
-	rows, err := m.rt.Pool.Query(ctx, `SELECT jsonb_build_object('id',id,'task_id',task_id,'reason_code',reason_code,'payload',payload,'state',state,'resolution',resolution,'created_at',created_at,'resolved_at',resolved_at)
-		FROM reconciliation_tasks WHERE actor_id=$1 AND ($2='' OR state=$2) ORDER BY created_at DESC LIMIT 200`, domainkit.ActorID(ctx), state)
+	q := r.URL.Query()
+	state := q.Get("state")
+	if q.Has("state") && (len(q["state"]) != 1 || !slices.Contains([]string{"OPEN", "DISCARDED", "RESOLVED"}, state)) {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose an open, resolved or discarded issue."))
+		return
+	}
+	limit, before, lastID, err := api.BeforePage(q, 200)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var firm *ids.ID
+	if q.Has("firm_id") {
+		v, parseErr := ids.ParseV7(q.Get("firm_id"))
+		if parseErr != nil || len(q["firm_id"]) != 1 {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a firm."))
+			return
+		}
+		firm = &v
+	}
+	// Always retain a personal receipt. Do not send the original submission
+	// or a task link when the live task or mandate has left this user's scope.
+	rows, err := m.rt.Pool.Query(ctx, portfolioSQL+`
+      SELECT r.id,r.created_at,jsonb_build_object('id',r.id,'task_id',CASE WHEN v.freshness='FRESH' THEN t.id END,
+        'reason_code',r.reason_code,'operation',rc.op,'recorded_at',rc.recorded_at,
+        'payload',CASE WHEN v.freshness='FRESH' THEN r.payload ELSE '{}'::jsonb END,
+        'state',r.state,'resolution',r.resolution,'created_at',r.created_at,'resolved_at',r.resolved_at)
+      FROM reconciliation_tasks r JOIN offline_operation_receipts rc ON rc.id=r.receipt_id AND rc.actor_id=r.actor_id
+      LEFT JOIN field_tasks t ON t.id=r.task_id AND `+taskVisibility+`
+      LEFT JOIN visible v ON v.src=t.mandate_source AND v.id=t.mandate_id
+      WHERE r.actor_id=$1 AND ($3::uuid IS NULL OR (t.manager_owner_type='FIRM' AND t.manager_owner_id=$3))
+        AND ($4='' OR r.state=$4) AND ($5::timestamptz IS NULL OR (r.created_at,r.id)<($5,$6::uuid))
+      ORDER BY r.created_at DESC,r.id DESC LIMIT $7`, domainkit.ActorID(ctx), m.rt.Now().Add(-FreshFor), firm, state, before, lastID, limit+1)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
 	defer rows.Close()
 	out := []json.RawMessage{}
+	var next *string
+	var at time.Time
+	var id ids.ID
 	for rows.Next() {
-		var raw []byte
-		if err = rows.Scan(&raw); err != nil {
+		if len(out) == limit {
+			next = api.BeforeCursor(at, id)
+			break
+		}
+		var raw json.RawMessage
+		if err = rows.Scan(&id, &at, &raw); err != nil {
 			domainkit.Fail(w, r, err)
 			return
 		}
 		out = append(out, raw)
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+	if err = rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out, "next_cursor": next})
 }
 
 func (m *Module) resolveReconciliation(w http.ResponseWriter, r *http.Request) {

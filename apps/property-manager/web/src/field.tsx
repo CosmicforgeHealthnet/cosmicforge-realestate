@@ -14,6 +14,8 @@ export function DownloadVisit({ ctx, t }: { ctx: Context; t: Result<"P076"> }) {
     !["ASSIGNED", "IN_PROGRESS", "REWORK"].includes(t.state)
   )
     return null;
+  if ((t.firm_id ?? "") !== ctx.workspace)
+    return <p>Switch to the assigned company workspace to save this visit.</p>;
   return (
     <>
       <button
@@ -85,18 +87,21 @@ export function VisitQueue({
         .read()
         .then(set, () => fail("Local field storage is unavailable."));
     };
-    read();
+    // A company reconnect refreshes membership before this component
+    // remounts. Resume sealed entries only after that live read succeeds.
+    if (workspace && navigator.onLine) void sync();
+    else read();
     const timer = setInterval(() => update(Date.now()), 30000);
     const connect = () => void sync();
     window.addEventListener(change, read);
-    window.addEventListener("online", connect);
+    if (!workspace) window.addEventListener("online", connect);
     return () => {
       clearInterval(timer);
       controller.abort();
       window.removeEventListener(change, read);
       window.removeEventListener("online", connect);
     };
-  }, [book, controller]);
+  }, [book, controller, workspace]);
   if (!visible || (!visits.length && !error)) return null;
   return (
     <section aria-label="Offline visits">
@@ -127,14 +132,25 @@ export function VisitQueue({
           return (
             <details key={v.id}>
               <summary>
-                {now < v.expires ? v.title : "Expired visit"} · {v.status}
+                {[
+                  "ASSIGNMENT_UNAVAILABLE",
+                  "TASK_CHANGED_BEFORE_UPLOAD",
+                ].includes(v.reason ?? "")
+                  ? "Visit unavailable"
+                  : now < v.expires
+                    ? v.title
+                    : "Expired visit"}{" "}
+                · {v.status}
                 {v.queue.length ? " (" + v.queue.length + ")" : ""}
               </summary>
               <p>
                 {label(v.state)} ·{" "}
-                {now < v.expires
-                  ? "Available until " + date(new Date(v.expires).toISOString())
-                  : "Connect and sync before saving a new copy."}
+                {["Requires reconciliation", "Rejected"].includes(v.status)
+                  ? "Local changes are locked."
+                  : now < v.expires
+                    ? "Available until " +
+                      date(new Date(v.expires).toISOString())
+                    : "Connect and sync before saving a new copy."}
               </p>
               {v.reason && (
                 <p>

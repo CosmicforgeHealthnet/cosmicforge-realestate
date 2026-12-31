@@ -1,13 +1,79 @@
+import 'dart:io';
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart'
+    as camera;
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:property_manager/main.dart' as app;
 import 'package:property_manager/gateway.dart';
 
-// Record only successful operation labels. No paths, identifiers or credentials.
+// The test supplies a synthetic document in place of interacting with the
+// OS picker. The signed upload, scan, verification and readback run normally.
+final class _Evidence extends PlatformFile {
+  @override
+  Stream<Uint8List> readAsByteStream() async* {
+    final bytes = await rootBundle.load('assets/mark.png');
+    yield bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Picker extends FilePickerPlatform {
+  @override
+  Future<PlatformFile?> pickFile({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    expect(allowedExtensions, contains('png'));
+    return _Evidence();
+  }
+}
+
+// Only the camera handoff is simulated. The app must erase the temporary
+// capture, store sealed bytes and send those bytes to Media after reconnection.
+class _Camera extends camera.ImagePickerPlatform {
+  late File output;
+  @override
+  Future<camera.XFile?> getImageFromSource({
+    required camera.ImageSource source,
+    camera.ImagePickerOptions options = const camera.ImagePickerOptions(),
+  }) async {
+    expect(source, camera.ImageSource.camera);
+    expect(options.requestFullMetadata, isFalse);
+    final image = await rootBundle.load('assets/mark.png');
+    output = File('${(await getTemporaryDirectory()).path}/${intent()}.png');
+    await output.writeAsBytes(
+      image.buffer.asUint8List(image.offsetInBytes, image.lengthInBytes),
+      flush: true,
+    );
+    return camera.XFile(output.path);
+  }
+}
+
+// Record operation labels and failure status only. No account data or credentials.
 class DeviceGateway extends Gateway {
   final Set<String> seen;
+  bool Function(String)? matchesDelivery;
+  bool disconnected = false;
+  bool registrationUnavailable = false;
+  String? lostPhotoKey;
+  int attachments = 0;
+  int mediaStarts = 0;
   DeviceGateway(this.seen);
   @override
   Future<Map<String, dynamic>> send(
@@ -17,14 +83,44 @@ class DeviceGateway extends Gateway {
     Map<String, dynamic>? body,
     String? key,
   }) async {
-    final result = await super.send(
-      ref,
-      path: path,
-      query: query,
-      body: body,
-      key: key,
-    );
-    if (RegExp(r'^P[0-9]{3}$').hasMatch(ref)) seen.add(ref);
+    if (disconnected) throw const GatewayError(0, 'NO_NETWORK');
+    if (ref == 'P035' && matchesDelivery != null) {
+      final matches = matchesDelivery!(body?['code'] as String);
+      matchesDelivery = null;
+      expect(matches, isTrue, reason: 'Submitted digits changed after entry');
+    }
+    late final Map<String, dynamic> result;
+    try {
+      result = await super.send(
+        ref,
+        path: path,
+        query: query,
+        body: body,
+        key: key,
+      );
+    } on GatewayError catch (e) {
+      if (ref == 'P039' && e.status == 503) {
+        registrationUnavailable = true;
+      }
+      debugPrint('Device request failed $ref HTTP ${e.status}');
+      rethrow;
+    }
+    if (ref == 'mediaStart') mediaStarts++;
+    if (ref == 'P147' && body?['operations'].single['op'] == 'TASK_EVIDENCE') {
+      expect(key, isNotNull);
+      expect(result['receipts'].single['outcome'], 'APPLIED');
+      attachments++;
+      if (lostPhotoKey == null) {
+        lostPhotoKey = key;
+        // The gateway committed, but this response did not reach the queue.
+        throw const GatewayError(0, 'CONNECTION_LOST');
+      }
+      expect(key, lostPhotoKey);
+    }
+    if (RegExp(r'^P[0-9]{3}$').hasMatch(ref)) {
+      seen.add(ref);
+      debugPrint('Device request completed $ref');
+    }
     return result;
   }
 }
@@ -38,16 +134,16 @@ void main() {
       expect(inbox.host, '127.0.0.1');
       expect(Uri.parse(Gateway.defaultUrl).host, '127.0.0.1');
       Future<void> waitFor(Finder f) async {
-        for (var i = 0; i < 120 && !f.tryEvaluate(); i++) {
+        for (var i = 0; i < 240 && !f.tryEvaluate(); i++) {
           await tester.pump(const Duration(milliseconds: 200));
         }
         expect(f, findsWidgets);
         await tester.pumpAndSettle();
       }
 
-      Future<void> tap(String label) async {
+      Future<void> tap(String label, {bool last = false}) async {
         await waitFor(find.text(label));
-        final f = find.text(label).first;
+        final f = last ? find.text(label).last : find.text(label).first;
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
         for (int attempt = 0; attempt < 10; attempt++) {
@@ -89,6 +185,17 @@ void main() {
         const String.fromEnvironment('TEST_ADDRESS'),
       );
       await tap('Send code');
+      // Only a transient 503 on the initial registration challenge permits
+      // one retry via the visible action. It can arrive after a delivery, so
+      // allow the full resend interval and read only the new code.
+      if (g.registrationUnavailable) {
+        final before = await http.post(inbox.resolve('/registration-retry'));
+        expect(before.statusCode, 204);
+        await tester.pump(const Duration(seconds: 65));
+        g.registrationUnavailable = false;
+        await tap('Send code');
+        expect(g.registrationUnavailable, isFalse);
+      }
       await waitFor(find.text('Check your messages'));
       for (var i = 0; i < 80; i++) {
         final r = await http.post(inbox.resolve('/message'));
@@ -102,7 +209,12 @@ void main() {
       await waitFor(find.text('Today, Nora'));
       await tap('Show me where');
       await tap('Back to guide');
-      await tap('Next');
+      await tap('Help centre');
+      await tap("What's new");
+      await tester.enterText(find.byType(TextField).first, 'Link Ownesto');
+      await tester.pumpAndSettle();
+      await tap('Link two Ownesto accounts');
+      await tap('Open guide · Review sign-in details');
       await waitFor(find.text('Review sign-in details'));
       await tap('Check progress');
       await waitFor(find.text('Confirmed from your records.'));
@@ -123,6 +235,171 @@ void main() {
       await waitFor(find.textContaining(RegExp(r'Created · [0-9-]+ UTC')));
       await waitFor(find.text('No records to show.'));
       await tap('More');
+      Future<void> read(String name, String operation) async {
+        await tap(name);
+        for (var i = 0; i < 80 && !seen.contains(operation); i++) {
+          await tester.pump(const Duration(milliseconds: 250));
+        }
+        expect(seen, contains(operation), reason: name);
+      }
+
+      Future<void> top() async {
+        await tester.pumpAndSettle();
+        await waitFor(find.byType(Scrollable));
+        tester
+            .state<ScrollableState>(find.byType(Scrollable).first)
+            .position
+            .jumpTo(0);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> fill(String name, String value) async {
+        final input = find.byWidgetPredicate(
+          (w) => w is TextField && w.decoration?.labelText == name,
+        );
+        await waitFor(input);
+        await Scrollable.ensureVisible(tester.element(input), alignment: 0.5);
+        await tester.enterText(input, value);
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> commit(String label, String operation) async {
+        await tap(label, last: true);
+        await read('Confirm', operation);
+        await tester.pumpAndSettle();
+        await top();
+      }
+
+      Future<void> practice([String? area]) async {
+        await top();
+        await tap('Your practice');
+        if (area != null) await tap(area);
+      }
+
+      Future<void> longLet() async {
+        await tap('Service code');
+        await tap('Long let management', last: true);
+        await tap('Property category');
+        await tap('Residential', last: true);
+      }
+
+      await scroll('Open identity verification');
+      await commit('Open identity verification', 'P263');
+      await scroll('Identity');
+      await read('Identity', 'P264');
+      final picker = FilePickerPlatform.instance;
+      try {
+        FilePickerPlatform.instance = _Picker();
+        await tap('Choose PDF or image');
+        await tap('Upload');
+        await waitFor(find.text('Evidence attached.'));
+        expect(seen, contains('P265'));
+      } finally {
+        FilePickerPlatform.instance = picker;
+      }
+      await commit('Submit verification', 'P266');
+      for (var i = 0; i < 20; i++) {
+        await scroll('Identity');
+        if (find.text('Verified').tryEvaluate()) break;
+        await tap('Identity');
+        await tester.pump(const Duration(seconds: 2));
+        await tap('Check status');
+        await top();
+      }
+      await waitFor(find.text('Verified'));
+      await practice();
+      await fill('Public name', 'Nora Management');
+      await fill('Professional introduction', 'Long term homes in Lagos.');
+      await fill('Languages, separated by commas', 'en');
+      await commit('Save profile', 'P229');
+      await practice('Service areas');
+      await tap('Add area');
+      await fill('Region code', 'NG-LA');
+      await commit('Add area', 'P251');
+      await practice('Capacity');
+      await tap('Set capacity');
+      await fill('Region code', 'NG-LA');
+      await fill('Maximum units', '20');
+      await longLet();
+      await commit('Set capacity', 'P043');
+      await practice('Packages and pricing');
+      await tap('Create package');
+      await fill('Name', 'Lagos residential');
+      await fill('Description', 'Management for long-term lets');
+      await fill('Terms', 'Monthly service with quarterly visits.');
+      await longLet();
+      await commit('Create package', 'P156');
+      Future<void> openPackage() async {
+        await practice('Packages and pricing');
+        await tap('Lagos residential');
+      }
+
+      await openPackage();
+      await commit('Publish package', 'P159');
+      await openPackage();
+      await tap('New price book');
+      await fill('Region code', 'NG-LA');
+      await fill('Fee in selected currency', '50000');
+      await commit('Save price', 'P172');
+      await openPackage();
+      await tap('NG-LA · NGN');
+      await commit('Publish price', 'P175');
+      await practice();
+      await tap(
+        'I consent to listing this profile and published services in the public directory.',
+      );
+      await commit('Publish profile', 'P231');
+      await practice();
+      await read('Public profile', 'P065');
+      await waitFor(find.text('Nora Management'));
+      await waitFor(find.text('NG-LA · 20 units'));
+      await waitFor(find.text('Lagos residential'));
+      expect(
+        seen,
+        containsAll([
+          'P042',
+          'P155',
+          'P157',
+          'P171',
+          'P173',
+          'P228',
+          'P250',
+          'P262',
+          'P066',
+          'P067',
+        ]),
+      );
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Public profile').first),
+        alignment: 0.18,
+      );
+      await tester.pumpAndSettle();
+      expect((await http.post(inbox.resolve('/practice'))).statusCode, 200);
+      await tap('Your practice');
+      await scroll('Fees & earnings');
+      await read('Fees & earnings', 'P070');
+      await read('Earnings by currency', 'P068');
+      await waitFor(find.text('No fee activity.'));
+      await read('Fee statements', 'P069');
+      await waitFor(find.text('No fees for this period.'));
+      await read('Payout accounts', 'P162');
+      await read('Payout requests', 'P164');
+      await scroll('Security & privacy');
+      await tap('Security & privacy');
+      await read('Recognised devices', 'P062');
+      await read('Recent security events', 'P249');
+      await read('Delivery preferences', 'P169');
+      await waitFor(find.text('Quiet hours for email'));
+      await read('Consent', 'P054');
+      await scroll('Ownesto ID & linked accounts');
+      await read('Ownesto ID & linked accounts', 'P285');
+      await waitFor(find.text('Link another account'));
+      await waitFor(find.text('No entries yet.'));
+      expect(seen, contains('P277'));
+      await read('Linked accounts', 'P271');
+      await read('Alerts', 'P273');
+      await read('History', 'P272');
       await scroll('Sign out');
       await tap('Sign out');
       await waitFor(find.text('Welcome back'));
@@ -140,6 +417,183 @@ void main() {
           'P270',
         ]),
       );
+      await tester.enterText(
+        inputs.first,
+        const String.fromEnvironment('TEST_MANAGER'),
+      );
+      expect((await http.post(inbox.resolve('/begin'))).statusCode, 204);
+      await tap('Send code');
+      await waitFor(find.text('Check your messages'));
+      var delivered = false;
+      for (var i = 0; i < 80; i++) {
+        final r = await http.post(inbox.resolve('/sign-in'));
+        if (r.statusCode == 200) {
+          final entry = find.byKey(const ValueKey('entry-code'));
+          expect(r.body.length, 6);
+          restored.matchesDelivery = (value) => value == r.body;
+          await tester.enterText(entry, r.body);
+          await tester.pumpAndSettle();
+          expect(
+            tester.widget<TextField>(entry).controller!.text == r.body,
+            isTrue,
+            reason: 'Entered digits changed',
+          );
+          delivered = true;
+          break;
+        }
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(delivered, isTrue);
+      await tap('Verify code');
+      await waitFor(find.text('Portfolio'));
+      expect(find.text('Today, Nora'), findsNothing);
+      await read('Portfolio', 'P167');
+      const property = String.fromEnvironment('TEST_PROPERTY');
+      await tap('Owner · ${property.substring(28)}');
+      await read('Manage this property', 'P057');
+      await read('Listings', 'P126');
+      await tap('Published');
+      const pause = 'Pause because all viewings are full';
+      await tap(pause);
+      await tap(pause, last: true);
+      await read('Confirm', 'P059');
+      await waitFor(find.textContaining('Committed · '));
+      await waitFor(find.text('Paused'));
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Paused')),
+        alignment: 0.6,
+      );
+      await tester.pumpAndSettle();
+      expect((await http.post(inbox.resolve('/listing'))).statusCode, 200);
+      await tap('Inbox');
+      await scroll('Personal email history');
+      await waitFor(find.text('Management authority changed'));
+      expect(seen, contains('P146'));
+      await tap('Management authority changed');
+      await tap('Open portfolio');
+      await waitFor(find.text('Portfolio'));
+      const topic = 'Courtyard visit notes';
+      Future<void> conversations({bool detail = true}) async {
+        await top();
+        await tap('Owner · ${property.substring(28)}');
+        await read('CF Meet conversations', 'P046');
+        if (detail) await read(topic, 'P048');
+      }
+
+      await conversations(detail: false);
+      await tap('Create conversation');
+      await fill('Title', topic);
+      await tap('Purpose');
+      await tap('Inspection', last: true);
+      await commit('Create conversation', 'P047');
+      await conversations();
+      expect(find.text('Join'), findsNothing);
+      await tap('Add participant');
+      await fill(
+        'Account reference',
+        const String.fromEnvironment('TEST_PARTY'),
+      );
+      await tap('Role');
+      await tap('Owner', last: true);
+      await commit('Add participant', 'P050');
+      await conversations();
+      await tap('Owner', last: true);
+      await tap('Revoke participant');
+      await fill('Details', 'The owner has left the inspection.');
+      await commit('Revoke participant', 'P051');
+      await conversations();
+      await waitFor(find.text('Revoked'));
+      await tap('Close and revoke everyone');
+      await fill('Details', 'The inspection meeting has finished.');
+      await commit('Close and revoke everyone', 'P049');
+      await conversations();
+      await waitFor(find.text('Closed'));
+      expect(find.text('Revoked'), findsNWidgets(2));
+      expect(find.text('Add participant'), findsNothing);
+      await tap('Work');
+      const visit = 'Courtyard inspection';
+      Future<void> openVisit() async {
+        await tap(visit, last: true);
+        await waitFor(find.text('Task details'));
+      }
+
+      Future<void> answer(String item) async {
+        await tap(item);
+        await tap('Outcome');
+        await tap('PASS', last: true);
+        await tap('Save observation');
+      }
+
+      await openVisit();
+      await read('Start task', 'P086');
+      await openVisit();
+      await read('Open checklist without location', 'P081');
+      await openVisit();
+      await answer('Entrance gate');
+      await waitFor(find.text('Saved visits'));
+      expect(seen, contains('P083'));
+      await openVisit();
+      await tap('Save for offline work');
+      await waitFor(find.text('Saved on this device'));
+      await tester.pageBack();
+      await waitFor(find.text('Saved locally · 0 pending'));
+      restored.disconnected = true;
+      await tap(visit);
+      await answer('Outdoor lighting');
+      await waitFor(find.text('Awaiting upload · 1 pending'));
+      final platform = camera.ImagePickerPlatform.instance;
+      final fake = _Camera();
+      try {
+        camera.ImagePickerPlatform.instance = fake;
+        await tap('Capture offline photo');
+        await tap('Save for sync');
+        await waitFor(find.text('Awaiting upload · 2 pending'));
+      } finally {
+        camera.ImagePickerPlatform.instance = platform;
+      }
+      expect(await fake.output.exists(), isFalse);
+      final dir = Directory(
+        '${(await getApplicationSupportDirectory()).path}/visit-evidence',
+      );
+      final stored = dir.listSync().whereType<File>().single;
+      final data = await stored.readAsBytes();
+      final source = await rootBundle.load('assets/mark.png');
+      expect(data.length, source.lengthInBytes + 28);
+      expect(
+        data.take(8),
+        isNot(orderedEquals([137, 80, 78, 71, 13, 10, 26, 10])),
+      );
+      await waitFor(find.text('Encrypted · awaiting upload'));
+      expect(seen, isNot(contains('P147')));
+      expect((await http.post(inbox.resolve('/field'))).statusCode, 200);
+      restored.disconnected = false;
+      final sync = find.byTooltip('Sync saved work');
+      await Scrollable.ensureVisible(tester.element(sync), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(sync);
+      await waitFor(find.textContaining('Unable to confirm the result.'));
+      await waitFor(find.text('Awaiting upload · 1 pending'));
+      expect(restored.attachments, 1);
+      expect(await stored.exists(), isFalse);
+      final starts = restored.mediaStarts;
+      await Scrollable.ensureVisible(tester.element(sync), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(sync);
+      await waitFor(find.text('Confirmed · 0 pending'));
+      expect(restored.attachments, 2);
+      expect(restored.mediaStarts, starts);
+      expect(seen, contains('P147'));
+      await openVisit();
+      await read('Finish inspection', 'P082');
+      await openVisit();
+      await tap('Submit for review');
+      await read('Confirm', 'P087');
+      await waitFor(find.text('Saved visits'));
+      await tap('More');
+      await scroll('Sign out');
+      await tap('Sign out');
+      await waitFor(find.text('Welcome back'));
+      expect(await restored.restore(), isFalse);
       debugPrint('Device operations ${(seen.toList()..sort()).join(" ")}');
     },
   );

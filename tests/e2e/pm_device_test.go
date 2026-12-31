@@ -36,9 +36,24 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 	} else if runtime.GOOS != "darwin" || !regexp.MustCompile("^[A-Fa-f0-9-]{36}$").MatchString(device) {
 		t.Fatal("requires a simulator UDID")
 	}
-	p := startCrossPlatformWithOwner(t, false)
+	p := startOwnerPlatformWith(t, nil, true, true)
+	m := p.managedListing(t, "native", []string{"property.view", "listing.manage", "listing.pause"})
+	pm := func(method, path string, body any) response {
+		return p.asUser(m.mgrTok, method, "/api/v1/property-manager"+path, body, ids.New().String())
+	}
+	template := dataMap(t, pm("POST", "/inspection-templates", map[string]any{"key": "NATIVE_VISIT", "name": "Site checks", "kind": "ROUTINE", "items": []map[string]any{
+		{"key": "gate", "label": "Entrance gate", "type": "PASS_FAIL", "required": true},
+		{"key": "light", "label": "Outdoor lighting", "type": "PASS_FAIL", "required": true},
+	}}), 201)
+	visit := dataMap(t, pm("POST", "/field-tasks", map[string]any{
+		"mandate_source": "OWNER", "mandate_id": m.mandateID, "kind": "INSPECTION", "title": "Courtyard inspection",
+		"template_version_id": template["version_id"], "assignee_id": dataMap(t, pm("GET", "/me", nil), 200)["id"],
+	}), 201)
+	var visitScreen atomic.Bool
+	var prior, previousRegistration atomic.Pointer[string]
+	var signed, proof atomic.Bool
 	email := "pm" + ids.New().String()[24:] + "@browser.cross"
-	var read, screen atomic.Bool
+	var read, screen, published atomic.Bool
 	inbox := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if r.Method != "POST" {
@@ -46,25 +61,62 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 			return
 		}
 		switch r.URL.Path {
+		case "/registration-retry":
+			old := p.lastCode(email)
+			if read.Load() || !previousRegistration.CompareAndSwap(nil, &old) {
+				w.WriteHeader(409)
+				return
+			}
+			w.WriteHeader(204)
 		case "/message":
-			if code := p.lastCode(email); code != "" && read.CompareAndSwap(false, true) {
+			previous := previousRegistration.Load()
+			if code := p.lastCode(email); code != "" && (previous == nil || code != *previous) && read.CompareAndSwap(false, true) {
 				fmt.Fprint(w, code)
 				return
 			}
 			w.WriteHeader(204)
-		case "/home":
-			if !read.Load() || !screen.CompareAndSwap(false, true) {
+		case "/begin":
+			last := p.lastCode(m.mgrEmail)
+			if !screen.Load() || !prior.CompareAndSwap(nil, &last) {
+				w.WriteHeader(409)
+				return
+			}
+			w.WriteHeader(204)
+		case "/sign-in":
+			if before := prior.Load(); before != nil {
+				if code := p.lastCode(m.mgrEmail); code != "" && code != *before && signed.CompareAndSwap(false, true) {
+					fmt.Fprint(w, code)
+					return
+				}
+			}
+			w.WriteHeader(204)
+		case "/home", "/listing", "/field", "/practice":
+			name := "dashboard"
+			ok := false
+			if r.URL.Path == "/practice" {
+				name = "practice"
+				ok = screen.Load() && published.CompareAndSwap(false, true)
+			} else if r.URL.Path == "/field" {
+				name = "field"
+				ok = proof.Load() && visitScreen.CompareAndSwap(false, true)
+			} else if r.URL.Path == "/listing" {
+				name = "listing"
+				ok = signed.Load() && proof.CompareAndSwap(false, true)
+			} else {
+				ok = read.Load() && screen.CompareAndSwap(false, true)
+			}
+			if !ok {
 				w.WriteHeader(409)
 				return
 			}
 			if dir := os.Getenv("PM_REVIEW_DIR"); dir != "" {
 				if android {
 					data, err := exec.Command("adb", "-s", device, "exec-out", "screencap", "-p").Output()
-					if err != nil || len(data) < 5000 || os.WriteFile(filepath.Join(dir, "pm-android-dashboard.png"), data, 0600) != nil {
+					if err != nil || len(data) < 5000 || os.WriteFile(filepath.Join(dir, "pm-android-"+name+".png"), data, 0600) != nil {
 						w.WriteHeader(500)
 						return
 					}
-				} else if exec.Command("xcrun", "simctl", "io", device, "screenshot", filepath.Join(dir, "pm-ios-dashboard.png")).Run() != nil {
+				} else if exec.Command("xcrun", "simctl", "io", device, "screenshot", filepath.Join(dir, "pm-ios-"+name+".png")).Run() != nil {
 					w.WriteHeader(500)
 					return
 				}
@@ -75,7 +127,7 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 		}
 	}))
 	defer inbox.Close()
-	for _, endpoint := range []string{p.gateway, inbox.URL} {
+	for _, endpoint := range []string{p.gateway, inbox.URL, p.mediaOrigin} {
 		target, err := url.Parse(endpoint)
 		if err != nil || target.Hostname() != "127.0.0.1" || target.Port() == "" {
 			t.Fatal("requires test loopback")
@@ -90,6 +142,7 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 	}
 	cmd := exec.Command("flutter", "test", "--no-pub", "-r", "expanded", "-d", device,
 		"--dart-define=PM_GATEWAY="+p.gateway, "--dart-define=TEST_INBOX="+inbox.URL,
+		"--dart-define=TEST_PARTY="+m.ownerID.String(), "--dart-define=TEST_MANAGER="+m.mgrEmail, "--dart-define=TEST_PROPERTY="+m.propertyID.String(),
 		"--dart-define=TEST_ADDRESS="+email, "--dart-define=TEST_PHONE="+testPhone(email),
 		"integration_test/manager_test.dart")
 	cmd.Dir = "../../apps/property-manager/mobile"
@@ -98,7 +151,35 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 	if err := cmd.Run(); err != nil {
 		t.Fatal(err)
 	}
-	if !screen.Load() {
-		t.Fatal("missing authenticated dashboard")
+	listing := dataMap(t, p.asUser(m.tok, "GET", "/api/v1/owner/listings/"+m.listingID.String(), nil, ""), 200)
+	if !proof.Load() || listing["status"] != "PAUSED" || listing["property_id"] != m.propertyID.String() {
+		t.Fatal("missing source confirmation for the selected listing")
+	}
+	check := dataMap(t, pm("GET", "/field-tasks/"+idOf(visit), nil), 200)
+	if !visitScreen.Load() || check["state"] != "EVIDENCE_SUBMITTED" || check["mandate_id"] != m.mandateID {
+		t.Fatal("missing submission from the selected property")
+	}
+	photos, ok := check["evidence"].([]any)
+	if !ok || len(photos) != 1 {
+		t.Fatal("expected exactly one photo after replaying the lost evidence receipt")
+	}
+	photo := photos[0].(map[string]any)
+	if photo["kind"] != "PHOTO" || photo["media_id"] == nil || photo["captured_at"] == nil {
+		t.Fatal("missing captured photo metadata")
+	}
+	inspection := check["inspection"].(map[string]any)
+	answers := inspection["responses"].([]any)
+	observed := map[string]bool{}
+	for _, v := range answers {
+		a := v.(map[string]any)
+		if a["result"] == "PASS" {
+			observed[a["item_key"].(string)] = true
+		}
+	}
+	if len(answers) != 2 || !observed["gate"] || !observed["light"] || inspection["finished_at"] == nil {
+		t.Fatal("expected one live and one synchronised observation")
+	}
+	if !screen.Load() || !published.Load() {
+		t.Fatal("missing dashboard or published practice")
 	}
 }

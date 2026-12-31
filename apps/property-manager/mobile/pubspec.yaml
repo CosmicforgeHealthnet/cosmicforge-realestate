@@ -45,6 +45,7 @@ dependencies:
   geolocator: 14.0.3
 
 dev_dependencies:
+  image_picker_platform_interface: 2.11.2
   flutter_test:
     sdk: flutter
 

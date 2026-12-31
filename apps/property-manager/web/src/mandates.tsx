@@ -1,5 +1,6 @@
+import { quoteMatches, chargesMatch } from "./quote";
 import { useState } from "react";
-import { call, label, date, money } from "./api";
+import { call, label, date, money, priceFormula } from "./api";
 import { Action, Panel, Rows, Row, type Context } from "./ui";
 import type { Result } from "./models";
 type Offer = Result<"P130">["mandate"] | Result<"P150">["mandate"];
@@ -324,8 +325,10 @@ export function SourceOffers({ ctx }: { ctx: Context }) {
 export function QuoteDetail({
   ctx,
   quote,
+  appointment,
 }: {
   ctx: Context;
+  appointment: Result<"P014">;
   quote: NonNullable<Result<"P014">["quote"]>;
 }) {
   const [expanded, show] = useState(false);
@@ -338,11 +341,7 @@ export function QuoteDetail({
       {expanded && (
         <Panel op="P178" args={{ path }} ctx={ctx} title="Quoted terms">
           {(q) =>
-            q.id !== quote.id ||
-            q.scope_digest !== quote.scope_digest ||
-            q.price_book_version_id !== quote.price_book_version_id ||
-            q.total_minor !== quote.total_minor ||
-            q.currency !== quote.currency ? (
+            !quoteMatches(appointment, q) ? (
               <p role="alert">
                 These terms changed. Refresh the appointment before deciding.
               </p>
@@ -350,7 +349,9 @@ export function QuoteDetail({
               <>
                 <p>
                   {label(q.state)} · {q.estimated ? "Estimate" : "Quote"} ·
-                  Expires {date(q.expires_at)}
+                  {q.state === "ACCEPTED"
+                    ? "Principal accepted the quote"
+                    : "Quote expires " + date(q.expires_at)}
                 </p>
                 <Panel
                   op="P179"
@@ -359,11 +360,9 @@ export function QuoteDetail({
                   title="Charge breakdown"
                 >
                   {(b) =>
-                    b.quote_id === q.id &&
-                    q.currency === b.currency &&
-                    b.total_minor === q.total_minor ? (
+                    chargesMatch(q, b) ? (
                       <>
-                        <p>{b.formula}</p>
+                        <p>{priceFormula(b.formula, b.currency)}</p>
                         {b.lines?.map((l, i) => (
                           <Row
                             key={i}
@@ -381,6 +380,22 @@ export function QuoteDetail({
                           Tax {money(b.tax_minor, b.currency)} · Total{" "}
                           {money(b.total_minor, b.currency)}
                         </p>
+                        {appointment.state === "REQUESTED" &&
+                          q.state === "ACCEPTED" &&
+                          Date.parse(appointment.expires_at) > Date.now() && (
+                            <Action
+                              name="Accept quoted appointment"
+                              confirm
+                              run={(_, key) =>
+                                call("P015", {
+                                  key,
+                                  path: { appointment_id: appointment.id },
+                                  body: { version: appointment.version },
+                                })
+                              }
+                              done={ctx.refresh}
+                            />
+                          )}
                       </>
                     ) : (
                       <p role="alert">

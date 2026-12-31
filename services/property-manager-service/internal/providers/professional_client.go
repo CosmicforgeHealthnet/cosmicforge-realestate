@@ -97,9 +97,24 @@ func (m *Module) gateway() professionalclient.Gateway {
 		}}
 }
 
+const waiveConflict = "/requests/{id}/conflict/waive"
+
 // Bind the timeline to the same property as the mandate, including on reads.
 func (m *Module) scopedHandler(g professionalclient.Gateway, o professionalclient.Operation) http.HandlerFunc {
 	next := g.Handler(o)
+	if o.Path == waiveConflict {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if m.stepUp == nil {
+				domainkit.Fail(w, r, apperrors.PermissionDenied("Confirm your identity before waiving a conflict."))
+				return
+			}
+			if err := m.stepUp(r.Context()); err != nil {
+				domainkit.Fail(w, r, err)
+				return
+			}
+			next(w, r)
+		}
+	}
 	// Shared discovery normally skips party authorisation. Only managers with
 	// a live engagement capability may use the manager offering picker.
 	if o.Kind == professionalclient.Discover {
@@ -136,6 +151,9 @@ func (m *Module) ClientRoutes() []api.Route {
 	var out []api.Route
 	for _, o := range professionalclient.Operations {
 		if offered(o) {
+			if o.Path == waiveConflict {
+				o.Summary += " after step-up on this session"
+			}
 			out = append(out, api.Route{Method: o.Method, Path: clientPath + o.Path, Audience: api.Actor, Tag: "09 Professional services", Status: http.StatusOK, Handler: m.scopedHandler(g, o),
 				Summary: o.Summary + ". Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals" + o.Path + " in the Professional Services contract."})
 		}

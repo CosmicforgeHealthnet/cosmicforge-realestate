@@ -233,7 +233,20 @@ class _ReviewValues extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       for (final pair in data.entries)
-        if (pair.value is String || pair.value is int || pair.value is bool)
+        if ([
+              'conditions',
+              'reason_codes',
+              'evidence_refs',
+            ].contains(pair.key) &&
+            pair.value is List)
+          for (final item in (pair.value as List).whereType<String>())
+            _fact(
+              title(pair.key),
+              pair.key == 'reason_codes' ? title(item) : item,
+            )
+        else if (pair.value is String ||
+            pair.value is int ||
+            pair.value is bool)
           _fact(
             title(
               pair.key.replaceAll('_minor', '').replaceAll('_id', ' reference'),
@@ -259,7 +272,21 @@ bool approvedTerms(P020Result a, P167ResultItemsItem x, DateTime now) {
     return false;
   }
   if (p.isEmpty ||
-      p.values.any((v) => v is! String && v is! int && v is! bool)) {
+      p.entries.any((e) {
+        final v = e.value;
+        if (a.action == 'TENANCY_NOTICE' &&
+            e.key == 'evidence_refs' &&
+            v is List) {
+          return v.length != 1 || v.single is! String;
+        }
+        if (a.action == 'APPLICATION_DECIDE' &&
+            ['reason_codes', 'conditions'].contains(e.key) &&
+            v is List) {
+          return v.isEmpty ||
+              v.any((item) => item is! String || item.trim().isEmpty);
+        }
+        return v is! String && v is! int && v is! bool;
+      })) {
     return false;
   }
   if (p.keys.any((k) => k.endsWith('_minor')) &&
@@ -273,7 +300,9 @@ bool approvedTerms(P020Result a, P167ResultItemsItem x, DateTime now) {
         !until.isAfter(now) ||
         a.amount_minor == null ||
         p['currency'] != a.currency ||
-        p['source_version'] != x.source_version ||
+        x.data['supply_version'] is! int ||
+        x.supply_version < 1 ||
+        p['source_version'] != x.supply_version ||
         p['listing_version'] is! int ||
         p['listing_id'] is! String) {
       return false;
@@ -521,6 +550,15 @@ class _SuppliersState extends State<_Suppliers> {
       children: [
         Load(() => sdk.p139(path: P139Path(path)), (r) {
           final c = r.source_command, p = r.provider;
+          final claim =
+              r.remedy == 'CLAIM' &&
+              c.action == 'SUPPLY_PURCHASE' &&
+              p?.state == 'ACCEPTED' &&
+              (p?.delivery_digest?.isNotEmpty ?? false);
+          final release =
+              r.remedy == 'RELEASE' &&
+              ['SUPPLY_PURCHASE', 'SUPPLY_RENTAL'].contains(c.action) &&
+              ['HELD', 'RESERVED'].contains(p?.state);
           if (c.id != command.id ||
               c.digest != command.digest ||
               !belongs(c) ||
@@ -543,28 +581,41 @@ class _SuppliersState extends State<_Suppliers> {
                   'Approved amount',
                   minorAmount(payload['amount_minor'], 'NGN'),
                 ),
+              if (c.action == 'SUPPLY_RENTAL' && p?.state == 'HELD')
+                const Text(
+                  'This hold reserves the equipment. Payment and collection still need confirmation from the principal.',
+                ),
+              if (c.action == 'SUPPLY_RENTAL' && p?.state == 'CANCELLED')
+                const Text(
+                  'The equipment hold was cancelled. No collection is due.',
+                ),
               if (c.state != 'COMMITTED') const Text(commandPending),
               if (c.state == 'COMMITTED' &&
                   p != null &&
-                  c.action != 'SUPPLY_RETURN' &&
+                  r.dispatch_state == 'ACCEPTED' &&
+                  (claim || release) &&
+                  (r.source_version ?? 0) > 0 &&
+                  p.version > 0 &&
                   can('SUPPLY_RETURN') &&
                   payload['listing_id'] is String &&
                   payload['listing_version'] is int)
                 _Proposal(
                   widget.log,
                   'SUPPLY_RETURN',
-                  'Request return or repair',
+                  claim
+                      ? 'Request return or repair'
+                      : 'Request release of this hold',
                   (v) => {
                     'original_command_id': c.id,
-                    'source_version': widget.log.x.source_version,
+                    'source_version': r.source_version,
                     'listing_id': payload['listing_id'],
-                    'listing_version': payload['listing_version'],
+                    'listing_version': p.version,
                     'amount_minor': 0,
                     'currency': 'NGN',
                     'scope': v['scope'],
                     'deadline': v['deadline'],
                     'unit_id': ?payload['unit_id'],
-                    if (p.delivery_digest != null) ...{
+                    if (claim) ...{
                       'claim_kind': v['remedy'],
                       'delivery_digest': p.delivery_digest,
                     },
@@ -572,7 +623,7 @@ class _SuppliersState extends State<_Suppliers> {
                   widget.done,
                   fields: const ['scope'],
                   picks: {
-                    if (p.delivery_digest != null)
+                    if (claim)
                       'remedy': [
                         'RETURN',
                         if ((p.warranty_days ?? 0) > 0) 'WARRANTY',
@@ -703,9 +754,36 @@ class _SuppliersState extends State<_Suppliers> {
     );
   }
 
+  final pages = <String>[];
+  Widget paged(Widget list, String? next) => Column(
+    children: [
+      list,
+      Wrap(
+        children: [
+          if (pages.isNotEmpty)
+            OutlinedButton(
+              onPressed: () => setState(() {
+                pages.removeLast();
+                revision++;
+              }),
+              child: const Text("Previous offers"),
+            ),
+          if (next != null && !pages.contains(next))
+            OutlinedButton(
+              onPressed: () => setState(() {
+                pages.add(next);
+                revision++;
+              }),
+              child: const Text("More offers"),
+            ),
+        ],
+      ),
+    ],
+  );
   Widget directory() {
     final query = {
       ...scope,
+      if (pages.isNotEmpty) 'cursor': pages.last,
       'region': region,
       if (search.isNotEmpty) 'q': search,
     };
@@ -763,19 +841,16 @@ class _SuppliersState extends State<_Suppliers> {
         () => sdk.p261(query: P261Query(query)),
         (d) => d.mandate_id != widget.log.x.mandate_id
             ? const Text('Check the assignment.')
-            : records(
-                d.items.map(
-                  (a) => ListTile(
-                    title: Text(
-                      a['name'] ??
-                          a['display_name'] ??
-                          a['store_name'] ??
-                          a['title'] ??
-                          'Vendor',
+            : paged(
+                records(
+                  d.items.map(
+                    (a) => ListTile(
+                      title: Text(a.title),
+                      subtitle: Text(a.region),
                     ),
-                    subtitle: Text(a['region'] ?? ''),
                   ),
                 ),
+                d.next_cursor,
               ),
       );
     }
@@ -788,7 +863,12 @@ class _SuppliersState extends State<_Suppliers> {
       () => sdk.p259(query: P259Query({...query, 'kind': kind})),
       (d) => d.kind != kind || d.mandate_id != widget.log.x.mandate_id
           ? const Text('Check the selected offer.')
-          : records(d.items.map((a) => offer(a, d.source_version, kind))),
+          : paged(
+              records(
+                d.items.map((a) => offer(a.data, d.source_version, kind)),
+              ),
+              d.next_cursor,
+            ),
     );
   }
 
@@ -834,6 +914,7 @@ class _SuppliersState extends State<_Suppliers> {
                 selected: tab == mode,
                 onSelected: (_) => setState(() {
                   tab = mode;
+                  pages.clear();
                   region = code = term = search = '';
                   matches = null;
                   revision++;
@@ -876,6 +957,7 @@ class _SuppliersState extends State<_Suppliers> {
               setState(() {
                 region = code;
                 search = term;
+                pages.clear();
                 matches = null;
                 revision++;
               });

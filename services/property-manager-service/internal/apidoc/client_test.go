@@ -52,8 +52,58 @@ func TestClientDefinitions(t *testing.T) {
 			continue
 		}
 		data := response["content"].(schema)["application/json"].(schema)["schema"].(schema)["properties"].(schema)["data"].(schema)
+		if key := map[string]string{"/applications": "screening_policy", "/viewings": "access_code_issued", "/tenancies": "move_out", "/maintenance": "job"}[rt.Path]; key != "" {
+			fields := data["properties"].(schema)["items"].(schema)["items"].(schema)["properties"].(schema)
+			for _, k := range []string{"id", "property_id", "state", "status", "version", key} {
+				if fields[k] == nil {
+					t.Errorf("%s missing %s", rt.Path, k)
+				}
+			}
+			if fields["access_code"] != nil {
+				t.Fatal("admission code exposed")
+			}
+			if key == "move_out" {
+				for _, k := range []string{"recent_notices", "template_required", "notice_options", "checklists"} {
+					if fields[k] == nil {
+						t.Errorf("tenancy missing %s", k)
+					}
+				}
+			}
+		}
 		if data["properties"] == nil && data["items"] == nil {
 			t.Errorf("%s %s lacks data definition", rt.Method, rt.Path)
+		}
+		if rt.Method == "GET" && (rt.Path == "/fees" || rt.Path == "/payouts" || rt.Path == "/delegated-commands") {
+			want := map[string]bool{"firm_id": true, "limit": true, "offset": true}
+			maximum := 500
+			if rt.Path == "/delegated-commands" {
+				maximum = 200
+				for _, name := range []string{"action", "outcome", "workspace", "view", "mandate_source", "mandate_id", "command_key", "key_id"} {
+					want[name] = true
+				}
+				row := data["properties"].(schema)["items"].(schema)["items"].(schema)["properties"].(schema)
+				if row["details_withheld"].(schema)["type"] != "boolean" {
+					t.Error("receipt visibility flag missing")
+				}
+			}
+			if rt.Path == "/payouts" {
+				want["obligation_id"] = true
+				maximum = 200
+			}
+			for _, v := range ps {
+				p := v.(schema)
+				if p["in"] != "query" {
+					continue
+				}
+				name := p["name"].(string)
+				delete(want, name)
+				if name == "limit" && p["schema"].(schema)["maximum"] != maximum {
+					t.Errorf("%s wrong limit", rt.Path)
+				}
+			}
+			if len(want) != 0 || data["properties"].(schema)["has_more"].(schema)["type"] != "boolean" {
+				t.Errorf("incomplete %s pagination %v", rt.Path, want)
+			}
 		}
 		if rt.Tag == "09 Professional services" {
 			proxies++

@@ -11,6 +11,7 @@ import (
 
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	pages "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/pagination"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
@@ -36,6 +37,11 @@ var managerRecordKinds = map[string]struct {
 	"guest-requests":      {"guest_requests", []string{"inbox:reply", "pms:write"}},
 	"night-audits":        {"night_audits", []string{"pms:write"}},
 	"housekeeping":        {"housekeeping_tasks", []string{"housekeeping:write"}},
+}
+
+type managerPosition struct {
+	ID      ids.ID    `json:"id"`
+	Created time.Time `json:"created_at"`
 }
 
 // internalManagerRecords lets a manager read one kind of record of the
@@ -66,7 +72,7 @@ func (h *Handler) internalManagerRecords(w http.ResponseWriter, r *http.Request)
 	caps, _ := attr(&a)["capabilities"].([]any)
 	now := h.Auth.Service.Now().UTC()
 	switch {
-	case a.State != "ACTIVE" && a.State != "EXPIRING" || a.EndsAt == nil || !now.Before(*a.EndsAt):
+	case a.State != "ACTIVE" && a.State != "EXPIRING" || a.StartsAt != nil && now.Before(*a.StartsAt) || a.EndsAt == nil || !now.Before(*a.EndsAt):
 		e = apperrors.PermissionDenied("The management delegation is " + strings.ToLower(a.State) + " or out of term.")
 	case !slices.ContainsFunc(kind.caps, func(c string) bool { return slices.Contains(caps, any(c)) }):
 		e = apperrors.PermissionDenied("The delegation does not grant " + strings.Join(kind.caps, " or ") + ".")
@@ -75,10 +81,20 @@ func (h *Handler) internalManagerRecords(w http.ResponseWriter, r *http.Request)
 		reply(w, r, 0, nil, e)
 		return
 	}
+	var work ids.ID
+	if q := r.URL.Query(); q.Has("work_order_id") {
+		id, err := ids.ParseV7(q.Get("work_order_id"))
+		if err != nil || len(q["work_order_id"]) != 1 || q.Get("kind") != "vendor-quotes" {
+			reply(w, r, 0, nil, apperrors.InvalidRequest("Choose a work order for vendor quotes."))
+			return
+		}
+		work = id
+	}
 	if r.URL.Query().Get("kind") == "supply-handovers" {
 		h.managerSupplyHandovers(w, r, org, id, account, a.ScopeID)
 		return
 	}
+	var page pages.Page
 	var items []json.RawMessage
 	switch r.URL.Query().Get("kind") {
 	case "physical-rooms":
@@ -91,9 +107,57 @@ func (h *Handler) internalManagerRecords(w http.ResponseWriter, r *http.Request)
 		}
 		items, e = commercialJSONRows(ctx, h.Auth.Service.Pool, managerRoomOptionsSQL, org, a.ScopeID, reservation)
 	default:
-		items, e = commercialJSONRows(ctx, h.Auth.Service.Pool, `SELECT to_jsonb(x)-'created_by'-'last_actor_id' FROM `+kind.table+` x WHERE organisation_id=$1 AND property_id=$2 ORDER BY created_at DESC,id LIMIT 100`, org, a.ScopeID)
+		var pos managerPosition
+		q := r.URL.Query()
+		limit, err := pages.Limit(q.Get("limit"), 100, 100)
+		if err != nil {
+			reply(w, r, 0, nil, err)
+			return
+		}
+		has, err := pages.Decode(q.Get("cursor"), &pos)
+		if err != nil || has && (pos.ID == ids.Nil || pos.Created.IsZero()) {
+			reply(w, r, 0, nil, apperrors.InvalidRequest("Choose a valid page of property records."))
+			return
+		}
+		projection := "to_jsonb(x)-'created_by'-'last_actor_id'"
+		// These views deliberately omit guest identities, source references,
+		// ledger entries, corporate terms and raw audit snapshots.
+		switch q.Get("kind") {
+		case "reservations":
+			projection = managerStay
+			if slices.Contains(caps, any("pms:read")) {
+				projection += managerOpenFolios
+			}
+		case "guest-requests":
+			projection = managerGuestRequest
+		case "night-audits":
+			projection = managerAudit
+		}
+		args := []any{org, a.ScopeID, has, pos.Created, pos.ID, limit + 1}
+		scope := ""
+		if work != ids.Nil {
+			scope = " AND x.parent_id=$7"
+			args = append(args, work)
+		}
+		items, e = commercialJSONRows(ctx, h.Auth.Service.Pool, `SELECT `+projection+` FROM `+kind.table+` x WHERE organisation_id=$1 AND property_id=$2`+scope+`
+ AND (NOT $3::boolean OR created_at<$4 OR (created_at=$4 AND id>$5))
+ ORDER BY created_at DESC,id LIMIT $6`, args...)
+		if e == nil && len(items) > limit {
+			var last managerPosition
+			if err = json.Unmarshal(items[limit-1], &last); err != nil || last.Created.IsZero() || last.ID == ids.Nil {
+				reply(w, r, 0, nil, apperrors.Unavailable("Cannot page the current records."))
+				return
+			}
+			next, err := pages.Encode(last)
+			if err != nil {
+				reply(w, r, 0, nil, err)
+				return
+			}
+			page = pages.Page{HasMore: true, NextCursor: &next}
+			items = items[:limit]
+		}
 	}
-	reply(w, r, 200, map[string]any{"items": items, "property_id": a.ScopeID, "delegation_id": a.ID, "read_at": now}, e)
+	reply(w, r, 200, map[string]any{"items": items, "page": page, "property_id": a.ScopeID, "delegation_id": a.ID, "read_at": now}, e)
 }
 
 func recordKindNames() []string {
@@ -191,3 +255,23 @@ const managerRoomOptionsSQL = `SELECT jsonb_build_object('id',n.id,'room_id',n.i
  AND NOT EXISTS(SELECT 1 FROM room_assignment_days d WHERE d.organisation_id=$1 AND d.room_id=n.id AND d.day>=rr.date_from AND d.day<rr.date_to AND d.released_at IS NULL)
  AND NOT EXISTS(SELECT 1 FROM room_assignments a WHERE a.organisation_id=$1 AND a.reservation_room_id=rr.id AND a.slot=slot.no AND a.state IN ('ASSIGNED','OCCUPIED'))
  ORDER BY rr.date_from,rr.id,slot.no,n.code,n.id LIMIT 100`
+
+const managerStay = `jsonb_build_object('id',x.id,'state',x.state,'version',x.version,'created_at',x.created_at,
+ 'date_from',x.date_from,'date_to',x.date_to,'source',x.source,
+ 'active_stays',coalesce((SELECT jsonb_agg(jsonb_build_object('stay_id',s.id,'room',n.name) ORDER BY s.id)
+ FROM stay_records s JOIN room_assignments a ON a.id=s.assignment_id AND a.organisation_id=s.organisation_id AND a.property_id=s.property_id
+ JOIN inventory_nodes n ON n.id=a.room_id AND n.organisation_id=a.organisation_id
+ WHERE s.reservation_id=x.id AND s.organisation_id=x.organisation_id AND s.property_id=x.property_id AND s.state='ACTIVE'),'[]'::jsonb))`
+
+const managerOpenFolios = ` || jsonb_build_object('open_folios',coalesce((SELECT jsonb_agg(jsonb_build_object('id',f.id,'stay_id',f.stay_id,'currency',f.currency) ORDER BY f.id)
+ FROM folios f WHERE f.reservation_id=x.id AND f.organisation_id=x.organisation_id AND f.property_id=x.property_id AND f.state='OPEN'),'[]'::jsonb))`
+
+const managerGuestRequest = `jsonb_build_object('id',x.id,'kind',x.kind,'version',x.version,'request',x.reason,'state',x.state,'created_at',x.created_at,
+ 'reservation_id',(SELECT s.reservation_id FROM stay_records s WHERE s.id=x.stay_id AND s.organisation_id=x.organisation_id AND s.property_id=x.property_id))`
+
+const managerAudit = `jsonb_build_object('id',x.id,'state',x.state,'created_at',x.created_at,'snapshot_digest',x.snapshot_digest,
+ 'business_date',(SELECT d.day FROM hospitality_business_days d WHERE d.id=x.business_day_id AND d.property_id=x.property_id AND d.organisation_id=x.organisation_id),
+ 'can_request_close',x.state='READY' AND EXISTS(SELECT 1 FROM hospitality_business_days d WHERE d.id=x.business_day_id AND d.property_id=x.property_id AND d.organisation_id=x.organisation_id AND d.state='OPEN')
+ AND NOT EXISTS(SELECT 1 FROM night_audits a WHERE a.business_day_id=x.business_day_id AND a.property_id=x.property_id AND a.organisation_id=x.organisation_id AND (a.created_at,a.id)>(x.created_at,x.id)),
+ 'exceptions',coalesce((SELECT jsonb_agg(jsonb_build_object('code',e.code,'quantity',e.quantity) ORDER BY e.code)
+ FROM night_audit_exceptions e WHERE e.audit_id=x.id AND e.organisation_id=x.organisation_id AND e.property_id=x.property_id),'[]'::jsonb))`

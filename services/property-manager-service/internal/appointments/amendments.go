@@ -342,11 +342,16 @@ func (m *Module) propose(ctx context.Context, tx pgx.Tx, g Agreement, partyName,
 	if c.TermMonths != cur.TermMonths {
 		changes = append(changes, "TERM")
 	}
-	if q.PackageID != cur.PackageID || q.PriceBookID != cur.PriceBookID {
+	if q.PackageID != cur.PackageID || q.PackageVersionID != cur.PackageVersionID || q.PriceBookID != cur.PriceBookID {
 		changes = append(changes, "PACKAGE")
 	}
+	// A published revision can change the charge without replacing
+	// either book. Keep both versions bound to their own signed quotes.
+	if q.PriceBookVersionID != cur.PriceBookVersionID {
+		changes = append(changes, "PRICE")
+	}
 	if len(changes) == 0 {
-		return Amendment{}, nil, apperrors.Unprocessable("NO_CHANGE", "The requested scope, coverage, term and package are those already agreed.")
+		return Amendment{}, nil, apperrors.Unprocessable("NO_CHANGE", "The requested scope, coverage, term, package and price are those already agreed.")
 	}
 	before, after := map[ids.ID]bool{}, map[ids.ID]bool{}
 	for _, it := range cur.Scope {
@@ -814,6 +819,18 @@ func (m *Module) terminateSource(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func noticePeriod(raw json.RawMessage) (int, error) {
+	var terms struct {
+		Termination struct {
+			NoticeDays *int `json:"notice_days"`
+		} `json:"termination"`
+	}
+	if err := json.Unmarshal(raw, &terms); err != nil || terms.Termination.NoticeDays == nil || *terms.Termination.NoticeDays < 0 {
+		return 0, apperrors.Conflict("NOTICE_PERIOD_UNAVAILABLE", "The notice period cannot be verified against the signed agreement.")
+	}
+	return *terms.Termination.NoticeDays, nil
+}
+
 // terminateManager records the manager's notice; the agreement ends when
 // the agreed notice period has run (the source is told by the agreement
 // state and revokes its assignment). Open amendments are cancelled.
@@ -838,13 +855,10 @@ func (m *Module) terminateManager(w http.ResponseWriter, r *http.Request) {
 		case g.TerminationEffectiveOn != nil:
 			return domainkit.Change{}, apperrors.Conflict("TERMINATION_NOTICE_GIVEN", "Notice of termination has already been given (effective "+*g.TerminationEffectiveOn+").")
 		}
-		var terms struct {
-			Termination struct {
-				NoticeDays int `json:"notice_days"`
-			} `json:"termination"`
+		days, err := noticePeriod(g.Terms)
+		if err != nil {
+			return domainkit.Change{}, err
 		}
-		_ = json.Unmarshal(g.Terms, &terms)
-		days := max(terms.Termination.NoticeDays, 0)
 		effective := m.rt.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, days)
 		actor := domainkit.ActorID(ctx)
 		domain := string(platform.DomainPropertyManager)

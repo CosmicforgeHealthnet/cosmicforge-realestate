@@ -78,8 +78,17 @@ class PortfolioHome extends StatefulWidget {
     required this.settings,
     required this.team,
     this.operations,
+    this.disputes,
+    this.rights,
+    this.transfers,
+    this.sales,
     this.claims,
     this.reports,
+    this.authority,
+    this.supply,
+    this.projects,
+    this.passports,
+    this.inbox,
     this.professionals,
   });
   final SessionController session;
@@ -87,7 +96,18 @@ class PortfolioHome extends StatefulWidget {
   final WorkspaceGuide guide;
   final ValueChanged<String?> open;
   final VoidCallback settings, team;
-  final VoidCallback? reports, professionals, claims;
+  final VoidCallback? reports,
+      professionals,
+      disputes,
+      rights,
+      transfers,
+      sales,
+      claims,
+      authority,
+      inbox,
+      supply,
+      projects,
+      passports;
   final void Function(OwnerTool, String?)? operations;
   @override
   State<PortfolioHome> createState() => _PortfolioHomeState();
@@ -175,12 +195,26 @@ class _PortfolioHomeState extends State<PortfolioHome> {
       WorkspaceTool.maintenance: () =>
           widget.operations!(OwnerTool.maintenance, null),
     },
+    if (personal && w.role == "OWNER" && widget.disputes != null)
+      WorkspaceTool.disputes: widget.disputes!,
+    if (personal && w.role == "OWNER" && widget.rights != null)
+      WorkspaceTool.rights: widget.rights!,
+    if (personal && w.role == "OWNER" && widget.transfers != null)
+      WorkspaceTool.transfers: widget.transfers!,
+    if (personal && w.role == "OWNER" && widget.sales != null)
+      WorkspaceTool.sales: widget.sales!,
     if (widget.claims != null &&
         (personal && w.role == "OWNER" ||
             !personal && w.role == "REPRESENTATIVE"))
       WorkspaceTool.claims: widget.claims!,
     if (personal && widget.reports != null)
       WorkspaceTool.reports: widget.reports!,
+    if (widget.supply != null) WorkspaceTool.supply: widget.supply!,
+    if (widget.projects != null) WorkspaceTool.projects: widget.projects!,
+    if (widget.passports != null) WorkspaceTool.passports: widget.passports!,
+    if (widget.inbox != null) WorkspaceTool.inbox: widget.inbox!,
+    if (!personal && widget.authority != null)
+      WorkspaceTool.authority: widget.authority!,
     if (widget.professionals != null)
       WorkspaceTool.professionals: widget.professionals!,
     if (!personal && w.role == 'REPRESENTATIVE')
@@ -723,6 +757,56 @@ class _PortfolioHomeState extends State<PortfolioHome> {
               api: widget.api,
               session: widget.session,
               workspace: w,
+            ),
+          if (widget.supply != null)
+            ListTile(
+              leading: const Icon(Icons.inventory_2_outlined),
+              title: const Text('Orders and suppliers'),
+              subtitle: const Text('Materials, artisans and equipment hire'),
+              onTap: () {
+                recent(WorkspaceTool.supply);
+                widget.supply!();
+              },
+            ),
+          if (widget.projects != null)
+            ListTile(
+              leading: const Icon(Icons.engineering_outlined),
+              title: const Text('Construction projects'),
+              subtitle: const Text('Spending ceilings and bills of quantities'),
+              onTap: () {
+                recent(WorkspaceTool.projects);
+                widget.projects!();
+              },
+            ),
+          if (widget.passports != null)
+            ListTile(
+              leading: const Icon(Icons.menu_book_outlined),
+              title: const Text('Property passports'),
+              subtitle: const Text('Records, access and legal review'),
+              onTap: () {
+                recent(WorkspaceTool.passports);
+                widget.passports!();
+              },
+            ),
+          if (widget.inbox != null)
+            ListTile(
+              leading: const Icon(Icons.forum_outlined),
+              title: const Text('Customer inbox'),
+              subtitle: const Text('Conversations, calls and reviews'),
+              onTap: () {
+                recent(WorkspaceTool.inbox);
+                widget.inbox!();
+              },
+            ),
+          if (!personal && widget.authority != null)
+            ListTile(
+              leading: const Icon(Icons.fact_check_outlined),
+              title: const Text('My authority'),
+              subtitle: const Text('Company access, limits and approvals'),
+              onTap: () {
+                recent(WorkspaceTool.authority);
+                widget.authority!();
+              },
             ),
           if (!personal && w.role == 'REPRESENTATIVE')
             ListTile(

@@ -4,6 +4,39 @@ import 'package:property_manager/main.dart';
 import 'package:property_manager/generated.dart';
 
 void main() {
+  for (final selection in ['member:ada', 'unassigned']) {
+    testWidgets('Workload pages keep the open filter for $selection', (
+      tester,
+    ) async {
+      final queries = <Json>[];
+      final sdk = ManagerClient((ref, {body, query, path, key}) async {
+        expect(ref, 'P074');
+        queries.add(query!);
+        return {'items': [], 'has_more': queries.length == 1};
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: TaskPages(sdk, 'firm', selection, (_) {})),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Next page'));
+      await tester.pumpAndSettle();
+      expect(queries, [
+        for (final offset in [0, 30])
+          {
+            'firm_id': 'firm',
+            'offset': offset,
+            'limit': 30,
+            'open': 'only',
+            if (selection == 'member:ada')
+              'assignee_id': 'ada'
+            else
+              'assigned': 'unassigned',
+          },
+      ]);
+    });
+  }
   testWidgets(
     'chart totals and drill-down keep the day, activity and firm through page two',
     (tester) async {

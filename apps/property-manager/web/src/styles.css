@@ -1147,3 +1147,51 @@ summary small {
 .guide .actions {
   gap: 10px;
 }
+
+.listing-summary {
+  border-radius: 12px;
+  background: var(--soft);
+  padding: 14px 18px;
+  margin-block: 12px;
+}
+.listing-summary p {
+  margin: 0 0 0.75rem;
+}
+.listing-summary dl {
+  margin: 0;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+}
+.listing-summary dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.listing-summary dd {
+  margin: 0.2rem 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+section[data-guide="P126"] article + article {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+
+dialog.helpCentre {
+ width:min(600px,95vw);
+ max-height:90dvh;
+ padding:0 clamp(12px,4vw,24px) 20px;
+ overscroll-behavior:contain;
+}
+.helpHead {
+ background:var(--paper);
+ padding:12px 0;
+}
+.helpHead .actions:first-child {justify-content:space-between}
+.helpHead h2 {margin:0}
+.helpHead input {width:100%}
+.helpTopic {border-top:1px solid var(--border);padding:10px 0}
+.helpTopic summary {padding-block:10px;color:var(--primary);font-weight:bold;cursor:pointer}
+.helpTopic button {white-space:normal;text-align:start}
+

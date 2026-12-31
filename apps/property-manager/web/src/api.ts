@@ -10,56 +10,63 @@ export type Args<K extends Ref> = {
     : Operations[K]["body"];
   key?: string;
   actor?: string;
+  recoveryId?: string;
 };
 export class Problem extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    readonly retryAfter = 0,
   ) {
     super(
-      code === "DOCUMENT_NOT_READY"
-        ? "The PDF is being prepared or checked. Try the download again shortly."
-        : code === "DOCUMENT_FAILED"
-          ? "Your submitted report is safe. The PDF could not be prepared. Contact support with the report reference."
-          : code === "OUTSIDE_RELATION_PERIOD"
-            ? "Choose a window that fits the visit and ends in the future."
-            : code === "INCIDENT_OUTSIDE_COVER"
-              ? "Choose a past incident during the policy period."
-              : code === "ABOVE_COVERAGE"
-                ? "Enter a positive amount within the policy cover."
-                : code === "CLOSURE_BLOCKED"
-                  ? "Resolve open obligations and handovers before closing your account."
-                  : code === "INVALID_RECOVERY"
-                    ? "Your recovery session has expired or is unavailable. Request a new code."
-                    : code === "EVIDENCE_NOT_READY"
-                      ? "The security scan is still in progress. Try submitting again shortly."
-                      : code === "NO_SCOPES"
-                        ? "Choose at least one permission."
-                        : code === "STEP_UP_REQUIRED"
-                          ? "Confirm your identity with a security code first."
-                          : code === "CONTACT_NOT_CONFIRMED"
-                            ? "Verify this address or phone with a new code."
-                            : code === "KEYS_IN_CUSTODY"
-                              ? "Return or account for all keys before finishing this item."
-                              : code === "BALANCES_OPEN"
-                                ? "Payment still shows unsettled fees. Check Finance before continuing."
-                                : code === "OPEN_TASKS_REMAIN"
-                                  ? "Close or cancel outstanding field tasks first."
-                                  : code === "VERSION_CONFLICT"
-                                    ? "This record changed. Reload and review it before continuing."
-                                    : status === 401
-                                      ? "Your session has ended. Sign in again."
-                                      : status === 403
-                                        ? "You don’t have access in this workspace."
-                                        : status === 404
-                                          ? "This record is unavailable."
-                                          : status === 429
-                                            ? "Too many attempts. Please wait before trying again."
-                                            : status === 409
-                                              ? "The record has changed. Check its current status."
-                                              : status === 400 || status === 422
-                                                ? "Check your entries and try again."
-                                                : "Unable to confirm the result. Check your connection and refresh.",
+      code === "RECOVERY_CHANGED"
+        ? "This recovery changed in another tab. Return to sign in and check the existing recovery before continuing."
+        : code === "TOO_MANY_HIGHLIGHTS"
+          ? "Keep up to ten highlights, one per line."
+          : code === "DOCUMENT_NOT_READY"
+            ? "The PDF is being prepared or checked. Try the download again shortly."
+            : code === "DOCUMENT_FAILED"
+              ? "Your submitted report is safe. The PDF could not be prepared. Contact support with the report reference."
+              : code === "OUTSIDE_RELATION_PERIOD"
+                ? "Choose a window that fits the visit and ends in the future."
+                : code === "INCIDENT_OUTSIDE_COVER"
+                  ? "Choose a past incident during the policy period."
+                  : code === "ABOVE_COVERAGE"
+                    ? "Enter a positive amount within the policy cover."
+                    : code === "CLOSURE_BLOCKED"
+                      ? "Resolve open obligations and handovers before closing your account."
+                      : code === "INVALID_RECOVERY"
+                        ? "Your recovery session has expired or is unavailable. Request a new code."
+                        : code === "EVIDENCE_NOT_READY"
+                          ? "The security scan is still in progress. Try submitting again shortly."
+                          : code === "NO_SCOPES"
+                            ? "Choose at least one permission."
+                            : code === "STEP_UP_REQUIRED"
+                              ? "Confirm your identity with a security code first."
+                              : code === "CONTACT_NOT_CONFIRMED"
+                                ? "Verify this address or phone with a new code."
+                                : code === "KEYS_IN_CUSTODY"
+                                  ? "Return or account for all keys before finishing this item."
+                                  : code === "BALANCES_OPEN"
+                                    ? "Payment still shows unsettled fees. Check Finance before continuing."
+                                    : code === "OPEN_TASKS_REMAIN"
+                                      ? "Close or cancel outstanding field tasks first."
+                                      : code === "VERSION_CONFLICT"
+                                        ? "This record changed. Reload and review it before continuing."
+                                        : status === 401
+                                          ? "Your session has ended. Sign in again."
+                                          : status === 403
+                                            ? "You don’t have access in this workspace."
+                                            : status === 404
+                                              ? "This record is unavailable."
+                                              : status === 429
+                                                ? "Too many attempts. Please wait before trying again."
+                                                : status === 409
+                                                  ? "The record has changed. Check its current status."
+                                                  : status === 400 ||
+                                                      status === 422
+                                                    ? "Check your entries and try again."
+                                                    : "Unable to confirm the result. Check your connection and refresh.",
     );
   }
 }
@@ -78,8 +85,10 @@ export async function call<K extends Ref>(
   K extends "P035"
     ? { authenticated: true }
     : K extends "P031"
-      ? Omit<Result<"P031">, "recovery_token">
-      : Result<K>
+      ? Omit<Result<"P031">, "recovery_token"> & { recovery_id: string }
+      : K extends "P029"
+        ? Result<"P029"> & { recovery_id: string; attached: string[] }
+        : Result<K>
 > {
   const r = await fetch("/session/" + ref, {
     signal,
@@ -96,7 +105,15 @@ export async function call<K extends Ref>(
   if (!r.ok) {
     if (r.status === 401 && !anonymous.includes(ref))
       window.dispatchEvent(new Event("expired"));
-    throw new Problem(r.status, v.error?.code);
+    const retry = r.headers.get("Retry-After") ?? "";
+    const delay = /^[0-9]+$/.test(retry)
+      ? Number(retry)
+      : Math.ceil((Date.parse(retry) - Date.now()) / 1000);
+    throw new Problem(
+      r.status,
+      v.error?.code,
+      r.status === 429 && delay > 0 && delay <= 86400 ? delay : 0,
+    );
   }
   if (!v.data || typeof v.data !== "object")
     throw new Problem(502, "INVALID_RESPONSE");
@@ -173,4 +190,32 @@ export function money(value: number, code: string) {
       )
       .join("")
   );
+}
+
+// Signed versions can predate explicit minor-unit labels. Format only the
+// service's known calculation grammar, keeping the underlying digest intact.
+export function priceFormula(formula: string | undefined, code: string) {
+  if (!formula) return "";
+  const fixed =
+    /^((?:\d+ × )?\d+(?: \+ (?:\d+ × )?\d+)*) = (\d+) ([A-Z]{3})(?: minor units)?$/.exec(
+      formula,
+    );
+  if (fixed) {
+    if (fixed[3] !== code) return "Currency mismatch";
+    const terms = fixed[1]
+      .split(" + ")
+      .map((part) =>
+        part.replace(/\d+$/, (value) => money(Number(value), code)),
+      );
+    return terms.join(" + ") + " = " + money(Number(fixed[2]), code);
+  }
+  if (/^\d+ bp × /.test(formula))
+    return formula.replace(
+      /(minimum|cap) (\d+)(?: ([A-Z]{3}) minor units)?/g,
+      (_, kind, value, currency) =>
+        currency && currency !== code
+          ? "Currency mismatch"
+          : kind + " " + money(Number(value), code),
+    );
+  return formula;
 }

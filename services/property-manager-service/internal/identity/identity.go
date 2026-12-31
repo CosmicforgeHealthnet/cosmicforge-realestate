@@ -136,11 +136,11 @@ func (m *Module) Routes() []api.Route {
 			Summary: "Requires a recent step-up. Send a code by SMS to confirm the registered phone number or a new one."},
 		{Method: http.MethodPost, Path: "/auth/phone-change/confirm", Audience: api.Actor, Tag: authTag, NoIdempotencyKey: true, Status: 200, Req: codeInput{}, Handler: m.phoneChangeConfirm,
 			Summary: "Confirm the phone number with its code; it can then be used to sign in, other sessions are revoked and the email address is notified."},
-		{Method: http.MethodGet, Path: "/sessions", Audience: api.Actor, Tag: authTag, Status: 200, Handler: m.listSessions, Summary: "Active sessions of the account (current one flagged)."},
+		{Method: http.MethodGet, Path: "/sessions", Audience: api.Actor, Tag: authTag, Status: 200, Handler: m.listSessions, Query: []api.Param{{Name: "limit"}, {Name: "cursor", Description: "Continue from the previous page next_cursor."}}, Summary: "Active sessions of the account (current one flagged)."},
 		{Method: http.MethodDelete, Path: "/sessions/{id}", Audience: api.Actor, Tag: authTag, NoIdempotencyKey: true, Status: 200, Handler: m.revokeSession, Summary: "Revoke one session; it is denied immediately."},
-		{Method: http.MethodGet, Path: "/devices", Audience: api.Actor, Tag: authTag, Status: 200, Handler: m.listDevices, Summary: "Devices the account has signed in from."},
+		{Method: http.MethodGet, Path: "/devices", Audience: api.Actor, Tag: authTag, Status: 200, Handler: m.listDevices, Query: []api.Param{{Name: "limit"}, {Name: "cursor", Description: "Continue from the previous page next_cursor."}}, Summary: "Devices the account has signed in from."},
 		{Method: http.MethodDelete, Path: "/devices/{id}", Audience: api.Actor, Tag: authTag, NoIdempotencyKey: true, Status: 200, Handler: m.revokeDevice, Summary: "Revoke a device and every session on it."},
-		{Method: http.MethodGet, Path: "/security-events", Audience: api.Actor, Tag: authTag, Status: 200, Handler: m.listSecurityEvents, Query: []api.Param{{Name: "before"}, {Name: "limit"}}, Summary: "The account's security log, newest first (query: before, limit)."},
+		{Method: http.MethodGet, Path: "/security-events", Audience: api.Actor, Tag: authTag, Status: 200, Handler: m.listSecurityEvents, Query: []api.Param{{Name: "before"}, {Name: "limit"}, {Name: "cursor", Description: "Continue from next_cursor. Do not combine with before."}}, Summary: "The account's security log, newest first (query: before, limit)."},
 		{Method: http.MethodPost, Path: "/accounts/{id}/status", Audience: api.Internal, Tag: "_Internal", Summary: "Suspend or reactivate a manager account (business-operations-service, admin-service).", Req: statusInput{}, Status: 200, Handler: m.internalAccountStatus, Callers: "business-operations-service, admin-service"},
 	}, append(m.recoveryRoutes(), m.linkRoutes()...)...)
 }

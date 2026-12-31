@@ -73,6 +73,14 @@ func TestPropertyOperationsLegacyOriginsOnOneUpstream(t *testing.T) {
 			t.Error("business delegation leaked a personal actor or lost the company")
 		}
 		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Query().Get("limit") == "1" {
+			if r.URL.Query().Has("cursor") {
+				_, _ = w.Write([]byte(`{"data":[],"page":{"has_more":true,"next_cursor":null}}`))
+			} else {
+				_, _ = w.Write([]byte(`{"data":[{"id":"one"}],"page":{"has_more":true,"next_cursor":"opaque"}}`))
+			}
+			return
+		}
 		_, _ = w.Write([]byte(`{"data":{"scope":"` + scope + `"}}`))
 	}))
 	defer server.Close()
@@ -89,6 +97,13 @@ func TestPropertyOperationsLegacyOriginsOnOneUpstream(t *testing.T) {
 	v.Actor = requestcontext.Actor{Domain: string(platform.DomainMarketplace), ID: ids.New()}
 	v.OrganizationID = ids.New()
 	ctx := requestcontext.With(t.Context(), v)
+	page, err := rt.OwnerPage(ctx, manager, pathWithQuery+"&limit=1")
+	if err != nil || len(page.Data) != 1 || !page.Page.HasMore || page.Page.NextCursor == nil || *page.Page.NextCursor != "opaque" {
+		t.Fatalf("owner page lost: %+v %v", page, err)
+	}
+	if _, err = rt.OwnerPage(ctx, manager, pathWithQuery+"&limit=1&cursor=opaque"); err == nil {
+		t.Fatal("missing continuation accepted")
+	}
 	var got struct{ Scope string }
 	if e := rt.CallOwner(ctx, manager, "GET", pathWithQuery, "", nil, &got); e != nil || got.Scope != "personal" {
 		t.Fatalf("personal %q %v", got.Scope, e)

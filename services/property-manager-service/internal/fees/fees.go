@@ -59,7 +59,7 @@ func (m *Module) Routes() []api.Route {
 			Callers: "admin-service", Query: q}
 	}
 	return []api.Route{
-		a(http.MethodGet, "/fees", 200, nil, m.list, "Fee obligations of the manager (or a firm with finance.view).", api.Param{Name: "firm_id"}, api.Param{Name: "state"}, api.Param{Name: "agreement_id"}),
+		a(http.MethodGet, "/fees", 200, nil, m.list, "Fee obligations of the manager (or a firm with finance.view).", api.Param{Name: "firm_id"}, api.Param{Name: "state"}, api.Param{Name: "agreement_id"}, api.Param{Name: "limit", Description: "1–500, default 500."}, api.Param{Name: "offset", Description: "0–10000000."}),
 		a(http.MethodGet, "/fees/{obligation_id}", 200, nil, m.get, "One fee obligation with its state history (Payment is the authority for settlement).", api.Param{Name: "firm_id"}),
 		a(http.MethodPost, "/fees/{obligation_id}/readback", 200, nil, m.managerReadback, "Read the fee's known allocation back from payment-service now (the worker also does); the fee moves only from payment-service's line state.", api.Param{Name: "firm_id"}),
 		a(http.MethodGet, "/fee-statements", 200, nil, m.statement, "Statement: obligations by state and currency for a period, with Payment as the authority for settlement.",
@@ -69,7 +69,7 @@ func (m *Module) Routes() []api.Route {
 		a(http.MethodGet, "/payout-beneficiary", 200, nil, m.getBeneficiary, "The earnings wallets of the manager or firm.", api.Param{Name: "firm_id"}),
 		a(http.MethodGet, "/earnings", 200, nil, m.earnings, "Earnings: collected and settled fees (net of platform commission) and payment-service balances.", api.Param{Name: "firm_id"}),
 		a(http.MethodPost, "/payouts", 201, payoutInput{}, m.requestPayout, "Request the payout of a settled fee's released earnings (admin approval, then payment-service pays the verified payout account)."),
-		a(http.MethodGet, "/payouts", 200, nil, m.listPayouts, "Payout requests of the manager or firm.", api.Param{Name: "firm_id"}),
+		a(http.MethodGet, "/payouts", 200, nil, m.listPayouts, "Payout requests of the manager or firm.", api.Param{Name: "firm_id"}, api.Param{Name: "obligation_id"}, api.Param{Name: "limit", Description: "1–200, default 200."}, api.Param{Name: "offset", Description: "0–10000000."}),
 		in(http.MethodGet, "/manager-fees", 200, nil, m.sourceList, "The requesting party's fee charges for an agreement.", api.Param{Name: "agreement_id", Required: true}),
 		in(http.MethodGet, "/manager-fees/{obligation_id}", 200, nil, m.sourceGet, "The payer's invoice: amount, due date, payment-service component reference and the manager's earnings wallet."),
 		in(http.MethodPost, "/manager-fees/{obligation_id}/collection", 200, collectionInput{}, m.sourceCollection, "The payer's service started a payment-service collection for this fee."),
@@ -386,8 +386,19 @@ func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
+	limit, offset, err := api.PageBounds(q, 500)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	if q.Has("agreement_id") {
+		if _, err := ids.ParseV7(q.Get("agreement_id")); err != nil {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Invalid agreement."))
+			return
+		}
+	}
 	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+cols+` FROM fee_obligations WHERE manager_owner_type=$1 AND manager_owner_id=$2 AND ($3='' OR state=$3) AND ($4='' OR agreement_id::text=$4)
-		ORDER BY period_start DESC,charge_type LIMIT 500`, ownerType, ownerID, q.Get("state"), q.Get("agreement_id"))
+		ORDER BY period_start DESC,charge_type,id DESC LIMIT $5 OFFSET $6`, ownerType, ownerID, q.Get("state"), q.Get("agreement_id"), limit+1, offset)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
@@ -402,7 +413,11 @@ func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, o)
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+	if err := rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out[:min(len(out), limit)], "has_more": len(out) > limit})
 }
 
 func (m *Module) get(w http.ResponseWriter, r *http.Request) {
@@ -459,6 +474,9 @@ func (m *Module) statement(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, apperrors.InvalidRequest("The statement must end after it starts."))
 		return
 	}
+	// period_start is a civil date. Interpret both inclusive endpoints in
+	// UTC even if the caller supplied an RFC3339 timezone offset.
+	from, to = from.UTC(), to.UTC()
 	rows, err := m.rt.Pool.Query(r.Context(), `SELECT currency,charge_type,state,count(*),sum(amount_minor) FROM fee_obligations WHERE manager_owner_type=$1 AND manager_owner_id=$2
 		AND period_start BETWEEN $3::date AND $4::date GROUP BY 1,2,3 ORDER BY 1,2,3`, ownerType, ownerID, from, to)
 	if err != nil {
@@ -481,6 +499,10 @@ func (m *Module) statement(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		out = append(out, l)
+	}
+	if err := rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
 	}
 	domainkit.Data(w, http.StatusOK, map[string]any{"subject": map[string]any{"type": ownerType, "id": ownerID}, "period": map[string]any{"from": from, "to": to}, "lines": out,
 		"authority": "Payment Service settles fees; amounts here are obligations, not money held. Credits reduce what the owner owes and are executed by Payment."})

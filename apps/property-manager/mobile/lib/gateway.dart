@@ -9,12 +9,33 @@ import 'generated.dart';
 String intent() =>
     base64Url.encode(List.generate(24, (_) => Random.secure().nextInt(256)));
 
+int retrySeconds(String? raw, DateTime now) {
+  if (raw == null || raw.isEmpty) {
+    return 0;
+  }
+  try {
+    final seconds =
+        int.tryParse(raw) ??
+        (HttpDate.parse(raw).difference(now).inMilliseconds / 1000).ceil();
+    return seconds > 0 && seconds <= 86400 ? seconds : 0;
+  } on HttpException {
+    return 0;
+  } on FormatException {
+    return 0;
+  }
+}
+
 class GatewayError implements Exception {
   final int status;
   final String code;
-  const GatewayError(this.status, this.code);
+  final int retryAfter;
+  const GatewayError(this.status, this.code, [this.retryAfter = 0]);
   @override
-  String toString() => code == 'DOCUMENT_NOT_READY'
+  String toString() => status == 429 && retryAfter > 0
+      ? 'Too many attempts. Try again in $retryAfter seconds.'
+      : code == 'INVALID_LISTING_TERMS'
+      ? 'Check the details for this offer, including overnight times or the title document.'
+      : code == 'DOCUMENT_NOT_READY'
       ? 'The PDF is being prepared or checked. Try the download again shortly.'
       : code == 'DOCUMENT_FAILED'
       ? 'Your submitted report is safe. The PDF could not be prepared. Contact support with the report reference.'
@@ -53,6 +74,7 @@ class Gateway {
   bool picking = false;
   String? staffInvite;
   int _generation = 0;
+  int get sessionGeneration => _generation;
   Gateway({
     String url = defaultUrl,
     http.Client? transport,
@@ -73,33 +95,79 @@ class Gateway {
   }
   String get storageKey =>
       'pm.session.${base64Url.encode(utf8.encode(origin.origin))}';
-  Future<bool> restore() async {
-    final raw = await storage.read(key: storageKey);
-    if (raw == null) return false;
-    _session = jsonDecode(raw) as Json;
-    return true;
+  // Serialise secure-store operations. Sign-out invalidates the session
+  // immediately, even when a write has already crossed the platform channel.
+  Future<void> _tail = Future.value();
+  Future<T> _serial<T>(Future<T> Function() work) {
+    final result = _tail.then((_) => work());
+    _tail = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
   }
 
-  Future<void> clear() async {
+  // The random label only separates installations in the device list.
+  // It carries no credentials and is scoped to this gateway.
+  Future<String> _deviceId() => _serial(() async {
+    final k = '$storageKey.device';
+    final stored = await storage.read(key: k);
+    if (stored != null && RegExp(r'^[A-Za-z0-9_-]{32}$').hasMatch(stored)) {
+      return stored;
+    }
+    final created = intent();
+    await storage.write(key: k, value: created);
+    return created;
+  });
+
+  Future<bool> restore() {
+    final generation = _generation;
+    return _serial(() async {
+      if (generation != _generation) return false;
+      final raw = await storage.read(key: storageKey);
+      if (raw == null || generation != _generation) return false;
+      _session = jsonDecode(raw) as Json;
+      expired.value = false;
+      return true;
+    });
+  }
+
+  Future<void> clear() {
     _generation++;
+    _rotating = null;
     _session = null;
     staffInvite = null;
+    final removal = _serial(() => storage.delete(key: storageKey));
     expired.value = true;
-    await storage.delete(key: storageKey);
+    return removal;
   }
 
   Future<void> remember(Json data) async {
+    _validate(data);
+    final generation = ++_generation;
+    _rotating = null;
+    _session = null;
+    if (!await _save(data, generation)) {
+      throw const GatewayError(401, 'SIGNED_OUT');
+    }
+  }
+
+  void _validate(Json data) {
     final t = P035Result(data);
     if (t.access_token.isEmpty ||
         t.refresh_token.isEmpty ||
         DateTime.tryParse(t.access_token_expires_at) == null) {
       throw const GatewayError(502, 'INVALID_TOKENS');
     }
+  }
+
+  Future<bool> _save(Json data, int generation) => _serial(() async {
+    if (generation != _generation) return false;
     await storage.delete(key: '$storageKey.recovery');
+    if (generation != _generation) return false;
     await storage.write(key: storageKey, value: jsonEncode(data));
+    if (generation != _generation) return false;
     _session = data;
     expired.value = false;
-  }
+    return true;
+  });
 
   Future<bool> _refresh() async {
     final generation = _generation;
@@ -107,17 +175,18 @@ class Gateway {
       final tokens = await sdk.p038(
         body: P038Body({'refresh_token': _session!['refresh_token']}),
       );
-      if (_generation != generation) return false;
-      await remember(tokens.data);
-      return true;
+      if (generation != _generation) return false;
+      _validate(tokens.data);
+      return await _save(tokens.data, generation);
     } on GatewayError catch (e) {
+      if (generation != _generation) return false;
       if ([401, 403].contains(e.status)) {
         await clear();
         return false;
       }
       rethrow;
     } finally {
-      _rotating = null;
+      if (generation == _generation) _rotating = null;
     }
   }
 
@@ -177,12 +246,27 @@ class Gateway {
                 e.key: e.value.toString(),
           },
         );
+    final generation = _generation;
+    final device = ref == 'P035' ? await _deviceId() : null;
+    String? sentToken;
     Future<http.Response> request() async {
+      if (auth) {
+        if (generation != _generation || _session == null) {
+          throw const GatewayError(401, 'SIGNED_OUT');
+        }
+        sentToken = _session!['access_token'] as String;
+      }
       final req = http.Request(method, url)..followRedirects = false;
       req.headers.addAll({
         'Content-Type': 'application/json',
         'X-Device-Platform': Platform.isIOS ? 'IOS' : 'ANDROID',
-        if (auth) 'Authorization': 'Bearer ${_session!['access_token']}',
+        if (device != null) ...{
+          'X-Device-ID': device,
+          'X-Device-Name': Platform.isIOS
+              ? 'Ownesto on iOS'
+              : 'Ownesto on Android',
+        },
+        if (auth) 'Authorization': 'Bearer $sentToken',
         'Idempotency-Key': ?key,
       });
       if (body != null) req.body = jsonEncode(body);
@@ -198,8 +282,6 @@ class Gateway {
         !await (_rotating ??= _refresh())) {
       throw const GatewayError(401, 'SIGNED_OUT');
     }
-    final generation = _generation;
-    final token = _session?['access_token'];
     var response = await request();
     if (auth && generation != _generation) {
       throw const GatewayError(401, 'SIGNED_OUT');
@@ -207,14 +289,20 @@ class Gateway {
     if (auth &&
         response.statusCode == 401 &&
         method == 'GET' &&
-        (token != _session?['access_token'] ||
+        (sentToken != _session?['access_token'] ||
             await (_rotating ??= _refresh()))) {
       response = await request();
     }
     if (auth && generation != _generation) {
       throw const GatewayError(401, 'SIGNED_OUT');
     }
-    if (auth && response.statusCode == 401) await clear();
+    // A non-idempotent request using the previous access token might
+    // finish after a parallel read has rotated it. Never replay that write.
+    if (auth &&
+        response.statusCode == 401 &&
+        sentToken == _session?['access_token']) {
+      await clear();
+    }
     if (response.statusCode == 204) return {};
     final failed = response.statusCode < 200 || response.statusCode >= 300;
     Object? payload;
@@ -229,7 +317,13 @@ class Gateway {
     if (failed) {
       final error = payload is Json ? payload['error'] : null;
       final code = error is Json ? error['code'] : null;
-      throw GatewayError(response.statusCode, code is String ? code : 'FAILED');
+      throw GatewayError(
+        response.statusCode,
+        code is String ? code : 'FAILED',
+        response.statusCode == 429
+            ? retrySeconds(response.headers['retry-after'], DateTime.now())
+            : 0,
+      );
     }
     if (payload is! Json) throw const GatewayError(502, 'INVALID_RESPONSE');
     final data = payload['data'];

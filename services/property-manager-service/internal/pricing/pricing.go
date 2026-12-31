@@ -399,10 +399,10 @@ func Price(r Rule, in Input) (Result, error) {
 		res.Estimated = true
 		res.Formula = fmt.Sprintf("%d bp × %s", p.BasisPoints, strings.ToLower(strings.ReplaceAll(p.Basis, "_", " ")))
 		if p.MinMinor != nil {
-			res.Formula += fmt.Sprintf(", minimum %d", *p.MinMinor)
+			res.Formula += fmt.Sprintf(", minimum %d %s minor units", *p.MinMinor, r.Currency)
 		}
 		if p.CapMinor != nil {
-			res.Formula += fmt.Sprintf(", cap %d", *p.CapMinor)
+			res.Formula += fmt.Sprintf(", cap %d %s minor units", *p.CapMinor, r.Currency)
 		}
 		if in.EstimatedBaseMinor != nil {
 			fee, err := PercentFee(*p, *in.EstimatedBaseMinor)
@@ -414,7 +414,7 @@ func Price(r Rule, in Input) (Result, error) {
 		}
 		return res, nil
 	}
-	res.Formula = strings.Join(parts, " + ") + fmt.Sprintf(" = %d %s", res.GrossMinor, r.Currency)
+	res.Formula = strings.Join(parts, " + ") + fmt.Sprintf(" = %d %s minor units", res.GrossMinor, r.Currency)
 	return res, nil
 }
 

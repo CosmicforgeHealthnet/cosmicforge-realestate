@@ -219,14 +219,25 @@ func (s *Service) ReceiveDelegatedCommand(ctx context.Context, subj authz.Subjec
 			if e != nil {
 				return e
 			}
-			var ok bool
-			e = tx.QueryRow(ctx, `SELECT true FROM maintenance_requests m JOIN manager_assignments a ON a.property_id=m.property_id
-    WHERE a.id=$1 AND a.manager_ref_id=$2 AND a.property_id=$3 AND m.id=$4 FOR UPDATE OF m`, in.AssignmentID, manager, in.PropertyID, id).Scan(&ok)
+			var current int64
+			e = tx.QueryRow(ctx, `SELECT m.version FROM maintenance_requests m JOIN manager_assignments a ON a.property_id=m.property_id
+    WHERE a.id=$1 AND a.manager_ref_id=$2 AND a.property_id=$3 AND m.id=$4 FOR UPDATE OF m`, in.AssignmentID, manager, in.PropertyID, id).Scan(&current)
 			if isNoRows(e) {
 				return notFound(AggMaintenance)
 			}
 			if e != nil {
 				return e
+			}
+			if _, provided := in.Payload["version"]; provided {
+				var expected struct {
+					Version int64 `json:"version"`
+				}
+				if decodePayload(in.Payload, &expected) != nil || expected.Version < 1 {
+					return apperrors.InvalidRequest("Choose a current repair version.")
+				}
+				if expected.Version != current {
+					return conflict("REPAIR_CHANGED", "The repair changed. Review it again before confirming.")
+				}
 			}
 		}
 		if boundRepair || domainkit.ManagedAction(in.Action) {
@@ -254,7 +265,15 @@ func (s *Service) ReceiveDelegatedCommand(ctx context.Context, subj authz.Subjec
 		if reviewing && !slices.Contains(perm.Capabilities, string(authz.CapMaintenanceApprove)) {
 			return apperrors.PermissionDenied("Completion review requires maintenance approval authority.")
 		}
-		if def.Approval {
+		complete := false
+		if in.Action == "TENANCY_MOVE_OUT" {
+			var v MoveOutInput
+			if decodePayload(in.Payload, &v) != nil || v.Action != in.Payload["action"] {
+				return apperrors.InvalidRequest("Choose a move-out step.")
+			}
+			complete = v.Action == "COMPLETE"
+		}
+		if def.Approval || complete {
 			if err = s.useApproval(ctx, in, a); err != nil {
 				return err
 			}
@@ -265,6 +284,12 @@ func (s *Service) ReceiveDelegatedCommand(ctx context.Context, subj authz.Subjec
 		result, err := s.dispatchCommand(ctx, subj, in, a)
 		if err != nil {
 			return err
+		}
+		// The visitor retrieves admission privately with their own identity.
+		// Never archive an issued code on a delegated command receipt.
+		if viewing, ok := result.(ViewingView); ok {
+			viewing.AccessCode = nil
+			result = viewing
 		}
 		if grant, ok := result.(GrantView); ok {
 			result = map[string]any{"id": grant.ID, "property_id": grant.PropertyID, "device_id": grant.DeviceID, "status": grant.Status, "version": grant.Version, "starts_at": grant.StartsAt, "ends_at": grant.EndsAt}
@@ -369,7 +394,7 @@ func payloadID(payload map[string]any, key string) (ids.ID, error) {
 func checkCommandTarget(ctx context.Context, in DelegatedCommandInput, property ids.ID) error {
 	var table, field string
 	switch in.Action {
-	case "LISTING_EDIT", "LISTING_PUBLISH", "VIEWING_CREATE", "SHORTLET_RATE":
+	case "LISTING_EDIT", "LISTING_PUBLISH", "LISTING_PAUSE", "LISTING_AVAILABILITY_CONFIRM", "VIEWING_CREATE", "SHORTLET_RATE":
 		table, field = "listings", "listing_id"
 	case "VIEWING_CONFIRM", "VIEWING_RESCHEDULE", "VIEWING_CANCEL", "VIEWING_ATTEND", "VIEWING_COMPLETE":
 		table, field = "viewing_requests", "viewing_id"
@@ -424,7 +449,7 @@ func checkCommandTarget(ctx context.Context, in DelegatedCommandInput, property 
 	if !belongs {
 		return notFound("command_target")
 	}
-	if table == "access_grants" || table == "insurance_policies" {
+	if table == "shortlet_bookings" || table == "tenancies" || table == "viewing_requests" || table == "rental_applications" || table == "access_grants" || table == "insurance_policies" || table == "listings" && strings.HasPrefix(in.Action, "LISTING_") {
 		if _, ok := in.Payload["version"]; ok {
 			var expected struct {
 				Version int64 `json:"version"`
@@ -439,6 +464,69 @@ func checkCommandTarget(ctx context.Context, in DelegatedCommandInput, property 
 			if expected.Version != current {
 				return conflict("VERSION_CONFLICT", "The record changed. Review it again.")
 			}
+		}
+	}
+	// A screening entry can be appended without changing the state machine
+	// version. Bind the reviewed history under the same application lock.
+	if table == "rental_applications" {
+		if _, present := in.Payload["screening_count"]; present {
+			var expected struct {
+				Count *int64 `json:"screening_count"`
+			}
+			if decodePayload(in.Payload, &expected) != nil || expected.Count == nil || *expected.Count < 0 || in.Payload["version"] == nil {
+				return apperrors.InvalidRequest("Choose a current application and screening history.")
+			}
+			var count int64
+			if err := mustTx(ctx).QueryRow(ctx, "SELECT count(*) FROM screening_results WHERE application_id=$1", id).Scan(&count); err != nil {
+				return err
+			}
+			if count != *expected.Count {
+				return conflict("VERSION_CONFLICT", "The screening history changed. Review the application again.")
+			}
+		}
+	}
+	if in.Action == "TENANCY_MOVE_OUT" && in.Payload["action"] != "START" {
+		_, provided := in.Payload["move_out_version"]
+		if provided || in.Payload["action"] == "COMPLETE" {
+			var current int64
+			var returned bool
+			err := mustTx(ctx).QueryRow(ctx, "SELECT version,keys_returned_at IS NOT NULL FROM move_out_cases WHERE property_id=$1 AND tenancy_id=$2 FOR UPDATE", property, id).Scan(&current, &returned)
+			if isNoRows(err) {
+				return conflict("MOVE_OUT_NOT_STARTED", "Start the move-out first.")
+			}
+			if err != nil {
+				return err
+			}
+			var v struct {
+				Version int64 `json:"move_out_version"`
+			}
+			if decodePayload(in.Payload, &v) != nil || v.Version != current {
+				return conflict("VERSION_CONFLICT", "The move-out changed. Review it again.")
+			}
+			if in.Payload["action"] == "COMPLETE" {
+				if !returned {
+					return conflict("KEYS_OUTSTANDING", "Confirm key return before completing move-out.")
+				}
+				if _, ok := in.Payload["return_to_market"].(bool); !ok || in.Payload["version"] == nil {
+					return apperrors.InvalidRequest("Review the current tenancy and owner decision.")
+				}
+			}
+		}
+	}
+	// The price schedule is independently versioned. A listing update
+	// alone cannot establish that the reviewed rent is still current.
+	if _, present := in.Payload["pricing_version_id"]; present && in.Action == "LISTING_PUBLISH" {
+		version, err := payloadID(in.Payload, "pricing_version_id")
+		if err != nil {
+			return err
+		}
+		var current bool
+		e := mustTx(ctx).QueryRow(ctx, `SELECT coalesce(active_pricing_version_id=$2,false) FROM price_schedules WHERE listing_id=$1 FOR UPDATE`, id, version).Scan(&current)
+		if e != nil && !isNoRows(e) {
+			return e
+		}
+		if !current {
+			return conflict("VERSION_CONFLICT", "The listing price changed. Review it before publishing.")
 		}
 	}
 	return nil
@@ -467,13 +555,6 @@ func (s *Service) dispatchCommand(ctx context.Context, subj authz.Subject, in De
 		listing, err := payloadID(p, "listing_id")
 		if err != nil {
 			return nil, err
-		}
-		var belongs bool
-		if err = mustTx(ctx).QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM listings WHERE id=$1 AND property_id=$2)`, listing, a.PropertyID).Scan(&belongs); err != nil {
-			return nil, err
-		}
-		if !belongs {
-			return nil, notFound("listing")
 		}
 		if in.Action == "LISTING_PAUSE" {
 			var v ListingReasonInput
@@ -539,6 +620,32 @@ func (s *Service) dispatchCommand(ctx context.Context, subj authz.Subject, in De
 		tenancy, err := payloadID(p, "tenancy_id")
 		if err != nil {
 			return nil, err
+		}
+		if p["stage"] == "ISSUE" {
+			id, e := payloadID(p, "notice_id")
+			if e != nil {
+				return nil, e
+			}
+			var v struct {
+				Version int64 `json:"notice_version"`
+			}
+			if decodePayload(p, &v) != nil || v.Version < 1 || p["version"] == nil {
+				return nil, apperrors.InvalidRequest("Review the current tenancy and draft.")
+			}
+			n, e := s.q.GetNoticeForUpdate(ctx, mustTx(ctx), id)
+			if isNoRows(e) || e == nil && (n.TenancyID != tenancy || n.PropertyID != a.PropertyID) {
+				return nil, notFound(AggNotice)
+			}
+			if e != nil {
+				return nil, e
+			}
+			if n.IssuedBy != "OWNER" || n.Status != "DRAFT" || n.DeliveryChannel != "PLATFORM" || n.DocumentMediaID != nil || n.RequestedEffectiveDate != nil || n.Version != v.Version || n.NoticeType != p["notice_type"] || n.Summary != p["summary"] || n.TemplateID != nil && n.TemplateID.String() != p["template_id"] || n.TemplateID == nil && p["template_id"] != nil {
+				return nil, conflict("VERSION_CONFLICT", "Review the original platform notice with the owner.")
+			}
+			return s.IssueNotice(ctx, subj, id)
+		}
+		if p["stage"] != nil && p["stage"] != "DRAFT" {
+			return nil, apperrors.InvalidRequest("Choose a valid notice stage.")
 		}
 		var v NoticeInput
 		if err = decodePayload(p, &v); err != nil {
@@ -674,6 +781,15 @@ func (s *Service) dispatchLifecycle(ctx context.Context, subj authz.Subject, in 
 				return nil, err
 			}
 			recommendationResults(p, &v)
+			var state string
+			if err := mustTx(ctx).QueryRow(ctx, "SELECT status FROM rental_applications WHERE id=$1 FOR UPDATE", id).Scan(&state); err != nil {
+				return nil, err
+			}
+			switch state {
+			case "SUBMITTED", "RECEIVED", "UNDER_REVIEW", "HUMAN_REVIEW":
+			default:
+				return nil, conflict("INVALID_TRANSITION", "This application is no longer available for screening.")
+			}
 			return s.RecordScreening(ctx, subj, id, v)
 		})
 	case "APPLICATION_DECIDE":
@@ -816,6 +932,32 @@ func (s *Service) dispatchLifecycle(ctx context.Context, subj authz.Subject, in 
 			id, err := target("booking_id")
 			if err != nil {
 				return nil, err
+			}
+			// Scheduling a turnover never confers authority over another
+			// assignment or a job at a different property.
+			switch v.AssigneeType {
+			case "MANAGER":
+				if v.AssigneeRefID != nil && *v.AssigneeRefID != a.ID {
+					return nil, apperrors.PermissionDenied("Choose the current manager assignment.")
+				}
+				v.AssigneeRefID = &a.ID
+			case "OWNER":
+				if v.AssigneeRefID != nil {
+					return nil, apperrors.InvalidRequest("Owner assignments do not require a separate reference.")
+				}
+			case "ARTISAN":
+				if v.AssigneeRefID == nil {
+					return nil, apperrors.InvalidRequest("Choose an active job at this property.")
+				}
+				var active ids.ID
+				err := mustTx(ctx).QueryRow(ctx, `SELECT j.id FROM maintenance_jobs j JOIN maintenance_requests m ON m.id=j.request_id 
+                 WHERE j.id=$1 AND m.property_id=$2 AND j.status IN ('ASSIGNED','IN_PROGRESS','REWORK_REQUESTED') FOR SHARE OF j,m`, *v.AssigneeRefID, a.PropertyID).Scan(&active)
+				if isNoRows(err) {
+					return nil, notFound("command_target")
+				}
+				if err != nil {
+					return nil, err
+				}
 			}
 			return s.ScheduleTurnover(ctx, subj, id, v)
 		})
@@ -1013,6 +1155,14 @@ func (s *Service) CreateManagerApprovalRequest(ctx context.Context, subj authz.S
 		a, perm, err := s.liveManagerAssignment(ctx, mustTx(ctx), manager, in.AssignmentID, in.PropertyID)
 		if err != nil {
 			return err
+		}
+		if in.Action == "TENANCY_MOVE_OUT" {
+			if !slices.Contains(perm.Capabilities, string(authz.CapTenancyManage)) || in.Payload["action"] != "COMPLETE" {
+				return apperrors.PermissionDenied("Only the final move-out decision requires owner approval.")
+			}
+			if err = checkCommandTarget(ctx, DelegatedCommandInput{Action: in.Action, Payload: in.Payload}, a.PropertyID); err != nil {
+				return err
+			}
 		}
 		if (in.Action == "SALE_HANDOVER" || in.Action == "SALE_OFFER") && in.Payload["intent"] == "RECOMMENDATION" {
 			if !slices.Contains(perm.Capabilities, string(authz.CapOffersManage)) {

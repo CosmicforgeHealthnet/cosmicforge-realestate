@@ -66,6 +66,16 @@ class SessionController extends ChangeNotifier {
     this.persistCanonical,
   }) : _clock = clock ?? DateTime.now;
   final PortalApi _api;
+
+  // Only historical regression adapters implement this separate interface.
+  HistoricalEntryApi get _historical {
+    final api = _api;
+    if (api is! HistoricalEntryApi) {
+      throw Problem.denied;
+    }
+    return api as HistoricalEntryApi;
+  }
+
   final DateTime Function() _clock;
   final Future<void> Function(Session?)? persistCanonical;
   Session? _session;
@@ -248,7 +258,7 @@ class SessionController extends ChangeNotifier {
       try {
         await _authorized(
           epoch,
-          (s) => _api.link(s, proof, consent: consent),
+          (s) => _historical.link(s, proof, consent: consent),
           replayRead: false,
         );
         _guard(epoch);
@@ -565,7 +575,7 @@ class SessionController extends ChangeNotifier {
     await _run((epoch) async {
       if (email.trim().isEmpty || password.isEmpty) throw Problem.invalid;
       _create = createAccount;
-      final step = await _api.signIn(origin, email.trim(), password);
+      final step = await _historical.signIn(origin, email.trim(), password);
       _guard(epoch);
       switch (step) {
         case Challenge():
@@ -584,7 +594,7 @@ class SessionController extends ChangeNotifier {
   Future<void> requestCode(String method) async {
     final pending = _challenge;
     if (pending == null || !pending.methods.contains(method)) return;
-    await _run((_) => _api.sendCode(pending, method));
+    await _run((_) => _historical.sendCode(pending, method));
   }
 
   Future<void> verify(String method, String code) async {
@@ -594,14 +604,14 @@ class SessionController extends ChangeNotifier {
       if (code.trim().isEmpty || !pending.methods.contains(method)) {
         throw Problem.invalid;
       }
-      final proof = await _api.verify(pending, method, code.trim());
+      final proof = await _historical.verify(pending, method, code.trim());
       _guard(epoch);
       await _acceptProof(pending.origin, proof, epoch);
     });
   }
 
   Future<void> _loadOrganisations(int epoch, OriginProof proof) async {
-    final result = await _api.organisations(proof);
+    final result = await _historical.organisations(proof);
     _guard(epoch);
     _organisations = List.unmodifiable(result);
   }
@@ -622,7 +632,7 @@ class SessionController extends ChangeNotifier {
       return;
     }
     await _run((epoch) async {
-      final scoped = await _api.selectOrganisation(proof, id);
+      final scoped = await _historical.selectOrganisation(proof, id);
       _guard(epoch);
       if (scoped.origin != Origin.business || scoped.organisationId != id) {
         throw Problem.contract;
@@ -652,7 +662,7 @@ class SessionController extends ChangeNotifier {
     }
     final create = _create;
     _create = false;
-    final session = await _api.exchange(proof, createAccount: create);
+    final session = await _historical.exchange(proof, createAccount: create);
     _guard(epoch);
     _primary = origin;
     _bound.add(origin);

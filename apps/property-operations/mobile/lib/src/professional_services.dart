@@ -1,5 +1,8 @@
 import 'dart:convert';
+import 'package:dio/dio.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'evidence_review.dart' show pickProof;
 import 'gateway.dart';
 import 'models.dart';
 import 'portfolio_home.dart';
@@ -7,16 +10,27 @@ import 'session_controller.dart';
 
 part 'quote_review.dart';
 part 'mandates.dart';
+part 'mandate_register.dart';
+part 'professional_invoices.dart';
+part 'company_charge.dart';
+part 'delivered_reports.dart';
+part 'report_consents.dart';
+part 'room_documents.dart';
+part 'file_handover.dart';
+part 'service_feedback.dart';
+part 'practice_schedule.dart';
 part 'professional_guide.dart';
 
 class ProfessionalServices extends StatefulWidget {
   const ProfessionalServices({
     super.key,
     this.guide,
+    this.picking,
     required this.session,
     required this.api,
     required this.workspace,
   });
+  final ValueChanged<bool>? picking;
   final WorkspaceGuide? guide;
   final Workspace workspace;
   final SessionController session;
@@ -38,7 +52,8 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
   OwnerPage<ProfessionalItem>? directory;
   OwnerPage<PropertySummary>? properties;
   PropertySummary? property;
-  bool mandates = false;
+  bool? showTimeline;
+  bool consents = false, cases = false, reports = false, mandates = false;
   QuoteRequest? receipt, review;
   Gateway get api => widget.api;
   Workspace get workspace => widget.workspace;
@@ -240,6 +255,26 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
         child: const Text('Mandates'),
       ),
     ),
+    OutlinedButton(
+      onPressed: () => setState(() => showTimeline = false),
+      child: const Text('Professional appointments'),
+    ),
+    OutlinedButton(
+      onPressed: () => setState(() => showTimeline = true),
+      child: const Text('Work timeline'),
+    ),
+    OutlinedButton(
+      onPressed: () => setState(() => cases = true),
+      child: const Text('My complaints'),
+    ),
+    OutlinedButton(
+      onPressed: () => setState(() => consents = true),
+      child: const Text('Report consent'),
+    ),
+    OutlinedButton(
+      onPressed: () => setState(() => reports = true),
+      child: const Text('Delivered reports'),
+    ),
     if (!requests) ...[
       TextField(
         controller: filter,
@@ -414,7 +449,28 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
         _TourBar(tour, workspace.role == 'STAFF'),
     ],
   );
-  Widget body(BuildContext context) => mandates
+  Widget body(BuildContext context) => showTimeline != null
+      ? _PracticeSchedule(
+          area: widget,
+          history: showTimeline!,
+          back: () => setState(() => showTimeline = null),
+        )
+      : cases
+      ? _ServiceFeedback(
+          area: widget,
+          back: () => setState(() => cases = false),
+        )
+      : consents
+      ? _ReportConsents(
+          area: widget,
+          back: () => setState(() => consents = false),
+        )
+      : reports
+      ? _DeliveredReports(
+          area: widget,
+          back: () => setState(() => reports = false),
+        )
+      : mandates
       ? _Mandates(area: widget, back: () => setState(() => mandates = false))
       : review != null
       ? _QuoteReview(item: review!, area: widget, back: () => reset(true))

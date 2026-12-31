@@ -95,3 +95,61 @@ Professionals → My quote requests → Review request. See property, scope, cla
 Professionals → Mandates → Open mandate. Both apps show current status, client and professional acceptance, service dates, fee, separate expense limit, team, prior changes and any reason for ending. The user can answer an exact proposal or end a pending, active or paused mandate with a reason.
 
 Professionals / Professional guides and web Help launch task guidance directly on the existing quote, request and mandate views. Flutter uses a persistent lower panel above navigation and hides it during keyboard entry.
+
+Professionals → Mandates → Safety warnings, Work approvals or Questions. Each view loads one page of this mandate’s records with cursor navigation, refresh and return. The client can read safety advice, confirm receipt, inspect decision details, approve or decline work, ask a question and answer an open provider question.
+
+Professionals → Mandates → Invoices opens itemised professional invoices with included tax, original total and charges. Review one charge to inspect collection state, dispute, consent, respond to a receipt or refresh an existing collection. Company review checks the independent request against this charge.
+
+My authority · Company role, active direct grants and limits, filtered queue, operation details, policy stages, evidence and decision history. Requesters can submit or cancel eligible drafts and cancel pending requests. Other reviewers can record an independent decision.
+
+Professionals → Delivered reports · list by revision, signed content, methodology, assumptions, findings, reliance limits, signatures, validity, questions, restricted attachments and receipt.
+
+Professionals → Mandates → Documents · requested evidence, shared versions, correction reasons, restricted download, multipart upload, scan confirmation and separate sharing.
+
+J12 · File handover. Choose an active successor, select documents and delivered reports, review and submit the transfer.
+
+J12/J23 · Professionals now has a paged complaint register and accepted mandates have service feedback. Ended work supports five scores, private comments by default, replacement reviews, withdrawal and objections.
+
+Professional appointments and Work timeline · Time confirmation, optional site access, cancellation, property/project selection and recent events by mandate.
+
+J20/J21 · My authority → Company structure. Regions, branches, departments and teams each support a paged status filter, details, creation and versioned editing. Start a child record on its active parent. Branches may also be created at company level.
+
+J20/J21 · My authority → Staff handovers. Filter employees by state, inspect roles and scope, grants, expiry, financial limits and the latest handover. Choose an active successor, acknowledge receipt, complete a handover, suspend or end membership.
+
+Settings → Account verification history → Review check. Settings → Account security → Active sessions, Sign-in devices, Security activity or Sign-in methods. Notification preferences → Manage push devices on web, or Settings → Push devices on mobile. Separate confirmation is required for each access change.
+
+Customer inbox in web and Flutter contains a paged property selector, conversation register, thread with older messages, attachments, contact exchange and call requests, customer reviews and a workspace-wide tenant works register. Review and permission decisions require explicit confirmation. The service caps each register at 200. Neither client derives portfolio totals from these pages.
+
+Property passports on web and Flutter offers a scoped property list, records, report offers and signed content, timed access and revocation, legal review with scanned evidence, and risk cases with responses and appeals. Professionals → Report consent covers the commissioning party’s separate decisions and withdrawal.
+
+Construction projects on Home and All tools supports scoped site selection, direct authority lookup, project proposal, optional design references, spending ceiling approval and revocation, inspector-reviewed schedule with variations, rental deposits, taxes and invoice requirements. Web and Flutter retain the decision key for an unchanged retry.
+
+Construction projects → Review handover, or Find handover by reference for history. Inspect the independent finding, supply reconciliation, material consumption, workmanship coverage and equipment returns. Request a before or after photograph for a trade line. Confirm acceptance separately. Open defects, report a defect, or link separate cleaning and preventive maintenance records.
+
+Construction projects → Open project → Project payments. Personal and company users can inspect payable references, preview a charge, separately authorise it and follow checkout or an external receipt through allocation, release and refund lookup. Retain the charge reference to resume.
+
+Orders and suppliers → choose property → Order history or Find suppliers. Materials, artisans, equipment and vendors across both contexts, with conditionally available wholesale, rental, service, return and warranty ledgers in companies. Refresh an order, read supplier delivery, remaining quantity, quote, invoice or payment, and submit a decision against the exact revision.
+
+Orders and suppliers → order detail → manager handover or Manage visit → access, evidence and work decisions → case and review history on web and Flutter.
+
+Orders and suppliers → Requests for quotes. Web and Flutter support composing up to ten lines for ten supplier workspaces, asset replacement, region and closing dates, optional brand and grade constraints, company budget lines, reference lookup and company pagination. An authorised user can confirm publication, check offers and select one for a pending purchase.
+
+My authority → Approval policies on web and Flutter. Open a version, inspect the scope, effective period, channel, requester role, threshold and required approvers. Create a policy, issue a new revision or change activation status. The list is server filtered and paginated.
+
+Orders and suppliers → Request independent company approval. Check the applicable policy, inspect approver counts and required permissions and send the request. Track it in My authority before making a separate supplier decision.
+
+Settings → Owner profile on web and Flutter lets an individual edit their personal record, review account eligibility and manage additional contacts. Personal contact information remains separate from sign-in methods, company settings and device appearance.
+
+Personal → Sales. The register supports stage filters and cursor navigation. Open an active property sale with a currency, optional price, unit and listing. Review the sale’s price, offers, outstanding checks, closing milestones and final state. Owners can add or revise due diligence and separately confirm dispute, resume, cancellation or failure.
+
+Personal → Sales → Sale data room. Check for an existing room, explicitly open it, attach scanned files by category, issue time-limited access and revoke access or remove files.
+
+Personal → Sales → Offers and closing checklist. Accept, counter or decline a current buyer offer, review required milestones, record clean evidence, add conditions or waive non-payment items, advance one stage and request transfer of a completed whole-property sale.
+
+Personal → Ownership transfers. Received invitations, active property selection, pending transfers, case detail, recipient acceptance, private evidence selection, submission and cancellation.
+
+Personal → Co-ownership and consent. Verified email role invitations, decisions, paged property list, parties, mandate and authority documents, share and delegation selection, removal, consent history, request and immutable decisions.
+
+Settings → Privacy on both clients shows personal owner consents, expiry, a versioned notice, withdrawal, request list, submission, review, requester verification and linked export status.
+
+Personal → Disputes on both clients includes status filtering, new cases across 15 supported target types, reviewer questions, private evidence history, additional information, withdrawal and decision details. Property selection is paged. Other record types use exact source references, and the account target is resolved on the server.

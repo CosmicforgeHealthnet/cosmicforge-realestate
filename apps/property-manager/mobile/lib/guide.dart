@@ -279,15 +279,25 @@ class _GuideState extends State<GuideCard> {
         }
         return false;
       case 'appointment':
-        return (await sdk.p013()).items.any(
+        return (await sdk.p013(
+          query: P013Query({
+            'manager_owner_id': firm ?? widget.me.id,
+            'limit': 1,
+            'view': 'WITH_AGREEMENT',
+          }),
+        )).items.any(
           (a) =>
               a.manager_owner_id == (firm ?? widget.me.id) &&
               a.agreement_id != null,
         );
       case 'agreement':
-        return (await sdk.p002()).items.any(
-          (a) => a.firm_id == firm && a.state == 'ACTIVE',
-        );
+        return (await sdk.p002(
+          query: P002Query({
+            'manager_owner_id': firm ?? widget.me.id,
+            'limit': 1,
+            'view': 'ACTIVE',
+          }),
+        )).items.any((a) => a.firm_id == firm && a.state == 'ACTIVE');
       case 'portfolio':
       case 'mandate':
         for (int page = 0; ; page++) {
@@ -316,6 +326,7 @@ class _GuideState extends State<GuideCard> {
           );
           if (p.items.any(
             (t) =>
+                t.firm_id == firm &&
                 t.assignee_id == widget.me.id &&
                 (step == 'work'
                     ? t.started_at != null
@@ -326,7 +337,16 @@ class _GuideState extends State<GuideCard> {
           if (!p.has_more || !mounted) return false;
         }
       case 'maintenance':
-        return (await sdk.p058()).items.any(
+        return (await sdk.p058(
+          query: P058Query({
+            ...scope,
+            if (firm == null) 'workspace': 'PERSONAL',
+            'view': 'SUMMARY',
+            'action': 'MAINTENANCE_CREATE',
+            'outcome': 'COMMITTED',
+            'limit': 1,
+          }),
+        )).items.any(
           (c) =>
               c.firm_id == firm &&
               c.actor_account_id == widget.me.id &&
@@ -334,9 +354,19 @@ class _GuideState extends State<GuideCard> {
               c.state == 'COMMITTED',
         );
       case 'report':
-        return (await sdk.p239(query: P239Query(scope))).items.any(
-          (r) => r.submitted_at != null && r.author_id == widget.me.id,
-        );
+        for (int page = 0; ; page++) {
+          final reports = await sdk.p239(
+            query: P239Query({...scope, 'limit': 100, 'offset': page * 100}),
+          );
+          if (reports.items.any(
+            (r) => r.submitted_at != null && r.author_id == widget.me.id,
+          )) {
+            return true;
+          }
+          if (!reports.has_more || reports.items.isEmpty || !mounted) {
+            return false;
+          }
+        }
       case 'earnings':
         return (await sdk.p068(query: P068Query(scope))).fees.isNotEmpty;
       case 'payout':
@@ -459,6 +489,25 @@ class _GuideState extends State<GuideCard> {
                       label: const Text('Show me where'),
                       onPressed: busy ? null : () => widget.locate!(step),
                     ),
+                  TextButton.icon(
+                    icon: const Icon(Icons.help_outline),
+                    label: const Text("Help centre"),
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            final chosen = await Navigator.push<String>(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => GuideHelp(steps, widget.tab),
+                              ),
+                            );
+                            if (!mounted || chosen == null) return;
+                            final target = steps.indexWhere(
+                              (s) => s.key == chosen,
+                            );
+                            if (target >= 0) await move(target);
+                          },
+                  ),
                   if (i > 0)
                     TextButton(
                       onPressed: () => move(i - 1),

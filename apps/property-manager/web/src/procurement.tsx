@@ -81,6 +81,24 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
     [search, find] = useState<{ region: string; q: string }>(),
     [selected, select] = useState("");
   const [matches, setMatches] = useState<Result<"P232">>();
+  const [pages, setPages] = useState<string[]>([]);
+  const cursor = pages.at(-1);
+  function pager(next?: string) {
+    return (
+      <div className="actions">
+        {pages.length > 0 && (
+          <button onClick={() => setPages((p) => p.slice(0, -1))}>
+            Previous offers
+          </button>
+        )}
+        {next && !pages.includes(next) && (
+          <button onClick={() => setPages((p) => [...p, next])}>
+            More offers
+          </button>
+        )}
+      </div>
+    );
+  }
   const query = {
     mandate_source: x.mandate_source as "OWNER" | "BUSINESS",
     mandate_id: x.mandate_id,
@@ -130,6 +148,17 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
       return <p role="alert">This receipt could not be verified.</p>;
     const src = object(c.payload);
     const amount = src.amount_minor;
+    const claim =
+      r.remedy === "CLAIM" &&
+      c.action === "SUPPLY_PURCHASE" &&
+      p?.state === "ACCEPTED" &&
+      !!p.delivery_digest;
+    const release =
+      r.remedy === "RELEASE" &&
+      (c.action === "SUPPLY_RENTAL" || c.action === "SUPPLY_PURCHASE") &&
+      (p?.state === "HELD" || p?.state === "RESERVED");
+    const rental = c.action === "SUPPLY_RENTAL";
+
     return (
       <>
         <Row
@@ -146,6 +175,15 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
         {nonnegative(amount) && src.currency === "NGN" && (
           <p>Approved amount {money(amount, "NGN")}</p>
         )}
+        {rental && p?.state === "HELD" && (
+          <p>
+            This hold reserves the equipment. Payment and collection still need
+            confirmation from the principal.
+          </p>
+        )}
+        {rental && p?.state === "CANCELLED" && (
+          <p>The equipment hold was cancelled. No collection is due.</p>
+        )}
         {c.state !== "COMMITTED" && (
           <p>
             Do not repeat this request. Check the original command in the inbox.
@@ -153,28 +191,33 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
         )}
         {c.state === "COMMITTED" &&
         p &&
-        c.action !== "SUPPLY_RETURN" &&
+        r.dispatch_state === "ACCEPTED" &&
+        (claim || release) &&
+        r.source_version &&
+        p.version > 0 &&
         src.listing_id &&
         src.listing_version
           ? edit(
               "SUPPLY_RETURN",
-              "Request a return or warranty remedy",
+              claim
+                ? "Request a return or warranty remedy"
+                : "Request release of this hold",
               (v) => ({
                 original_command_id: c.id,
-                source_version: x.source_version,
+                source_version: r.source_version,
                 listing_id: src.listing_id,
-                listing_version: src.listing_version,
+                listing_version: p.version,
                 amount_minor: 0,
                 currency: "NGN",
                 scope: v.scope,
                 deadline: expiry(v),
                 ...(src.unit_id ? { unit_id: src.unit_id } : {}),
-                ...(p.delivery_digest
+                ...(claim
                   ? { claim_kind: v.remedy, delivery_digest: p.delivery_digest }
                   : {}),
               }),
               <>
-                {p.delivery_digest && (
+                {claim && (
                   <label>
                     Remedy
                     <select name="remedy">
@@ -185,7 +228,19 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
                     </select>
                   </label>
                 )}
-                {terms}
+                {claim ? (
+                  terms
+                ) : (
+                  <label>
+                    Reason for release
+                    <textarea
+                      name="scope"
+                      minLength={5}
+                      maxLength={500}
+                      required
+                    />
+                  </label>
+                )}
                 {deadline}
               </>,
             )
@@ -459,6 +514,7 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
             onClick={() => {
               choose(tab === n ? "" : n);
               find(undefined);
+              setPages([]);
               select("");
               setMatches(undefined);
             }}
@@ -475,6 +531,7 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
               setMatches(undefined);
+              setPages([]);
               find({
                 region: String(f.get("region")).trim().toUpperCase(),
                 q: String(f.get("term")).trim(),
@@ -573,42 +630,44 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
               <Panel
                 ctx={ctx}
                 op="P261"
-                args={{ query: { ...query, ...search } }}
+                key={cursor || "vendors"}
+                args={{ query: { ...query, ...search, cursor } }}
                 title="Vendor directory"
               >
                 {(d) =>
                   d.mandate_id === x.mandate_id && (
-                    <Rows items={d.items}>
-                      {(a) => (
-                        <Row
-                          key={text(a.id) || text(a.account_id)}
-                          title={
-                            text(a.name) ||
-                            text(a.display_name) ||
-                            text(a.title) ||
-                            text(a.store_name)
-                          }
-                          sub={text(a.region) || text(a.description)}
-                        />
-                      )}
-                    </Rows>
+                    <>
+                      <Rows items={d.items}>
+                        {(a) => (
+                          <Row
+                            key={a.product_id}
+                            title={a.title}
+                            sub={a.region}
+                          />
+                        )}
+                      </Rows>
+                      {pager(d.next_cursor)}
+                    </>
                   )
                 }
               </Panel>
             ) : (
               <Panel
-                key={kind}
+                key={kind + cursor}
                 ctx={ctx}
                 op="P259"
-                args={{ query: { ...query, ...search, kind } }}
+                args={{ query: { ...query, ...search, kind, cursor } }}
                 title="Available offers"
               >
                 {(d) =>
                   d.kind === kind &&
                   d.mandate_id === x.mandate_id && (
-                    <Rows items={d.items}>
-                      {(a) => offer(a, d.source_version)}
-                    </Rows>
+                    <>
+                      <Rows items={d.items}>
+                        {(a) => offer(a, d.source_version)}
+                      </Rows>
+                      {pager(d.next_cursor)}
+                    </>
                   )
                 }
               </Panel>

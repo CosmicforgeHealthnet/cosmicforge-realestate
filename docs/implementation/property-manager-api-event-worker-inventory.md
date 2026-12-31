@@ -16,7 +16,7 @@ Sign-in is passwordless (email one-time code); every state-changing call takes a
 | POST | `/api/v1/property-manager/account-links/{id}/report` | Report a link that you did not approve; it is suspended and looked into. |
 | POST | `/api/v1/property-manager/account-links/{id}/restore` | Restore a link that you reported, once it was looked into; needs a recent confirmation that it is you. |
 | POST | `/api/v1/property-manager/account-links/{id}/revoke` | End a link; sharing stops at once and both accounts are told. |
-| POST | `/api/v1/property-manager/account/closure` | Close the manager account: refused while mandates, fees, handovers or legal holds are open; otherwise access ends and records are retained. |
+| POST | `/api/v1/property-manager/account/closure` | Close the manager account with a recently verified step-up on this session: refused while mandates, fees, handovers or legal holds are open; otherwise access ends and records are retained. |
 | GET | `/api/v1/property-manager/agreements` | Management agreements of the manager or their firms. |
 | GET | `/api/v1/property-manager/agreements/{agreement_id}` | One agreement with its current version and acceptances. |
 | POST | `/api/v1/property-manager/agreements/{agreement_id}/accept` | Accept the exact current agreement version (digest); in-app acceptance, not a qualified electronic signature. |
@@ -75,7 +75,7 @@ Sign-in is passwordless (email one-time code); every state-changing call takes a
 | GET | `/api/v1/property-manager/dashboard-preferences` | Read this account and role’s dashboard layout for this workspace. The default has revision zero. |
 | PUT | `/api/v1/property-manager/dashboard-preferences` | Save an ordered subset of SCHEDULE, MANDATES, TASKS, WORKLOAD, PERFORMANCE and EARNINGS with the last revision. Choose 7, 30, 90 or 365 days. Does not grant access. |
 | GET | `/api/v1/property-manager/delegated-actions` | The typed delegated-action registry: firm and source capabilities, required fields, MFA, approval and amount rules per action. Supply both mandate selectors for current scoped actions. |
-| GET | `/api/v1/property-manager/delegated-commands` | The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history. Supply key_id with the OWNER mandate for custody decisions. |
+| GET | `/api/v1/property-manager/delegated-commands` | The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history. Supply key_id with the OWNER mandate for custody decisions. Use workspace PERSONAL or firm_id. SUMMARY excludes details. Details are redacted when authority lapses. |
 | POST | `/api/v1/property-manager/delegated-commands` | Perform a typed action under a mandate. PM checks the actor, firm staff scope, mandate state and capability; the source re-authorizes and commits or rejects. Header Idempotency-Key = command key. |
 | GET | `/api/v1/property-manager/delegated-commands/{command_id}` | One command; an unknown outcome is read back from the source first. |
 | GET | `/api/v1/property-manager/deposit-obligations` | Deposits of a managed property with the payment state the source read back from payment-service (no PM copy). |
@@ -174,7 +174,7 @@ Sign-in is passwordless (email one-time code); every state-changing call takes a
 | GET | `/api/v1/property-manager/me/ownesto-id` | Read your permanent Ownesto ID. It is public, is never a credential, and may be PENDING for a moment after you register. |
 | GET | `/api/v1/property-manager/memberships` | The signed-in manager's live firm memberships. |
 | GET | `/api/v1/property-manager/night-audits` | Night-audit snapshots of a managed Business hotel, read live from Business (no PM copy). |
-| GET | `/api/v1/property-manager/notification-status` | The actor's operational notifications: queued, sent, delivered, suppressed by preference (with reason) or failed. |
+| GET | `/api/v1/property-manager/notification-status` | Personal operational email history, newest first. Suppression and deferral include reason codes. |
 | POST | `/api/v1/property-manager/offline-sync` | Replay offline field operations with client operation ids and expected versions; stale or unauthorised ones become reconciliation tasks. |
 | GET | `/api/v1/property-manager/orders` | My purchase and service commands and last supplier responses. |
 | GET | `/api/v1/property-manager/owner-mandates` | Owner mandates projected from Individual Owner manager.assignment.* events naming this manager. |
@@ -253,11 +253,11 @@ Sign-in is passwordless (email one-time code); every state-changing call takes a
 | POST | `/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/requests` | Ask a listed professional or firm for a quote. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/requests in the Professional Services contract. |
 | GET | `/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/requests/{id}` | One request with its issued quotes. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/requests/{id} in the Professional Services contract. |
 | GET | `/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/requests/{id}/conflict` | The conflict disclosure of a request. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/requests/{id}/conflict in the Professional Services contract. |
-| POST | `/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/requests/{id}/conflict/waive` | Consent to a disclosed conflict that may be waived. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/requests/{id}/conflict/waive in the Professional Services contract. |
+| POST | `/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/requests/{id}/conflict/waive` | Consent to a disclosed conflict that may be waived after step-up on this session. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/requests/{id}/conflict/waive in the Professional Services contract. |
 | POST | `/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/requests/{id}/messages` | Ask or answer a clarification. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/requests/{id}/messages in the Professional Services contract. |
 | POST | `/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/requests/{id}/withdraw` | Withdraw a request. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/requests/{id}/withdraw in the Professional Services contract. |
 | GET | `/api/v1/property-manager/professional-services/{mandate_source}/{mandate_id}/timeline` | Follow all your professional work for a property or project. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/timeline in the Professional Services contract. |
-| GET | `/api/v1/property-manager/professionals` | Verified, listed professionals for a live mandate, searched at professional-services-service (profession, region, language). |
+| GET | `/api/v1/property-manager/professionals` | Up to 20 verified, listed professionals under a live mandate with professionals.appoint. Filter by profession, region or language at professional-services-service. |
 | GET | `/api/v1/property-manager/profile` | The manager's (or firm's) profile draft and publication state. |
 | PATCH | `/api/v1/property-manager/profile` | Create or update the profile draft (public-safe fields only; never identity documents or addresses). |
 | POST | `/api/v1/property-manager/profile/pause` | Withdraw the profile from discovery; no new appointments. |
@@ -266,7 +266,7 @@ Sign-in is passwordless (email one-time code); every state-changing call takes a
 | POST | `/api/v1/property-manager/provider-matches` | Explainable artisan suggestions for a job: deterministic scored factors (trade, region, skill, availability, completed work, rework, fee within budget) or a configured model with deterministic fallback; suggestions never commit work, spend or access. |
 | GET | `/api/v1/property-manager/ratings` | The manager's verified relationship ratings (published ones count) with count and average. |
 | POST | `/api/v1/property-manager/ratings/{rating_id}/report` | Report a rating that breaks the rules; Admin moderates it (the rating stays until Admin decides). |
-| GET | `/api/v1/property-manager/reconciliation-tasks` | The actor's reconciliation tasks. |
+| GET | `/api/v1/property-manager/reconciliation-tasks` | The actor's reconciliation tasks, with submission details only for visible current assignments. |
 | POST | `/api/v1/property-manager/reconciliation-tasks/{reconciliation_id}/resolve` | Resolve (after re-applying online) or discard a reconciliation task. |
 | GET | `/api/v1/property-manager/rent-obligations` | Rent obligations of a managed property with the payment state the source read back from payment-service (no PM copy). |
 | GET | `/api/v1/property-manager/rentals` | My equipment requests under a current mandate. |

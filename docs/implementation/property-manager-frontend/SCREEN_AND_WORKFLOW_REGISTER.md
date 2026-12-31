@@ -54,3 +54,9 @@ Portfolio now has signed acceptance for both mandate types through Work and back
 Property → Manage this property → Temporary access, Review access or Insurance claims. P290 resolves current source choices by action. Scanned evidence is required before recording a claim. The owner approves access issuance and remains responsible for insurer submission.
 
 Manage this property → Buyer offers or Sales. Managers can recommend accepting, declining or countering a submitted offer and recommend only the next legal stage. The primary owner decides legal changes. This feature does not handle execution, funds or transfer of title.
+
+On an Owner assignment, listing drafts and edits use transaction-specific fields. The publication review displays the available price, billing cycle, deposit, minimum term, furnishing and ready media count. The owner supplies prices and approved media separately.
+
+Viewing and application tools display screening thresholds, automated flags and human assessments separately. Owner decisions use source-allowed transitions, with a reason for declining or a condition for conditional acceptance. Business transitions use APPROVE or REJECT and require a second person for approval. Both clients carry the target version. A fresh approval check on the web retains the open property.
+
+Tenancies show both condition checklist states. An Owner notice uses the active template for the property jurisdiction where required. A separate approval and step-up precede issue. Key return follows inspection. Approval for final completion includes the reviewed availability choice. Business termination and end-of-tenancy forms attach scanned evidence from the existing upload service.

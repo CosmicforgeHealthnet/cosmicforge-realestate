@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'gateway.dart';
+import 'security_proof.dart';
 import 'models.dart';
 import 'session_controller.dart';
 
@@ -42,6 +43,35 @@ class _PreviousIdentityState extends State<PreviousIdentity> {
     super.dispose();
   }
 
+  Future<void> currentAccount(
+    String method,
+    String proof,
+    String? challengeId,
+  ) async {
+    if (busy || stage != _Stage.account) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    final valid = await widget.controller.canonicalRequest(
+      (s) => widget.api.confirmAccountProof(
+        s,
+        method,
+        proof,
+        challenge: challengeId,
+      ),
+    );
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      if (valid == true) {
+        stage = _Stage.email;
+      } else {
+        error = widget.controller.problem ?? Problem.invalid;
+      }
+    });
+  }
+
   Future<void> submit({bool resend = false}) async {
     if (busy || (!resend && !form.currentState!.validate())) return;
     if (!resend &&
@@ -58,16 +88,7 @@ class _PreviousIdentityState extends State<PreviousIdentity> {
     final controller = widget.controller;
     final api = widget.api;
     try {
-      if (stage == _Stage.account) {
-        final valid = await controller.canonicalRequest(
-          (s) => api.confirmAccountProof(s, method, proof),
-        );
-        if (valid == true) {
-          stage = _Stage.email;
-        } else {
-          error = controller.problem ?? Problem.invalid;
-        }
-      } else if (stage == _Stage.email || resend) {
+      if (stage == _Stage.email || resend) {
         final target = email.text.trim();
         final id = await controller.canonicalRequest(
           (s) => api.startLink(s, target),
@@ -183,7 +204,16 @@ class _PreviousIdentityState extends State<PreviousIdentity> {
                       'I authorise Ownesto to link the identity for ${email.text.trim()} to this account.',
                     ),
                   ),
-                if (stage == _Stage.account || stage == _Stage.factor)
+                if (stage == _Stage.account)
+                  SecurityProof(
+                    session: widget.controller,
+                    api: widget.api,
+                    busy: busy,
+                    confirm: currentAccount,
+                    action: 'Confirm current account',
+                    otpLabel: 'One-time code',
+                  ),
+                if (stage == _Stage.factor)
                   DropdownButtonFormField<String>(
                     key: ValueKey(stage),
                     initialValue: method,
@@ -205,7 +235,10 @@ class _PreviousIdentityState extends State<PreviousIdentity> {
                             code.clear();
                           }),
                   ),
-                if (!done && stage != _Stage.email && allowed) ...[
+                if (!done &&
+                    stage != _Stage.account &&
+                    stage != _Stage.email &&
+                    allowed) ...[
                   const SizedBox(height: 14),
                   TextFormField(
                     key: ValueKey((stage, method)),
@@ -243,7 +276,7 @@ class _PreviousIdentityState extends State<PreviousIdentity> {
                       ),
                     ),
                   ),
-                if (allowed && !done)
+                if (allowed && !done && stage != _Stage.account)
                   FilledButton(
                     onPressed: busy ? null : () => submit(),
                     child: Text(

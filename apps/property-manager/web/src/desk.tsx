@@ -1,3 +1,5 @@
+import { CursorPanel } from "./ui";
+import { DeliveryHistory } from "./delivery";
 import { ControlChoices, controls } from "./controls";
 import { InspectionStart } from "./inspectionStart";
 import { DownloadVisit } from "./field";
@@ -12,6 +14,9 @@ import { Templates, Conversations } from "./coordination";
 import { Custody, Trust, TaskActions, Reconcile } from "./custody";
 import { SourceOffers, QuoteDetail } from "./mandates";
 import {
+  applicationTools,
+  ListingSummary,
+  publication,
   propertyTools,
   practitioner,
   recordTools,
@@ -24,7 +29,15 @@ import { Professionals } from "./professionals";
 import { useState, useRef, type ReactNode } from "react";
 import { ArrowLeft, ChevronRight, ShieldCheck } from "lucide-react";
 import { Loading, StepUp, Row, Rows, Panel, Action, type Context } from "./ui";
-import { call, Problem, useRead, label, date, money } from "./api";
+import {
+  call,
+  Problem,
+  useRead,
+  label,
+  date,
+  money,
+  priceFormula,
+} from "./api";
 import { execute, uncertain, acknowledge } from "./intent";
 import { Evidence } from "./evidence";
 import type { Operations, Result } from "./models";
@@ -212,17 +225,119 @@ const textOf = (row: Record<string, unknown>, ...keys: string[]) => {
   }
   return "";
 };
+function SavedFinding({ operation }: { operation: Record<string, unknown> }) {
+  const values = operation.payload;
+  if (!values || typeof values !== "object" || Array.isArray(values))
+    return null;
+  const fields = values as Record<string, unknown>;
+  const finding = textOf(fields, "result", "kind"),
+    note = textOf(fields, "note"),
+    reading = textOf(fields, "value");
+  return (
+    <>
+      {finding && (
+        <p>
+          <b>Saved finding</b> · {label(finding)}
+        </p>
+      )}
+      {reading && (
+        <p>
+          <b>Reading</b> · {reading}
+        </p>
+      )}
+      {note && <blockquote>{note}</blockquote>}
+    </>
+  );
+}
+function RepairUpdates({
+  record: r,
+}: {
+  record: Result<"P127">["items"][number];
+}) {
+  const { job, warranty } = r;
+  return (
+    <>
+      <p>
+        {[
+          r.category && label(r.category),
+          r.priority && label(r.priority) + " priority",
+          r.responsibility && "Responsibility · " + label(r.responsibility),
+        ]
+          .filter(Boolean)
+
+          .join(" · ")}
+      </p>
+      {r.description && <p>{r.description}</p>}
+      {job && (
+        <section aria-label="Assigned repair">
+          <Row
+            title="Assigned work"
+            state={job.status}
+            sub={
+              money(job.amount_minor, job.currency) +
+              " · " +
+              label(job.payment_collection)
+            }
+          />
+          <p>Rework requests · {job.rework_count}</p>
+          {job.payment_status ? (
+            <p>
+              Payment · {label(job.payment_status)} ·{" "}
+              {money(job.paid_minor, job.currency)} recorded
+            </p>
+          ) : (
+            <p>Payment has not been confirmed.</p>
+          )}
+          {job.events.length > 0 && (
+            <details open={r.status === "COMPLETION_REVIEW"}>
+              <summary>Recent work updates</summary>
+              {job.events.map((e, i) => (
+                <div key={i}>
+                  <Row
+                    title={label(e.event_type)}
+                    sub={label(e.source) + " · " + date(e.occurred_at)}
+                  />
+                  {e.note && <p>{e.note}</p>}
+                  {e.evidence_media_ids.length > 0 && (
+                    <small>
+                      Evidence files · {e.evidence_media_ids.length}
+                    </small>
+                  )}
+                </div>
+              ))}
+            </details>
+          )}
+        </section>
+      )}
+      {warranty && (
+        <Row
+          title="Workmanship warranty"
+          state={warranty.status}
+          sub={warranty.starts_on + " – " + warranty.ends_on}
+        />
+      )}
+    </>
+  );
+}
 function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
   const source = x.mandate_source as "OWNER" | "BUSINESS";
   const owner = source === "OWNER",
     query = { mandate_id: x.mandate_id, mandate_source: source };
   const list = useRead("P057", { query }, ctx.epoch);
-  const [view, choose] = useState("");
+  const [view, setView] = useState("");
+  const [positions, setPositions] = useState<string[]>([]);
+  function choose(next: string) {
+    setPositions([]);
+    setView(next);
+  }
+  const cursor = positions.at(-1);
+  const pager =
+    view === "P258" ? {} : { limit: 25, ...(cursor ? { cursor } : {}) };
   const [approval, show] = useState("");
-  const [search, findProfessional] = useState<{
-    profession?: string;
-    region?: string;
-  }>({});
+  const [revision, recheck] = useState(0);
+  const [search, findProfessional] = useState<
+    Pick<Operations["P227"]["query"], "profession" | "region" | "language">
+  >({});
   const [quoteFor, compare] = useState("");
   const [reservation, chooseRoom] = useState("");
   if (!list.data) return <Loading {...list} />;
@@ -248,12 +363,14 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
       v: Values,
     ) => Record<string, unknown> | Promise<Record<string, unknown>>,
     fields?: ReactNode,
+    approvalRequired = false,
   ) => {
     const rule = registry.find((r) => r.action === a);
     if (!rule) return null;
-    const needs = rule.approval === "ALWAYS";
+    const needs = rule.approval === "ALWAYS" || approvalRequired;
     const canRefer =
       rule.approval === "ABOVE_LIMIT" &&
+      a !== "HOTEL_NIGHT_AUDIT_ACTION" &&
       !(owner && a === "MAINTENANCE_APPROVE");
     return (
       <details key={a + name}>
@@ -312,7 +429,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
       </details>
     );
   };
-  const tools = { edit, owner, x, minor: feeValue };
+  const tools = { edit, owner, x, minor: feeValue, actor: ctx.me.id };
   const tabs = [
     ["P126", "Listings", "LISTING"],
     ["P267", "Viewings", "VIEWING"],
@@ -503,21 +620,59 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                       e.preventDefault();
                       const f = new FormData(e.currentTarget);
                       findProfessional({
-                        profession:
-                          String(f.get("profession")).trim() || undefined,
-                        region: String(f.get("region")).trim() || undefined,
+                        profession: (String(f.get("profession")).trim() ||
+                          undefined) as Operations["P227"]["query"]["profession"],
+                        region:
+                          String(f.get("region")).trim().toUpperCase() ||
+                          undefined,
+                        language:
+                          String(f.get("language")).trim().toLowerCase() ||
+                          undefined,
                       });
                     }}
                   >
                     <label>
                       Profession
-                      <input name="profession" />
+                      <select name="profession">
+                        <option value="">All professions</option>
+                        {[
+                          "VALUER",
+                          "SURVEYOR",
+                          "LAWYER",
+                          "INSPECTOR",
+                          "ARCHITECT",
+                          "ENGINEER",
+                          "AUDITOR",
+                          "QUANTITY_SURVEYOR",
+                          "PRINCIPAL_CONTRACTOR",
+                        ].map((v) => (
+                          <option key={v} value={v}>
+                            {label(v)}
+                          </option>
+                        ))}
+                      </select>
                     </label>
                     <label>
                       Region
-                      <input name="region" />
+                      <input
+                        name="region"
+                        placeholder="NG-LA"
+                        pattern="[a-zA-Z]{2}(-[a-zA-Z0-9]{1,3})?"
+                      />
+                    </label>
+                    <label>
+                      Language code
+                      <input
+                        name="language"
+                        placeholder="en"
+                        pattern="[a-zA-Z]{2}"
+                      />
                     </label>
                     <button>Search directory</button>
+                    <small>
+                      Up to 20 verified professionals. Narrow your search by
+                      region or language.
+                    </small>
                   </form>
                   <Panel
                     ctx={ctx}
@@ -637,23 +792,28 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
           )}
           {active && (
             <Panel
-              key={view}
+              key={view + ":" + cursor}
               ctx={ctx}
               op={active[0]}
               args={{
                 query: offers
                   ? {
                       ...query,
+                      ...pager,
                       mandate_source: "OWNER" as const,
                       section: "OFFERS" as const,
                     }
                   : rooms
                     ? { ...query, room_view: "ROOMS" as const }
                     : budgets
-                      ? { ...query, section: "BUDGETS" as const }
+                      ? { ...query, ...pager, section: "BUDGETS" as const }
                       : orders
-                        ? { ...query, record_kind: "WORK_ORDER" as const }
-                        : query,
+                        ? {
+                            ...query,
+                            ...pager,
+                            record_kind: "WORK_ORDER" as const,
+                          }
+                        : { ...query, ...pager },
               }}
               title={
                 offers
@@ -678,654 +838,664 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                       The source did not confirm this property.
                     </p>
                   );
+                const next =
+                  "page" in d && d.page?.has_more ? d.page.next_cursor : null;
                 return (
-                  <Rows items={d.items}>
-                    {(r) => {
-                      const id = textOf(
-                        r,
-                        "id",
-                        "reservation_id",
-                        "booking_id",
-                        "appointment_id",
-                        "sale_id",
-                        "obligation_id",
-                        "audit_id",
-                        "guest_request_id",
-                        "handover_id",
-                        "listing_id",
-                        "viewing_id",
-                        "application_id",
-                        "tenancy_id",
-                        "request_id",
-                      );
-                      const state = textOf(r, "status", "state");
-                      const dateValue = textOf(r, "starts_at", "created_at");
-                      const version = Number.isSafeInteger(r.version)
-                        ? { version: r.version }
-                        : {};
-                      const target = active[0];
-                      if (!id) return null;
-                      return (
-                        <article key={id}>
-                          <Row
-                            title={
-                              textOf(
-                                r,
-                                "title",
-                                "name",
-                                "summary",
-                                "description",
-                                "reference",
-                              ) || active[1] + " · " + short(id)
-                            }
-                            state={state}
-                            sub={dateValue ? date(dateValue) : short(id)}
-                          />
-                          {recordFacts(r)}
-                          {recordTools(tools, target, r, id, state)}
-                          {target === "P246" &&
-                            !rooms &&
-                            !owner &&
-                            can("HOTEL_ROOM_ASSIGN") &&
-                            ["CONFIRMED", "CHECKED_IN"].includes(state) &&
-                            Number.isSafeInteger(r.version) && (
-                              <>
-                                <p>
-                                  {textOf(r, "date_from")} –{" "}
-                                  {textOf(r, "date_to")}
-                                </p>
-                                <button
-                                  onClick={() =>
-                                    chooseRoom(reservation === id ? "" : id)
-                                  }
-                                  aria-expanded={reservation === id}
-                                >
-                                  Find a room
-                                </button>
-                                {reservation === id && (
-                                  <Panel
-                                    op="P246"
-                                    ctx={ctx}
-                                    args={{
-                                      query: {
-                                        ...query,
-                                        room_view: "OPTIONS",
-                                        reservation_id: id,
-                                      },
-                                    }}
-                                    title="Compatible rooms"
-                                  >
-                                    {(d) =>
-                                      d.property_id === x.property_id &&
-                                      d.mandate_id === query.mandate_id &&
-                                      d.mandate_source === "BUSINESS" ? (
-                                        <Rows
-                                          items={d.items.filter(
-                                            (y) =>
-                                              y.reservation_id === id &&
-                                              y.reservation_version ===
-                                                r.version &&
-                                              y.record ===
-                                                "ASSIGNMENT_OPTION" &&
-                                              [
-                                                "VACANT_CLEAN",
-                                                "INSPECTED",
-                                              ].includes(textOf(y, "state")) &&
-                                              typeof y.room_id === "string" &&
-                                              typeof y.reservation_room_id ===
-                                                "string" &&
-                                              Number.isSafeInteger(y.slot) &&
-                                              Number.isSafeInteger(
-                                                y.room_status_version,
-                                              ),
-                                          )}
-                                        >
-                                          {(y) => (
-                                            <div
-                                              key={[
-                                                y.room_id,
-                                                y.reservation_room_id,
-                                                y.slot,
-                                              ].join(".")}
-                                            >
-                                              <p>
-                                                {textOf(y, "room_code")} ·{" "}
-                                                {textOf(y, "date_from")} –{" "}
-                                                {textOf(y, "date_to")} ·{" "}
-                                                {label(textOf(y, "state"))}
-                                              </p>
-                                              {edit(
-                                                "HOTEL_ROOM_ASSIGN",
-                                                "Assign " +
-                                                  textOf(
-                                                    y,
-                                                    "name",
-                                                    "room_code",
-                                                  ) +
-                                                  " · slot " +
-                                                  String(y.slot),
-                                                (v) => ({
-                                                  reservation_id: id,
-                                                  reservation_version:
-                                                    r.version,
-                                                  reservation_room_id:
-                                                    y.reservation_room_id,
-                                                  room_status_version:
-                                                    y.room_status_version,
-                                                  room_id: y.room_id,
-                                                  slot: y.slot,
-                                                  reason: v.reason,
-                                                }),
-                                                requestReason,
-                                              )}
-                                            </div>
-                                          )}
-                                        </Rows>
-                                      ) : (
-                                        <p role="alert">
-                                          Refresh the reservation before
-                                          assigning a room.
-                                        </p>
-                                      )
-                                    }
-                                  </Panel>
-                                )}
-                              </>
+                  <>
+                    {(positions.length > 0 || next) && (
+                      <div
+                        role="group"
+                        aria-label="Property record pages"
+                        className="actions"
+                      >
+                        <button
+                          disabled={!positions.length}
+                          onClick={() => setPositions(positions.slice(0, -1))}
+                        >
+                          Previous page
+                        </button>
+                        <span role="status">Page {positions.length + 1}</span>
+                        <button
+                          disabled={!next}
+                          onClick={() => {
+                            if (next) setPositions([...positions, next]);
+                          }}
+                        >
+                          Next page
+                        </button>
+                      </div>
+                    )}
+                    <Rows items={d.items}>
+                      {(r) => {
+                        const id = textOf(
+                          r,
+                          "id",
+                          "reservation_id",
+                          "booking_id",
+                          "appointment_id",
+                          "sale_id",
+                          "obligation_id",
+                          "audit_id",
+                          "guest_request_id",
+                          "handover_id",
+                          "listing_id",
+                          "viewing_id",
+                          "application_id",
+                          "tenancy_id",
+                          "request_id",
+                        );
+                        const state = textOf(r, "status", "state");
+                        const dateValue = textOf(r, "starts_at", "created_at");
+                        const version = Number.isSafeInteger(r.version)
+                          ? { version: r.version }
+                          : {};
+                        const target = active[0];
+                        if (!id) return null;
+                        return (
+                          <article key={id}>
+                            <Row
+                              title={
+                                textOf(
+                                  r,
+                                  "title",
+                                  "name",
+                                  "summary",
+                                  "description",
+                                  "reference",
+                                ) || active[1] + " · " + short(id)
+                              }
+                              state={state}
+                              sub={dateValue ? date(dateValue) : short(id)}
+                            />
+                            {recordFacts(r)}
+                            {target === "P127" && owner && (
+                              <RepairUpdates
+                                record={r as Result<"P127">["items"][number]}
+                              />
                             )}
-                          {target === "P126" && (
-                            <>
-                              {state === "PUBLISHED" &&
-                                edit(
-                                  "LISTING_PAUSE",
-                                  "Pause listing",
-                                  () => ({
-                                    listing_id: id,
-                                    ...version,
-                                    reason_code: "VIEWINGS_FULL",
-                                  }),
+                            {target === "P126" && owner && (
+                              <ListingSummary r={r} />
+                            )}
+                            {recordTools(tools, target, r, id, state)}
+                            {target === "P246" &&
+                              !rooms &&
+                              !owner &&
+                              can("HOTEL_ROOM_ASSIGN") &&
+                              ["CONFIRMED", "CHECKED_IN"].includes(state) &&
+                              Number.isSafeInteger(r.version) && (
+                                <>
                                   <p>
-                                    Pause because all viewing slots are full.
-                                  </p>,
-                                )}
-                              {["PAUSED", "DRAFT", "READY"].includes(state) &&
-                                (owner || version.version) &&
-                                edit(
-                                  "LISTING_PUBLISH",
-                                  "Submit for publication",
+                                    {textOf(r, "date_from")} –{" "}
+                                    {textOf(r, "date_to")}
+                                  </p>
+                                  <button
+                                    onClick={() =>
+                                      chooseRoom(reservation === id ? "" : id)
+                                    }
+                                    aria-expanded={reservation === id}
+                                  >
+                                    Find a room
+                                  </button>
+                                  {reservation === id && (
+                                    <Panel
+                                      op="P246"
+                                      ctx={ctx}
+                                      args={{
+                                        query: {
+                                          ...query,
+                                          room_view: "OPTIONS",
+                                          reservation_id: id,
+                                        },
+                                      }}
+                                      title="Compatible rooms"
+                                    >
+                                      {(d) =>
+                                        d.property_id === x.property_id &&
+                                        d.mandate_id === query.mandate_id &&
+                                        d.mandate_source === "BUSINESS" ? (
+                                          <Rows
+                                            items={d.items.filter(
+                                              (y) =>
+                                                y.reservation_id === id &&
+                                                y.reservation_version ===
+                                                  r.version &&
+                                                y.record ===
+                                                  "ASSIGNMENT_OPTION" &&
+                                                [
+                                                  "VACANT_CLEAN",
+                                                  "INSPECTED",
+                                                ].includes(
+                                                  textOf(y, "state"),
+                                                ) &&
+                                                typeof y.room_id === "string" &&
+                                                typeof y.reservation_room_id ===
+                                                  "string" &&
+                                                Number.isSafeInteger(y.slot) &&
+                                                Number.isSafeInteger(
+                                                  y.room_status_version,
+                                                ),
+                                            )}
+                                          >
+                                            {(y) => (
+                                              <div
+                                                key={[
+                                                  y.room_id,
+                                                  y.reservation_room_id,
+                                                  y.slot,
+                                                ].join(".")}
+                                              >
+                                                <p>
+                                                  {textOf(y, "room_code")} ·{" "}
+                                                  {textOf(y, "date_from")} –{" "}
+                                                  {textOf(y, "date_to")} ·{" "}
+                                                  {label(textOf(y, "state"))}
+                                                </p>
+                                                {edit(
+                                                  "HOTEL_ROOM_ASSIGN",
+                                                  "Assign " +
+                                                    textOf(
+                                                      y,
+                                                      "name",
+                                                      "room_code",
+                                                    ) +
+                                                    " · slot " +
+                                                    String(y.slot),
+                                                  (v) => ({
+                                                    reservation_id: id,
+                                                    reservation_version:
+                                                      r.version,
+                                                    reservation_room_id:
+                                                      y.reservation_room_id,
+                                                    room_status_version:
+                                                      y.room_status_version,
+                                                    room_id: y.room_id,
+                                                    slot: y.slot,
+                                                    reason: v.reason,
+                                                  }),
+                                                  requestReason,
+                                                )}
+                                              </div>
+                                            )}
+                                          </Rows>
+                                        ) : (
+                                          <p role="alert">
+                                            Refresh the reservation before
+                                            assigning a room.
+                                          </p>
+                                        )
+                                      }
+                                    </Panel>
+                                  )}
+                                </>
+                              )}
+                            {target === "P126" && (
+                              <>
+                                {state === "PUBLISHED" &&
+                                  edit(
+                                    "LISTING_PAUSE",
+                                    "Pause listing",
+                                    () => ({
+                                      listing_id: id,
+                                      ...version,
+                                      reason_code: "VIEWINGS_FULL",
+                                    }),
+                                    <p>
+                                      Pause because all viewing slots are full.
+                                    </p>,
+                                  )}
+                                {[
+                                  "PAUSED",
+                                  "DRAFT",
+                                  "READY",
+                                  "READY_FOR_REVIEW",
+                                ].includes(state) &&
+                                  (owner
+                                    ? !!publication(r) && !!version.version
+                                    : !!version.version) &&
+                                  edit(
+                                    "LISTING_PUBLISH",
+                                    "Submit for publication",
+                                    () => ({
+                                      listing_id: id,
+                                      ...version,
+                                      ...(owner ? publication(r) : {}),
+                                    }),
+                                  )}
+                                {edit(
+                                  "LISTING_AVAILABILITY_CONFIRM",
+                                  "Confirm availability",
                                   () => ({ listing_id: id, ...version }),
                                 )}
-                              {edit(
-                                "LISTING_AVAILABILITY_CONFIRM",
-                                "Confirm availability",
-                                () => ({ listing_id: id }),
-                              )}
-                              {edit(
-                                "VIEWING_CREATE",
-                                owner
-                                  ? "Offer a viewing slot"
-                                  : "Arrange a viewing",
-                                (v) => ({
-                                  listing_id: id,
-                                  starts_at: new Date(v.start).toISOString(),
-                                  ends_at: new Date(
-                                    new Date(v.start).getTime() + 3600000,
-                                  ).toISOString(),
-                                  ...(owner
-                                    ? {
-                                        capacity: Number(v.capacity),
-                                        mode: "PHYSICAL",
-                                      }
-                                    : {
-                                        prospect_reference: v.prospect.trim(),
-                                        kind: v.kind,
-                                      }),
-                                }),
-                                <>
-                                  <label>
-                                    One-hour visit · local start
-                                    <input
-                                      type="datetime-local"
-                                      name="start"
-                                      required
-                                    />
-                                  </label>
-                                  {owner ? (
+                                {edit(
+                                  "VIEWING_CREATE",
+                                  owner
+                                    ? "Offer a viewing slot"
+                                    : "Arrange a viewing",
+                                  (v) => ({
+                                    listing_id: id,
+                                    starts_at: new Date(v.start).toISOString(),
+                                    ends_at: new Date(
+                                      new Date(v.start).getTime() + 3600000,
+                                    ).toISOString(),
+                                    ...(owner
+                                      ? {
+                                          capacity: Number(v.capacity),
+                                          mode: "PHYSICAL",
+                                        }
+                                      : {
+                                          prospect_reference: v.prospect.trim(),
+                                          kind: v.kind,
+                                        }),
+                                  }),
+                                  <>
                                     <label>
-                                      Places
-                                      <input
-                                        type="number"
-                                        min={1}
-                                        max={20}
-                                        name="capacity"
-                                        required
-                                      />
-                                    </label>
-                                  ) : (
-                                    <>
-                                      <label>
-                                        Lead reference
-                                        <input
-                                          required
-                                          minLength={3}
-                                          maxLength={300}
-                                          name="prospect"
-                                        />
-                                      </label>
-                                      <p>
-                                        Use the assigned reference. Omit
-                                        personal details.
-                                      </p>
-                                      <label>
-                                        Format
-                                        <select name="kind">
-                                          <option value="IN_PERSON">
-                                            In person
-                                          </option>
-                                          <option value="VIRTUAL">
-                                            Virtual
-                                          </option>
-                                        </select>
-                                      </label>
-                                    </>
-                                  )}
-                                </>,
-                              )}
-                            </>
-                          )}
-                          {target === "P267" && (
-                            <>
-                              {state === "REQUESTED" &&
-                                edit(
-                                  "VIEWING_CONFIRM",
-                                  "Confirm viewing",
-                                  () => ({ viewing_id: id }),
-                                )}
-                              {["REQUESTED", "CONFIRMED"].includes(state) && (
-                                <>
-                                  {edit(
-                                    "VIEWING_CANCEL",
-                                    "Cancel viewing",
-                                    (v) => ({
-                                      viewing_id: id,
-                                      reason: owner
-                                        ? label(v.reason_code)
-                                        : v.reason,
-                                      ...(owner
-                                        ? { reason_code: v.reason_code }
-                                        : {}),
-                                    }),
-                                    owner ? (
-                                      <label>
-                                        Reason for cancellation
-                                        <select
-                                          required
-                                          name="reason_code"
-                                          defaultValue=""
-                                        >
-                                          <option value="" disabled>
-                                            Choose a reason
-                                          </option>
-                                          {[
-                                            "OWNER_UNAVAILABLE",
-                                            "PROPERTY_UNAVAILABLE",
-                                            "SAFETY_CONCERN",
-                                            "CUSTOMER_REQUEST",
-                                            "DUPLICATE",
-                                            "OTHER",
-                                          ].map((v) => (
-                                            <option key={v} value={v}>
-                                              {label(v)}
-                                            </option>
-                                          ))}
-                                        </select>
-                                      </label>
-                                    ) : (
-                                      requestReason
-                                    ),
-                                  )}
-                                  {edit(
-                                    "VIEWING_RESCHEDULE",
-                                    "Reschedule visit",
-                                    (v) => ({
-                                      viewing_id: id,
-                                      ends_at: new Date(
-                                        new Date(v.start).getTime() + 3600000,
-                                      ).toISOString(),
-                                      starts_at: new Date(
-                                        v.start,
-                                      ).toISOString(),
-                                    }),
-                                    <label>
-                                      New local start · one hour
+                                      One-hour visit · local start
                                       <input
                                         type="datetime-local"
                                         name="start"
                                         required
                                       />
+                                    </label>
+                                    {owner ? (
+                                      <label>
+                                        Places
+                                        <input
+                                          type="number"
+                                          min={1}
+                                          max={20}
+                                          name="capacity"
+                                          required
+                                        />
+                                      </label>
+                                    ) : (
+                                      <>
+                                        <label>
+                                          Lead reference
+                                          <input
+                                            required
+                                            minLength={3}
+                                            maxLength={300}
+                                            name="prospect"
+                                          />
+                                        </label>
+                                        <p>
+                                          Use the assigned reference. Omit
+                                          personal details.
+                                        </p>
+                                        <label>
+                                          Format
+                                          <select name="kind">
+                                            <option value="IN_PERSON">
+                                              In person
+                                            </option>
+                                            <option value="VIRTUAL">
+                                              Virtual
+                                            </option>
+                                          </select>
+                                        </label>
+                                      </>
+                                    )}
+                                  </>,
+                                )}
+                              </>
+                            )}
+                            {target === "P267" && (
+                              <>
+                                {state === "REQUESTED" &&
+                                  edit(
+                                    "VIEWING_CONFIRM",
+                                    "Confirm viewing",
+                                    () => ({ viewing_id: id, ...version }),
+                                  )}
+                                {["REQUESTED", "CONFIRMED"].includes(state) && (
+                                  <>
+                                    {edit(
+                                      "VIEWING_CANCEL",
+                                      "Cancel viewing",
+                                      (v) => ({
+                                        viewing_id: id,
+                                        ...version,
+                                        reason: owner
+                                          ? label(v.reason_code)
+                                          : v.reason,
+                                        ...(owner
+                                          ? { reason_code: v.reason_code }
+                                          : {}),
+                                      }),
+                                      owner ? (
+                                        <label>
+                                          Reason for cancellation
+                                          <select
+                                            required
+                                            name="reason_code"
+                                            defaultValue=""
+                                          >
+                                            <option value="" disabled>
+                                              Choose a reason
+                                            </option>
+                                            {[
+                                              "OWNER_UNAVAILABLE",
+                                              "PROPERTY_UNAVAILABLE",
+                                              "SAFETY_CONCERN",
+                                              "CUSTOMER_REQUEST",
+                                              "DUPLICATE",
+                                              "OTHER",
+                                            ].map((v) => (
+                                              <option key={v} value={v}>
+                                                {label(v)}
+                                              </option>
+                                            ))}
+                                          </select>
+                                        </label>
+                                      ) : (
+                                        requestReason
+                                      ),
+                                    )}
+                                    {edit(
+                                      "VIEWING_RESCHEDULE",
+                                      "Reschedule visit",
+                                      (v) => ({
+                                        viewing_id: id,
+                                        ...version,
+                                        ends_at: new Date(
+                                          new Date(v.start).getTime() + 3600000,
+                                        ).toISOString(),
+                                        starts_at: new Date(
+                                          v.start,
+                                        ).toISOString(),
+                                      }),
+                                      <label>
+                                        New local start · one hour
+                                        <input
+                                          type="datetime-local"
+                                          name="start"
+                                          required
+                                        />
+                                      </label>,
+                                    )}
+                                  </>
+                                )}
+                                {state === "CONFIRMED" &&
+                                  edit(
+                                    "VIEWING_ATTEND",
+                                    "Check in visitor",
+                                    (v) => ({
+                                      viewing_id: id,
+                                      ...version,
+                                      ...(v.code
+                                        ? { access_code: v.code }
+                                        : {}),
+                                    }),
+                                    <label>
+                                      {r.access_code_issued === true
+                                        ? "Visitor code"
+                                        : "Visitor code if issued"}
+                                      <input
+                                        name="code"
+                                        required={r.access_code_issued === true}
+                                        type="password"
+                                        inputMode="numeric"
+                                        pattern="[0-9]{6}"
+                                        autoComplete="off"
+                                      />
                                     </label>,
                                   )}
-                                </>
-                              )}
-                              {state === "CONFIRMED" &&
-                                edit(
-                                  "VIEWING_ATTEND",
-                                  "Check in visitor",
-                                  (v) => ({
-                                    viewing_id: id,
-                                    ...(v.code ? { access_code: v.code } : {}),
-                                  }),
-                                  <label>
-                                    Visitor code if issued
-                                    <input
-                                      name="code"
-                                      type="password"
-                                      inputMode="numeric"
-                                      pattern="[0-9]{6}"
-                                      autoComplete="off"
-                                    />
-                                  </label>,
-                                )}
-                              {["CHECKED_IN", "ATTENDED"].includes(state) &&
-                                edit(
-                                  "VIEWING_COMPLETE",
-                                  "Record completed visit",
-                                  () => ({
-                                    viewing_id: id,
-                                    outcome: "COMPLETED",
-                                  }),
-                                )}
-                            </>
-                          )}
-                          {target === "P012" && (
-                            <>
-                              {edit(
-                                "APPLICATION_REVIEW",
-                                "Start review",
-                                () => ({ application_id: id }),
-                              )}
-                              {edit(
-                                "APPLICATION_RECOMMEND",
-                                "Record a recommendation",
-                                (v) => ({
-                                  application_id: id,
-                                  criterion: v.criterion,
-                                  outcome: v.outcome,
-                                }),
-                                <>
-                                  <label>
-                                    Screening criterion
-                                    <input name="criterion" required />
-                                  </label>
-                                  <label>
-                                    Outcome
-                                    <select name="outcome">
-                                      <option value={owner ? "MET" : "MEETS"}>
-                                        Meets the criterion
-                                      </option>
-                                      <option
-                                        value={
-                                          owner ? "NOT_MET" : "DOES_NOT_MEET"
-                                        }
-                                      >
-                                        Does not meet the criterion
-                                      </option>
-                                    </select>
-                                  </label>
-                                </>,
-                              )}
-                              {edit(
-                                "APPLICATION_DECIDE",
-                                "Recommend a decision",
-                                (v) => ({
-                                  application_id: id,
-                                  decision: v.decision,
-                                }),
-                                <label>
-                                  Decision
-                                  <select
-                                    name="decision"
-                                    required
-                                    defaultValue=""
-                                  >
-                                    <option value="" disabled>
-                                      Choose decision
-                                    </option>
-                                    <option value="APPROVED">Approve</option>
-                                    <option value="REJECTED">Reject</option>
-                                  </select>
-                                </label>,
-                              )}
-                            </>
-                          )}
-                          {target === "P260" &&
-                            edit("TENANCY_MOVE_IN", "Record move-in", () => ({
-                              tenancy_id: id,
-                            }))}
-                          {target === "P127" && !owner && !orders && (
-                            <p>
-                              Use Work orders to compare and recommend vendor
-                              quotes.
-                            </p>
-                          )}
-                          {target === "P127" && (owner || orders) && (
-                            <>
-                              <button
-                                onClick={() =>
-                                  compare(quoteFor === id ? "" : id)
-                                }
-                              >
-                                Compare quotes
-                              </button>
-                              {quoteFor === id && (
-                                <Panel
-                                  op="P128"
-                                  ctx={ctx}
-                                  args={{ query: { ...query, request_id: id } }}
-                                  title="Quotes for this request"
-                                >
-                                  {(q) =>
-                                    q.mandate_id === query.mandate_id &&
-                                    q.request_id === id &&
-                                    q.source === source.toLowerCase() ? (
-                                      <Rows items={q.quotes}>
-                                        {(offer) => (
-                                          <div key={offer.id}>
-                                            <Row
-                                              title={offer.provider}
-                                              state={
-                                                offer.expired
-                                                  ? "EXPIRED"
-                                                  : offer.status
-                                              }
-                                              sub={
-                                                offer.amount_minor === null
-                                                  ? "Amount unavailable"
-                                                  : money(
-                                                      offer.amount_minor,
-                                                      offer.currency,
-                                                    )
-                                              }
-                                            />
-                                            <p>
-                                              {offer.scope ||
-                                                label(
-                                                  offer.labour_material_breakdown,
-                                                )}
-                                            </p>
-                                            <p>
-                                              {offer.warranty_days !== null &&
-                                                offer.warranty_days +
-                                                  " days of warranty · "}
-                                              {offer.valid_until &&
-                                                "Valid to " +
-                                                  date(offer.valid_until)}
-                                            </p>
-                                            {offer.flags?.map((flag) => (
-                                              <p key={flag}>{label(flag)}</p>
-                                            ))}
-                                            {owner &&
-                                              state === "APPROVAL_PENDING" &&
-                                              !offer.expired &&
-                                              offer.status === "SUBMITTED" &&
-                                              offer.source ===
-                                                "ARTISAN_SERVICE" &&
-                                              offer.provider_ref &&
-                                              offer.amount_minor !== null &&
-                                              Number.isSafeInteger(
-                                                offer.amount_minor,
-                                              ) &&
-                                              offer.amount_minor >= 0 &&
-                                              /^[A-Z]{3}$/.test(
-                                                offer.currency,
-                                              ) && (
-                                                <>
-                                                  {[
-                                                    "MAINTENANCE_APPROVE",
-                                                    "MAINTENANCE_ASSIGN",
-                                                  ].filter(can).length > 0 && (
-                                                    <p>
-                                                      Either choice commits the
-                                                      quoted cost through
-                                                      platform payment. If the
-                                                      cost exceeds your limit,
-                                                      recommend the quote for
-                                                      owner review.
-                                                    </p>
-                                                  )}
-                                                  {[
-                                                    "MAINTENANCE_APPROVE",
-                                                    "MAINTENANCE_ASSIGN",
-                                                  ].map((code) =>
-                                                    edit(
-                                                      code,
-                                                      (code ===
-                                                      "MAINTENANCE_APPROVE"
-                                                        ? "Approve quote from "
-                                                        : "Assign work to ") +
-                                                        offer.provider +
-                                                        " · " +
-                                                        money(
-                                                          offer.amount_minor!,
-                                                          offer.currency,
-                                                        ),
-                                                      (v) => ({
-                                                        request_id: id,
-                                                        quote_id: offer.id,
-                                                        ...(code ===
-                                                        "MAINTENANCE_ASSIGN"
-                                                          ? {
-                                                              provider_id:
-                                                                offer.provider_ref,
-                                                            }
-                                                          : {
-                                                              decision:
-                                                                "APPROVE",
-                                                            }),
-                                                        payment_collection:
-                                                          "PLATFORM",
-                                                        amount_minor:
-                                                          offer.amount_minor,
-                                                        currency:
-                                                          offer.currency,
-                                                        note: v.reason,
-                                                      }),
-                                                      requestReason,
-                                                    ),
-                                                  )}
-                                                </>
-                                              )}
-                                            {!offer.expired &&
-                                              offer.status ===
-                                                (owner
-                                                  ? "SUBMITTED"
-                                                  : "RECEIVED") &&
-                                              edit(
-                                                "MAINTENANCE_QUOTE_RECOMMEND",
-                                                "Recommend quote",
-                                                (v) => ({
-                                                  request_id: id,
-                                                  quote_id: offer.id,
-                                                  note: v.reason,
-                                                }),
-                                                requestReason,
-                                              )}
-                                          </div>
-                                        )}
-                                      </Rows>
-                                    ) : (
-                                      <p>
-                                        The source did not confirm this request.
-                                      </p>
-                                    )
-                                  }
-                                </Panel>
-                              )}
-                              {state === (owner ? "TRIAGED" : "DRAFT") &&
-                                edit(
-                                  "MAINTENANCE_QUOTE_REQUEST",
-                                  "Request quotes",
-                                  () => ({
-                                    request_id: id,
-                                    ...(owner ? { sourcing: "PLATFORM" } : {}),
-                                  }),
-                                )}
-                              {owner && state === "COMPLETION_REVIEW" && (
-                                <>
-                                  {edit(
-                                    "MAINTENANCE_REWORK",
-                                    "Request rework",
-                                    (v) => ({
-                                      request_id: id,
-                                      reason: v.reason,
+                                {["CHECKED_IN", "ATTENDED"].includes(state) &&
+                                  edit(
+                                    "VIEWING_COMPLETE",
+                                    "Record completed visit",
+                                    () => ({
+                                      viewing_id: id,
+                                      ...version,
+                                      outcome: "COMPLETED",
                                     }),
-                                    requestReason,
                                   )}
-                                  {edit(
-                                    "MAINTENANCE_COMPLETE",
-                                    "Accept work and request payment",
+                              </>
+                            )}
+                            {target === "P012" &&
+                              applicationTools(tools, r, id, state)}
+                            {target === "P127" && !owner && !orders && (
+                              <p>
+                                Use Work orders to compare and recommend vendor
+                                quotes.
+                              </p>
+                            )}
+                            {target === "P127" && (owner || orders) && (
+                              <>
+                                <button
+                                  onClick={() =>
+                                    compare(quoteFor === id ? "" : id)
+                                  }
+                                >
+                                  Compare quotes
+                                </button>
+                                {quoteFor === id && (
+                                  <Panel
+                                    op="P128"
+                                    ctx={ctx}
+                                    args={{
+                                      query: { ...query, request_id: id },
+                                    }}
+                                    title="Quotes for this request"
+                                  >
+                                    {(q) =>
+                                      q.mandate_id === query.mandate_id &&
+                                      q.request_id === id &&
+                                      q.source === source.toLowerCase() ? (
+                                        <Rows items={q.quotes}>
+                                          {(offer) => (
+                                            <div key={offer.id}>
+                                              <Row
+                                                title={offer.provider}
+                                                state={
+                                                  offer.expired
+                                                    ? "EXPIRED"
+                                                    : offer.status
+                                                }
+                                                sub={
+                                                  offer.amount_minor === null
+                                                    ? "Amount unavailable"
+                                                    : money(
+                                                        offer.amount_minor,
+                                                        offer.currency,
+                                                      )
+                                                }
+                                              />
+                                              <p>
+                                                {offer.scope ||
+                                                  label(
+                                                    offer.labour_material_breakdown,
+                                                  )}
+                                              </p>
+                                              <p>
+                                                {offer.warranty_days !== null &&
+                                                  offer.warranty_days +
+                                                    " days of warranty · "}
+                                                {offer.valid_until &&
+                                                  "Valid to " +
+                                                    date(offer.valid_until)}
+                                              </p>
+                                              {offer.flags?.map((flag) => (
+                                                <p key={flag}>{label(flag)}</p>
+                                              ))}
+                                              {owner &&
+                                                state === "APPROVAL_PENDING" &&
+                                                !offer.expired &&
+                                                offer.status === "SUBMITTED" &&
+                                                offer.source ===
+                                                  "ARTISAN_SERVICE" &&
+                                                offer.provider_ref &&
+                                                offer.amount_minor !== null &&
+                                                Number.isSafeInteger(
+                                                  offer.amount_minor,
+                                                ) &&
+                                                offer.amount_minor >= 0 &&
+                                                /^[A-Z]{3}$/.test(
+                                                  offer.currency,
+                                                ) && (
+                                                  <>
+                                                    {[
+                                                      "MAINTENANCE_APPROVE",
+                                                      "MAINTENANCE_ASSIGN",
+                                                    ].filter(can).length >
+                                                      0 && (
+                                                      <p>
+                                                        Either choice commits
+                                                        the quoted cost through
+                                                        platform payment. If the
+                                                        cost exceeds your limit,
+                                                        recommend the quote for
+                                                        owner review.
+                                                      </p>
+                                                    )}
+                                                    {[
+                                                      "MAINTENANCE_APPROVE",
+                                                      "MAINTENANCE_ASSIGN",
+                                                    ].map((code) =>
+                                                      edit(
+                                                        code,
+                                                        (code ===
+                                                        "MAINTENANCE_APPROVE"
+                                                          ? "Approve quote from "
+                                                          : "Assign work to ") +
+                                                          offer.provider +
+                                                          " · " +
+                                                          money(
+                                                            offer.amount_minor!,
+                                                            offer.currency,
+                                                          ),
+                                                        (v) => ({
+                                                          request_id: id,
+                                                          ...(owner
+                                                            ? version
+                                                            : {}),
+                                                          quote_id: offer.id,
+                                                          ...(code ===
+                                                          "MAINTENANCE_ASSIGN"
+                                                            ? {
+                                                                provider_id:
+                                                                  offer.provider_ref,
+                                                              }
+                                                            : {
+                                                                decision:
+                                                                  "APPROVE",
+                                                              }),
+                                                          payment_collection:
+                                                            "PLATFORM",
+                                                          amount_minor:
+                                                            offer.amount_minor,
+                                                          currency:
+                                                            offer.currency,
+                                                          note: v.reason,
+                                                        }),
+                                                        requestReason,
+                                                      ),
+                                                    )}
+                                                  </>
+                                                )}
+                                              {!offer.expired &&
+                                                offer.status ===
+                                                  (owner
+                                                    ? "SUBMITTED"
+                                                    : "RECEIVED") &&
+                                                edit(
+                                                  "MAINTENANCE_QUOTE_RECOMMEND",
+                                                  "Recommend quote",
+                                                  (v) => ({
+                                                    request_id: id,
+                                                    ...(owner ? version : {}),
+                                                    quote_id: offer.id,
+                                                    note: v.reason,
+                                                  }),
+                                                  requestReason,
+                                                )}
+                                            </div>
+                                          )}
+                                        </Rows>
+                                      ) : (
+                                        <p>
+                                          The source did not confirm this
+                                          request.
+                                        </p>
+                                      )
+                                    }
+                                  </Panel>
+                                )}
+                                {state === (owner ? "TRIAGED" : "DRAFT") &&
+                                  edit(
+                                    "MAINTENANCE_QUOTE_REQUEST",
+                                    "Request quotes",
                                     () => ({
                                       request_id: id,
-                                      decision: "ACCEPT",
+                                      ...(owner ? version : {}),
+                                      ...(owner
+                                        ? { sourcing: "PLATFORM" }
+                                        : {}),
                                     }),
-                                    <p>
-                                      Acceptance starts the warranty and
-                                      requests payment for platform work.
-                                    </p>,
                                   )}
-                                  {edit(
-                                    "MAINTENANCE_COMPLETE",
-                                    "Dispute completion",
-                                    (v) => ({
-                                      request_id: id,
-                                      decision: "DISPUTE",
-                                      note: v.reason,
-                                    }),
-                                    requestReason,
-                                  )}
-                                </>
-                              )}
-                              {orders && state === "QUOTED" && (
-                                <p>
-                                  Organisation staff must approve this work
-                                  order before assignment.
-                                </p>
-                              )}
-                            </>
-                          )}
-                        </article>
-                      );
-                    }}
-                  </Rows>
+                                {owner && state === "COMPLETION_REVIEW" && (
+                                  <>
+                                    {edit(
+                                      "MAINTENANCE_REWORK",
+                                      "Request rework",
+                                      (v) => ({
+                                        request_id: id,
+                                        ...(owner ? version : {}),
+                                        reason: v.reason,
+                                      }),
+                                      requestReason,
+                                    )}
+                                    {edit(
+                                      "MAINTENANCE_COMPLETE",
+                                      "Accept work and request payment",
+                                      () => ({
+                                        request_id: id,
+                                        ...(owner ? version : {}),
+                                        decision: "ACCEPT",
+                                      }),
+                                      <p>
+                                        Acceptance starts the warranty and
+                                        requests payment for platform work.
+                                      </p>,
+                                    )}
+                                    {edit(
+                                      "MAINTENANCE_COMPLETE",
+                                      "Dispute completion",
+                                      (v) => ({
+                                        request_id: id,
+                                        ...(owner ? version : {}),
+                                        decision: "DISPUTE",
+                                        note: v.reason,
+                                      }),
+                                      requestReason,
+                                    )}
+                                  </>
+                                )}
+                                {orders && state === "QUOTED" && (
+                                  <p>
+                                    Organisation staff must approve this work
+                                    order before assignment.
+                                  </p>
+                                )}
+                              </>
+                            )}
+                          </article>
+                        );
+                      }}
+                    </Rows>
+                  </>
                 );
               }}
             </Panel>
           )}
-          {registry.some((a) =>
-            ["ALWAYS", "ABOVE_LIMIT"].includes(a.approval),
+          {registry.some(
+            (a) =>
+              ["ALWAYS", "ABOVE_LIMIT"].includes(a.approval) ||
+              (owner && a.action === "TENANCY_MOVE_OUT"),
           ) && (
             <Panel
               ctx={ctx}
-              key={approvalId}
+              key={approvalId + ":" + revision}
               op="P018"
               title="Owner decisions"
               args={{ query: { mandate_id: x.mandate_id } }}
@@ -1352,7 +1522,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
           {approvalId && (
             <Panel
               ctx={ctx}
-              key={approvalId}
+              key={approvalId + ":" + revision}
               op="P020"
               title="Latest approval"
               args={{ path: { approval_request_id: approvalId } }}
@@ -1394,6 +1564,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                       review(
                         a,
                         payload,
+                        x.supply_version,
                         <Action
                           name="Submit approved action"
                           confirm
@@ -1403,7 +1574,9 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                           }
                         />,
                       )}
-                    <button onClick={ctx.refresh}>Check decision</button>
+                    <button onClick={() => recheck((n) => n + 1)}>
+                      Check decision
+                    </button>
                   </>
                 );
               }}
@@ -1460,7 +1633,11 @@ function Mandate({
         )}
       {x.freshness === "FRESH" && (
         <>
-          <OperationsDesk ctx={ctx} x={x} />
+          <OperationsDesk
+            key={x.mandate_source + x.mandate_id}
+            ctx={ctx}
+            x={x}
+          />
           <Custody ctx={ctx} x={x} />
           <Conversations ctx={ctx} x={x} />
         </>
@@ -1605,76 +1782,83 @@ function Inspection({
                 {r.value} {r.note} · {label(r.severity)} · {date(r.recorded_at)}
               </p>
             )}
-            {editable && (!current.finished_at || t.state === "REWORK") && (
-              <Action
-                name="Save observation"
-                done={ctx.refresh}
-                run={(v, key) =>
-                  call("P083", {
-                    path,
-                    key,
-                    body: {
-                      item_key: item.key,
-                      result: v.result as Operations["P083"]["body"]["result"],
-                      severity:
-                        v.severity as Operations["P083"]["body"]["severity"],
-                      note: v.note,
-                      value: v.value,
-                      evidence_media: r?.evidence_media || [],
-                    },
-                  })
-                }
-              >
-                <label>
-                  Result
-                  <select
-                    aria-label="Result"
-                    required
-                    name="result"
-                    defaultValue={r?.result || ""}
-                  >
-                    <option value="" disabled>
-                      Choose an outcome
-                    </option>
-                    {["PASS", "FAIL", "OBSERVATION", "NOT_APPLICABLE"].map(
-                      (v) => (
-                        <option key={v} value={v}>
-                          {label(v)}
-                        </option>
-                      ),
-                    )}
-                  </select>
-                </label>
-                <label>
-                  Severity (required for failures)
-                  <select name="severity" defaultValue={r?.severity || "NONE"}>
-                    {["NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL"].map((v) => (
-                      <option key={v} value={v}>
-                        {label(v)}
+            {editable &&
+              (!current.finished_at ||
+                t.history?.some((h) => h.to_state === "REWORK")) && (
+                <Action
+                  name="Save observation"
+                  done={ctx.refresh}
+                  run={(v, key) =>
+                    call("P083", {
+                      path,
+                      key,
+                      body: {
+                        item_key: item.key,
+                        result:
+                          v.result as Operations["P083"]["body"]["result"],
+                        severity:
+                          v.severity as Operations["P083"]["body"]["severity"],
+                        note: v.note,
+                        value: v.value,
+                      },
+                    })
+                  }
+                >
+                  <label>
+                    Result
+                    <select
+                      aria-label="Result"
+                      required
+                      name="result"
+                      defaultValue={r?.result || ""}
+                    >
+                      <option value="" disabled>
+                        Choose an outcome
                       </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  {item.type === "READING"
-                    ? "Meter reading and units"
-                    : "Observed value"}
-                  <input
-                    name="value"
-                    defaultValue={r?.value || ""}
-                    maxLength={200}
-                  />
-                </label>
-                <label>
-                  Notes
-                  <textarea
-                    name="note"
-                    defaultValue={r?.note || ""}
-                    maxLength={1000}
-                  />
-                </label>
-              </Action>
-            )}
+                      {["PASS", "FAIL", "OBSERVATION", "NOT_APPLICABLE"].map(
+                        (v) => (
+                          <option key={v} value={v}>
+                            {label(v)}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </label>
+                  <label>
+                    Severity (required for failures)
+                    <select
+                      name="severity"
+                      defaultValue={r?.severity || "NONE"}
+                    >
+                      {["NONE", "LOW", "MEDIUM", "HIGH", "CRITICAL"].map(
+                        (v) => (
+                          <option key={v} value={v}>
+                            {label(v)}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </label>
+                  <label>
+                    {item.type === "READING"
+                      ? "Meter reading and units"
+                      : "Observed value"}
+                    <input
+                      name="value"
+                      defaultValue={r?.value || ""}
+                      maxLength={200}
+                    />
+                  </label>
+                  <label>
+                    Notes
+                    <textarea
+                      name="note"
+                      defaultValue={r?.note || ""}
+                      maxLength={1000}
+                    />
+                  </label>
+                </Action>
+              )}
           </details>
         );
       })}
@@ -1739,7 +1923,32 @@ function Work({
               </p>
               <DownloadVisit ctx={ctx} t={t} />
               <TaskActions ctx={ctx} t={t} />
-              {t.blocked_reason && <p>{t.blocked_reason}</p>}{" "}
+              {t.blocked_reason && <p>{t.blocked_reason}</p>}
+              {t.state === "REWORK" && (
+                <p role="status">
+                  Review requested changes ·{" "}
+                  {
+                    t.history?.filter((h) => h.to_state === "REWORK").at(-1)
+                      ?.reason
+                  }
+                  {t.kind === "INSPECTION" &&
+                    " You can correct an observation before resubmitting. Finish the inspection again after any changes."}
+                </p>
+              )}
+              {t.history?.length ? (
+                <details>
+                  <summary>Task history</summary>
+                  {t.history.map((h, index) => (
+                    <Row
+                      key={index}
+                      title={label(h.to_state)}
+                      sub={[date(h.created_at), h.reason]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    />
+                  ))}
+                </details>
+              ) : null}
               {t.kind === "INSPECTION" && (
                 <Inspection task={t} ctx={ctx} mine={mine} />
               )}
@@ -1840,6 +2049,7 @@ function Work({
     );
   const byDay = /^(CREATED|COMPLETED)@(\d{4}-\d{2}-\d{2})$/.exec(filter);
   const member = !byDay && filter.includes("-");
+  const unassigned = filter === "unassigned";
   return (
     <Panel
       ctx={ctx}
@@ -1848,9 +2058,14 @@ function Work({
         query: {
           activity: byDay?.[1] as "CREATED" | "COMPLETED" | undefined,
           activity_day: byDay?.[2],
-          state: !byDay && !member && filter !== "overdue" ? filter : undefined,
+          state:
+            !byDay && !member && !unassigned && filter !== "overdue"
+              ? filter
+              : undefined,
           firm_id: ctx.workspace || undefined,
           assignee_id: member ? filter : undefined,
+          open: member || unassigned ? "only" : undefined,
+          assigned: unassigned ? "unassigned" : undefined,
           overdue: filter === "overdue" ? "only" : undefined,
           limit: 100,
           offset: page * 100,
@@ -1861,24 +2076,17 @@ function Work({
           ? label(byDay[1]) + " on " + byDay[2] + " UTC"
           : filter
             ? member
-              ? "Assigned work"
-              : label(filter)
+              ? "Open assigned work"
+              : unassigned
+                ? "Open unassigned work"
+                : label(filter)
             : "All visible tasks"
       }
     >
       {(d) => (
         <>
           <Templates ctx={ctx} />
-          <Rows
-            items={d.items.filter(
-              (t) =>
-                (!member && filter !== "overdue") ||
-                (!["CANCELLED", "COMPLETED"].includes(t.state) &&
-                  (member
-                    ? t.assignee_id === filter
-                    : t.due_at && Date.parse(t.due_at) < Date.now())),
-            )}
-          >
+          <Rows items={d.items}>
             {(t) => (
               <Row
                 key={t.id}
@@ -1904,13 +2112,20 @@ function Work({
     </Panel>
   );
 }
+function handoverReason(reason: string) {
+  return /^[A-Z][A-Z_]+$/.test(reason) ? label(reason) : reason;
+}
 function Handover({ ctx, id }: { ctx: Context; id: string }) {
   const path = { case_id: id };
   return (
     <Panel ctx={ctx} op="P109" args={{ path }} title="Handover checklist">
       {(h) => (
         <>
-          <Row title={h.reason} sub={"Due " + date(h.due_at)} state={h.state} />
+          <Row
+            title={handoverReason(h.reason)}
+            sub={"Due " + date(h.due_at)}
+            state={h.state}
+          />
           <button
             onClick={() => ctx.go("contracts/agreement/" + h.agreement_id)}
           >
@@ -2115,7 +2330,7 @@ function ReviewTerms({ terms: t }: { terms: Result<"P003">["terms"] }) {
           money(p.tax_minor, p.currency)
         }
       />
-      <p>{p.formula}</p>
+      <p>{priceFormula(p.formula, p.currency)}</p>
       <p>{p.addons?.map(label).join(", ")}</p>
       <p>
         {t.fees} {t.cancellation}
@@ -2296,7 +2511,12 @@ function Agreement({
             </Panel>
             {active && !g.open_amendment_id && (
               <details>
-                <summary>Propose a new term</summary>
+                <summary>Propose a price or term change</summary>
+                <p>
+                  Request a quote using the latest published price for this
+                  service. Review the calculation and any credit before signing.
+                  Both parties must accept the same version.
+                </p>
                 <Action
                   name="Request amendment"
                   confirm
@@ -2306,7 +2526,7 @@ function Agreement({
                       key,
                       path,
                       body: {
-                        term_months: Number(v.months),
+                        ...(v.months ? { term_months: Number(v.months) } : {}),
                         effective_on: v.day,
                         reason: v.reason,
                       },
@@ -2314,14 +2534,12 @@ function Agreement({
                   }
                 >
                   <label>
-                    Total months from the original start
-                    <input
-                      required
-                      type="number"
-                      min={1}
-                      max={120}
-                      name="months"
-                    />
+                    Total months from the original start (optional)
+                    <small>
+                      Leave blank to keep the current term and request updated
+                      pricing only.
+                    </small>
+                    <input type="number" min={1} max={120} name="months" />
                   </label>
                   <label>
                     Effective date
@@ -2337,7 +2555,8 @@ function Agreement({
                   {(v) => (
                     <details key={v.id}>
                       <summary>
-                        Version {v.number} · {date(v.created_at)}
+                        Version {v.number} · {label(v.status)} ·{" "}
+                        {date(v.created_at)}
                       </summary>
                       <ReviewTerms terms={v.terms} />
                       <p>{v.digest}</p>
@@ -2372,96 +2591,260 @@ function Agreement({
     </Panel>
   );
 }
-function Appointment({ ctx, id }: { ctx: Context; id: string }) {
-  const path = { appointment_id: id };
-  return (
-    <Panel op="P014" ctx={ctx} args={{ path }} title="Appointment review">
-      {(a) => (
+type ContractListProps = { title: string; ctx: Context } & (
+  | {
+      op: "P002";
+      active?: boolean;
+      children: (data: Result<"P002">) => ReactNode;
+    }
+  | { op: "P013"; children: (data: Result<"P013">) => ReactNode }
+);
+function ContractList(props: ContractListProps) {
+  const { ctx, title } = props;
+  const [pages, setPages] = useState<string[]>([]);
+  const query = {
+    manager_owner_id: ctx.workspace || ctx.me.id,
+    limit: 20,
+    cursor: pages.at(-1),
+  };
+  const navigation = (next?: string | null) =>
+    pages.length > 0 || next ? (
+      <div role="group" aria-label={title + " pages"} className="actions">
+        <button
+          disabled={!pages.length}
+          onClick={() => setPages(pages.slice(0, -1))}
+        >
+          Newer {props.op === "P013" ? "requests" : "agreements"}
+        </button>
+        <span>Page {pages.length + 1}</span>
+        <button
+          disabled={!next}
+          onClick={() => next && setPages([...pages, next])}
+        >
+          Older {props.op === "P013" ? "requests" : "agreements"}
+        </button>
+      </div>
+    ) : null;
+  return props.op === "P013" ? (
+    <Panel
+      key={pages.length}
+      op="P013"
+      ctx={ctx}
+      title={title}
+      args={{ query }}
+    >
+      {(data) => (
         <>
-          <em>{label(a.state)}</em>
-          <p>
-            {label(a.source)} · Expires {date(a.expires_at)}
-          </p>
-          {a.quote && (
-            <>
-              <h2>
-                {money(a.quote.total_minor, a.quote.currency)} ·{" "}
-                {label(a.quote.interval)}
-              </h2>
-              <p>
-                {a.quote.property_count} properties · {a.quote.unit_count} units
-                · {a.quote.term_months} months
-              </p>
-              {a.quote.lines?.map((l, i) => (
-                <Row
-                  key={i}
-                  title={l.description}
-                  sub={money(l.amount_minor, a.quote!.currency)}
-                />
-              ))}
-              <p>
-                Tax {money(a.quote.tax_minor, a.quote.currency)} ·{" "}
-                {a.quote.formula}
-              </p>
-              <QuoteDetail ctx={ctx} quote={a.quote} />
-              {a.quote.scope?.map((s) => (
-                <Row
-                  key={s.property_id}
-                  title={label(s.property_category) + " · " + s.region_code}
-                  sub={s.property_id}
-                />
-              ))}
-            </>
-          )}
-          {a.state === "REQUESTED" &&
-            a.quote &&
-            Date.parse(a.expires_at) > Date.now() && (
-              <>
-                <Action
-                  name="Accept quoted appointment"
-                  confirm
-                  run={(_, key) =>
-                    call("P015", { key, path, body: { version: a.version } })
-                  }
-                  done={ctx.refresh}
-                />
-                <Action
-                  name="Send response"
-                  confirm
-                  run={(v, key) =>
-                    call(v.answer === "decline" ? "P016" : "P017", {
-                      path,
-                      key,
-                      body: { reason: v.reason, version: a.version },
-                    })
-                  }
-                  done={ctx.refresh}
-                >
-                  <label>
-                    Alternative response
-                    <select name="answer">
-                      <option value="change">Request a scope change</option>
-                      <option value="decline">Decline</option>
-                    </select>
-                  </label>
-                  <label>
-                    Reason
-                    <textarea name="reason" required minLength={3} />
-                  </label>
-                </Action>
-              </>
-            )}
-          {a.agreement_id && (
-            <p>
-              Agreement {a.agreement_id}. Signed terms still need source
-              confirmation before work can begin.
-            </p>
-          )}
+          {props.children(data)}
+          {navigation(data.next_cursor)}
+        </>
+      )}
+    </Panel>
+  ) : (
+    <Panel
+      key={pages.length}
+      op="P002"
+      ctx={ctx}
+      title={title}
+      args={{ query: { ...query, view: props.active ? "ACTIVE" : "ALL" } }}
+    >
+      {(data) => (
+        <>
+          {props.children(data)}
+          {navigation(data.next_cursor)}
         </>
       )}
     </Panel>
   );
 }
+function Appointment({ ctx, id }: { ctx: Context; id: string }) {
+  const path = { appointment_id: id };
+  return (
+    <Panel op="P014" ctx={ctx} args={{ path }} title="Appointment review">
+      {(a) =>
+        a.id !== id ||
+        a.manager_owner_type !== (ctx.workspace ? "FIRM" : "ACCOUNT") ||
+        a.manager_owner_id !== (ctx.workspace || ctx.me.id) ? (
+          <p role="alert">This appointment is unavailable in this workspace.</p>
+        ) : (
+          <>
+            <em>{label(a.state)}</em>
+            <p>
+              {label(a.source)} · Respond by {date(a.expires_at)}
+            </p>
+            {a.reason && <p>{a.reason}</p>}
+            {a.state === "REQUOTE_REQUIRED" && (
+              <p>
+                The owner will need a new quote before you can accept a revised
+                appointment.
+              </p>
+            )}
+            {a.quote && (
+              <>
+                <h2>
+                  {money(a.quote.total_minor, a.quote.currency)} ·{" "}
+                  {label(a.quote.interval)}
+                </h2>
+                <p>
+                  {a.quote.property_count} properties · {a.quote.unit_count}{" "}
+                  units · {a.quote.term_months} months
+                </p>
+                {a.quote.lines?.map((l, i) => (
+                  <Row
+                    key={i}
+                    title={l.description}
+                    sub={money(l.amount_minor, a.quote!.currency)}
+                  />
+                ))}
+                <p>
+                  Tax {money(a.quote.tax_minor, a.quote.currency)} ·{" "}
+                  {priceFormula(a.quote.formula, a.quote.currency)}
+                </p>
+                <QuoteDetail ctx={ctx} appointment={a} quote={a.quote} />
+                {a.quote.scope?.map((s) => (
+                  <Row
+                    key={s.property_id}
+                    title={label(s.property_category) + " · " + s.region_code}
+                    sub={s.property_id}
+                  />
+                ))}
+              </>
+            )}
+            {a.state === "REQUESTED" &&
+              a.quote &&
+              Date.parse(a.expires_at) > Date.now() && (
+                <>
+                  <Action
+                    name="Send response"
+                    confirm
+                    run={(v, key) =>
+                      call(v.answer === "decline" ? "P016" : "P017", {
+                        path,
+                        key,
+                        body: { reason: v.reason, version: a.version },
+                      })
+                    }
+                    done={ctx.refresh}
+                  >
+                    <label>
+                      Alternative response
+                      <select name="answer">
+                        <option value="change">Request a scope change</option>
+                        <option value="decline">Decline</option>
+                      </select>
+                    </label>
+                    <label>
+                      Reason
+                      <textarea
+                        name="reason"
+                        required
+                        minLength={3}
+                        maxLength={500}
+                      />
+                    </label>
+                  </Action>
+                </>
+              )}
+            {a.agreement_id && (
+              <p>
+                Agreement {a.agreement_id}. Signed terms still need source
+                confirmation before work can begin.
+              </p>
+            )}
+          </>
+        )
+      }
+    </Panel>
+  );
+}
+function CommandHistory({ ctx, pending }: { ctx: Context; pending: boolean }) {
+  const [page, go] = useState(0);
+  type Outcome = Operations["P058"]["query"]["outcome"];
+  const [choice, choose] = useState<Outcome>(pending ? "UNCERTAIN" : undefined);
+  const limit = 25;
+  return (
+    <section>
+      <label>
+        Action status
+        <select
+          value={choice || ""}
+          onChange={(e) => {
+            go(0);
+            choose((e.target.value || undefined) as Outcome);
+          }}
+        >
+          <option value="">All outcomes</option>
+          <option value="UNCERTAIN">Awaiting confirmation</option>
+          <option value="COMMITTED">Confirmed</option>
+          <option value="DENIED">Denied</option>
+          <option value="CONFLICT">Conflicts</option>
+        </select>
+      </label>
+      <Panel
+        key={[choice, page].join("-")}
+        ctx={ctx}
+        title="Command outcomes"
+        op="P058"
+        args={{
+          query: {
+            ...(ctx.workspace
+              ? { firm_id: ctx.workspace }
+              : { workspace: "PERSONAL" }),
+            view: "SUMMARY",
+            outcome: choice,
+            limit,
+            offset: page * limit,
+          },
+        }}
+      >
+        {(d) => (
+          <>
+            <Rows
+              items={d.items.filter(
+                (c) =>
+                  (c.firm_id || "") === ctx.workspace &&
+                  c.actor_account_id === ctx.me.id &&
+                  (!choice ||
+                    (choice === "UNCERTAIN"
+                      ? uncertain(c.state)
+                      : choice === c.state)),
+              )}
+              empty="No matching actions in this workspace."
+            >
+              {(c) => (
+                <Row
+                  key={c.id}
+                  title={label(c.action)}
+                  sub={
+                    label(c.mandate_source) +
+                    " · " +
+                    short(c.property_id) +
+                    " · " +
+                    date(c.created_at)
+                  }
+                  state={uncertain(c.state) ? "Checking outcome" : c.state}
+                  open={() => ctx.go("inbox/" + c.id)}
+                />
+              )}
+            </Rows>
+            {(page > 0 || d.has_more) && (
+              <div className="actions">
+                <button disabled={!page} onClick={() => go(page - 1)}>
+                  Newer actions
+                </button>
+                <span role="status">Page {page + 1}</span>
+                <button disabled={!d.has_more} onClick={() => go(page + 1)}>
+                  Older actions
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </Panel>
+    </section>
+  );
+}
+
 function Inbox({
   ctx,
   id,
@@ -2479,77 +2862,87 @@ function Inbox({
         ctx={ctx}
         title="Command receipt"
       >
-        {(c) => (
-          <>
-            <h2>{label(c.action)}</h2>
-            <p>
-              {uncertain(c.state)
-                ? "We’re checking whether this went through. Do not send it again."
-                : label(c.state)}
+        {(c) =>
+          c.actor_account_id !== ctx.me.id ||
+          c.id !== id ||
+          (c.firm_id || "") !== ctx.workspace ? (
+            <p role="alert">
+              This receipt is not available in the selected workspace.
             </p>
-            {c.state === "COMMITTED" && (
-              <>
-                {(c.result as { state?: string } | null)?.state ===
-                  "RECOMMENDATION_RECORDED" && (
-                  <p>
-                    The recommendation was recorded. The owner must make the
-                    sale decision.
-                  </p>
-                )}
-                {c.action === "ACCESS_KEY_TRANSFER" && (
-                  <p>
-                    Owner approval recorded. Return to Key custody to confirm
-                    physical transfer.
-                  </p>
-                )}
-                {c.action === "ACCESS_ISSUE" && (
-                  <p>Awaiting owner approval. Access has not been issued.</p>
-                )}
-                {c.action === "INSURANCE_INCIDENT" && (
-                  <p>
-                    Incident recorded. The owner must contact the insurer
-                    separately.
-                  </p>
-                )}
-              </>
-            )}
-            <p>{c.message}</p>
-            <p>
-              Reference {c.id} · {date(c.created_at)}
-            </p>
-            <button onClick={ctx.refresh}>Check progress</button>
-            {!uncertain(c.state) && (
-              <button
-                onClick={async () => {
-                  await acknowledge(ctx.me.id, c);
-                  ctx.go("inbox");
-                }}
-              >
-                Return to inbox
-              </button>
-            )}
-          </>
-        )}
+          ) : (
+            <>
+              <h2>{label(c.action)}</h2>
+              {c.details_withheld && (
+                <p>
+                  Only the outcome is available. You need current property
+                  access to see further details.
+                </p>
+              )}
+              <p>
+                {uncertain(c.state)
+                  ? "We’re checking whether this went through. Do not send it again."
+                  : label(c.state)}
+              </p>
+              {!c.details_withheld && c.state === "COMMITTED" && (
+                <>
+                  {(c.result as { state?: string } | null)?.state ===
+                    "RECOMMENDATION_RECORDED" && (
+                    <p>
+                      The recommendation was recorded. The owner must make the
+                      sale decision.
+                    </p>
+                  )}
+                  {c.action === "ACCESS_KEY_TRANSFER" && (
+                    <p>
+                      Owner approval recorded. Return to Key custody to confirm
+                      physical transfer.
+                    </p>
+                  )}
+                  {c.action === "ACCESS_ISSUE" && (
+                    <p>Awaiting owner approval. Access has not been issued.</p>
+                  )}
+                  {c.action === "HOTEL_FOLIO_RECOMMEND" && (
+                    <p>
+                      Recommendation sent for organisation review. No charges
+                      changed.
+                    </p>
+                  )}
+                  {c.action === "INSURANCE_INCIDENT" && (
+                    <p>
+                      Incident recorded. The owner must contact the insurer
+                      separately.
+                    </p>
+                  )}
+                </>
+              )}
+              <p>{c.message}</p>
+              <p>
+                Reference {c.id} · {date(c.created_at)}
+              </p>
+              <button onClick={ctx.refresh}>Check progress</button>
+              {!uncertain(c.state) && (
+                <button
+                  onClick={async () => {
+                    await acknowledge(ctx.me.id, c);
+                    ctx.go("inbox");
+                  }}
+                >
+                  Return to inbox
+                </button>
+              )}
+            </>
+          )
+        }
       </Panel>
     );
   return (
     <>
       {(!filter || filter === "pending") && (
-        <Panel ctx={ctx} title="Command outcomes" op="P058">
-          {(d) => (
-            <Rows items={d.items.filter((c) => !filter || uncertain(c.state))}>
-              {(c) => (
-                <Row
-                  key={c.id}
-                  title={label(c.action)}
-                  sub={date(c.created_at)}
-                  state={uncertain(c.state) ? "Checking outcome" : c.state}
-                  open={() => ctx.go("inbox/" + c.id)}
-                />
-              )}
-            </Rows>
-          )}
-        </Panel>
+        <CommandHistory
+          key={ctx.workspace + "." + filter}
+          ctx={ctx}
+          pending={filter === "pending"}
+        />
       )}
       {(!filter || filter === "approvals") && (
         <Panel ctx={ctx} op="P018" title="Pending approvals">
@@ -2572,10 +2965,12 @@ function Inbox({
         </Panel>
       )}
       {(!filter || filter === "sync") && (
-        <Panel
+        <CursorPanel
           ctx={ctx}
           op="P235"
-          args={{ query: { state: "OPEN" } }}
+          args={{
+            query: { state: "OPEN", firm_id: ctx.workspace || undefined },
+          }}
           title="Items to reconcile"
         >
           {(d) => (
@@ -2584,36 +2979,34 @@ function Inbox({
                 <article key={x.id}>
                   <Row
                     key={x.id}
-                    title={label(x.reason_code)}
-                    sub={date(x.created_at)}
+                    title={label(x.operation) + " · " + label(x.reason_code)}
+                    sub={"Recorded " + date(x.recorded_at)}
                     open={
                       x.task_id ? () => ctx.go("work/" + x.task_id) : undefined
                     }
                   />
+                  <small>Receipt · {x.id}</small>
+                  {x.task_id && <SavedFinding operation={x.payload} />}
+                  {x.task_id ? (
+                    <p>
+                      Open the task to compare your saved work with the current
+                      record.
+                    </p>
+                  ) : (
+                    <p>
+                      Task details are unavailable. Review your access before
+                      continuing.
+                    </p>
+                  )}
                   <Reconcile ctx={ctx} id={x.id} />
                 </article>
               )}
             </Rows>
           )}
-        </Panel>
+        </CursorPanel>
       )}
       {!filter && !ctx.workspace && <Trust ctx={ctx} />}
-      {!filter && (
-        <Panel ctx={ctx} op="P146" title="Notification history">
-          {(d) => (
-            <Rows items={d.items}>
-              {(x) => (
-                <Row
-                  key={x.id}
-                  title={label(x.template_key)}
-                  state={x.state}
-                  sub={date(x.created_at)}
-                />
-              )}
-            </Rows>
-          )}
-        </Panel>
-      )}
+      {!filter && <DeliveryHistory ctx={ctx} />}
     </>
   );
 }
@@ -2642,12 +3035,18 @@ function Account({ ctx }: { ctx: Context }) {
       </section>
       <AccountSettings ctx={ctx} />
       <LinkCenter ctx={ctx} />
-      <Panel op="P253" ctx={ctx} title="Sessions">
+      <CursorPanel op="P253" ctx={ctx} title="Sessions">
         {(d) =>
           d.items.map((s) => (
             <div key={s.id}>
               <Row
-                title={s.device?.name || "Session " + short(s.id)}
+                title={
+                  s.current
+                    ? "This session"
+                    : (s.device?.name || "Session") +
+                      " · " +
+                      (s.device?.id || s.id).slice(-6)
+                }
                 sub={"Expires " + date(s.expires_at)}
                 state={s.current ? "Current" : "Active"}
               />
@@ -2662,7 +3061,7 @@ function Account({ ctx }: { ctx: Context }) {
             </div>
           ))
         }
-      </Panel>
+      </CursorPanel>
       <Panel op="P054" ctx={ctx} title="Privacy choices">
         {(d) =>
           d.items.map((c) => (
@@ -2687,7 +3086,7 @@ function Account({ ctx }: { ctx: Context }) {
           ))
         }
       </Panel>
-      <Panel op="P249" ctx={ctx} title="Recent security events">
+      <CursorPanel op="P249" ctx={ctx} title="Recent security events">
         {(d) => (
           <Rows items={d.items}>
             {(e) => (
@@ -2695,7 +3094,7 @@ function Account({ ctx }: { ctx: Context }) {
             )}
           </Rows>
         )}
-      </Panel>
+      </CursorPanel>
     </>
   );
 }
@@ -2743,9 +3142,16 @@ export function Desk(ctx: Context) {
           )
         ) : (
           <>
-            <Panel op="P013" ctx={ctx} title="Appointment requests">
+            <ContractList op="P013" ctx={ctx} title="Appointment requests">
               {(d) => (
-                <Rows items={d.items}>
+                <Rows
+                  items={d.items.filter(
+                    (a) =>
+                      a.manager_owner_type ===
+                        (ctx.workspace ? "FIRM" : "ACCOUNT") &&
+                      a.manager_owner_id === (ctx.workspace || ctx.me.id),
+                  )}
+                >
                   {(a) => (
                     <Row
                       key={a.id}
@@ -2757,7 +3163,7 @@ export function Desk(ctx: Context) {
                   )}
                 </Rows>
               )}
-            </Panel>
+            </ContractList>
             <Panel
               op="P108"
               ctx={ctx}
@@ -2768,7 +3174,7 @@ export function Desk(ctx: Context) {
                   {(h) => (
                     <Row
                       key={h.id}
-                      title={label(h.source) + " · " + h.reason}
+                      title={label(h.source) + " · " + handoverReason(h.reason)}
                       sub={"Due " + date(h.due_at)}
                       state={h.state}
                       open={() => ctx.go("contracts/handover/" + h.id)}
@@ -2777,7 +3183,7 @@ export function Desk(ctx: Context) {
                 </Rows>
               )}
             </Panel>
-            <Panel op="P002" ctx={ctx} title="Management agreements">
+            <ContractList op="P002" ctx={ctx} title="Management agreements">
               {(d) => (
                 <Rows
                   items={d.items.filter(
@@ -2795,7 +3201,7 @@ export function Desk(ctx: Context) {
                   )}
                 </Rows>
               )}
-            </Panel>
+            </ContractList>
           </>
         ))}
       {area === "reports" && <Reports ctx={ctx} id={id} />}
@@ -3284,7 +3690,7 @@ function Pricing({
                       " units · " +
                       money(p.gross_minor, preview.body.rule.currency!)
                     }
-                    sub={p.formula}
+                    sub={priceFormula(p.formula, preview.body.rule.currency!)}
                   />
                 ))}
                 {preview.response.valid && (
@@ -3808,7 +4214,10 @@ function LinkRequest({ refresh }: { refresh: () => void }) {
     </details>
   );
 }
-function LinkCenter({ ctx }: { ctx: Context }) {
+function LinkCenter({ ctx: parent }: { ctx: Context }) {
+  // Refetch the active list after consent changes without dismissing it.
+  const [updates, setUpdates] = useState(0);
+  const ctx = { ...parent, epoch: parent.epoch + updates };
   const tabs = {
     P277: "Requests",
     P271: "Linked accounts",
@@ -3820,7 +4229,7 @@ function LinkCenter({ ctx }: { ctx: Context }) {
   const query = { limit: 10, before: pages.at(-1) };
   function refresh() {
     setPages([]);
-    ctx.refresh();
+    setUpdates((value) => value + 1);
   }
   function pager(rows: { id: string }[]) {
     return (
@@ -4030,6 +4439,34 @@ function LinkCenter({ ctx }: { ctx: Context }) {
   );
 }
 
+function payoutUpdate(p: {
+  id: string;
+  created_at: string;
+  state: string;
+  reason_code?: string | null;
+}) {
+  const notes: Record<string, string> = {
+    PENDING_APPROVAL:
+      "Awaiting independent review. No transfer has been approved.",
+    APPROVED: "Approved for transfer. Check back for payment confirmation.",
+    INITIATED:
+      "Transfer in progress. Refresh for an update without submitting again.",
+    PENDING_READBACK:
+      "Transfer unconfirmed. Refresh this request and do not submit again.",
+    PAID: "Payment confirmed by the payment service.",
+    REVERSED:
+      "Payment reversed. Contact support with this reference before taking further action.",
+    FAILED: "The transfer failed. Contact support with this reference.",
+    REJECTED:
+      "Request declined. Review the decision with support before taking further action.",
+  };
+  const note =
+    p.reason_code === "PAYMENT_CONTEXT_MISMATCH"
+      ? "Transfer details need review. Contact support with this reference. Do not submit again."
+      : (notes[p.state] ?? notes.PENDING_READBACK);
+  return date(p.created_at) + " · " + note + " Reference " + p.id;
+}
+
 function Finance({
   ctx,
   id,
@@ -4042,7 +4479,36 @@ function Finance({
   const query = { firm_id: ctx.workspace || undefined };
   const canManage = ctx.manageFirm;
   const wallets = useRead("P162", { query }, ctx.epoch);
-  const payouts = useRead("P164", { query }, ctx.epoch);
+  const [feePage, setFeePage] = useState(0);
+  const [payoutPage, setPayoutPage] = useState(0);
+  const limit = 25;
+  const pages = (
+    page: number,
+    hasMore: boolean,
+    setPage: (n: number) => void,
+    items: string,
+  ) =>
+    (page > 0 || hasMore) && (
+      <nav aria-label={items + " pages"} className="actions">
+        <button disabled={!page} onClick={() => setPage(page - 1)}>
+          Newer {items}
+        </button>
+        <span aria-live="polite">Page {page + 1}</span>
+        <button disabled={!hasMore} onClick={() => setPage(page + 1)}>
+          Older {items}
+        </button>
+      </nav>
+    );
+  const payouts = useRead(
+    "P164",
+    {
+      query: {
+        ...query,
+        ...(id ? { obligation_id: id } : { limit, offset: payoutPage * limit }),
+      },
+    },
+    ctx.epoch,
+  );
   const [range, choose] = useState<{ from?: string; to?: string }>({});
   const [tab, set] = useState("Fees");
   const [status, tell] = useState("");
@@ -4144,7 +4610,7 @@ function Finance({
                     money(existing.amount_minor, existing.currency)
                   }
                   state={existing.state}
-                  sub={date(existing.created_at)}
+                  sub={payoutUpdate(existing)}
                 />
               ) : (
                 f.state === "SETTLED" &&
@@ -4255,7 +4721,14 @@ function Finance({
           <Panel
             ctx={ctx}
             op="P070"
-            args={{ query: { ...query, state: filter } }}
+            args={{
+              query: {
+                ...query,
+                state: filter,
+                limit,
+                offset: feePage * limit,
+              },
+            }}
             title={filter ? label(filter) + " fees" : "Fee obligations"}
           >
             {(d) => (
@@ -4276,12 +4749,13 @@ function Finance({
                     />
                   )}
                 </Rows>
+                {pages(feePage, d.has_more, setFeePage, "fees")}
               </>
             )}
           </Panel>
           <details>
             <summary>Request an additional service fee</summary>
-            <Panel ctx={ctx} op="P002" title="Active agreements">
+            <ContractList ctx={ctx} op="P002" active title="Active agreements">
               {(d) => (
                 <Rows
                   items={d.items.filter(
@@ -4347,7 +4821,7 @@ function Finance({
                   )}
                 </Rows>
               )}
-            </Panel>
+            </ContractList>
           </details>
         </>
       )}
@@ -4454,10 +4928,7 @@ function Finance({
                 <Row
                   key={p.id}
                   title={money(p.amount_minor, p.currency)}
-                  sub={
-                    date(p.created_at) +
-                    (p.reason_code ? " · " + label(p.reason_code) : "")
-                  }
+                  sub={payoutUpdate(p)}
                   state={p.state}
                   open={() => ctx.go("finance/" + p.obligation_id)}
                 />
@@ -4466,6 +4937,8 @@ function Finance({
           ) : (
             <Loading {...payouts} />
           )}
+          {payouts.data &&
+            pages(payoutPage, payouts.data.has_more, setPayoutPage, "payouts")}
         </section>
       )}
       {tab === "Wallets" && (
@@ -4491,6 +4964,48 @@ function Finance({
           )}
           {canManage && (
             <details>
+              <summary>Open an earnings wallet</summary>
+              <p>
+                Verify your identity or business first. This lets you receive
+                management fees in one currency. A payout needs a separate
+                verified destination and approval.
+              </p>
+              <Action
+                name="Open wallet"
+                confirm
+                done={refresh}
+                run={(v) =>
+                  financial(
+                    "wallet." + v.currency.toUpperCase(),
+                    async (key) => {
+                      const currency = v.currency.toUpperCase();
+                      const read = await call("P163", {
+                        key,
+                        body: { ...query, currency },
+                      });
+                      if (
+                        read.currency !== currency ||
+                        read.owner_id !== (ctx.workspace || ctx.me.id)
+                      )
+                        throw new Problem(409, "VERSION_CONFLICT");
+                    },
+                  )
+                }
+              >
+                <label>
+                  Wallet currency
+                  <input
+                    name="currency"
+                    defaultValue="NGN"
+                    pattern="[A-Za-z]{3}"
+                    required
+                  />
+                </label>
+              </Action>
+            </details>
+          )}
+          {canManage && (
+            <details>
               <summary>Register a verified payout destination</summary>
               <p>
                 Use a verified recipient reference from CosmicForge Pay. Never
@@ -4501,17 +5016,25 @@ function Finance({
                 done={refresh}
                 confirm
                 run={(v) =>
-                  financial("beneficiary." + v.currency, async (key) => {
-                    await call("P163", {
-                      key,
-                      body: {
-                        ...query,
-                        currency: v.currency.toUpperCase(),
-                        beneficiary_ref: v.ref.trim(),
-                        jurisdiction: v.country.toUpperCase(),
-                      },
-                    });
-                  })
+                  financial(
+                    "beneficiary." + v.currency.toUpperCase(),
+                    async (key) => {
+                      const read = await call("P163", {
+                        key,
+                        body: {
+                          ...query,
+                          currency: v.currency.toUpperCase(),
+                          beneficiary_ref: v.ref.trim(),
+                          jurisdiction: v.country.toUpperCase(),
+                        },
+                      });
+                      if (
+                        read.currency !== v.currency.toUpperCase() ||
+                        read.owner_id !== (ctx.workspace || ctx.me.id)
+                      )
+                        throw new Problem(409, "VERSION_CONFLICT");
+                    },
+                  )
                 }
               >
                 <label>
@@ -4625,6 +5148,7 @@ const activeMember = (m: Staff) =>
 function Company({ ctx }: { ctx: Context }) {
   const path = { firm_id: ctx.workspace };
   const [tab, open] = useState("Members");
+  const [scheduleVersion, refreshSchedule] = useState(0);
   const change = ctx.refresh;
   const can = (permission: string) => ctx.capabilities.includes(permission);
   const staff = can("staff.manage");
@@ -5027,11 +5551,11 @@ function Company({ ctx }: { ctx: Context }) {
             <h2>Shift schedule</h2>
             <p>Times use {Intl.DateTimeFormat().resolvedOptions().timeZone}.</p>
             {can("shifts.manage") && (
-              <details>
+              <details key={scheduleVersion}>
                 <summary>Schedule a shift</summary>
                 <Action
                   name="Schedule shift"
-                  done={change}
+                  done={() => refreshSchedule((value) => value + 1)}
                   run={(v, key) =>
                     call("P256", {
                       key,
@@ -5077,7 +5601,7 @@ function Company({ ctx }: { ctx: Context }) {
             )}
           </section>
           <Panel
-            ctx={ctx}
+            ctx={{ ...ctx, epoch: ctx.epoch + scheduleVersion }}
             op="P255"
             args={{ query: path }}
             title="Upcoming shifts"

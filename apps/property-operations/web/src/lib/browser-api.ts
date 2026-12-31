@@ -10,6 +10,28 @@ export class ApiProblem extends Error {
   }
 
   get hint() {
+    if(this.code==="REQUEST_ALREADY_OPEN")return "A request of this type is in progress. Open Data requests to review it.";
+    if(this.code==="NO_CONSENT_REQUIRED")return "There are no other principals whose consent is required for this property.";
+    if(this.code==="OWNERSHIP_SHARES_EXCEED_TOTAL")return "Reduce the share to leave a remainder for the primary owner.";
+    if(this.code==="CANNOT_INVITE_SELF")return "Enter another person's verified account email.";
+    if(this.code==="TRANSFER_INVITATION_EXPIRED")return "This transfer invitation expired. Ask the sender to review the case.";
+    if(this.code==="SALE_ALREADY_OPEN")return "There is already a sale for this property. Review it in the sales register.";
+    if(this.code==="SALE_ENDED")return "This sale has ended. Reload the register for the final record.";
+    if(this.code==="BLOCKING_DILIGENCE_OPEN")return "Resolve or waive the outstanding blocking checks before contracting.";
+    if(this.code==="MILESTONES_INCOMPLETE")return "Review the closing checklist and provide evidence for outstanding milestones.";
+    if(this.code==="TRANSACTION_TYPE_MISMATCH")return "Choose a published sale listing for the same property.";
+    if(this.code==="SUPPLY_CHANGED")return "Refresh the order and check its terms, authority and latest supplier status before continuing.";
+    if(this.code==="PROJECT_CHARGE_CHANGED")return "Check the latest approved schedule, payable and charge details before continuing.";
+    if(this.code==="PROJECT_AUTHORITY_CHANGED")return "Check the latest property authority, grant version and budget approvals before trying again.";
+    if(this.code==="PROJECT_NOT_FOUND")return "Check the project authority reference and active workspace.";
+    if(this.code==="PROJECT_PHOTO_NOT_FOUND")return "No matching photo is available. Check the phase and photo number before acceptance.";
+    if(this.code==="INVALID_PROJECT")return "Check the contractor, inspector, budget and expiry. Include both references for an optional design.";
+    if(this.code==="STEP_UP_METHOD_UNAVAILABLE")return "This method is unavailable for this sign-in. Choose another security method.";
+    if(this.code==="INVALID_VERIFICATION_CODE")return "Check the code or request a new one.";
+    if(this.code==="SESSION_REVIEW_CHANGED")return "The session changed. Check the latest details and choose a different session if needed.";
+    if(this.code==="DEVICE_CHANGED")return "The device changed or was removed. Check the latest registration before trying again.";
+    if(this.code==="UPLOAD_CANCELLED")return "Upload interrupted. Resume to check which parts arrived.";
+    if (this.code === "REPORT_CHANGED") return "Check the latest report revision, validity and receipt before continuing.";
     if (this.code === "GUEST_VERIFICATION_REQUIRED") return "The primary guest must complete verification before approval or check-in.";
     if (this.code === "TOO_EARLY") return "Check the property’s local date. This stay action is not available yet.";
     if (this.code === "CLAIM_WINDOW_CLOSED") return "Report damage after checkout and within the listing’s claim window.";

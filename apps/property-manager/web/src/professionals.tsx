@@ -9,10 +9,15 @@ type Detail = Props & { id: string };
 const amount = (n?: number | null, c?: string | null) =>
   n == null || !c ? "Amount unavailable" : money(n, c);
 const stamp = (v?: string | null) => (v ? date(v) : "Date unavailable");
-const note = (title: string, name = "note", minLength = 5) => (
+const note = (title: string, name = "note", minLength = 1, maxLength = 500) => (
   <label>
     {title}
-    <textarea name={name} minLength={minLength} required maxLength={1000} />
+    <textarea
+      name={name}
+      minLength={minLength}
+      required
+      maxLength={maxLength}
+    />
   </label>
 );
 const confirm = (text: string) => (
@@ -442,10 +447,24 @@ function Offer({
             Purpose
             <input name="purpose" required minLength={5} maxLength={300} />
           </label>
-          {note("Scope of work", "scope", 10)}
+          {note("Scope of work", "scope", 10, 5000)}
           <label>
             Deliverables, one per line
-            <textarea name="outputs" />
+            <textarea
+              name="outputs"
+              onInput={(e) => {
+                const lines = e.currentTarget.value
+                  .split("\n")
+                  .map((t) => t.trim())
+                  .filter(Boolean);
+                e.currentTarget.setCustomValidity(
+                  lines.length > 30 || lines.some((l) => [...l].length > 200)
+                    ? "Use at most 30 deliverables of 200 characters each."
+                    : "",
+                );
+              }}
+            />
+            <small>Up to 30 deliverables, 200 characters each.</small>
           </label>
           <label>
             Requested deadline
@@ -470,6 +489,8 @@ function Request({ ctx, path: base, id }: Detail) {
   return (
     <>
       <Row title={x.purpose || "Request"} state={x.state} sub={x.scope} />
+      {x.confidential && <p>Confidential request</p>}
+      {x.deadline && <p>Requested by {x.deadline.slice(0, 10)}</p>}
       {x.deliverables?.map((t) => (
         <p key={t}>{t}</p>
       ))}
@@ -514,7 +535,12 @@ function Request({ ctx, path: base, id }: Detail) {
                     )}
                     <label>
                       Full name
-                      <input name="name" minLength={2} required />
+                      <input
+                        name="name"
+                        maxLength={150}
+                        minLength={2}
+                        required
+                      />
                     </label>
                   </Action>
                 </>
@@ -544,9 +570,36 @@ function Request({ ctx, path: base, id }: Detail) {
                 sub={amount(l.amount_minor, q.currency)}
               />
             ))}
-            <p>
-              {q.assumptions} {q.exclusions} {q.cancellation_terms}
-            </p>
+            {q.deliverables?.map((t, i) => (
+              <p key={i}>{t}</p>
+            ))}
+            <details>
+              <summary>Scope, expenses and cancellation</summary>
+              {q.starts_on && <p>Starts {q.starts_on.slice(0, 10)}</p>}
+              {q.ends_on && <p>Ends {q.ends_on.slice(0, 10)}</p>}
+              {q.assumptions && <Row title="Assumptions" sub={q.assumptions} />}
+              {q.reliance && <Row title="Reliance" sub={q.reliance} />}
+              {q.exclusions && <Row title="Exclusions" sub={q.exclusions} />}
+              {q.expense_policy && (
+                <Row title="Expenses" sub={q.expense_policy} />
+              )}
+              {q.cancellation_terms && (
+                <Row title="Cancellation" sub={q.cancellation_terms} />
+              )}
+              {q.no_show_fee_minor != null && (
+                <Row
+                  title="Missed appointment fee"
+                  sub={amount(q.no_show_fee_minor, q.currency)}
+                />
+              )}
+            </details>
+            {active && q.state === "ISSUED" && (
+              <p>
+                The property principal must arrange any appointment and
+                authorise costs separately. This quote does not engage the
+                professional.
+              </p>
+            )}
             {active && q.id && q.state === "ISSUED" && (
               <Action
                 confirm
@@ -584,7 +637,7 @@ function Request({ ctx, path: base, id }: Detail) {
               call("P224", { path, key, body: { body: v.note } })
             }
           >
-            {note("Message", "note", 1)}
+            {note("Message", "note", 2, 3000)}
           </Action>
           <details>
             <summary>Withdraw request</summary>
@@ -685,7 +738,7 @@ function Engagement({ ctx, path: base, id }: Detail) {
                           })
                         }
                       >
-                        {note("Your answer")}
+                        {note("Your answer", "note", 1, 5000)}
                       </Action>
                     )}
                   </article>
@@ -700,7 +753,7 @@ function Engagement({ ctx, path: base, id }: Detail) {
               call("P211", { path, key, body: { question: v.note } })
             }
           >
-            {note("New question")}
+            {note("New question", "note", 5, 3000)}
           </Action>
         </>
       )}
@@ -885,7 +938,7 @@ function Engagement({ ctx, path: base, id }: Detail) {
                         })
                       }
                     >
-                      {note("Reason for this decision", "note", 10)}
+                      {note("Reason for this decision", "note", 5, 2000)}
                     </Action>
                   </>
                 )}
@@ -932,8 +985,8 @@ function Engagement({ ctx, path: base, id }: Detail) {
               ))}
             </select>
           </label>
-          {note("What happened?", "statement", 20)}
-          {note("What would resolve the issue?", "wanted")}
+          {note("What happened?", "statement", 20, 5000)}
+          {note("What would resolve the issue?", "wanted", 5, 1000)}
         </Action>
       )}
     </>
@@ -1010,7 +1063,7 @@ function ProfessionalReport({ ctx, path: base, id }: Detail) {
                   call("P218", { path, key, body: { notes: v.note } })
                 }
               >
-                {note("Question or correction", "note", 10)}
+                {note("Question or correction", "note", 5, 3000)}
               </Action>
             )}
           </>
@@ -1072,7 +1125,7 @@ function Complaints({ ctx, path }: Props) {
                         )}
                       </select>
                     </label>
-                    {note("Reason")}
+                    {note("Reason", "note", 1, 2000)}
                   </Action>
                 )}
               {x.id && x.state === "DISMISSED" && (
@@ -1098,7 +1151,7 @@ function Complaints({ ctx, path }: Props) {
                       <option value="NEW_EVIDENCE">New evidence</option>
                     </select>
                   </label>
-                  {note("Appeal statement", "note", 20)}
+                  {note("Appeal statement", "note", 20, 3000)}
                 </Action>
               )}
             </article>

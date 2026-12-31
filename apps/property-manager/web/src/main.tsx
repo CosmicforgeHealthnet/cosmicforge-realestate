@@ -6,6 +6,7 @@ import {
   verifyPortfolio,
   verifyReturn,
 } from "./tour";
+import { HelpCentre } from "./help";
 import { ActivityPanel } from "./activity";
 import { Preferences, normalize, defaults } from "./layout";
 import { VisitQueue } from "./field";
@@ -561,6 +562,56 @@ function Workspace({
         (!m.effective_to || Date.parse(m.effective_to) > Date.now()),
     ) || [];
   const member = active.find((m) => m.firm_id === workspace);
+  // Detect revocation and role changes without remounting an unchanged form.
+  useEffect(() => {
+    if (!member || !workspace) return;
+    const controller = new AbortController();
+    const end = member.effective_to
+      ? Date.parse(member.effective_to)
+      : Infinity;
+    let pending = false;
+    const check = async () => {
+      if (Date.now() >= end) {
+        refresh();
+        return;
+      }
+      if (pending || document.hidden || !navigator.onLine) return;
+      pending = true;
+      try {
+        const { items } = await call(
+          "P144",
+          { actor: me.id },
+          controller.signal,
+        );
+        const live = items.find(
+          (row) => row.id === member.id && row.firm_id === workspace,
+        );
+        if (
+          !controller.signal.aborted &&
+          (!live ||
+            live.state !== "ACTIVE" ||
+            live.role_id !== member.role_id ||
+            live.scope_revision !== member.scope_revision ||
+            live.version !== member.version)
+        )
+          refresh();
+      } catch (e) {
+        if (
+          !controller.signal.aborted &&
+          e instanceof Problem &&
+          [401, 403, 404].includes(e.status)
+        )
+          refresh();
+      } finally {
+        pending = false;
+      }
+    };
+    const timer = window.setInterval(check, 12000);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+    };
+  }, [member, workspace, me.id]);
   const roles = useRead(
     "P098",
     { path: { firm_id: workspace } },
@@ -680,7 +731,11 @@ function Workspace({
             </button>
           </div>
         </header>
-        <main id="content" tabIndex={-1} key={workspace}>
+        <main
+          id="content"
+          tabIndex={-1}
+          key={workspace + ":" + (member?.scope_revision ?? "")}
+        >
           {(!workspace || !!member) && (
             <VisitQueue
               actor={me.id}
@@ -736,6 +791,7 @@ function Workspace({
               <Guide
                 key={me.id + ":" + workspace}
                 allowed={allowed}
+                can={can}
                 {...{ guide, show, me, workspace, epoch, go, area, staff }}
               />
               <Boundary key={route + epoch}>
@@ -791,6 +847,7 @@ function Workspace({
   );
 }
 function Guide({
+  can,
   allowed,
   guide,
   show,
@@ -801,6 +858,7 @@ function Guide({
   area,
   staff,
 }: {
+  can: (cap: string) => boolean;
   allowed: Area[];
   guide: boolean;
   show: (v: boolean) => void;
@@ -949,7 +1007,15 @@ function Guide({
       "Review an appointment",
       "Compare the property scope, quote and dates. You can decline or ask for a change before accepting.",
       async () =>
-        (await call("P013")).items.some(
+        (
+          await call("P013", {
+            query: {
+              manager_owner_id: workspace || me.id,
+              limit: 1,
+              view: "WITH_AGREEMENT",
+            },
+          })
+        ).items.some(
           (a) =>
             a.manager_owner_id === (workspace || me.id) && !!a.agreement_id,
         ),
@@ -960,7 +1026,15 @@ function Guide({
       "Review an agreement",
       "Open the current terms and check all fees and obligations. Accepting is a separate, explicit decision.",
       async () =>
-        (await call("P002")).items.some(
+        (
+          await call("P002", {
+            query: {
+              manager_owner_id: workspace || me.id,
+              limit: 1,
+              view: "ACTIVE",
+            },
+          })
+        ).items.some(
           (a) => (a.firm_id || "") === workspace && a.state === "ACTIVE",
         ),
     ],
@@ -998,7 +1072,19 @@ function Guide({
       "Request maintenance",
       "Open a live property and choose Request maintenance if authorised. Check the command receipt before trying again.",
       async () =>
-        (await call("P058")).items.some(
+        (
+          await call("P058", {
+            query: {
+              ...(workspace
+                ? { firm_id: workspace }
+                : { workspace: "PERSONAL" }),
+              action: "MAINTENANCE_CREATE",
+              outcome: "COMMITTED",
+              view: "SUMMARY",
+              limit: 1,
+            },
+          })
+        ).items.some(
           (c) =>
             (c.firm_id || "") === workspace &&
             c.actor_account_id === me.id &&
@@ -1041,7 +1127,21 @@ function Guide({
       () => verifyReturn(workspace),
     ],
   );
-  const steps = lessons.filter((l) => allowed.includes(l[1]));
+  const requires: Record<string, string> = {
+    team: "staff.manage",
+    kyb: "firm.manage",
+    inspection: "inspection.perform",
+    maintenance: "maintenance.coordinate",
+    payout: "firm.manage",
+    profile: "firm.manage",
+    pricing: "firm.manage",
+    services: "firm.manage",
+    publication: "firm.manage",
+  };
+  const steps = lessons.filter(
+    ([key, area]) =>
+      allowed.includes(area) && (!requires[key] || can(requires[key])),
+  );
   const [feedback, note] = useState("");
   const [checking, check] = useState(false);
   const visible =
@@ -1166,6 +1266,16 @@ function Guide({
             Show me where
           </button>
         )}
+        <HelpCentre
+          disabled={busy || checking}
+          lessons={steps.map(([key, target, title, body]) => ({
+            key,
+            title,
+            body,
+            current: target === area,
+          }))}
+          select={(n) => move(n, "ACTIVE")}
+        />
         <label className="hintPreference">
           <input
             type="checkbox"
@@ -1332,11 +1442,25 @@ function Dashboard({
   change?: (v: typeof defaults) => void;
 }) {
   const [day, pick] = useState(""),
-    [view, set] = useState("Agenda");
+    [view, set] = useState("Agenda"),
+    [schedule, move] = useState<{ scope: string; history: string[] }>({
+      scope: "",
+      history: [],
+    });
   const start = day ? new Date(day + "T00:00:00") : new Date();
   start.setHours(0, 0, 0, 0);
   const end = new Date(start);
   end.setDate(end.getDate() + (view === "Day" ? 1 : 7));
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const scopeKey = [
+    epoch,
+    workspace,
+    start.getTime(),
+    end.getTime(),
+    view,
+    zone,
+  ].join("/");
+  const history = scopeKey === schedule.scope ? schedule.history : [];
   const d = useRead(
     "P056",
     {
@@ -1344,6 +1468,9 @@ function Dashboard({
         firm_id: workspace || undefined,
         from: start.toISOString(),
         to: end.toISOString(),
+        calendar_zone: zone,
+        calendar_limit: 20,
+        calendar_after: history.at(-1),
       },
     },
     epoch,
@@ -1436,11 +1563,18 @@ function Dashboard({
             {Array.from({ length: 7 }, (_, i) => {
               const d = new Date(start);
               d.setDate(start.getDate() + i);
-              const count = a.calendar.filter(
-                (t) =>
-                  new Date(t.scheduled_start).toDateString() ===
-                  d.toDateString(),
-              ).length;
+              const key = [
+                d.getFullYear(),
+                String(d.getMonth() + 1).padStart(2, "0"),
+                String(d.getDate()).padStart(2, "0"),
+              ].join("-");
+              const count = a.calendar_days
+                ? (a.calendar_days[key] ?? 0)
+                : a.calendar.filter(
+                    (t) =>
+                      new Date(t.scheduled_start).toDateString() ===
+                      d.toDateString(),
+                  ).length;
               return (
                 <button
                   key={i}
@@ -1492,6 +1626,38 @@ function Dashboard({
             <ChevronRight />
           </button>
         ))}
+        {(history.length > 0 || a.calendar_next) && (
+          <nav aria-label="Schedule pages" className="actions">
+            <button
+              disabled={!history.length}
+              onClick={() =>
+                move({ scope: scopeKey, history: history.slice(0, -1) })
+              }
+            >
+              Earlier visits
+            </button>
+            <span aria-live="polite">
+              Page {history.length + 1} ·{" "}
+              {Object.values(a.calendar_days ?? {}).reduce(
+                (sum, n) => sum + n,
+                0,
+              )}{" "}
+              scheduled
+            </span>
+            <button
+              disabled={!a.calendar_next}
+              onClick={() => {
+                if (a.calendar_next)
+                  move({
+                    scope: scopeKey,
+                    history: [...history, a.calendar_next],
+                  });
+              }}
+            >
+              Later visits
+            </button>
+          </nav>
+        )}
         <button className="link" onClick={() => go("work")}>
           Open work queue <ArrowRight />
         </button>
@@ -1527,9 +1693,18 @@ function Dashboard({
       <section key="WORKLOAD">
         <h2>Open work by assignee</h2>
         <Bars
-          items={a.workload}
+          items={{
+            ...a.workload,
+            ...(a.unassigned_open > 0 ? { unassigned: a.unassigned_open } : {}),
+          }}
           go={(s) => go("work?" + s)}
-          names={(id) => (id === me.id ? "You" : "Member · " + id.slice(-6))}
+          names={(id) =>
+            id === "unassigned"
+              ? "Unassigned"
+              : id === me.id
+                ? "You"
+                : a.workload_labels?.[id] || "Member · " + id.slice(-6)
+          }
         />
       </section>
     ),

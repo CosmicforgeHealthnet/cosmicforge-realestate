@@ -196,13 +196,13 @@ func allowed(ctx context.Context, q database.Querier, p Project, plan int64, now
 }
 
 type step struct {
-	project     ids.ID
-	subject     string
-	id          ids.ID
-	action, by  string
-	actor       ids.ID
-	summary     string
-	replan, end bool
+	project    ids.ID
+	subject    string
+	id         ids.ID
+	action, by string
+	actor      ids.ID
+	summary    string
+	replan     bool
 }
 
 // record keeps the step and gives the project a new version. A changed plan

@@ -7,6 +7,10 @@ on:
       - 'services/property-manager-service/**'
       - 'docs/implementation/property-manager-frontend/**'
       - 'tests/e2e/pm_browser_test.go'
+      - 'tests/e2e/pm_*_browser_test.go'
+      - 'tests/e2e/account_recovery_test.go'
+      - 'tests/e2e/pm_*_journey_test.go'
+      - 'tests/e2e/pm_maintenance_refund_test.go'
       - 'tests/e2e/pm_device_test.go'
       - '.github/workflows/property-manager.yml'
   push:
@@ -17,6 +21,18 @@ permissions:
 jobs:
   web:
     runs-on: ubuntu-latest
+    services:
+      sessions:
+        image: postgres:17
+        env:
+          POSTGRES_USER: pmtest
+          POSTGRES_PASSWORD: local-only
+          POSTGRES_DB: pm_test_sessions
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U pmtest -d pm_test_sessions"
+          --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,8 +44,13 @@ jobs:
           python3 docs/implementation/property-manager-frontend/coverage.py
           git diff --exit-code
       - working-directory: apps/property-manager/web
+        env:
+          PM_TEST_SESSION_DATABASE_URL: postgres://pmtest:local-only@127.0.0.1:${{ job.services.sessions.ports[5432] }}/pm_test_sessions
         run: |
           npm ci
+          node --test sessions.test.mjs
+          export PM_SESSION_DATABASE_URL="$PM_TEST_SESSION_DATABASE_URL"
+          export PM_SESSION_KEY="$(openssl rand -hex 32)"
           npm run build
           npm run lint
           npx playwright install --with-deps chromium firefox webkit
@@ -41,10 +62,13 @@ jobs:
           path: apps/property-manager/web/test-results/*.png
           retention-days: 7
   flutter:
+    concurrency:
+      group: pm-flutter-${{ github.ref }}-${{ matrix.os }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-15-intel]
+        os: [ubuntu-latest, macos-15]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -56,6 +80,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            apps/property-manager/mobile/android/**/*.gradle.kts
+            apps/property-manager/mobile/android/gradle/wrapper/gradle-wrapper.properties
+            apps/property-manager/mobile/pubspec.lock
       - name: Install Flutter
         run: |
           git clone --quiet --depth 1 --branch 3.44.2 https://github.com/flutter/flutter.git "$RUNNER_TEMP/pm-flutter"
@@ -63,11 +92,40 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze --no-pub
       - run: flutter test --no-pub
-      - if: runner.os == 'Linux'
-        run: flutter build apk --debug --no-pub
-      - name: Compile Android release with an unreachable gateway
+      - name: Prepare the Android NDK used by Flutter 3.44.2
         if: runner.os == 'Linux'
-        run: flutter build apk --release --dart-define=PM_GATEWAY=https://gateway.invalid
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          ndk=28.2.13676358
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          for attempt in 1 2 3; do
+            if "$sdkmanager" "ndk;$ndk" && test -x "$ANDROID_HOME/ndk/$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"; then
+              exit 0
+            fi
+            sleep "$((attempt * 10))"
+          done
+          echo "::error::Android SDK manager could not install a usable NDK $ndk"
+          exit 1
+      - name: Build Android debug and compile release with an unreachable release gateway
+        if: runner.os == 'Linux'
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          build_apk() {
+            local log="$RUNNER_TEMP/pm-gradle.log"
+            for attempt in 1 2 3; do
+              if flutter build apk "$@" 2>&1 | tee "$log"; then
+                return 0
+              fi
+              if (( attempt == 3 )) || ! grep -Eq 'Received status code (429|50[0234]) from server' "$log"; then
+                return 1
+              fi
+              sleep "$((attempt * 60))"
+            done
+          }
+          build_apk --debug --no-pub
+          build_apk --release --dart-define=PM_GATEWAY=https://gateway.invalid
       - if: runner.os == 'macOS'
         run: flutter build ios --simulator --debug --no-pub
       - name: Archive simulator app before runtime verification
@@ -85,13 +143,17 @@ jobs:
         with:
           go-version: '1.26.12'
           cache-dependency-path: "**/go.sum"
-      - name: Verify iOS launch and sign in through an isolated gateway
+      - name: Prepare simulator database and queue binaries
         if: runner.os == 'macOS'
-        timeout-minutes: 75
+        timeout-minutes: 12
+        run: bash tool/ios_journey.sh prepare
+      - name: Verify iOS launch and sign-in controls
+        if: runner.os == 'macOS'
+        timeout-minutes: 25
         run: |
           set -euxo pipefail
           device=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; print(next(d["udid"] for rt,devices in sorted(json.load(sys.stdin)["devices"].items()) if ".iOS-" in rt for d in devices if d["name"].startswith("iPhone")))')
-          trap 'python3 tool/simctl.py 60 shutdown "$device" || true' EXIT
+          echo "PM_SIMULATOR=$device" >> "$GITHUB_ENV"
           python3 tool/simctl.py 90 boot "$device"
           python3 tool/simctl.py 360 bootstatus "$device" -b
           app="$PWD/build/ios/iphonesimulator/Runner.app"
@@ -118,13 +180,22 @@ jobs:
               if "$RUNNER_TEMP/pm-screen" build/ios/pm-screen.png; then
                 mv build/ios/pm-screen.png build/ios/pm-login.png
                 set +x
-                bash tool/ios_journey.sh "$device"
                 exit 0
               fi
             done
           done
           echo "::error::The sign-in screen did not appear"
           exit 1
+      - name: Verify signed iOS journey through an isolated gateway
+        if: runner.os == 'macOS'
+        timeout-minutes: 60
+        env:
+          GOMAXPROCS: '2'
+          GOMEMLIMIT: '256MiB'
+        run: bash tool/ios_journey.sh "$PM_SIMULATOR"
+      - name: Shut down the disposable simulator
+        if: always() && runner.os == 'macOS' && env.PM_SIMULATOR != ''
+        run: python3 tool/simctl.py 60 shutdown "$PM_SIMULATOR" || true
       - uses: actions/upload-artifact@v4
         if: failure() && runner.os == 'macOS'
         with:
@@ -138,5 +209,8 @@ jobs:
             apps/property-manager/mobile/build/app/outputs/flutter-apk/app-debug.apk
             apps/property-manager/mobile/build/ios/pm-login.png
             apps/property-manager/mobile/build/ios/pm-ios-dashboard.png
+            apps/property-manager/mobile/build/ios/pm-ios-listing.png
+            apps/property-manager/mobile/build/ios/pm-ios-field.png
+            apps/property-manager/mobile/build/ios/pm-ios-practice.png
           if-no-files-found: error
           retention-days: 7

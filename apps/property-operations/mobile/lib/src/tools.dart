@@ -36,6 +36,30 @@ enum WorkspaceTool {
     "tenancy lease contract signatories templates activation",
     "personal",
   ),
+  rights(
+    "Co-ownership and consent",
+    "Review roles, permissions, shares and decisions",
+    "co-owner coownership invitations property consent representatives executor beneficial rights",
+    "personal",
+  ),
+  disputes(
+    "Disputes",
+    "Raise a concern and track case evidence and decisions",
+    "fraud case evidence safety disputes",
+    "personal",
+  ),
+  transfers(
+    "Ownership transfers",
+    "Open a case, accept an invitation or submit evidence",
+    "transfer title succession incapacity property ownership cases invitations",
+    "personal",
+  ),
+  sales(
+    "Sales",
+    "Property sales, offers, due diligence and closing",
+    "transactions seller land purchase milestone title survey contract",
+    "personal",
+  ),
   claims(
     "Property claims",
     "Review shared purchases and claims on sales",
@@ -63,7 +87,7 @@ enum WorkspaceTool {
   professionals(
     "Professionals",
     "Find services and review quote requests",
-    "valuation survey quotes specialist",
+    "valuation survey quotes specialist mandates safety work approvals invoices charges disputes",
     "workspace",
   ),
   reports(
@@ -71,6 +95,36 @@ enum WorkspaceTool {
     "Portfolio reports and PDF exports",
     "occupancy summary downloads",
     "personal",
+  ),
+  supply(
+    "Orders and suppliers",
+    "Materials, artisans and equipment hire",
+    "vendors procurement equipment orders supply artisan services materials rentals returns warranties delivery purchasing",
+    "workspace",
+  ),
+  projects(
+    "Construction projects",
+    "Spending ceilings and bills of quantities",
+    "projects construction contractor inspector project authorizations authority variations bill of quantities schedule budget",
+    "workspace",
+  ),
+  passports(
+    "Property passports",
+    "Records, access and legal review",
+    "property title passport ownership grants share professional report risk cases appeals",
+    "workspace",
+  ),
+  inbox(
+    "Customer inbox",
+    "Property conversations and reviews",
+    "messages contacts calls customer reviews challenges",
+    "workspace",
+  ),
+  authority(
+    "My authority",
+    "Company access, limits and approvals",
+    "role grants approval requests pending decisions submit cancel policies thresholds limits",
+    "business",
   ),
   team(
     "Team and access",

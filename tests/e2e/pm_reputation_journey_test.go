@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -19,6 +20,20 @@ import (
 // restricts the profile in PM; the manager appeals once, admin-service
 // overturns, and the profile is reinstated.
 func TestPMJ16ReportReviewComplaintAppealRealProcess(t *testing.T) {
+	exerciseManagerComplaint(t, false)
+}
+
+func TestPropertyManagerAppealBrowserRealProcess(t *testing.T) {
+	if os.Getenv("CF_E2E_PM_BROWSER") != "1" || !consolidatePropertyOperations() {
+		t.Skip("requires built PM web, local Chromium and consolidated process fixture")
+	}
+	if only := os.Getenv("CF_E2E_PM_SUITE"); only != "" && only != "appeal-browser.mjs" {
+		t.Skip("different browser scenario")
+	}
+	exerciseManagerComplaint(t, true)
+}
+
+func exerciseManagerComplaint(t *testing.T, browser bool) {
 	p := startCrossPlatform(t)
 	b := onboardBusiness(t, p)
 	b.supplyBusiness()
@@ -114,16 +129,32 @@ func TestPMJ16ReportReviewComplaintAppealRealProcess(t *testing.T) {
 	if len(complaints.Items) != 1 || complaints.Items[0]["state"] != "UPHELD" {
 		t.Fatalf("complaint %v", complaints.Items)
 	}
-	data(pm("POST", "/complaints/"+complaints.Items[0]["id"].(string)+"/appeal", map[string]any{"note": "Inspections were rescheduled at the organisation's request"}), 200)
-	if r := pm("POST", "/complaints/"+complaints.Items[0]["id"].(string)+"/appeal", map[string]any{"note": "Again"}); r.status != 409 {
-		t.Fatalf("a second appeal: %d %s", r.status, r.body)
+	decideAppeal := func() string {
+		var current struct{ Items []map[string]any }
+		mustStatus(t, pm("GET", "/complaints", nil), 200).data(t, &current)
+		if len(current.Items) != 1 || current.Items[0]["state"] != "APPEALED" || current.Items[0]["id"] != complaints.Items[0]["id"] {
+			t.Fatal("missing appeal against the original complaint")
+		}
+		if r := pm("POST", "/complaints/"+complaints.Items[0]["id"].(string)+"/appeal", map[string]any{"note": "Again"}); r.status != 409 {
+			t.Fatalf("a second appeal: %d %s", r.status, r.body)
+		}
+		decide("APPEAL", "OVERTURNED")
+		// Lifting the restriction pauses the profile; the manager publishes again
+		// (consent and verification are re-checked at publication).
+		eventually(t, 60*time.Second, "restriction lifted after the overturned appeal", func() bool { return profileState() == "PAUSED" })
+
+		return ""
 	}
-	decide("APPEAL", "OVERTURNED")
-	// Lifting the restriction pauses the profile; the manager publishes again
-	// (consent and verification are re-checked at publication).
-	eventually(t, 60*time.Second, "restriction lifted after the overturned appeal", func() bool { return profileState() == "PAUSED" })
-	prof = data(pm("GET", "/profile", nil), 200)
-	data(pm("POST", "/profile/publish", map[string]any{"consent": true, "version": prof["version"]}), 200)
+	if browser {
+		runWithCounterparties(t, p.platformEnv, email, freeAddr(t), "appeal-browser.mjs", []counterparty{{"review", decideAppeal}})
+	} else {
+		data(pm("POST", "/complaints/"+complaints.Items[0]["id"].(string)+"/appeal", map[string]any{"note": "Inspections were rescheduled at the organisation's request"}), 200)
+
+		decideAppeal()
+		prof = data(pm("GET", "/profile", nil), 200)
+		data(pm("POST", "/profile/publish", map[string]any{"consent": true, "version": prof["version"]}), 200)
+
+	}
 	if s := profileState(); s != "PUBLISHED" {
 		t.Fatalf("reinstated profile %s", s)
 	}

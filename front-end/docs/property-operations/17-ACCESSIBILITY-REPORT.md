@@ -9,3 +9,11 @@ The authenticated Chromium quality fixture runs axe-core 4.14.1 against the pers
 Narrow layout review at 390 CSS pixels revealed excessive navigation height and a skip link visible in a full-page capture. The compact navigation retains keyboard focus styling and labels, clips the skip link while unfocused and brings the active page into view. The 390 × 844 rental review widget tests require selection plus confirmation in both themes. Full WCAG 2.2 AA verification remains open.
 
 Android API 35 showed the empty professional directory visually but omitted its text from the UI Automator tree during a signed run. The empty directory, request list and mandate register now have separate live semantics containers. Native rerun pending. Guided targets support scroll-to-control and reduced motion in Flutter, programmatic focus on web. Automated checks do not certify WCAG conformance.
+
+Reviewed the responsive work-approval view. The record and subject identifiers and terms reference are now in an expandable references section. The item version and monetary change remain visible. Manual screen reader and full WCAG certification remain open.
+
+Desktop and mobile Chromium exercise focus on a missing rejection reason, consent before submit, conflict announcements and changed approval terms. The inspection conflict assertion targets the text in the actual alert to avoid matching the Next.js route announcer. The workspace and tool discovery accessibility checks passed. Invoice screen reader and native device review remain open.
+
+Reviewed desktop Chromium report fixture. Disclosure controls group methods and signatures, and the altered-content case exposes an alert. Native screen reader and full WCAG checks remain outstanding.
+
+Reviewed desktop timeline and narrow Chromium complaint and appointment layouts. Time and access have distinct confirmation controls. This does not constitute a WCAG or native audit.

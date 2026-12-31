@@ -49,7 +49,11 @@ func New(rt *domainkit.Runtime) *Module { return &Module{rt: rt} }
 // Routes declares the module's HTTP operations.
 func (m *Module) Routes() []api.Route {
 	a := func(method, path string, status int, req any, h http.HandlerFunc, summary string) api.Route {
-		return api.Route{Method: method, Path: path, Audience: api.Actor, Tag: tag, Status: status, Req: req, Handler: h, Summary: summary}
+		route := api.Route{Method: method, Path: path, Audience: api.Actor, Tag: tag, Status: status, Req: req, Handler: h, Summary: summary}
+		if path == "/appointment-requests" || path == "/agreements" {
+			route.Query = []api.Param{{Name: "limit", Description: "Page size from 1 to 200."}, {Name: "cursor", Description: "Use next_cursor with the same filters."}, {Name: "manager_owner_id", Description: "Limit results to the signed-in account or a permitted firm."}, {Name: "view", Description: "Show all records, only appointments with an agreement, or only active agreements, as applicable."}}
+		}
+		return route
 	}
 	in := func(method, path string, status int, req any, h http.HandlerFunc, summary string) api.Route {
 		return api.Route{Method: method, Path: path, Audience: api.Internal, Tag: tagInt, Status: status, Req: req, Handler: h, Summary: summary, Callers: callers}

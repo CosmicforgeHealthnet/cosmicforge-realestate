@@ -41,3 +41,61 @@ For J19 the personal bearer is issued for the selected individual workspace. Own
 Professional decisions use the canonical personal or business professional-services prefix with a current scoped session. Request detail, discussions, conflict decisions and quote acceptance require different grants. See the exact route requirements in 12. A request visible to staff implies no company-wide financial authority. No signature confirms a charge.
 
 Mandate reads and writes keep the current workspace bearer. The company grant and recent second factor requirements appear in 12. The interface limits actions by state. The service remains the authority for fresh credentials and role grants.
+
+A professional work decision needs the current party, an active or paused mandate, the exact pending item and digest, and the origin’s binding authority. Personal commitments require recent second factor. Acknowledgement requires an open warning. Only an open question from the professional can be answered. Company customer communications require support:read or support:write, and reviews require reviews:read or reviews:write at the relevant property. Works permissions resolve the verified holder account or organisation. See customer_relations.go and customer_projects.go.
+
+Professional charge decisions stay in the current personal or company origin. Company approval checks the organisation, amount, operation and digest before sending a versioned decision. Eligibility, separation of duties and step-up remain service decisions.
+
+My authority resolves the current verified business source and reads /api/v1/business/staff/me with the matching origin token. The queue uses the canonical scoped token. The UI checks direct grants for the exact target or inherited company grants, denies, amount and currency, previous reviewers and requester. The service enforces live role, timing, MFA, delegated powers and separation of duties. Delegated-only and intermediate inherited authority can require further client support.
+
+Report access is bound to the current professional client and workspace. The service records reads and checks each file request. A mismatch in mandate, report, revision or manifest blocks acknowledgement.
+
+Document lists require the current client identity, STANDARD confidentiality and client visibility. Quarantine blocks downloads. Re-check the target document and mandate before a new revision. The source service controls scanning and final authority.
+
+Handover requires a scoped client, a previously accepted ended mandate and a different eligible active successor. The service enforces client and origin restrictions.
+
+Client-scoped complaints require a matching record, mandate and version on the selected page before a decision. A proposal is required for acceptance. An unanswered complaint can escalate only after the response deadline. The service adjudicates eligibility and repeat objections.
+
+Client-scoped booking and timeline. Entry permission applies to the scheduled professional or named representative. No automatic property access on confirmation.
+
+Hierarchy reads require hierarchy:read. Mutations check direct or inherited company hierarchy:write and deny precedence. Child creation also requires a fresh active parent. Status change controls require company authority. The service enforces resource boundaries and recent authentication.
+
+staff:read and server scope checks gate the directory and individual history. staff:write and recent MFA are required on handover start, completion and adverse membership decisions. Successor acknowledgement requires the designated membership and recent authentication. No rights transfer by acknowledgement.
+
+Owner origin access is issued by the unified account. Session and device changes recheck the selected account records. Remote sign-out and device removal refuse the identified current sign-in. Trust requires fresh proof when requested by the service. Only the authenticated recipient can remove a push device.
+
+Customer inbox · A current workspace token selects the origin reference page. Conversation and review lists are requested by source_property_id. The service checks the current holder and company support:read, support:write, reviews:read or reviews:write on the property. Clients conservatively show actions backed by direct property or inherited company grants with no matching deny and no amount limit. The workspace works register is limited in these clients to OWNER and REPRESENTATIVE pending clarification of ordinary staff scope. Its service currently checks ownership or organisation through seller and projects.Holder without a distinct staff capability.
+
+Passport actions use live property scope and retained owner authority. Business properties require property:read/write for records, offers and sharing, content:read/write for reviews and cases. Company report consent uses professional:read/write. Specific grants, version checks, fresh factors and backend denials still apply.
+
+Projects require the canonical site and retained owner checks. Business requires finance:read at company and projects:read on site. Creating adds finance:write and projects:write. Approval, schedule and revocation require finance:approve and projects:write. Commercial approval must be supplied for company ceiling and schedule approvals. The origin enforces budget and identity, current authority, company and consent rules.
+
+Site review uses scoped project authority. Business acceptance requires finance:approve, projects:write and commercial approval, plus development scope when attaching a milestone. Defects require project read or write as applicable. Business aftercare requires finance:read plus projects, housekeeping and maintenance rights on the property. Authority and version checks remain with the origin.
+
+Project payments require the scoped property authority and grant. Company controls additionally check projects:write and finance:write and retain commercial expense approval. A grant or handover decision alone never initiates a payment.
+
+Supply orders use the primary verified ownership version in Personal. Company catalogue uses maintenance:read, order reads add company finance:read. Commands use maintenance:write with finance:write or finance:approve, and commercial approval where required. Proposals resolve the active inventory node under property:read and bind the chosen budget line. Amount-limited or indirectly inherited permissions outside this conservative projection still require fuller coverage.
+
+Supplier site actions require personal ownership authority or current company finance:write and maintenance:write. Handover additionally checks finance:approve for companies. Review of submitted work checks maintenance:approve. Server authority, recent verification and current order state remain mandatory.
+
+Request publication checks current source ownership and co-owner consents for individuals. Company requests require maintenance access to the property and company finance permissions for the action. Company publication requires finance:approve and the server’s independent commercial approval. An amount-limited grant alone cannot satisfy the company check without a specified amount at that authorisation step.
+
+Policy history and detail require policies:read. Creating and revising require policies:write on the selected scope. Activation requires company-wide policies:write. The origin enforces current authority, permissions, policy version and separation of duties. Unsupported or denied changes are refused.
+
+A company buyer needs applicable supply approval access and approvals:create in the active company to submit an independent commercial expense request. The server verifies the requester and linked decision when applying the approved reference.
+
+Personal profile, private contacts and account status use the current account’s owner origin proof. The service applies ActProfileRead to reads and ActProfileWrite to mutations. A published profile or trusted contact confers no company or ownership authority. The four account eligibility checks never authorise an operation on their own.
+
+Sales require the personal OWNER role. The current workspace token selects the personal sale register, detail and diligence handlers. The owner origin proof is minted for creation and status changes. The service enforces ActPortfolioRead, primary owner CapSaleManage and transaction-specific consent, verification and authority. The four equivalent origin paths are traced to professional_work.go and routes_sale.go in the matrix.
+
+Personal data rooms use the current workspace and sale management capability. The sensitive grant action can demand fresh proof. A grant requires explicit categories, purpose, recipient domain and ID, expiry and confirmation.
+
+Offer acceptance and counter-offers require seller authority, identity policy and any applicable co-owner consents. Transfer requires fresh proof and separate ownership authority. Unit transactions cannot transfer a whole property.
+
+Transfer list and acceptance rely on the current personal account and verified email. Case actions check the current property, case and version. Opening and evidence submission require fresh proof when challenged. No client decision can approve an ownership change.
+
+The 30 representative capabilities are generated directly from DelegableCapabilities in the owner's authz/property_rules.go. Run `python scripts/operations/property_operations/frontend_grants.py --check` to detect drift. Owner-only authority, transfer, payout, manager assignment, property archive and sale capabilities cannot be selected. Party changes require owner.sensitive_grant and property ownership management. The backend evaluates co-owner thresholds.
+
+Privacy uses the signed-in personal owner's origin access. ActPrivacyRequest covers records and preferences. ActPrivacyVerify requires step-up. Case decisions belong to operators.
+
+Disputes require personal OWNER context. The service verifies ActAccountDispute and record ownership for existing cases. Creating a property case requires CapDisputesManage on its resolved property. Only personal account and payout targets use ActAccountDispute on creation.

@@ -13,6 +13,8 @@ class _MandatesState extends State<_Mandates> {
   Gateway get api => widget.area.api;
   OwnerPage<ClientMandate>? page;
   ClientMandate? selected;
+  MandateSection? register;
+  bool feedback = false, handover = false, room = false, billing = false;
   Map<String, dynamic>? proposal;
   String? cursor, id, error, notice, hash, intent;
   String reason = '';
@@ -236,6 +238,34 @@ class _MandatesState extends State<_Mandates> {
           child: const Text('Cancel'),
         ),
       ] else ...[
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final name in MandateSection.values)
+              OutlinedButton(
+                onPressed: () => setState(() => register = name),
+                child: Text(name.title),
+              ),
+            OutlinedButton(
+              onPressed: () => setState(() => billing = true),
+              child: const Text('Invoices'),
+            ),
+            OutlinedButton(
+              onPressed: () => setState(() => room = true),
+              child: const Text('Documents'),
+            ),
+            if (m.raw['provider_accepted_at'] != null)
+              OutlinedButton(
+                onPressed: () => setState(() => feedback = true),
+                child: const Text('Service feedback'),
+              ),
+            if (m.ended)
+              OutlinedButton(
+                onPressed: () => setState(() => handover = true),
+                child: const Text('Hand over files'),
+              ),
+          ],
+        ),
         Text(
           'Professional team',
           style: Theme.of(context).textTheme.titleMedium,
@@ -287,81 +317,115 @@ class _MandatesState extends State<_Mandates> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(
-    key: ValueKey([cursor, id, review].join('/')),
-    padding: const EdgeInsets.all(20),
-    children: [
-      TextButton(
-        onPressed: busy
-            ? null
-            : id == null
-            ? widget.back
-            : () => load(),
-        child: Text(id == null ? 'Back to professionals' : 'All mandates'),
-      ),
-      Text(
-        'Professional mandates',
-        style: Theme.of(context).textTheme.displaySmall,
-      ),
-      Text(workspace.title),
-      SizedBox(height: 8, child: busy ? const LinearProgressIndicator() : null),
-      Semantics(liveRegion: true, child: Text(notice ?? '')),
-      if (!review && error != null) ...[
-        Text(error!),
-        OutlinedButton(
-          onPressed: () => load(entry: id),
-          child: const Text('Reload mandates'),
-        ),
-      ],
-      if (page case final result?) ...[
-        if (result.rows.isEmpty)
-          Semantics(
-            container: true,
-            liveRegion: true,
-            child: const Text('No mandates on this page.'),
-          ),
-        for (final row in result.rows)
-          Builder(
-            builder: (context) {
-              final tile = ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(row.title),
-                subtitle: Text(
-                  '${displayWords(row.state)} · ${formatAmount(row.currency, row.fee)}',
+  Widget build(BuildContext context) => feedback && selected != null
+      ? _ServiceFeedback(
+          area: widget.area,
+          from: selected!,
+          back: () {
+            feedback = false;
+            load(entry: id);
+          },
+        )
+      : handover && selected != null
+      ? _FileHandover(widget.area, selected!, () {
+          handover = false;
+          load(entry: id);
+        })
+      : room && selected != null
+      ? _RoomDocuments(widget.area, selected!, () {
+          room = false;
+          load(entry: id);
+        })
+      : billing && selected != null
+      ? _Invoices(widget.area, selected!, () {
+          billing = false;
+          load(entry: id);
+        })
+      : register != null && selected != null
+      ? _Register(widget.area, selected!, register!, () {
+          register = null;
+          load(entry: id);
+        })
+      : ListView(
+          key: ValueKey([cursor, id, review].join('/')),
+          padding: const EdgeInsets.all(20),
+          children: [
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : id == null
+                  ? widget.back
+                  : () => load(),
+              child: Text(
+                id == null ? 'Back to professionals' : 'All mandates',
+              ),
+            ),
+            Text(
+              'Professional mandates',
+              style: Theme.of(context).textTheme.displaySmall,
+            ),
+            Text(workspace.title),
+            SizedBox(
+              height: 8,
+              child: busy ? const LinearProgressIndicator() : null,
+            ),
+            Semantics(liveRegion: true, child: Text(notice ?? '')),
+            if (!review && error != null) ...[
+              Text(error!),
+              OutlinedButton(
+                onPressed: () => load(entry: id),
+                child: const Text('Reload mandates'),
+              ),
+            ],
+            if (page case final result?) ...[
+              if (result.rows.isEmpty)
+                Semantics(
+                  container: true,
+                  liveRegion: true,
+                  child: const Text('No mandates on this page.'),
                 ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => load(entry: row.id),
-              );
-              return result.rows.first == row
-                  ? _Spot('mandate-item', tile)
-                  : tile;
-            },
-          ),
-        if (cursor != null)
-          TextButton(
-            onPressed: () {
-              cursor = null;
-              load();
-            },
-            child: const Text('First page'),
-          ),
-        if (result.next != null)
-          OutlinedButton(
-            onPressed: () {
-              cursor = result.next;
-              load();
-            },
-            child: const Text('Next page'),
-          ),
-      ],
-      if (selected case final m?)
-        IgnorePointer(
-          ignoring: busy,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: detail(m),
-          ),
-        ),
-    ],
-  );
+              for (final row in result.rows)
+                Builder(
+                  builder: (context) {
+                    final tile = ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(row.title),
+                      subtitle: Text(
+                        '${displayWords(row.state)} · ${formatAmount(row.currency, row.fee)}',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => load(entry: row.id),
+                    );
+                    return result.rows.first == row
+                        ? _Spot('mandate-item', tile)
+                        : tile;
+                  },
+                ),
+              if (cursor != null)
+                TextButton(
+                  onPressed: () {
+                    cursor = null;
+                    load();
+                  },
+                  child: const Text('First page'),
+                ),
+              if (result.next != null)
+                OutlinedButton(
+                  onPressed: () {
+                    cursor = result.next;
+                    load();
+                  },
+                  child: const Text('Next page'),
+                ),
+            ],
+            if (selected case final m?)
+              IgnorePointer(
+                ignoring: busy,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: detail(m),
+                ),
+              ),
+          ],
+        );
 }

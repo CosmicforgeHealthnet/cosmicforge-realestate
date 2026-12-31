@@ -19,6 +19,7 @@ dependencies:
   crypto: ^3.0.8
   intl: ^0.20.2
   file_picker: ^13.1.0
+  url_launcher: 6.3.2
 
 dev_dependencies:
   flutter_test:

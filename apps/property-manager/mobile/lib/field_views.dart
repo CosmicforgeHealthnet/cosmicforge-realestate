@@ -8,7 +8,8 @@ import 'media.dart';
 class FieldDownloads extends StatelessWidget {
   final FieldQueue queue;
   final VoidCallback reload;
-  const FieldDownloads(this.queue, this.reload, {super.key});
+  final String? firm;
+  const FieldDownloads(this.queue, this.reload, {this.firm, super.key});
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: queue,
@@ -24,7 +25,7 @@ class FieldDownloads extends StatelessWidget {
             onPressed: queue.busy
                 ? null
                 : () async {
-                    await queue.sync();
+                    await queue.sync(firm: firm);
                     if (context.mounted) reload();
                   },
             icon: const Icon(Icons.sync),
@@ -33,7 +34,7 @@ class FieldDownloads extends StatelessWidget {
         if (queue.busy) const LinearProgressIndicator(),
         if (queue.progress.isNotEmpty) Text(queue.progress),
         if (queue.error != null) Text(queue.error!),
-        for (final pair in queue.records.entries)
+        for (final pair in queue.visible(firm))
           visit(context, pair.key, pair.value),
         const Divider(),
       ],
@@ -162,7 +163,14 @@ class FieldDownloads extends StatelessWidget {
                 child: const Text('Queue for review'),
               ),
           ] else if (entry['status'] == 'Requires reconciliation')
-            const Text('Review the conflict in Inbox before continuing.')
+            Text(
+              [
+                    'ASSIGNMENT_UNAVAILABLE',
+                    'ASSIGNMENT_CHANGED_BEFORE_UPLOAD',
+                  ].contains(entry['reason'])
+                  ? 'Photo held on this device. Check assignment access with your supervisor.'
+                  : 'Review the conflict in Inbox before continuing.',
+            )
           else if (entry['status'] == 'Confirmed')
             const Text('Refresh the live task before continuing.')
           else
@@ -288,7 +296,6 @@ class _ObservationState extends State<Observation> {
                     'severity': severity,
                     'note': note.text,
                     'value': value.text,
-                    'evidence_media': previous?.evidence_media ?? [],
                   });
                 } catch (e) {
                   if (mounted) {
@@ -366,7 +373,12 @@ class _LiveInspectionState extends State<LiveInspection> {
               await sdk.p081(key: key, path: P081Path(path), body: body);
             }),
           )
-        else if (check.finished_at == null) ...[
+        else if (check.finished_at == null ||
+            (t.history?.any((h) => h.to_state == 'REWORK') ?? false)) ...[
+          if (t.state == 'REWORK')
+            const Text(
+              'Review the requested changes in task history. Finish the inspection again if you change an observation.',
+            ),
           for (final item in check.items)
             Observation(
               item,
@@ -380,10 +392,12 @@ class _LiveInspectionState extends State<LiveInspection> {
               }),
               key: ValueKey(item.key),
             ),
-          if (check.items.every(
-            (i) =>
-                !i.required || check.responses.any((r) => r.item_key == i.key),
-          ))
+          if (check.finished_at == null &&
+              check.items.every(
+                (i) =>
+                    !i.required ||
+                    check.responses.any((r) => r.item_key == i.key),
+              ))
             FilledButton(
               onPressed: busy
                   ? null

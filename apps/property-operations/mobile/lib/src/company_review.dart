@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'security_proof.dart';
 
 import 'canonical_models.dart';
 import 'evidence_review.dart';
@@ -17,12 +17,15 @@ class CompanyReview extends StatefulWidget {
     required this.session,
     required this.api,
     required this.picking,
+    this.chooseCertificate = pickProof,
     required this.back,
   });
   final WorkspaceSource source;
   final SessionController session;
   final Gateway api;
   final ValueChanged<bool> picking;
+  final Future<ProofFile?> Function(ValueChanged<bool>, bool Function())
+  chooseCertificate;
   final VoidCallback back;
 
   @override
@@ -32,14 +35,14 @@ class CompanyReview extends StatefulWidget {
 class _CompanyReviewState extends State<CompanyReview> {
   final registered = TextEditingController(),
       number = TextEditingController(),
-      country = TextEditingController(),
-      code = TextEditingController();
+      country = TextEditingController();
   bool team = false;
   CompanyProfile? data;
-  bool busy = false, proof = false, recovery = false;
+  bool busy = false, proof = false;
   String? notice, attached;
   Scan? file;
   String? receipt;
+  ProofFile? pendingFile;
   final intents = <String, String>{};
   CancelToken? transfer;
   double progress = 0;
@@ -57,7 +60,7 @@ class _CompanyReviewState extends State<CompanyReview> {
   @override
   void dispose() {
     transfer?.cancel();
-    for (final text in [registered, number, country, code]) {
+    for (final text in [registered, number, country]) {
       text.dispose();
     }
     super.dispose();
@@ -102,6 +105,7 @@ class _CompanyReviewState extends State<CompanyReview> {
     if (result.caseId != data?.caseId) {
       file = null;
       attached = null;
+      pendingFile = null;
       receipt = null;
       intents.clear();
     }
@@ -153,15 +157,31 @@ class _CompanyReviewState extends State<CompanyReview> {
     final result = await request(
       (s) => api.checkMedia(s, id, company: org, completion: intent(id)),
     );
-    if (result == null) return;
+    if (result == null) {
+      notice =
+          'Upload received. Retry confirmation to check processing and scan status.';
+      return;
+    }
     file = result;
     intents.remove(id);
     receipt = null;
   }
 
   Future<void> upload() async {
-    final selected = await pickProof(widget.picking, () => mounted);
+    final selected = await widget.chooseCertificate(
+      widget.picking,
+      () => mounted,
+    );
     if (!mounted || selected == null) return;
+    if (receipt != null) return;
+    pendingFile = selected;
+    file = null;
+    await transferCertificate();
+  }
+
+  Future<void> transferCertificate() async {
+    final selected = pendingFile;
+    if (selected == null || receipt != null) return;
     final key = '${selected.digest}:${selected.name}';
     setState(() {
       transfer = CancelToken();
@@ -180,7 +200,18 @@ class _CompanyReviewState extends State<CompanyReview> {
         company: org,
       ),
     );
-    if (id == null) return;
+    if (id == null) {
+      if (transfer?.isCancelled == true) {
+        pendingFile = null;
+        notice =
+            'Transfer stopped. No certificate has been attached by this upload.';
+      } else {
+        notice =
+            'Upload unconfirmed. Retry this certificate or discard the selection before submitting.';
+      }
+      return;
+    }
+    pendingFile = null;
     file = null;
     receipt = id;
     intents.remove(key);
@@ -188,18 +219,10 @@ class _CompanyReviewState extends State<CompanyReview> {
     await confirmFile();
   }
 
-  Future<void> stepUp() async {
-    final value = code.text.trim();
-    if (value.isEmpty || (!recovery && value.length != 6)) {
-      throw Problem.invalid;
-    }
-    code.clear();
+  Future<void> stepUp(String method, String value, String? challenge) async {
     if (await request(
-          (s) => api.confirmAccountProof(
-            s,
-            recovery ? 'RECOVERY_CODE' : 'TOTP',
-            value,
-          ),
+          (s) =>
+              api.confirmAccountProof(s, method, value, challenge: challenge),
         ) ==
         true) {
       proof = false;
@@ -252,37 +275,18 @@ class _CompanyReviewState extends State<CompanyReview> {
         if (notice != null) Semantics(liveRegion: true, child: Text(notice!)),
         const SizedBox(height: 14),
         if (proof) ...[
-          CheckboxListTile(
-            value: recovery,
-            title: const Text('Use a recovery code'),
-            onChanged: busy
-                ? null
-                : (v) => setState(() {
-                    recovery = v!;
-                    code.clear();
-                  }),
+          SecurityProof(
+            session: widget.session,
+            api: api,
+            busy: busy,
+            otpLabel: "One-time code",
+            confirm: (method, code, id) => run(() => stepUp(method, code, id)),
           ),
-          TextField(
-            controller: code,
-            enabled: !busy,
-            maxLength: recovery ? 100 : 6,
-            autocorrect: false,
-            enableSuggestions: false,
-            keyboardType: recovery ? TextInputType.text : TextInputType.number,
-            inputFormatters: recovery
-                ? null
-                : [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(
-              labelText: recovery ? 'Recovery code' : 'One-time code',
-            ),
-          ),
-          alternative('Confirm security code', stepUp),
           TextButton(
             onPressed: busy
                 ? null
                 : () => setState(() {
                     proof = false;
-                    code.clear();
                   }),
             child: const Text('Cancel security check'),
           ),
@@ -344,7 +348,16 @@ class _CompanyReviewState extends State<CompanyReview> {
             const Text(
               'Choose a PDF, JPEG or PNG up to 15 MB. This document is private to the company review.',
             ),
-            alternative('Certificate of incorporation', upload),
+            if (pendingFile == null && receipt == null)
+              alternative('Certificate of incorporation', upload),
+            if (pendingFile != null && !busy) ...[
+              alternative('Retry certificate upload', transferCertificate),
+              alternative('Discard selection', () async {
+                pendingFile = null;
+                notice =
+                    'Selection discarded. Any previously attached evidence is unchanged.';
+              }),
+            ],
             if (transfer != null)
               TextButton(
                 onPressed: () => transfer?.cancel(),
@@ -366,14 +379,16 @@ class _CompanyReviewState extends State<CompanyReview> {
                 action(
                   'Attach certificate',
                   CompanyAction.attach,
-                  enabled: scan.status == 'READY',
+                  enabled: scan.status == 'READY' && scan.scan == 'CLEAN',
                 ),
             ],
             action(
               'Submit company for review',
               CompanyAction.submit,
               enabled:
-                  receipt == null && (file == null || file!.id == attached),
+                  pendingFile == null &&
+                  receipt == null &&
+                  (file == null || file!.id == attached),
             ),
           ],
           if (row.caseId != null)

@@ -1,5 +1,7 @@
 "use client";
 
+import {ContactStepUp} from "./account-security";
+
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { call } from "@/lib/browser-api";
@@ -83,19 +85,22 @@ export function PreviousIdentity() {
       {consent && <CodeForm key={challenge?.challenge_id} busy={busy} submit={verify} action="Confirm and link" />}
       <Button variant="secondary" disabled={busy} onClick={send}>Send a new code</Button>
     </>}
-    {(stage === "account" || stage === "factor") && <>
-      <p>{stage === "factor" ? "Confirm the security code for your previous company identity." : "First confirm your current Ownesto account."}</p>
+    {stage==="account"&&<>
+      <p>First confirm your current Ownesto account.</p>
+      <ContactStepUp action="Confirm current account" busy={busy} onConfirm={(method,code,challenge_id)=>void run(async()=>{
+        await call("step-up",{method,code,challenge_id});
+        setStage("email");
+      })}/>
+    </>}
+    {stage==="factor"&&<>
+      <p>Confirm the security code for your previous company identity.</p>
       <label className="field">Security method
         <select value={method} disabled={busy} onChange={(event) => setMethod(event.currentTarget.value as Factor)}>
           {(factor?.methods ?? (["TOTP", "RECOVERY_CODE"] as Factor[])).map((item) =>
             <option key={item} value={item}>{names[item]}</option>)}
         </select>
       </label>
-      <CodeForm key={stage + method} busy={busy} recovery={method === "RECOVERY_CODE"}
-        submit={stage === "factor" ? verify : (code) => void run(async () => {
-          await call("step-up", { method, code });
-          setStage("email");
-        })} action={stage === "factor" ? "Finish linking" : "Confirm current account"} />
+      <CodeForm key={stage + method} busy={busy} recovery={method==="RECOVERY_CODE"} submit={verify} action="Finish linking"/>
     </>}
     {stage !== "closed" && stage !== "linked" &&
       <Button variant="ghost" disabled={busy} onClick={() => { clear(); setStage("closed"); }}>Cancel linking</Button>}

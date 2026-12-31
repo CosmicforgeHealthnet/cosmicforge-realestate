@@ -9,6 +9,11 @@ import 'account_settings.dart';
 import 'canonical_models.dart';
 import 'company_review.dart';
 import 'team.dart';
+import 'my_authority.dart';
+import 'customer_inbox.dart';
+import 'supply.dart';
+import 'projects.dart';
+import 'passports.dart';
 import 'gateway.dart';
 import 'evidence_review.dart';
 import 'models.dart';
@@ -21,6 +26,7 @@ import 'portfolio_home.dart';
 import 'passwordless_entry.dart';
 import 'account_recovery.dart';
 import 'session_controller.dart';
+import 'sales.dart';
 import 'workspaces.dart';
 
 class OwnestoApp extends StatefulWidget {
@@ -49,7 +55,17 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   late final SessionController _session;
   late ThemeMode _appearance;
   late bool _reducedMotion;
-  bool _team = false, _claims = false;
+  bool _team = false,
+      _claims = false,
+      _sales = false,
+      _transfers = false,
+      _rights = false,
+      _disputes = false;
+  bool _supply = false;
+  bool _projects = false;
+  bool _passports = false;
+  bool _inbox = false;
+  bool _authority = false;
   bool _professionals = false;
   bool _reports = false;
   OwnerTool? _tool;
@@ -73,8 +89,44 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   });
 
   void _back() {
+    if (_supply) {
+      setState(() => _supply = false);
+      return;
+    }
+    if (_projects) {
+      setState(() => _projects = false);
+      return;
+    }
+    if (_passports) {
+      setState(() => _passports = false);
+      return;
+    }
+    if (_inbox) {
+      setState(() => _inbox = false);
+      return;
+    }
+    if (_authority) {
+      setState(() => _authority = false);
+      return;
+    }
     if (_professionals) {
       setState(() => _professionals = false);
+      return;
+    }
+    if (_disputes) {
+      setState(() => _disputes = false);
+      return;
+    }
+    if (_rights) {
+      setState(() => _rights = false);
+      return;
+    }
+    if (_transfers) {
+      setState(() => _transfers = false);
+      return;
+    }
+    if (_sales) {
+      setState(() => _sales = false);
       return;
     }
     if (_claims) {
@@ -153,8 +205,17 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   void _sessionChanged() {
     if (_session.current == null) {
       _filter = null;
+      _supply = false;
+      _projects = false;
+      _passports = false;
+      _inbox = false;
+      _authority = false;
       _professionals = false;
       _reports = false;
+      _disputes = false;
+      _rights = false;
+      _transfers = false;
+      _sales = false;
       _claims = false;
       _tool = null;
       _toolStatus = null;
@@ -330,8 +391,17 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
             ? null
             : WorkspaceGuide(widget.preferences, _session.scope!);
         final inner =
+            _supply ||
+            _projects ||
+            _passports ||
+            _inbox ||
+            _authority ||
             _professionals ||
             _reports ||
+            _disputes ||
+            _rights ||
+            _transfers ||
+            _sales ||
             _claims ||
             _tool != null ||
             _team ||
@@ -362,8 +432,17 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                     icon: const Icon(Icons.swap_horiz),
                     tooltip: 'Switch workspace',
                   ),
-                if (!_professionals &&
+                if (!_supply &&
+                    !_projects &&
+                    !_passports &&
+                    !_inbox &&
+                    !_authority &&
+                    !_professionals &&
                     !_reports &&
+                    !_disputes &&
+                    !_rights &&
+                    !_transfers &&
+                    !_sales &&
                     !_claims &&
                     _tool == null &&
                     !_team &&
@@ -424,6 +503,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                               )
                             : _companyReview != null
                             ? CompanyReview(
+                                key: ValueKey(_companyReview!.organisationId),
                                 source: _companyReview!,
                                 session: _session,
                                 api: widget.gateway,
@@ -467,9 +547,53 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                 status: _toolStatus,
                               )
                             : current != null && _session.area == Area.dashboard
-                            ? _claims &&
-                                      (current.role == 'OWNER' ||
-                                          current.role == 'REPRESENTATIVE')
+                            ? _disputes &&
+                                      current.kind ==
+                                          WorkspaceKind.individual &&
+                                      current.role == 'OWNER'
+                                  ? DisputesPanel(
+                                      picking: (v) => _picking = v,
+                                      key: ValueKey(_session.scope),
+                                      session: _session,
+                                      api: widget.gateway,
+                                      workspace: current,
+                                    )
+                                  : _rights &&
+                                        current.kind ==
+                                            WorkspaceKind.individual &&
+                                        current.role == 'OWNER'
+                                  ? PartyRightsPanel(
+                                      picking: (v) => _picking = v,
+                                      key: ValueKey(_session.scope),
+                                      session: _session,
+                                      api: widget.gateway,
+                                      workspace: current,
+                                    )
+                                  : _transfers &&
+                                        current.kind ==
+                                            WorkspaceKind.individual &&
+                                        current.role == 'OWNER'
+                                  ? TitleTransfersPanel(
+                                      picking: (v) => _picking = v,
+                                      key: ValueKey(_session.scope),
+                                      session: _session,
+                                      api: widget.gateway,
+                                      workspace: current,
+                                    )
+                                  : _sales &&
+                                        current.kind ==
+                                            WorkspaceKind.individual &&
+                                        current.role == 'OWNER'
+                                  ? Sales(
+                                      picking: (v) => _picking = v,
+                                      key: ValueKey(_session.scope),
+                                      session: _session,
+                                      api: widget.gateway,
+                                      workspace: current,
+                                    )
+                                  : _claims &&
+                                        (current.role == 'OWNER' ||
+                                            current.role == 'REPRESENTATIVE')
                                   ? PropertyClaims(
                                       key: ValueKey(_session.scope),
                                       session: _session,
@@ -477,8 +601,47 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                       workspace: current,
                                       picking: (v) => _picking = v,
                                     )
+                                  : _supply
+                                  ? Supply(
+                                      key: ValueKey(_session.scope),
+                                      session: _session,
+                                      api: widget.gateway,
+                                      workspace: current,
+                                    )
+                                  : _projects
+                                  ? Projects(
+                                      key: ValueKey(_session.scope),
+                                      session: _session,
+                                      api: widget.gateway,
+                                      workspace: current,
+                                    )
+                                  : _passports
+                                  ? Passports(
+                                      picking: (v) => _picking = v,
+                                      key: ValueKey(_session.scope),
+                                      session: _session,
+                                      api: widget.gateway,
+                                      workspace: current,
+                                    )
+                                  : _inbox
+                                  ? CustomerInbox(
+                                      key: ValueKey(_session.scope),
+                                      session: _session,
+                                      api: widget.gateway,
+                                      workspace: current,
+                                      picking: (v) => _picking = v,
+                                    )
+                                  : _authority &&
+                                        current.kind == WorkspaceKind.business
+                                  ? MyAuthority(
+                                      key: ValueKey(_session.scope),
+                                      session: _session,
+                                      api: widget.gateway,
+                                      workspace: current,
+                                    )
                                   : _professionals
                                   ? ProfessionalServices(
+                                      picking: (v) => _picking = v,
                                       guide: guide,
                                       key: ValueKey(_session.scope),
                                       session: _session,
@@ -494,8 +657,26 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                       picking: (v) => _picking = v,
                                     )
                                   : PortfolioHome(
+                                      supply: () =>
+                                          setState(() => _supply = true),
+                                      projects: () =>
+                                          setState(() => _projects = true),
+                                      passports: () =>
+                                          setState(() => _passports = true),
+                                      inbox: () =>
+                                          setState(() => _inbox = true),
+                                      authority: () =>
+                                          setState(() => _authority = true),
                                       professionals: () =>
                                           setState(() => _professionals = true),
+                                      disputes: () =>
+                                          setState(() => _disputes = true),
+                                      rights: () =>
+                                          setState(() => _rights = true),
+                                      transfers: () =>
+                                          setState(() => _transfers = true),
+                                      sales: () =>
+                                          setState(() => _sales = true),
                                       claims: () =>
                                           setState(() => _claims = true),
                                       reports: () =>
@@ -584,7 +765,11 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
           onTap: _session.busy ? null : _startReview,
         ),
       if (_session.signedIn)
-        MobileAccountSettings(controller: _session, gateway: widget.gateway),
+        MobileAccountSettings(
+          controller: _session,
+          gateway: widget.gateway,
+          picking: (v) => _picking = v,
+        ),
     ],
   );
 }

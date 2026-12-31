@@ -11,7 +11,12 @@
     "path": "/api/v1/property-manager/agreements",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor",
+      "manager_owner_id",
+      "view"
+    ]
   },
   "P003": {
     "method": "GET",
@@ -85,7 +90,9 @@
       "mandate_source",
       "mandate_id",
       "status",
-      "listing_id"
+      "listing_id",
+      "cursor",
+      "limit"
     ]
   },
   "P013": {
@@ -93,7 +100,12 @@
     "path": "/api/v1/property-manager/appointment-requests",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor",
+      "manager_owner_id",
+      "view"
+    ]
   },
   "P014": {
     "method": "GET",
@@ -332,7 +344,9 @@
     "query": [
       "mandate_source",
       "mandate_id",
-      "section"
+      "section",
+      "cursor",
+      "limit"
     ]
   },
   "P046": {
@@ -342,7 +356,9 @@
     "keyed": false,
     "query": [
       "mandate_source",
-      "mandate_id"
+      "mandate_id",
+      "limit",
+      "cursor"
     ]
   },
   "P047": {
@@ -416,7 +432,10 @@
     "query": [
       "from",
       "to",
-      "firm_id"
+      "firm_id",
+      "calendar_limit",
+      "calendar_after",
+      "calendar_zone"
     ]
   },
   "P057": {
@@ -435,6 +454,13 @@
     "auth": true,
     "keyed": false,
     "query": [
+      "workspace",
+      "firm_id",
+      "outcome",
+      "action",
+      "view",
+      "limit",
+      "offset",
       "key_id",
       "command_key",
       "mandate_source",
@@ -463,7 +489,9 @@
     "query": [
       "mandate_source",
       "mandate_id",
-      "status"
+      "status",
+      "cursor",
+      "limit"
     ]
   },
   "P062": {
@@ -471,7 +499,10 @@
     "path": "/api/v1/property-manager/devices",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor"
+    ]
   },
   "P063": {
     "method": "DELETE",
@@ -547,7 +578,9 @@
     "query": [
       "firm_id",
       "state",
-      "agreement_id"
+      "agreement_id",
+      "limit",
+      "offset"
     ]
   },
   "P071": {
@@ -589,6 +622,7 @@
       "assignee_id",
       "activity",
       "activity_day",
+      "open",
       "overdue",
       "assigned"
     ]
@@ -824,7 +858,9 @@
     "keyed": false,
     "query": [
       "mandate_source",
-      "mandate_id"
+      "mandate_id",
+      "cursor",
+      "limit"
     ]
   },
   "P108": {
@@ -869,7 +905,9 @@
     "keyed": false,
     "query": [
       "mandate_source",
-      "mandate_id"
+      "mandate_id",
+      "cursor",
+      "limit"
     ]
   },
   "P114": {
@@ -956,7 +994,9 @@
     "keyed": false,
     "query": [
       "mandate_source",
-      "mandate_id"
+      "mandate_id",
+      "cursor",
+      "limit"
     ]
   },
   "P126": {
@@ -968,7 +1008,9 @@
       "mandate_source",
       "mandate_id",
       "status",
-      "listing_id"
+      "listing_id",
+      "cursor",
+      "limit"
     ]
   },
   "P127": {
@@ -980,7 +1022,9 @@
       "mandate_source",
       "mandate_id",
       "status",
-      "record_kind"
+      "record_kind",
+      "cursor",
+      "limit"
     ]
   },
   "P128": {
@@ -1115,7 +1159,9 @@
     "keyed": false,
     "query": [
       "mandate_source",
-      "mandate_id"
+      "mandate_id",
+      "cursor",
+      "limit"
     ]
   },
   "P146": {
@@ -1123,7 +1169,11 @@
     "path": "/api/v1/property-manager/notification-status",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor",
+      "delivery_state"
+    ]
   },
   "P147": {
     "method": "POST",
@@ -1259,7 +1309,10 @@
     "auth": true,
     "keyed": false,
     "query": [
-      "firm_id"
+      "firm_id",
+      "obligation_id",
+      "limit",
+      "offset"
     ]
   },
   "P165": {
@@ -1410,7 +1463,9 @@
     "keyed": false,
     "query": [
       "mandate_source",
-      "mandate_id"
+      "mandate_id",
+      "cursor",
+      "limit"
     ]
   },
   "P184": {
@@ -1811,7 +1866,10 @@
     "auth": true,
     "keyed": false,
     "query": [
-      "state"
+      "state",
+      "firm_id",
+      "limit",
+      "cursor"
     ]
   },
   "P236": {
@@ -1829,7 +1887,9 @@
     "query": [
       "mandate_source",
       "mandate_id",
-      "status"
+      "status",
+      "cursor",
+      "limit"
     ]
   },
   "P238": {
@@ -1905,7 +1965,9 @@
       "mandate_source",
       "mandate_id",
       "room_view",
-      "reservation_id"
+      "reservation_id",
+      "cursor",
+      "limit"
     ]
   },
   "P247": {
@@ -1916,7 +1978,9 @@
     "query": [
       "mandate_source",
       "mandate_id",
-      "section"
+      "section",
+      "cursor",
+      "limit"
     ]
   },
   "P248": {
@@ -1933,7 +1997,8 @@
     "keyed": false,
     "query": [
       "before",
-      "limit"
+      "limit",
+      "cursor"
     ]
   },
   "P250": {
@@ -1964,7 +2029,10 @@
     "path": "/api/v1/property-manager/sessions",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor"
+    ]
   },
   "P254": {
     "method": "DELETE",
@@ -2031,7 +2099,9 @@
       "mandate_source",
       "mandate_id",
       "status",
-      "listing_id"
+      "listing_id",
+      "cursor",
+      "limit"
     ]
   },
   "P261": {
@@ -2091,7 +2161,9 @@
       "mandate_source",
       "mandate_id",
       "status",
-      "listing_id"
+      "listing_id",
+      "cursor",
+      "limit"
     ]
   },
   "P268": {

@@ -139,7 +139,15 @@ enum ContactKind {
 }
 
 class OwnerRecord {
-  const OwnerRecord(this.id, this.title, this.status, this.type, this.category);
+  const OwnerRecord(
+    this.id,
+    this.title,
+    this.status,
+    this.type,
+    this.category, {
+    this.version,
+  });
+  final int? version;
   final String id, title, status, type, category;
 }
 
@@ -281,6 +289,12 @@ abstract interface class EnrollmentApi {
 }
 
 enum Problem implements Exception {
+  projectPhoto(
+    'No matching photo is available. Check the phase and photo number before acceptance.',
+  ),
+  projectCare(
+    'No aftercare record is available for this receipt. Check the project and linked work.',
+  ),
   leaseFuture(
     'Wait for the start date in the property’s time zone before recording possession.',
   ),
@@ -337,14 +351,30 @@ enum Problem implements Exception {
     'If this sign-in is new here, create an account or link it from your existing account.',
   ),
   conflict('The request conflicts with an existing or updated record.'),
-  stepUp('Additional authentication is required. Sign in again to continue.'),
+  methodUnavailable(
+    'This method is unavailable for this sign-in. Choose another security method.',
+  ),
+  openPrivacy(
+    'A request of this type is in progress. Open Data requests to review it.',
+  ),
+  noConsent(
+    'There are no other principals whose consent is required for this property.',
+  ),
+  excessShare('Reduce the share to leave a remainder for the primary owner.'),
+  selfInvite('Enter another person’s verified account email.'),
+  transferExpired(
+    'This transfer invitation expired. Ask the sender to review the case.',
+  ),
+  stepUp(
+    'Additional authentication is required. Confirm your identity to continue.',
+  ),
   logout('Signed out on this device. The gateway did not confirm revocation.');
 
   const Problem(this.message);
   final String message;
 }
 
-abstract interface class PortalApi {
+abstract interface class HistoricalEntryApi {
   Future<SignIn> signIn(Origin origin, String email, String password);
   Future<void> sendCode(Challenge challenge, String method);
   Future<List<Organisation>> organisations(OriginProof proof);
@@ -356,6 +386,9 @@ abstract interface class PortalApi {
     OriginProof proof, {
     required bool consent,
   });
+}
+
+abstract interface class PortalApi {
   Future<Session> refresh(Session session);
   Future<void> logout(Session session);
   Future<AccountStatus> account(Session session);

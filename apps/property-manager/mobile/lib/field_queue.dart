@@ -9,6 +9,7 @@ import 'generated.dart';
 /// Keep reference and form data in the OS secure store. Never store file bytes here.
 class FieldQueue extends ChangeNotifier {
   final Gateway gateway;
+  final int _session;
   final String actor;
   final DateTime Function() clock;
   final VisitPhotos photos;
@@ -18,13 +19,17 @@ class FieldQueue extends ChangeNotifier {
     this.actor, {
     DateTime Function()? now,
     this.photos = const VisitPhotos(),
-  }) : clock = now ?? DateTime.now;
+  }) : _session = gateway.sessionGeneration,
+       clock = now ?? DateTime.now;
   String get storageKey => '${gateway.storageKey}.field.$actor';
   Json records = {};
   bool busy = false;
   String? error;
   bool _closed = false;
-  bool get active => !_closed && !gateway.expired.value;
+  bool get active =>
+      !_closed &&
+      !gateway.expired.value &&
+      _session == gateway.sessionGeneration;
   @override
   void dispose() {
     _closed = true;
@@ -59,9 +64,35 @@ class FieldQueue extends ChangeNotifier {
     final raw = await gateway.storage.read(key: storageKey);
     if (raw != null && active) {
       records = jsonDecode(raw) as Json;
+      // Do not guess which workspace an older sealed download belongs to.
+      for (final id in records.keys.toList()) {
+        final entry = records[id] as Json;
+        if (entry.containsKey('workspace')) continue;
+        try {
+          final current = await gateway.sdk.p076(
+            path: P076Path({'task_id': id}),
+          );
+          if (!active) return;
+          if (current.id != id || current.assignee_id != actor) continue;
+          await persist({
+            ...records,
+            id: {...entry, 'workspace': current.firm_id},
+          });
+        } catch (_) {
+          error = 'Connect to recheck access to older visits.';
+        }
+      }
     }
   });
-  Future<void> download(P076Result t) => run(() async {
+  Iterable<MapEntry<String, dynamic>> visible(String? firm) =>
+      records.entries.where(
+        (e) => e.value.containsKey('workspace') && e.value['workspace'] == firm,
+      );
+  Future<void> download(P076Result t, {String? firm}) => run(() async {
+    if (t.firm_id != firm) {
+      error = 'Open this visit from its assigned workspace.';
+      return;
+    }
     if (t.assignee_id != actor ||
         !['ASSIGNED', 'REWORK', 'IN_PROGRESS'].contains(t.state)) {
       throw const GatewayError(403, 'UNAVAILABLE');
@@ -91,6 +122,7 @@ class FieldQueue extends ChangeNotifier {
       ...records,
       t.id: {
         'task': snapshot,
+        'workspace': firm,
         'queue': [],
         'status': 'Saved locally',
         'until': clock()
@@ -256,8 +288,8 @@ class FieldQueue extends ChangeNotifier {
     if (active) notifyListeners();
   }
 
-  Future<void> sync() => run(() async {
-    for (final id in records.keys.toList()) {
+  Future<void> sync({String? firm}) => run(() async {
+    for (final id in visible(firm).map((e) => e.key).toList()) {
       if (!active) return;
       var entry = records[id] as Json;
       if (['Requires reconciliation', 'Rejected'].contains(entry['status'])) {
@@ -269,8 +301,17 @@ class FieldQueue extends ChangeNotifier {
         final key = op['client_op_id'] as String;
         if (op['sealed'] != null) {
           // Do not upload if the visit has been revoked or reassigned.
-          final live = await gateway.sdk.p076(path: P076Path({'task_id': id}));
-          if (live.id != id ||
+          P076Result? live;
+          try {
+            live = await gateway.sdk.p076(path: P076Path({'task_id': id}));
+          } on GatewayError catch (e) {
+            // Access was denied for this visit. A temporary outage must
+            // leave the queue retryable, and a 401 ends the entire session.
+            if (e.status != 403 && e.status != 404) rethrow;
+          }
+          if (live == null ||
+              live.id != id ||
+              live.firm_id != firm ||
               live.assignee_id != actor ||
               live.version != op['expected_version'] ||
               !['IN_PROGRESS', 'REWORK'].contains(live.state)) {
@@ -279,7 +320,9 @@ class FieldQueue extends ChangeNotifier {
               id: {
                 ...entry,
                 'status': 'Requires reconciliation',
-                'reason': 'ASSIGNMENT_CHANGED_BEFORE_UPLOAD',
+                'reason': live == null
+                    ? 'ASSIGNMENT_UNAVAILABLE'
+                    : 'ASSIGNMENT_CHANGED_BEFORE_UPLOAD',
               },
             });
             break;
@@ -293,12 +336,30 @@ class FieldQueue extends ChangeNotifier {
             key,
             null,
             updateProgress,
+            uploaded: op['uploaded'],
+            finished: op['finished'] == true,
+            checkpoint: (media, finished) async {
+              if (!active) throw const GatewayError(401, 'SIGNED_OUT');
+              // Retain the Media ID and stage in secure storage only.
+              // Never persist a signed PUT URL or replay a finished upload.
+              op = {...op, 'uploaded': media, 'finished': finished};
+              ops[0] = op;
+              entry = {
+                ...entry,
+                'queue': [...ops],
+              };
+              await persist({...records, id: entry});
+            },
           );
           if (!active) return;
-          op = {
-            ...op,
-            'payload': {...op['payload'] as Json, 'media_id': media},
-          }..remove('sealed');
+          op =
+              {
+                  ...op,
+                  'payload': {...op['payload'] as Json, 'media_id': media},
+                }
+                ..remove('sealed')
+                ..remove('uploaded')
+                ..remove('finished');
           ops[0] = op;
           entry = {
             ...entry,
@@ -324,8 +385,10 @@ class FieldQueue extends ChangeNotifier {
             ].contains(receipt.outcome)) {
           throw const GatewayError(502, 'UNCONFIRMED');
         }
-        ops.removeAt(0);
         final applied = receipt.outcome == 'APPLIED';
+        if (applied) {
+          ops.removeAt(0);
+        }
         entry = {
           ...entry,
           'queue': [...ops],

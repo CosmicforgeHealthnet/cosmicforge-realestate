@@ -29,6 +29,7 @@ const rental = randomUUID(),
   sku = randomUUID(),
   supplyApproval = randomUUID(),
   leaseApproval = randomUUID();
+let denyAssignment = false;
 const offlineKeys: string[] = [];
 let renewal: Record<string, unknown> = {};
 const offered = {
@@ -129,6 +130,7 @@ const agreement = {
       total_minor: 250099,
       tax_minor: 99,
       gross_minor: 250000,
+      formula: "2 × 100000 + 50000 = 250000 NGN",
     },
     obligations: { manager: "Report monthly" },
     permissions: {},
@@ -177,6 +179,8 @@ const destination = randomUUID(),
 let payoutBody: Record<string, unknown> = {};
 let commands = 0;
 const receipt = {
+  property_id: property,
+  firm_id: null,
   id: randomUUID(),
   mandate_id: mandate,
   actor_account_id: user,
@@ -199,7 +203,9 @@ const dashboard = {
   reconciliation: { open: 1 },
   tasks: { overdue: 0, by_state: { ASSIGNED: 3, COMPLETED: 7, REVIEW: 2 } },
   calendar: tasks.map((t) => ({ ...t, task_id: t.id })),
-  workload: { [user]: 3 },
+  workload: { [user]: 3, "01901234-abcd-7000-8000-0123456789ab": 2 },
+  workload_labels: { "01901234-abcd-7000-8000-0123456789ab": "Ife Okoro" },
+  unassigned_open: 1,
 };
 const offer = {
   id: randomUUID(),
@@ -457,7 +463,17 @@ test.beforeAll(async () => {
       });
       return send(report, 201);
     }
-    if (path === "fees") return send({ items: [fee] });
+    if (path === "fees") {
+      const q = new URL(req.url!, "http://local").searchParams;
+      if (q.get("offset") === "25")
+        return send({
+          items: [
+            { ...fee, id: randomUUID(), charge_type: "PRORATION_CHARGE" },
+          ],
+          has_more: false,
+        });
+      return send({ items: [fee], has_more: q.get("limit") === "25" });
+    }
     if (path === "fees/" + fee.id)
       return send({ obligation: fee, history: [] });
     if (path === "fees/" + fee.id + "/readback") return send(fee);
@@ -480,8 +496,32 @@ test.beforeAll(async () => {
         state: "PENDING_APPROVAL",
         created_at: now,
       };
-      if (req.method === "GET")
-        return send({ items: keys.length >= 2 ? [payout] : [] });
+      if (req.method === "GET") {
+        const q = new URL(req.url!, "http://local").searchParams;
+        if (q.has("obligation_id"))
+          return send({
+            items:
+              q.get("obligation_id") === fee.id && keys.length >= 2
+                ? [payout]
+                : [],
+            has_more: false,
+          });
+        if (q.get("offset") === "25")
+          return send({
+            items: [
+              { ...payout, state: "PAID" },
+              {
+                ...payout,
+                id: "review-transfer",
+                state: "PENDING_READBACK",
+                reason_code: "PAYMENT_CONTEXT_MISMATCH",
+              },
+              { ...payout, id: "reversal", state: "REVERSED" },
+            ],
+            has_more: false,
+          });
+        return send({ items: [], has_more: q.get("limit") === "25" });
+      }
       keys.push(String(req.headers["idempotency-key"]));
       payoutBody = JSON.parse(body);
       if (keys.length === 1) {
@@ -528,6 +568,33 @@ test.beforeAll(async () => {
         ],
       });
     }
+    if (path === "notification-status") {
+      const args = new URL(req.url!, "http://fixture").searchParams;
+      const failed = args.get("delivery_state") === "FAILED",
+        older = args.get("cursor") === "second";
+      return send({
+        items: [
+          {
+            id: randomUUID(),
+            template_key: older
+              ? "manager.mandate_updated"
+              : "manager.report_due",
+            state: failed ? "FAILED" : older ? "SUPPRESSED" : "QUEUED",
+            reason_code: failed
+              ? "DELIVERY_FAILED"
+              : older
+                ? "CHANNEL_DISABLED"
+                : "QUIET_HOURS",
+            attempts: failed ? 1 : 0,
+            created_at: now,
+            updated_at: now,
+            next_attempt_at: failed || older ? null : now,
+            notification_id: null,
+          },
+        ],
+        next_cursor: failed || older ? null : "second",
+      });
+    }
     if (path === "offline-sync") {
       const [item] = JSON.parse(body).operations;
       offlineKeys.push(item.client_op_id);
@@ -547,6 +614,11 @@ test.beforeAll(async () => {
       });
     }
     const route = "field-tasks/" + task;
+    if (path === route && denyAssignment) {
+      res.writeHead(403, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: { code: "FORBIDDEN" } }));
+      return;
+    }
     const t = tasks[0];
     if (path === route + "/start") {
       t.state = "IN_PROGRESS";
@@ -620,7 +692,18 @@ test.beforeAll(async () => {
       });
       return send(template);
     }
-    if (path === "communication-contexts") return send({ items: [topic] });
+    if (path === "communication-contexts") {
+      const q = new URL(req.url!, "http://fixture").searchParams;
+      if (q.get("limit") !== "20") return send({ items: [] });
+      const older = q.get("cursor") === "page+2|abc";
+      return send({
+        items: [
+          older ? topic : { ...topic, title: "Gate inspection" },
+          { ...topic, property_id: "other", title: "Private meeting" },
+        ],
+        next_cursor: older ? null : "page+2|abc",
+      });
+    }
     if (path === "communication-contexts/" + topic.id) return send(topic);
     if (path === "commercial") {
       if (!req.url?.includes("section=BUDGETS")) return send({ items: [] });
@@ -670,8 +753,31 @@ test.beforeAll(async () => {
         ],
       });
     }
+    if (path === "maintenance" && req.url!.includes("cursor=older_repairs")) {
+      const params = new URL(req.url!, "http://localhost").searchParams;
+      if (
+        params.get("mandate_id") !== mandate ||
+        params.get("mandate_source") !== "OWNER" ||
+        params.get("limit") !== "25"
+      )
+        return send({}, 403);
+      return send({
+        mandate_id: mandate,
+        mandate_source: "OWNER",
+        property_id: property,
+        items: [
+          {
+            id: randomUUID(),
+            title: "Restore damaged floor",
+            status: "COMPLETED",
+          },
+        ],
+        page: { has_more: false, next_cursor: null },
+      });
+    }
     if (path === "maintenance")
       return send({
+        page: { has_more: true, next_cursor: "older_repairs" },
         mandate_id: mandate,
         mandate_source: "OWNER",
         property_id: property,
@@ -719,6 +825,62 @@ test.beforeAll(async () => {
         mandate_source: "OWNER",
         property_id: property,
         items: [{ id: rental, status: "CONFIRMED" }],
+      });
+    if (hotel && path === "guest-requests")
+      return send({
+        mandate_id: mandate,
+        mandate_source: "BUSINESS",
+        property_id: property,
+        items: [
+          {
+            id: rental,
+            kind: "HOUSEKEEPING",
+            state: "OPEN",
+            request: "Please bring two pillows",
+            version: 1,
+            reservation_id: property,
+          },
+          {
+            id: mandate,
+            kind: "SERVICE",
+            state: "RESOLVED",
+            request: "Late breakfast delivered",
+            version: 2,
+            reservation_id: property,
+          },
+        ],
+      });
+    if (hotel && path === "night-audits")
+      return send({
+        mandate_id: mandate,
+        mandate_source: "BUSINESS",
+        property_id: property,
+        items: [
+          {
+            id: rental,
+            state: "READY",
+            can_request_close: true,
+            business_date: "2026-03-10",
+            snapshot_digest: "a".repeat(64),
+            exceptions: [],
+          },
+          {
+            id: property,
+            state: "READY",
+            can_request_close: false,
+            business_date: "2026-03-09",
+            snapshot_digest: "b".repeat(64),
+            exceptions: [],
+          },
+          {
+            id: mandate,
+            state: "EXCEPTIONS",
+            can_request_close: false,
+            business_date: "2026-03-08",
+            snapshot_digest: "c".repeat(64),
+            exceptions: [{ code: "OPEN_FOLIO", quantity: 1 }],
+          },
+        ],
       });
     if (hotel && path === "reservations") {
       const base = {
@@ -769,7 +931,15 @@ test.beforeAll(async () => {
       }
       return send({
         ...base,
-        items: [{ id: property, state: "CONFIRMED", version: 2 }],
+        items: [
+          {
+            id: property,
+            state: "CONFIRMED",
+            version: 2,
+            active_stays: [{ stay_id: rental, room: "Studio" }],
+            open_folios: [{ id: mandate, stay_id: rental, currency: "NGN" }],
+          },
+        ],
       });
     }
     if (path === "reservations")
@@ -816,8 +986,19 @@ test.beforeAll(async () => {
     }
     if (path === "approval-requests/" + leaseApproval)
       return send({ ...renewal, id: leaseApproval, state: "APPROVED" });
+    if (
+      path === "supply-offers" &&
+      new URL(req.url!, "http://local").searchParams.get("cursor") === pumpId
+    )
+      return send({
+        kind: "GOODS",
+        source_version: 8,
+        mandate_id: mandate,
+        items: [],
+      });
     if (path === "supply-offers")
       return send({
+        next_cursor: pumpId,
         kind: "GOODS",
         source_version: 8,
         mandate_id: mandate,
@@ -908,6 +1089,21 @@ test.beforeAll(async () => {
         items: [
           { action: "HOTEL_ROOM_STATUS", category: "HOTEL", approval: "NONE" },
           { action: "HOTEL_ROOM_ASSIGN", category: "HOTEL", approval: "NONE" },
+          {
+            action: "HOTEL_GUEST_REQUEST",
+            category: "HOTEL",
+            approval: "NONE",
+          },
+          {
+            action: "HOTEL_FOLIO_RECOMMEND",
+            category: "HOTEL",
+            approval: "NONE",
+          },
+          {
+            action: "HOTEL_NIGHT_AUDIT_ACTION",
+            category: "HOTEL",
+            approval: "ABOVE_LIMIT",
+          },
         ],
       });
     if (path === "delegated-actions")
@@ -1016,8 +1212,40 @@ test.beforeAll(async () => {
       res.destroy();
       return;
     }
-    if (path === "delegated-commands")
-      return send({ items: commands ? [receipt] : [] });
+    if (path === "delegated-commands") {
+      const q = new URL(req.url!, "http://local").searchParams;
+      if (
+        q.get("view") === "SUMMARY" &&
+        q.get("workspace") === "PERSONAL" &&
+        q.get("outcome") === "UNCERTAIN"
+      ) {
+        if (q.get("offset") === "25")
+          return send({
+            items: [
+              {
+                ...receipt,
+                id: randomUUID(),
+                action: "LISTING_PAUSE",
+                state: "SENT",
+              },
+            ],
+            has_more: false,
+          });
+        return send({
+          items: [
+            {
+              ...receipt,
+              id: randomUUID(),
+              state: "SENT",
+              firm_id: randomUUID(),
+              action: "ACCESS_KEY_TRANSFER",
+            },
+          ],
+          has_more: true,
+        });
+      }
+      return send({ items: commands ? [receipt] : [], has_more: false });
+    }
     if (path === "delegated-commands/" + receipt.id) return send(receipt);
     if (path === "agreements") return send({ items: [agreement] });
     if (path === "agreements/" + agreement.id) return send(agreement);
@@ -1061,6 +1289,26 @@ test.beforeAll(async () => {
         prefs = { ...JSON.parse(body), revision: prefs.revision + 1 };
       return send(prefs);
     }
+    if (path === "dashboard") {
+      const q = new URL(req.url!, "http://local").searchParams;
+      const from = q.get("from") || "";
+      if (from.startsWith("2032-05")) {
+        const second = q.get("calendar_after") === "days|cursor";
+        return send({
+          ...dashboard,
+          calendar_zone: q.get("calendar_zone"),
+          calendar_next: second ? null : "days|cursor",
+          calendar_days: { "2032-05-10": 19, "2032-05-11": 2 },
+          calendar: Array.from({ length: second ? 1 : 20 }, (_, i) => ({
+            ...dashboard.calendar[0],
+            task_id: randomUUID(),
+            title: second
+              ? "Last scheduled visit"
+              : "Scheduled visit " + (i + 1),
+          })),
+        });
+      }
+    }
     const replies = {
       me: account,
       "me/ownesto-id": {
@@ -1081,6 +1329,8 @@ test.beforeAll(async () => {
             source_state: "ACTIVE",
             capabilities: ["professionals.appoint"],
             freshness: "FRESH",
+            source_version: 3,
+            supply_version: 8,
             open_tasks: 3,
             last_synced_at: now,
           },
@@ -1127,7 +1377,12 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
     ),
   );
   await page.goto("/manager/home");
-  await page.getByText("Lost access to your contact details?").click();
+  await page
+    .getByRole("button", { name: "Lost access to your contact details?" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Identity recovery" }),
+  ).toBeVisible({ timeout: 18000 });
   await page
     .getByLabel("Previous email or phone")
     .fill("previous@example.test");
@@ -1139,6 +1394,13 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   expect(await (await proof).text()).not.toContain(
     "fixture-only-recovery-secret",
   );
+  const recoveryPath = new URL("/session/P026", page.url());
+  const stale = await page.request.post(recoveryPath.href, {
+    headers: { Origin: recoveryPath.origin, "X-Ownesto": "manager" },
+    data: { recoveryId: "stale-case", body: {} },
+  });
+  expect(stale.status()).toBe(409);
+  expect((await stale.json()).error.code).toBe("RECOVERY_CHANGED");
   for (const kind of ["Identity document", "Photo with document"]) {
     await page.getByLabel(kind, { exact: true }).setInputFiles({
       name: "id.jpg",
@@ -1212,6 +1474,38 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await expect(
     page.getByRole("heading", { name: "Welcome, Ada" }),
   ).toBeVisible();
+  const helpButton = page.getByRole("button", {
+    name: "Help centre",
+    exact: true,
+  });
+  const help = page.getByRole("dialog", { name: "Help centre" });
+  await helpButton.click();
+  await help.getByRole("button", { name: "This page" }).click();
+  await help.getByLabel("Search help").fill("unknown retry");
+  await expect(help.getByRole("status")).toHaveText("0 topics");
+  await help.getByRole("button", { name: "Clear filters" }).click();
+  await help.getByRole("button", { name: "What's new" }).click();
+  await help.getByLabel("Search help").fill("unknown retry");
+  await expect(help.getByRole("status")).toHaveText("1 topic");
+  await help.getByText("An action has no confirmed outcome").click();
+  await shot("help-centre");
+  await page.keyboard.press("Escape");
+  await expect(help).toBeHidden();
+  await expect(helpButton).toBeFocused();
+  await helpButton.click();
+  await help.getByLabel("Search help").fill("Link two Ownesto");
+  await help.getByText("Link two Ownesto accounts").click();
+  await help
+    .getByRole("button", { name: /Open guide · Review your sign-in details/ })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Review your sign-in details" }),
+  ).toBeVisible();
+  expect(guide.completed).toEqual(["registration"]);
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Welcome, Ada" }),
+  ).toBeVisible();
   await page.getByText("Skip tour").click();
   await expect(page.getByText("Skip tour")).toHaveCount(0);
   for (const width of [
@@ -1253,6 +1547,48 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   ).toContainText("Unavailable");
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot("comparison");
+  for (const [name, extra] of [
+    ["Ife Okoro", { assignee_id: "01901234-abcd-7000-8000-0123456789ab" }],
+    ["Unassigned", { assigned: "unassigned" }],
+  ] as const) {
+    const workloadRequest = page.waitForRequest(
+      (r) =>
+        r.url().endsWith("/session/P074") &&
+        r.postDataJSON().query.open === "only",
+    );
+    await page.locator(".bars button").filter({ hasText: name }).click();
+    expect((await workloadRequest).postDataJSON().query).toMatchObject({
+      ...extra,
+      open: "only",
+      offset: 0,
+    });
+    await page.getByRole("button", { name: "Home", exact: true }).click();
+  }
+  await page.getByLabel("Starting date").fill("2032-05-10");
+  await page.getByLabel("Schedule view").selectOption("Week");
+  await expect(
+    page.getByRole("button", { name: /19 scheduled$/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /2 scheduled$/ }),
+  ).toBeVisible();
+  const nextVisits = page.waitForRequest(
+    (r) =>
+      r.url().endsWith("/session/P056") &&
+      !!r.postDataJSON().query.calendar_after,
+  );
+  await page.getByRole("button", { name: "Later visits" }).click();
+  expect((await nextVisits).postDataJSON().query).toMatchObject({
+    calendar_limit: 20,
+    calendar_after: "days|cursor",
+  });
+  await expect(page.getByText("Last scheduled visit")).toBeVisible();
+  await expect(page.getByText("Page 2 · 21 scheduled")).toBeVisible();
+  await page.getByRole("button", { name: /2 scheduled$/ }).click();
+  await expect(page.getByLabel("Starting date")).toHaveValue("2032-05-11");
+  await expect(page.getByText("Page 1 · 21 scheduled")).toBeVisible();
+  await page.getByLabel("Starting date").fill("");
+  await page.getByLabel("Schedule view").selectOption("Agenda");
   await page.getByLabel("Task activity period").selectOption("7");
   const slider = page.getByRole("slider", {
     name: "Explore daily task counts",
@@ -1322,8 +1658,50 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await local.getByText("Sync pending work").click();
   await expect(local.getByText(/Requires reconciliation/)).toBeVisible();
   expect(offlineKeys).toEqual([offlineKeys[0], offlineKeys[0]]);
+  await expect(local.getByText(/Requires reconciliation.*\(1\)/)).toBeVisible();
+  page.once("dialog", (d) => d.dismiss());
+  await local.getByText("Remove local copy").click();
+  await expect(local.getByText(/Requires reconciliation.*\(1\)/)).toBeVisible();
+  page.once("dialog", (d) => d.accept());
   await local.getByText("Remove local copy").click();
   await expect(local).toHaveCount(0);
+  await page.getByText("Save for offline use").click();
+  await local.getByText(/Saved locally/).click();
+  await page.context().setOffline(true);
+  await local.getByLabel(/Visit photo/).setInputFiles({
+    name: "visit.png",
+    mimeType: "image/png",
+    buffer: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+  });
+  await local
+    .getByLabel("Photo taken at")
+    .fill(
+      new Date(Date.now() - 60000 - new Date().getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16),
+    );
+  await local.getByText("Queue photo").click();
+  await expect(local.getByText(/Awaiting upload/)).toBeVisible();
+  denyAssignment = true;
+  try {
+    await page.context().setOffline(false);
+    await expect(
+      local.getByText(/Visit unavailable.*Requires reconciliation/),
+    ).toBeVisible();
+    await expect(local.getByLabel(/Visit photo/)).toHaveCount(0);
+    expect(offlineKeys).toHaveLength(2);
+    await expect(
+      page.getByText(/have access in this workspace/).first(),
+    ).toBeVisible();
+    await expect(page.getByText(/Roof condition/)).toHaveCount(0);
+  } finally {
+    denyAssignment = false;
+  }
+  page.once("dialog", (d) => d.accept());
+  await local.getByText("Remove local copy").click();
+  await expect(local).toHaveCount(0);
+  // A new authorised read is required after access is restored.
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
   await page.getByText(/Roof condition/).click();
   await expect(
     page.getByRole("button", { name: "Finish inspection" }),
@@ -1368,6 +1746,11 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
     .click();
   await expect(page.getByText("Lettings support")).toBeVisible();
   await expect(page.getByText(/Total NGN.2,500.99/)).toBeVisible();
+  await expect(
+    page.locator("p:visible").filter({
+      hasText: /2 × NGN\s*1,000\.00 \+ NGN\s*500\.00 = NGN\s*2,500\.00/,
+    }),
+  ).toHaveCount(1);
   const accept = page.getByRole("button", { name: "Accept agreement" });
   await shot("agreement");
   await accept.click();
@@ -1422,6 +1805,15 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
     page.locator("summary").filter({ hasText: "Return to owner" }),
   ).toHaveCount(0);
   await page.getByText("CF Meet conversations", { exact: true }).click();
+  await expect(
+    page.getByText("Gate inspection", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Private meeting", { exact: true })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Older conversations" }).click();
+  await page.getByRole("button", { name: "Newer conversations" }).click();
+  await page.getByRole("button", { name: "Older conversations" }).click();
   await page.getByText("Roof repairs", { exact: true }).click();
   await expect(page.getByText(/Joining is unavailable/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Join" })).toHaveCount(0);
@@ -1522,6 +1914,17 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await page.getByRole("dialog").getByText("Go back").click();
   expect(commands).toBe(0);
   await page.getByRole("button", { name: "Maintenance", exact: true }).click();
+  await page.getByRole("button", { name: "Next page", exact: true }).click();
+  await expect(
+    page.getByText("Restore damaged floor", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Next page", exact: true }),
+  ).toBeDisabled();
+  await page
+    .getByRole("button", { name: "Previous page", exact: true })
+    .click();
+  await expect(page.getByText("Repair valve", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Compare quotes" }).click();
   await expect(
     page.locator("summary").filter({ hasText: "Approve quote from" }),
@@ -1601,6 +2004,29 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
     page.locator("summary").filter({ hasText: "Recommend final handover" }),
   ).toHaveCount(0);
   expect(commands).toBe(0);
+  await page.route(
+    "**/session/P040",
+    (route) =>
+      route.fulfill({
+        status: 429,
+        headers: { "retry-after": "3" },
+        json: { error: { code: "RATE_LIMITED" } },
+      }),
+    { times: 1 },
+  );
+  const identity = page
+    .locator("summary")
+    .filter({ hasText: "Confirm your identity for sensitive changes" })
+    .first();
+  await identity.click();
+  const requestCode = page
+    .getByRole("button", { name: "Request a security code", exact: true })
+    .first();
+  await requestCode.click();
+  await expect(page.getByText(/Too many attempts. Try again at/)).toBeVisible();
+  await expect(requestCode).toBeDisabled();
+  await expect(requestCode).toBeEnabled({ timeout: 8000 });
+  await identity.click();
   await page.getByRole("button", { name: "Viewings", exact: true }).click();
   await page.locator("summary").filter({ hasText: "Cancel viewing" }).click();
   await page
@@ -1690,6 +2116,12 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await materials.click();
   await page.getByLabel("Region code", { exact: true }).fill("NG-LA");
   await page.getByRole("button", { name: "Search materials" }).click();
+  await page.getByRole("button", { name: "More offers" }).click();
+  await expect(
+    page.getByRole("button", { name: "Previous offers" }),
+  ).toBeVisible();
+  await expect(page.getByText("Drain pump", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Previous offers" }).click();
   await page.locator("summary").filter({ hasText: "Request purchase" }).click();
   await page.getByLabel("Quantity", { exact: true }).fill("2");
   await page.getByLabel("Tax quoted by supplier in NGN").fill("54.23");
@@ -1755,6 +2187,33 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
   await page.getByText("Check progress").click();
   await expect(page.getByText("Committed", { exact: true })).toBeVisible();
   await page.getByText("Return to inbox").click();
+  const updates = page.locator('[data-guide="P146"]');
+  await updates.getByText(/Report due · Queued/).click();
+  await expect(updates.getByText("Paused during quiet hours.")).toBeVisible();
+  await updates.getByText("Older emails").click();
+  await updates.getByText(/Management authority changed/).click();
+  await expect(
+    updates.getByText("Email is off in your preferences."),
+  ).toBeVisible();
+  await page
+    .getByRole("combobox", { name: "Delivery status", exact: true })
+    .selectOption("FAILED");
+  await updates.getByText(/Report due · Failed/).click();
+  await expect(
+    updates.getByText("The email service reported a delivery failure."),
+  ).toBeVisible();
+  await expect(updates.getByText("Older emails")).toHaveCount(0);
+  await page.getByLabel("Action status").selectOption("UNCERTAIN");
+  await page.getByText("No matching actions in this workspace.").waitFor();
+  await page.getByRole("button", { name: "Older actions" }).click();
+  await expect(page.getByText("Listing pause", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Checking outcome", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Newer actions" }).click();
+  await expect(
+    page.getByText("No matching actions in this workspace."),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Reports", exact: true }).click();
   await page.getByLabel("Filter by property").selectOption(mandate);
   await page.getByLabel("Period start").fill("2026-03-01T10:00");
@@ -1790,6 +2249,23 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
     page.getByText("Report reference · " + report.id, { exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Finance", exact: true }).click();
+  await page.getByRole("button", { name: "Older fees" }).click();
+  await expect(page.getByText(/Proration charge · Due/)).toBeVisible();
+  await page.getByRole("button", { name: "Newer fees" }).click();
+  await page.getByRole("button", { name: "Payouts", exact: true }).click();
+  await page.getByRole("button", { name: "Older payouts" }).click();
+  await expect(page.getByText("Paid", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(/Payment confirmed by the payment service/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Do not submit again. Reference review-transfer/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Payment reversed.*Reference reversal/),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Newer payouts" }).click();
+  await page.getByRole("button", { name: "Fees", exact: true }).click();
   await page.getByText(/Management · Due/).click();
   const requestPayout = async () => {
     await page
@@ -2022,6 +2498,36 @@ test(
         .last()
         .click();
       await page.getByRole("dialog").getByText("Go back").click();
+      await expect(
+        page
+          .getByText("Recommend a folio correction · Studio", { exact: true })
+          .first(),
+      ).toBeVisible();
+      await page
+        .getByRole("button", { name: "Guest requests", exact: true })
+        .click();
+      await expect(page.getByText("Please bring two pillows")).toBeVisible();
+      const change = page
+        .locator("summary")
+        .filter({ hasText: "Update guest request" });
+      await expect(change).toHaveCount(1);
+      await change.click();
+      await page.getByLabel("Next status").selectOption("RESOLVED");
+      await page.getByLabel("What did you do?").fill("Delivered fresh pillows");
+      await page
+        .getByRole("button", { name: "Night audits", exact: true })
+        .click();
+      const close = page
+        .locator("summary")
+        .filter({ hasText: "Close validated day" });
+      await expect(close).toHaveCount(1);
+      await close.click();
+      await expect(
+        close
+          .locator("..")
+          .getByRole("button", { name: "Request approval", exact: true }),
+      ).toBeVisible();
+      await expect(page.getByText(/resolve these exceptions/)).toBeVisible();
       expect(commands).toBe(initial);
     } finally {
       hotel = false;

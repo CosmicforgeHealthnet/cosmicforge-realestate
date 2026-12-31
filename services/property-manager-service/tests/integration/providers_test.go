@@ -62,7 +62,17 @@ func TestProviderDiscoveryMatchingAndQuoteComparison(t *testing.T) {
 	if r.Status != 200 || len(r.Data()["items"].([]any)) != 3 || !strings.Contains(artisans.paths[0], "trade=PLUMBING") {
 		t.Fatalf("artisan search %d %s %v", r.Status, r.Raw, artisans.paths)
 	}
-	if r := k.Actor(mgr, "GET", "/professionals?"+q+"&profession=SURVEYOR", "", nil); r.Status != 200 || len(r.Data()["items"].([]any)) != 1 {
+	if r := k.Actor(mgr, "GET", "/professionals?"+q, "", nil); r.Status != 403 || len(professionals.paths) != 0 {
+		t.Fatal("professional search without the capability must stop before upstream")
+	}
+	second, other := ids.New(), ids.New()
+	payload := assignmentPayload(second, other, mgr, "ACTIVE", 1, ends)
+	payload["capabilities"] = []string{"property.view", "professionals.appoint"}
+	if err := k.Deliver(delegationConsumer(), delegationHandler(k.Kit), ownerEvent(t, "manager.assignment.created.v1", second, payload)); err != nil {
+		t.Fatal(err)
+	}
+	allowed := "mandate_source=OWNER&mandate_id=" + k.scalar(`SELECT id::text FROM owner_mandates WHERE owner_assignment_id=$1`, second).(string)
+	if r := k.Actor(mgr, "GET", "/professionals?"+allowed+"&profession=SURVEYOR", "", nil); r.Status != 200 || len(r.Data()["items"].([]any)) != 1 {
 		t.Fatalf("professional search %d %s", r.Status, r.Raw)
 	}
 	if r := k.Actor(k.Account("stranger@pm.test"), "GET", "/artisans?"+q, "", nil); r.Status != 403 && r.Status != 404 {

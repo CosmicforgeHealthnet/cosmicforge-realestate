@@ -92,6 +92,83 @@ try {
     .toBe(1);
   await row.click();
   await page.getByRole("heading", { name: "Manage this property" }).waitFor();
+  if (!business) {
+    const owner = process.env.PM_TEST_PARTY;
+    expect(owner).toMatch(/^[a-f0-9-]{36}$/);
+    const topic = "Verify entrance lighting";
+    const reopen = async () => {
+      await expect(button("CF Meet conversations")).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+      await click("CF Meet conversations");
+      const history = page.locator('[data-guide="P046"]');
+      const detail = page.locator('[data-guide="P048"]');
+
+      const result = page.waitForResponse(
+        (r) => r.url().endsWith("/session/P048") && r.ok(),
+      );
+      await history.getByText(topic, { exact: true }).click();
+      const c = (await (await result).json()).data;
+      expect(c.property_id).toBe(property);
+      expect(c.join_available).toBe(false);
+      expect(c.external_ref).toBeFalsy();
+      await detail.getByText(topic, { exact: true }).waitFor();
+      return { c, detail };
+    };
+    step = "authorised participant list";
+    await submit("P046", "CF Meet conversations");
+    await page.getByText("New conversation", { exact: true }).click();
+    const create = page
+      .locator("details")
+      .filter({ has: page.locator('summary:text-is("New conversation")') })
+      .last();
+    await create.locator("input[name=title]").fill(topic);
+    await create.locator("select[name=purpose]").selectOption("INSPECTION");
+    await submit("P047", "Create conversation", true);
+    let { c, detail } = await reopen();
+    expect(c.state).toBe("PENDING_EXTERNAL");
+    expect(c.participants).toHaveLength(1);
+    expect(c.join_reason).toBe("CF_MEET_NOT_ACTIVATED");
+    await detail.getByText("Add participant", { exact: true }).click();
+    await detail.locator("select[name=role]").selectOption("OWNER");
+    await detail.locator("input[name=ref]").fill(owner);
+    await submit("P050", "Grant participant access", true);
+    ({ c, detail } = await reopen());
+    expect(
+      c.participants.filter(
+        (p) =>
+          p.participant_ref === owner && p.role === "OWNER" && !p.revoked_at,
+      ),
+    ).toHaveLength(1);
+    const member = detail
+      .locator("article")
+      .filter({ hasText: owner.slice(-8) })
+      .last();
+    await member.getByText("Remove participant").click();
+    await member
+      .locator("input[name=reason]")
+      .fill("Property visit is complete");
+    await submit("P051", "Revoke access", true);
+    ({ c, detail } = await reopen());
+    expect(
+      c.participants.find((p) => p.participant_ref === owner).revoked_at,
+    ).toBeTruthy();
+    await detail.getByText("Close conversation", { exact: true }).click();
+    await detail
+      .locator("input[name=reason]:visible")
+      .fill("Inspection arranged by the owner");
+    await submit("P049", "Close and revoke everyone", true);
+    ({ c, detail } = await reopen());
+    expect(c.state).toBe("CLOSED");
+    expect(c.participants.every((p) => !!p.revoked_at)).toBe(true);
+    await expect(detail.getByText("Add participant")).toHaveCount(0);
+    if (process.env.PM_REVIEW_DIR)
+      await detail.screenshot({
+        path: process.env.PM_REVIEW_DIR + "/pm-conversation-closed.png",
+        animations: "disabled",
+      });
+  }
   step = "source listings";
   const listings = page.waitForResponse((r) =>
     r.url().endsWith("/session/P126"),
@@ -327,6 +404,17 @@ try {
       { timeout: 45000, intervals: [1200, 2500] },
     )
     .toBe(true);
+  await click("Return to inbox");
+  step = "check scoped command history";
+  await page.getByLabel("Action status").selectOption("COMMITTED");
+  const history = page.locator('section[data-guide="P058"]');
+  await history
+    .getByText("Maintenance create", { exact: true })
+    .first()
+    .click();
+  await page.getByRole("heading", { name: "Command receipt" }).waitFor();
+  await expect(page.getByText("Committed", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Only the outcome is available/)).toHaveCount(0);
   await click("Return to inbox");
   await click("Portfolio");
   await row.click();

@@ -1,8 +1,15 @@
-import { useState, useRef, type ReactNode, type FormEvent } from "react";
+import {
+  useEffect,
+  useState,
+  useRef,
+  type ReactNode,
+  type FormEvent,
+} from "react";
 import { ChevronRight } from "lucide-react";
 import type { Go, Area, Me } from "./main";
 import {
   call,
+  Problem,
   useRead,
   label,
   date,
@@ -62,6 +69,51 @@ export function Panel<K extends Exclude<Ref, "P035">>({
       <h2>{title}</h2>
       {read.data ? children(read.data) : <Loading {...read} />}
     </section>
+  );
+}
+export function CursorPanel<K extends "P062" | "P253" | "P249" | "P235">({
+  args: base,
+  op,
+  ctx,
+  title,
+  children,
+}: ListProps<K>) {
+  const [pages, setPages] = useState<string[]>([]);
+  const args: Args<K> = {
+    query: { ...base?.query, limit: 20, cursor: pages.at(-1) },
+  };
+  return (
+    <Panel key={pages.length} {...{ op, ctx, title, args }}>
+      {(d) => {
+        const next = d.next_cursor;
+        return (
+          <>
+            {children(d)}
+            {(pages.length > 0 || next) && (
+              <div
+                role="group"
+                aria-label={title + " pages"}
+                className="actions"
+              >
+                <button
+                  disabled={!pages.length}
+                  onClick={() => setPages(pages.slice(0, -1))}
+                >
+                  Newer {title.toLowerCase()}
+                </button>
+                <span>Page {pages.length + 1}</span>
+                <button
+                  disabled={!next}
+                  onClick={() => next && setPages([...pages, next])}
+                >
+                  Older {title.toLowerCase()}
+                </button>
+              </div>
+            )}
+          </>
+        );
+      }}
+    </Panel>
   );
 }
 export function Rows<T>({
@@ -131,9 +183,21 @@ export function Action({
     [error, fail] = useState("");
   const intent = useRef({ data: "", key: "" });
   const dialog = useRef<HTMLDialogElement>(null);
+  const [resumeAt, cool] = useState(0);
+  useEffect(() => {
+    if (!resumeAt) return;
+    const timer = setTimeout(
+      () => {
+        cool(0);
+        fail("");
+      },
+      Math.max(0, resumeAt - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [resumeAt]);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy || !navigator.onLine) return;
+    if (busy || resumeAt > Date.now() || !navigator.onLine) return;
     if (
       confirm &&
       (e.nativeEvent as SubmitEvent).submitter?.getAttribute("data-confirm") !==
@@ -156,7 +220,15 @@ export function Action({
       await run(values, intent.current.key);
       done();
     } catch (e) {
-      fail(message(e));
+      if (e instanceof Problem && e.retryAfter) {
+        const until = Date.now() + 1000 * e.retryAfter;
+        cool(until);
+        fail(
+          "Too many attempts. Try again at " +
+            new Date(until).toLocaleTimeString() +
+            ".",
+        );
+      } else fail(message(e));
     } finally {
       wait(false);
     }
@@ -182,7 +254,7 @@ export function Action({
       {children}
       {error && <span role="alert">{error}</span>}
       <button
-        disabled={busy || !navigator.onLine}
+        disabled={busy || !!resumeAt || !navigator.onLine}
         className={children ? "primary" : "secondary"}
       >
         {busy ? "Checking…" : name}

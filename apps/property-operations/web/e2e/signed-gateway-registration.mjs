@@ -145,6 +145,22 @@ try {
     await delay(800);
   }
   await wait(outcome);
+  const reviewList = page.waitForResponse(r => r.url().endsWith("/api/ownesto/identity-records"));
+  await button("Account verification history").click();
+  const records = await reviewList;
+  assert.equal(records.status(), 200, "The account verification history did not load");
+  const checks = (await records.json()).data.items;
+  assert.equal(checks.length, 1);
+  assert.equal(checks[0].verification_type, "IDENTITY");
+  const reviewDetail = page.waitForResponse(r => r.url().endsWith("/api/ownesto/identity-record"));
+  await button("Review check").click();
+  const detail = await reviewDetail;
+  assert.equal(detail.status(), 200);
+  const selectedCheck = (await detail.json()).data;
+  assert.equal(selectedCheck.verification_id, checks[0].verification_id);
+  assert.equal(selectedCheck.status, "VERIFIED");
+  await wait(page.getByText("Identity · Verified", {exact: true}));
+  await button("Close history").click();
   await button("Back").click();
   await wait(heading("Your workspaces"));
   const personal = page.getByRole("button", { name: /Ownesto Browser Test.*Personal/ });
@@ -325,10 +341,12 @@ try {
   await throughGateway("Property history", "property-history");
   await button("Ownership evidence").click();
   await wait(heading("Ownership evidence"));
+  const certificateUpload=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/ownership-upload");
   await page.getByLabel("Certificate of occupancy").setInputFiles({
     name: "test-authority.pdf", mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.7\n" + "Synthetic authority evidence ".repeat(120)),
   });
+  const certificateReference=(await (await certificateUpload).json()).data.media.media_id;
   const attach = button("Attach ownership documents");
   await wait(checkFile);
   for (let attempt = 0; attempt < 20 && await attach.isDisabled(); attempt++) {
@@ -347,6 +365,288 @@ try {
   await page.getByText("Use this property for professional services", { exact: true }).click();
   await throughGateway("Register verified property", "property-register");
   await wait(page.getByText(/Workspace reference/));
+  {
+    const register=(await throughGateway("Sales","sales-list")).data;
+    assert.deepEqual(register.items,[]);
+    const portfolio=(await throughGateway("Open a sale","owner-properties")).data;
+    const site=portfolio.items.find(p=>p.title==="Ownesto Browser Test Apartment");
+    assert.ok(site,"Verified personal property must appear in active inventory");
+    await page.getByLabel("Property for sale").selectOption(site.id);
+    await page.getByLabel("Asking price in minor units").fill("9000000000");
+    const opened=(await throughGateway("Create sale record","sales-open")).data;
+    assert.equal(opened.property_id,site.id);
+    assert.equal(opened.status,"INQUIRY");
+    await button("Add a check").click();
+    await page.getByLabel("Check category").selectOption("TITLE_SEARCH");
+    await page.getByLabel("Check title").fill("Review title history");
+    const check=(await throughGateway("Save check","sales-add-check")).data;
+    assert.equal(check.blocking,true);
+    await button("Update check").click();
+    await page.getByLabel("Check outcome").selectOption("RESOLVED");
+    await page.getByLabel("Resolution note").fill("Disposable browser test only");
+    const changed=(await throughGateway("Save check","sales-update-check")).data;
+    assert.equal(changed.id,check.id);
+    assert.equal(changed.status,"RESOLVED");
+    const noRoom=(await throughGateway("Check data room","sales-room")).data;
+    assert.equal(noRoom.room,null);
+    await button("Open data room").click();
+    await page.getByLabel("I reviewed the sale and the access consequences").check();
+    const room=(await throughGateway("Confirm room opening","sales-room-open")).data;
+    assert.equal(room.sale_id,opened.id);
+    assert.deepEqual(room.documents,[]);
+    await button("Add room document").click();
+    await page.getByLabel("Room document title").fill("Synthetic sales certificate");
+    await page.getByLabel("Restricted sale document").setInputFiles({
+      name:"sale-review.pdf",mimeType:"application/pdf",
+      buffer:Buffer.from("%PDF-1.7\n"+"Synthetic owner sale review ".repeat(120))
+    });
+    await page.getByLabel("I reviewed the sale and the access consequences").check();
+    const publish=button("Confirm room document");
+    for(let i=0;i<30&&await publish.isDisabled();i++){
+      const scan=button("Check document status");
+      if(await scan.isVisible())await scan.click();
+      await delay(500);
+    }
+    const attached=(await throughGateway("Confirm room document","sales-room-document")).data;
+    assert.equal(attached.documents[0].category,"TITLE");
+    await button("Grant room access").click();
+    await page.getByLabel("Recipient name").fill("Test visitor");
+    await page.getByLabel("Recipient service reference").fill(process.env.OWNESTO_TEST_VISITOR);
+    await page.getByLabel("Access purpose code").fill("title.review");
+    await page.getByLabel("Days of access").fill("2");
+    await page.getByRole("checkbox",{name:"Title",exact:true}).check();
+    await page.getByLabel("I reviewed the sale and the access consequences").check();
+    const grantAnswer=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/sales-room-grant");
+    await button("Confirm room access").click();
+    const firstGrant=await grantAnswer;
+    let granted;
+    if(firstGrant.status()===403){
+      assert.equal((await firstGrant.json()).error.code,"STEP_UP_REQUIRED");
+      if(Math.floor(Date.now()/30000)===enrollmentWindow)await delay(30500-Date.now()%30000);
+      if(Date.now()%30000>26000)await delay(4300);
+      await enterCode(authenticatorCode(secret.trim()));
+      await wait(page.getByText(/Security confirmed. Check the details/));
+      granted=(await throughGateway("Confirm room access","sales-room-grant")).data;
+    }else{
+      assert.equal(firstGrant.status(),200);
+      granted=(await firstGrant.json()).data;
+    }
+    assert.deepEqual(granted.grants[0].categories,["TITLE"]);
+    assert.equal(granted.grants[0].grantee_ref_id,process.env.OWNESTO_TEST_VISITOR);
+    await button("Revoke Test visitor").click();
+    await page.getByLabel("I reviewed the sale and the access consequences").check();
+    const revoked=(await throughGateway("Confirm revocation","sales-room-revoke")).data;
+    assert.ok(revoked.grants[0].revoked_at);
+    await button("Remove Synthetic sales certificate").click();
+    await page.getByLabel("I reviewed the sale and the access consequences").check();
+    const removed=(await throughGateway("Confirm file removal","sales-room-remove")).data;
+    assert.deepEqual(removed.documents,[]);
+    assert.equal((await throughGateway("Refresh data room","sales-room")).data.room.id,room.id);
+    await button("Manage sale status").click();
+    await page.getByLabel("Sale action").selectOption("CANCEL");
+    await page.getByLabel("Reason code").fill("OWNER_WITHDREW");
+    await page.getByLabel(/I reviewed the sale/).check();
+    const ended=(await throughGateway("Confirm sale status","sales-end")).data;
+    assert.equal(ended.id,opened.id);
+    assert.equal(ended.status,"CANCELLED");
+    await wait(page.getByText(/Reason · Owner withdrew/i));
+    const updated=(await throughGateway("Sales register","sales-list")).data;
+    assert.equal(updated.items[0].id,opened.id);
+    const final=(await throughGateway("Review sale "+opened.id.slice(-8),"sales-read")).data;
+    assert.equal(final.status,"CANCELLED");
+  }
+  {
+    const places=(await throughGateway("Property passports","passport-places")).data.items;
+    const source=places.find(p=>p.name==="Ownesto Browser Test Apartment");
+    assert.ok(source.property_id&&source.property&&source.content);
+    const passport=(await throughGateway("Passport for Ownesto Browser Test Apartment","passport-read")).data.view;
+    assert.equal(passport.property_id,source.source_property_id);
+    assert.equal(passport.audience,"OWNER");
+    assert.equal(passport.sections.ownership_verified,true);
+    for(const tab of ["Report offers","Shared access","Risk cases","Legal reviews"]){
+      assert.deepEqual((await throughGateway(tab,"passport-read")).data.items,[]);
+    }
+    await button("Request or update review").click();
+    await page.getByLabel("Note for reviewer").fill("Review the certificate for this rental.");
+    await button("Attach document").click();
+    const extraUpload=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/passport-upload");
+    await page.getByLabel("Passport document").setInputFiles({
+      name:"additional-review.pdf",mimeType:"application/pdf",
+      buffer:Buffer.from("%PDF-1.7\n"+"Synthetic extra evidence ".repeat(120))
+    });
+    const extraReference=(await (await extraUpload).json()).data.media.media_id;
+    const ready=button("Remove document 1");
+    for(let i=0;i<30&&!await ready.isVisible();i++){
+      const scan=button("Check document status");
+      if(await scan.isVisible())await scan.click();
+      await delay(500);
+    }
+    await wait(ready);
+    await page.getByLabel(/Evidence references/).fill(certificateReference);
+    await page.getByLabel(/I have checked the property/).check();
+    const review=(await throughGateway("Confirm request legal review","passport-review")).data;
+    assert.equal(review.property_id,source.source_property_id);
+    assert.equal(review.state,"REQUESTED");
+    assert.ok(review.evidence.includes(certificateReference)&&review.evidence.includes(extraReference));
+    await wait(page.getByText("Review the certificate for this rental.",{exact:true}));
+    await throughGateway("Shared access","passport-read");
+    await button("Share passport").click();
+    const grantee=process.env.OWNESTO_TEST_VISITOR;
+    assert.ok(grantee);
+    await page.getByLabel("Recipient account reference").fill(grantee);
+    await page.getByLabel("Purpose of access").fill("Test buyer review");
+    await page.getByLabel(/Access ends/).fill(new Date(Date.now()+4*86400000).toISOString().slice(0,16));
+    await page.getByLabel(/I have checked the property/).check();
+    const requested=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/passport-share");
+    await button("Confirm share passport").click();
+    const initial=await requested;
+    let shared;
+    if(initial.status()===403){
+      assert.equal((await initial.json()).error.code,"STEP_UP_REQUIRED");
+      if(Math.floor(Date.now()/30000)===enrollmentWindow)await delay(30500-Date.now()%30000);
+      if(Date.now()%30000>26000)await delay(4300);
+      await enterCode(authenticatorCode(secret.trim()));
+      await wait(page.getByText(/Security confirmed. Check the details/));
+      shared=(await throughGateway("Confirm share passport","passport-share")).data;
+    }else{
+      assert.equal(initial.status(),200);
+      shared=(await initial.json()).data;
+    }
+    assert.equal(shared.grantee_id,grantee);
+    assert.equal(shared.property_id,source.source_property_id);
+    await button("End access").click();
+    await page.getByLabel(/I have checked the property/).check();
+    const ended=(await throughGateway("Confirm end access","passport-end")).data;
+    assert.equal(ended.id,shared.id);
+    assert.equal(ended.end_reason,"REVOKED");
+    await wait(page.getByText(/Revoked · /i));
+  }
+  {
+    const sites=(await throughGateway("Construction projects","project-places")).data.items;
+    const site=sites.find(p=>p.name==="Ownesto Browser Test Apartment");
+    assert.ok(site?.create&&site.decide);
+    await button("Projects at Ownesto Browser Test Apartment").click();
+    await button("New project").click();
+    await page.getByLabel("Scope of work").fill("Rebuild the courtyard steps");
+    await page.getByLabel("Contractor account").fill(process.env.OWNESTO_TEST_CONTRACTOR);
+    await page.getByLabel("Independent inspector account").fill(process.env.OWNESTO_TEST_INSPECTOR);
+    await page.getByLabel("Spending ceiling (NGN)").fill("41230.17");
+    await page.getByLabel(/Authority ends/).fill(new Date(Date.now()+4*86400000).toISOString().slice(0,16));
+    const check=page.getByLabel(/I have checked the project/);
+    await check.check();
+    const proposal=(await throughGateway("Propose project","project-propose")).data;
+    assert.equal(proposal.property_id,site.source_property_id);
+    assert.equal(proposal.budget_minor,4123017);
+    assert.equal(proposal.state,"PENDING");
+    assert.equal((await throughGateway("Refresh project","project-read")).data.digest,proposal.digest);
+    await button("Review ceiling").click();
+    await page.getByLabel("Decision reason").fill("Reviewed the site scope");
+    await check.check();
+    const approved=(await throughGateway("Approve ceiling","project-approve")).data;
+    assert.equal(approved.id,proposal.id);
+    assert.equal(approved.state,"APPROVED");
+    await button("Project payments").click();
+    const noPayables=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/project-payables");
+    await button("View approved payables").click();
+    const unpaid=await noPayables;
+    assert.equal(unpaid.status(),409);
+    assert.equal((await unpaid.json()).error.code,"PROJECT_CHARGE_CHANGED");
+    assert.equal(await button("Prepare charge").count(),0);
+    await button("Back to project").click();
+    const noReceipt=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/project-handover");
+    await button("Review handover").click();
+    const missing=await noReceipt;
+    assert.equal(missing.status(),409);
+    assert.equal((await missing.json()).error.code,"SUPPLY_CHANGED");
+    assert.equal(await button("Review acceptance").count(),0);
+    await button("Back to projects").click();
+    await page.getByLabel("Project authority reference").fill(proposal.id);
+    assert.equal((await throughGateway("Open project","project-read")).data.digest,approved.digest);
+    await button("Revoke authority").click();
+    await page.getByLabel("Decision reason").fill("Project cancelled before procurement");
+    await check.check();
+    const revoked=(await throughGateway("Revoke authority","project-revoke")).data;
+    assert.equal(revoked.id,proposal.id);
+    assert.equal(revoked.state,"REVOKED");
+  }
+  {
+    const sites=(await throughGateway("Orders and suppliers","supply-sites")).data.items;
+    const site=sites.find(p=>p.name==="Ownesto Browser Test Apartment");
+    assert.ok(site?.create&&site.approve);
+    const orders=(await throughGateway("Supplies for Ownesto Browser Test Apartment","supply-ledger")).data;
+    assert.deepEqual(orders.items,[]);
+    const materials=(await throughGateway("Find suppliers","supply-catalogue")).data;
+    assert.deepEqual(materials.items,[]);
+    await button("Request by service reference").click();
+    // This disposable reference is absent from the artisan service. Approval
+    // must not be reported as a successful booking or trigger collection.
+    await page.getByLabel("Service listing reference").fill(process.env.OWNESTO_TEST_CONTRACTOR);
+    await page.getByLabel("Listing revision").fill("1");
+    await page.getByLabel("Property type").fill("APARTMENT");
+    await page.getByLabel("Service region").fill("LAGOS");
+    await page.getByLabel("Work requested").fill("Inspect courtyard drainage");
+    await page.getByLabel("Maximum spend (NGN)").fill("5210.80");
+    await page.getByLabel(/Request deadline/).fill(new Date(Date.now()+4*86400000).toISOString().slice(0,16));
+    const check=page.getByLabel(/I have checked the property and supplier/);
+    await check.check();
+    const proposal=(await throughGateway("Submit proposal","supply-create")).data;
+    assert.equal(proposal.property_id,site.source_property_id);
+    assert.equal(proposal.terms.amount_minor,521080);
+    assert.equal(proposal.state,"PENDING");
+    assert.equal((await throughGateway("Refresh order","supply-order")).data.digest,proposal.digest);
+    await button("Authorise order").click();
+    await check.check();
+    const approved=(await throughGateway("Confirm authorise order","supply-review")).data;
+    assert.equal(approved.id,proposal.id);
+    assert.equal(approved.state,"AUTHORIZED");
+    assert.equal(approved.provider,undefined);
+    await button("Send and reconcile").click();
+    await check.check();
+    const result=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/supply-reconcile");
+    await button("Confirm send and reconcile").click();
+    const response=await result;
+    assert.ok([404,409].includes(response.status()),"Missing supplier must be refused, received "+response.status());
+    const reread=(await throughGateway("Refresh order","supply-order")).data;
+    assert.equal(reread.state,"AUTHORIZED");
+    assert.equal(reread.payment,undefined);
+    assert.equal(reread.provider,undefined);
+    await button("Back to supplies").click();
+    await button("Requests for quotes").click();
+    await button("New quote request").click();
+    const date=days=>new Date(Date.now()+days*86400000).toISOString().slice(0,16);
+    await page.getByLabel("Delivery region").fill("NG-LA");
+    await page.getByLabel("Budget ceiling (NGN)").fill("24500.01");
+    await page.getByLabel(/Bids close/).fill(date(3));
+    await page.getByLabel("Supplier workspace references").fill(process.env.OWNESTO_TEST_CONTRACTOR);
+    await page.getByLabel("Material type reference").fill(process.env.OWNESTO_TEST_INSPECTOR);
+    await page.getByLabel("Specification",{exact:true}).fill("Cement for test courtyard");
+    await page.getByLabel("Quantity",{exact:true}).fill("2");
+    await page.getByRole("combobox",{name:"Measure",exact:true}).selectOption("BAG");
+    await page.getByLabel(/Delivery due/).fill(date(6));
+    const rfq=(await throughGateway("Save quote request","supply-tender-new")).data;
+    assert.equal(rfq.grant.property_id,site.source_property_id);
+    assert.equal(rfq.grant.budget_minor,2450001);
+    assert.equal(rfq.state,"PROPOSED");
+    assert.equal((await throughGateway("Refresh quote request","supply-tender-read")).data.grant.digest,rfq.grant.digest);
+    await button("Approve publication").click();
+    await page.getByLabel(/I authorise publication/).check();
+    const publication=(await throughGateway("Confirm publication","supply-tender-approve")).data;
+    assert.equal(publication.state,"APPROVED");
+    assert.equal(publication.grant.id,rfq.grant.id);
+    // A contractor account is not an eligible supplier workspace.
+    const rejected=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/supply-tender-sync");
+    await button("Send approved request").click();
+    assert.equal((await rejected).status(),409);
+    const latest=(await throughGateway("Refresh quote request","supply-tender-read")).data;
+    assert.equal(latest.state,"APPROVED");
+    assert.equal(latest.supplier,undefined);
+  }
+  const places=(await throughGateway("Customer inbox","customer-properties")).data;
+  assert.ok(places.items.some(r=>r.name==="Ownesto Browser Test Apartment"&&r.property_id&&r.source_property_id));
+  const conversations=(await throughGateway("Open Ownesto Browser Test Apartment","customer-conversations")).data;
+  assert.deepEqual(conversations.items,[]);
+  assert.deepEqual((await throughGateway("Customer reviews","customer-reviews")).data.items,[]);
+  await wait(page.getByText("No customer reviews for this property."));
   await throughGateway("Listings", "owner-listings");
   await button("Create listing").click();
   await page.getByLabel("Listing title").fill("Ikeja garden apartment");
@@ -487,6 +787,57 @@ try {
   const visitOutcome=await throughGateway("Complete viewing","viewing-outcome");
   assert.equal(visitOutcome.data.status,"COMPLETED");
   assert.ok(visitOutcome.data.attendance.length>=2);
+  const attachLeaseFile=async(label,number)=>{
+    const picker=page.getByLabel(label,{exact:true});
+    const area=picker.locator("../..");
+    await picker.setInputFiles({name:"test-lease-"+number+".pdf",mimeType:"application/pdf",
+      buffer:Buffer.from("%PDF-1.7\n"+("Synthetic lease evidence "+number).repeat(100))});
+    for(let i=0;i<30;i++){
+      if(await area.getByText(/^Document · Ready/).isVisible())return;
+      const check=area.getByRole("button",{name:"Check document status"});
+      if(await check.isVisible())await check.click();
+      await delay(700);
+    }
+    throw new Error("Agreement document scan did not confirm readiness");
+  };
+  {
+  const record=await fetch(capture+"/marketplace-conversation",{method:"POST",body:visitOutcome.data.id});
+  assert.equal(record.status,201,"Marketplace conversation and review");
+  await throughGateway("Customer inbox","customer-properties");
+  const inbox=(await throughGateway("Open Ownesto Browser Test Apartment","customer-conversations")).data;
+  assert.equal(inbox.items[0].record_id,visitOutcome.data.id);
+  const startedThread=(await throughGateway("Read conversation","customer-thread")).data;
+  assert.equal(startedThread.messages[0].body,"Could you confirm the floor plan?");
+  assert.equal((await throughGateway("Mark read through this page","customer-change")).data.conversation.unread,0);
+  await page.getByLabel("Email or phone to share").fill("test@example.test");
+  await page.getByLabel(/Allow this customer/).check();
+  const shared=(await throughGateway("Share contact","customer-change")).data.conversation;
+  assert.equal(shared.i_shared_contact,true);
+  assert.equal(shared.their_contact,null);
+  await page.getByLabel(/Stop future sharing/).check();
+  assert.equal((await throughGateway("Withdraw contact","customer-change")).data.conversation.i_shared_contact,false);
+  await page.getByLabel("Message",{exact:true}).fill("Here is the floor plan.");
+  await button("Attach PDF or image").click();
+  await attachLeaseFile("Attachment 1",0);
+  const reply=(await throughGateway("Send message","customer-change")).data;
+  assert.equal(reply.messages[0].files,1);
+  assert.equal(reply.messages[0].mine,true);
+  await throughGateway("Check attachment 1","customer-download");
+  await wait(page.getByRole("link",{name:/Open temporary link/}));
+  await page.getByLabel(/Local time within/).fill(new Date(Date.now()+2*86400000).toISOString().slice(0,16));
+  await page.getByLabel("Topic",{exact:true}).fill("Floor plan discussion");
+  assert.equal((await throughGateway("Request call","customer-change")).data.calls[0].state,"ASKED");
+  await button("Cancel call").click();
+  assert.equal((await throughGateway("Confirm · Cancel","customer-change")).data.calls[0].state,"CANCELLED");
+  await button("Back to conversations").click();
+  const reviewList=(await throughGateway("Customer reviews","customer-reviews")).data;
+  assert.equal(reviewList.items[0].record_id,visitOutcome.data.id);
+  await button("Reply publicly").click();
+  await page.getByLabel("Public response").fill("Thank you for visiting.");
+  await page.getByLabel("Publish my response").check();
+  assert.equal((await throughGateway("Post public reply","customer-answer")).data.response,"Thank you for visiting.");
+  await wait(page.getByText(/Thank you for visiting/));
+  }
   const rentals=await throughGateway("Applications","applications");
   assert.equal(rentals.data.items[0].listing_id,confirmation.data.id);
   await page.getByRole("button",{name:/Test Applicant/}).click();
@@ -521,19 +872,6 @@ try {
   await page.getByLabel("Rent collection").selectOption("OFF_PLATFORM");
   await page.getByLabel("Deposit handling").selectOption("NONE");
   await page.getByLabel("Deposit amount").fill("0");
-  const attachLeaseFile=async(label,number)=>{
-    const picker=page.getByLabel(label,{exact:true});
-    const area=picker.locator("../..");
-    await picker.setInputFiles({name:"test-lease-"+number+".pdf",mimeType:"application/pdf",
-      buffer:Buffer.from("%PDF-1.7\n"+("Synthetic lease evidence "+number).repeat(100))});
-    for(let i=0;i<30;i++){
-      if(await area.getByText(/^Document · Ready/).isVisible())return;
-      const check=area.getByRole("button",{name:"Check document status"});
-      if(await check.isVisible())await check.click();
-      await delay(700);
-    }
-    throw new Error("Agreement document scan did not confirm readiness");
-  };
   await page.getByLabel("Start date").fill(new Date(Date.now()-86400000).toISOString().slice(0,10));
   await attachLeaseFile("Completed agreement",1);
   const version=await throughGateway("Save agreement version","agreement-edit");
@@ -604,6 +942,27 @@ try {
   await page.getByLabel("The tenant has taken possession.").check();
   const activeLease=(await throughGateway("Record move-in","lease-move-in")).data;
   assert.equal(activeLease.status,"ACTIVE");
+  {
+    const ask=await fetch(capture+"/marketplace-works",{method:"POST",body:activeLease.id});
+    assert.equal(ask.status,201,"Tenant works request");
+    await throughGateway("Customer inbox","customer-properties");
+    const requests=(await throughGateway("Tenant works requests","tenant-works")).data;
+    assert.equal(requests.items[0].tenancy_id,activeLease.id);
+    await button("Grant permission").click();
+    await page.getByLabel("Expiry date",{exact:true}).fill(new Date(Date.now()+14*86400000).toISOString().slice(0,10));
+    await page.getByLabel("Conditions (optional)").fill("Use removable fittings only.");
+    await page.getByLabel(/Confirm · Grant permission/).check();
+    const granted=(await throughGateway("Record works decision","tenant-works-answer")).data;
+    assert.equal(granted.state,"GRANTED");
+    await button("Revoke permission").click();
+    await page.getByLabel("Reason for decision").fill("Revised building safety assessment.");
+    await page.getByLabel(/Confirm · Revoke permission/).check();
+    const revoked=(await throughGateway("Record works decision","tenant-works-answer")).data;
+    assert.equal(revoked.state,"REVOKED");
+    await wait(page.getByText(/^Revoked · /));
+    await throughGateway("Tenancies","owner-tenancies");
+    assert.equal((await byPrefix(/^Open tenancy/,"owner-tenancy")).id,lease.id);
+  }
   await throughGateway("Access inventory","lease-keys");
   await page.getByLabel("Item label").fill("Garden entrance");
   await page.getByLabel("Quantity issued").fill("2");
@@ -983,11 +1342,379 @@ try {
   assert.equal((await throughGateway("Confirm change decision","mandate-answer")).data.state,"ACCEPTED");
   await wait(page.getByText("Change accepted."));
   await wait(page.getByText("Scope · Accepted",{exact:true}));
+  const issued=(await throughGateway("Invoices","professional-invoices")).data.items;
+  assert.equal(issued.length,1);
+  assert.equal(issued[0].mandate_id,mandate.id);
+  const statement=(await throughGateway("Open invoice "+issued[0].number,"professional-invoice")).data;
+  assert.equal(statement.total_minor,5000000);
+  assert.equal(statement.charges.length,1);
+  const invoiceCharge=(await throughGateway("Review charge 1","professional-charge")).data;
+  assert.equal(invoiceCharge.state,"PROPOSED");
+  assert.equal(invoiceCharge.id,statement.charges[0].id);
+  await button("Dispute charge").click();
+  await page.getByLabel("Reason",{exact:true}).fill("Clarify registry fees in this line.");
+  await page.getByLabel(/I reviewed this charge/).check();
+  assert.ok((await throughGateway("Confirm charge dispute","professional-dispute")).data.disputed_at);
+  await button("Withdraw dispute").click();
+  await page.getByLabel("Reason",{exact:true}).fill("Cost breakdown confirmed.");
+  await page.getByLabel(/I reviewed this charge/).check();
+  assert.equal((await throughGateway("Confirm dispute withdrawal","professional-dispute")).data.disputed_at,null);
+  await button("Decline charge").click();
+  await page.getByLabel("Reason",{exact:true}).fill("Reissue with full billing address.");
+  await page.getByLabel(/I reviewed this charge/).check();
+  assert.equal((await throughGateway("Confirm charge rejection","professional-consent")).data.state,"DECLINED");
+  await button("Back to invoice").click();
+  await button("All invoices").click();
+  await button("Back to mandate").click();
+  const questions=(await throughGateway("Questions","mandate-register")).data;
+  assert.ok(questions.items.some(q=>q.mandate_id===mandate.id&&q.side==="PROVIDER"&&q.state==="OPEN"));
+  await button("Answer question").click();
+  await page.getByLabel("Your answer").fill("Begin with the Lagos Lands Registry.");
+  assert.equal((await throughGateway("Send answer","mandate-reply")).data.state,"ANSWERED");
+  await wait(page.getByText("Answer sent.",{exact:true}));
+  await button("Ask a question").click();
+  await page.getByLabel("Your question").fill("When will the search report be available?");
+  const asked=(await throughGateway("Send question","mandate-ask")).data;
+  assert.equal(asked.side,"CLIENT");
+  assert.equal(asked.mandate_id,mandate.id);
+  await wait(page.getByText("Question sent.",{exact:true}));
+  await button("Back to mandate").click();
+  for(const name of ["Safety warnings","Work approvals"]){
+    assert.deepEqual((await throughGateway(name,"mandate-register")).data.items,[]);
+    await button("Back to mandate").click();
+  }
+  const docs=(await throughGateway("Documents","room-documents")).data.items;
+  assert.ok(docs.some(d=>d.label==="Survey drawing"&&d.mandate_id===mandate.id));
+  await button("Review document Survey drawing").click();
+  await page.getByLabel("Choose private document").setInputFiles({name:"test-survey.pdf",mimeType:"application/pdf",
+      buffer:Buffer.from("%PDF-1.7\n"+"Survey drawing sample.".repeat(80))});
+  const started=await throughGateway("Upload for scanning","room-upload");
+  const refreshed=page.getByText("Scan status · Ready");
+  for(let i=0;i<30;i++){
+    if(await refreshed.isVisible())break;
+    const check=button("Check scan status");
+    if(await check.isVisible())await check.click();
+    await page.waitForTimeout(500);
+  }
+  await wait(refreshed);
+  await page.getByLabel("Document source").fill("Test survey copy");
+  await page.getByRole("checkbox",{name:/I can share this file/}).check();
+  const shared=(await throughGateway("Share document","room-attach")).data;
+  assert.equal(shared.media_id,started.data.media_id);
+  assert.equal(shared.state,"PROVIDED");
+  await wait(page.getByText("Survey drawing · Provided · Revision 1"));
+  await button("Review document Survey drawing").click();
+  await page.getByLabel("Reason for opening").fill("Confirm the survey drawing");
+  const fileGrant=(await throughGateway("Request document access","room-file")).data;
+  assert.equal(fileGrant.sha256,shared.sha256);
+  await wait(page.getByRole("link",{name:"Open private document"}));
+  await button("All documents").click();
+  await button("Back to mandate").click();
   await button("End mandate").click();
   await page.getByLabel("Reason for ending").fill("Test title search is no longer needed.");
   await page.getByRole("checkbox",{name:/I reviewed this decision for/}).check();
   assert.equal((await throughGateway("Confirm termination","mandate-end")).data.state,"TERMINATED");
   await wait(page.getByText("Mandate terminated."));
+  await button("All mandates").click();
+  await button("Back to professionals").click();
+  const consentPage=(await throughGateway("Report consent","report-consents")).data;
+  assert.equal(consentPage.write,true);
+  assert.deepEqual(consentPage.items,[]);
+  await button("Back to professionals").click();
+  const delivered=(await throughGateway("Delivered reports","delivered-reports")).data.items;
+  assert.equal(delivered.length,1);
+  assert.equal(delivered[0].mandate_id,mandate.id);
+  const proof=(await throughGateway("Read report Report on the property","delivered-report")).data;
+  assert.equal(proof.intact,true);
+  await wait(page.getByText("Two tiles are missing."));
+  await button("Ask for correction").click();
+  await page.getByLabel("Question or correction").fill("Which registry reference supports this finding?");
+  assert.equal((await throughGateway("Send question","report-question")).data.id,proof.id);
+  await wait(page.getByText("Which registry reference supports this finding?"));
+  await button("Acknowledge report").click();
+  await page.getByRole("checkbox",{name:/I received revision/}).check();
+  assert.equal((await throughGateway("Confirm receipt","report-receipt")).data.id,proof.id);
+  await wait(page.getByText(/^Receipt confirmed/));
+  await button("All delivered reports").click();
+  await button("Back to professionals").click();
+  await wait(heading("Quote requests"));
+  await button("Find professionals").click();
+  await throughGateway("View service Independent successor review","professional-offering");
+  await button("Request a quote").click();
+  await page.getByLabel("Your name").fill("Test Owner");
+  await page.getByLabel("Purpose of the work").fill("Second title review");
+  await page.getByLabel("Scope of work").fill("Independently review the prior survey drawing and registry findings.");
+  const successorRequest=(await throughGateway("Send quote request","professional-request")).data;
+  assert.equal((await fetch(capture+"/successor-offer",{method:"POST",body:successorRequest.id})).status,201);
+  await throughGateway("Review request Second title review","proposal-detail");
+  await wait(page.getByText("I searched my records and asked my colleagues about this matter."));
+  await button("Accept quote").click();
+  await page.getByLabel("Signing capacity").fill("Property owner");
+  await page.getByLabel("Full name",{exact:true}).fill("Test Owner");
+  await page.getByRole("checkbox",{name:/I reviewed this decision for/}).check();
+  const nextMandate=(await throughGateway("Confirm accept quote","proposal-accept")).data;
+  assert.equal(nextMandate.request_id,successorRequest.id);
+  assert.equal((await fetch(capture+"/successor-begin",{method:"POST",body:nextMandate.id})).status,201);
+  await button("Back to requests").click();
+  await throughGateway("Mandates","mandates");
+  await throughGateway("Open mandate Search the property title","mandate");
+  await button("Hand over files").click();
+  await button("Choose appointment").click();
+  await page.getByLabel(/Survey drawing/).check();
+  await button("Choose reports").click();
+  await page.getByLabel(/Report on the property/).check();
+  await button("Review handover").click();
+  await page.getByLabel("Reason for handover").fill("Second opinion on the registry findings");
+  await page.getByLabel(/I checked the receiving/).check();
+  const handover=(await throughGateway("Confirm file handover","mandate-handover")).data;
+  assert.equal(handover.from_mandate,mandate.id);
+  assert.equal(handover.to_mandate,nextMandate.id);
+  assert.deepEqual(handover.report_ids,[proof.id]);
+  assert.deepEqual(handover.evidence_ids,[shared.id]);
+  await wait(page.getByText(/Handover recorded/));
+  await button("Back to mandate").click();
+  await button("Service feedback").click();
+  await button("Review finished work").click();
+  for(const name of ["Communication","Timeliness","Clarity","Professionalism","Quality"])await page.getByRole("combobox",{name,exact:true}).selectOption("4");
+  await page.getByLabel("Comment (optional)").fill("The report was delivered for independent review.");
+  await page.getByRole("checkbox",{name:/I reviewed this action/}).check();
+  const clientReview=(await throughGateway("Confirm review finished work","client-review")).data;
+  assert.equal(clientReview.state,"PUBLISHED");
+  assert.equal(clientReview.show_comment,false);
+  await button("Withdraw review").click();
+  await page.getByRole("checkbox",{name:/I reviewed this action/}).check();
+  assert.equal((await throughGateway("Confirm withdraw review","client-withdraw")).data.state,"WITHDRAWN");
+  await button("Open complaint").click();
+  await page.getByLabel("Complaint category").selectOption("REPORT_QUALITY");
+  await page.getByLabel("What happened?").fill("The survey reference needs to appear with the report findings.");
+  await page.getByLabel("Requested resolution").fill("Clarify the survey drawing reference.");
+  await page.getByLabel(/Survey drawing/).check();
+  await page.getByRole("checkbox",{name:/I reviewed this action/}).check();
+  const complaint=(await throughGateway("Confirm open complaint","client-complain")).data;
+  assert.equal(complaint.state,"OPEN");
+  assert.deepEqual(complaint.evidence_ids,[shared.id]);
+  await button("Back to mandate").click();
+  await button("All mandates").click();
+  await button("Back to professionals").click();
+  const complaints=(await throughGateway("My complaints","client-complaints")).data;
+  assert.ok(complaints.items.some(x=>x.id===complaint.id));
+  await button("Withdraw complaint").click();
+  await page.getByLabel("Decision note (optional)").fill("Resolved during review.");
+  await page.getByRole("checkbox",{name:/I reviewed this action/}).check();
+  assert.equal((await throughGateway("Confirm withdraw complaint","client-settle")).data.state,"WITHDRAWN");
+  await wait(page.getByText(/Complaint · Withdrawn/));
+  await button("Back to professionals").click();
+  const appointments=(await throughGateway("Professional appointments","practice-calendar")).data;
+  assert.equal(appointments.items[0].mandate_id,nextMandate.id);
+  await button("Review time").click();
+  await page.getByLabel(/I have authority to grant/).check();
+  await page.getByLabel("Permitted areas").fill("Garden boundary only");
+  await page.getByLabel(/I reviewed this time and entry grant/).check();
+  assert.equal((await throughGateway("Confirm time and grant entry","practice-answer")).data.state,"CONFIRMED");
+  await wait(page.getByText("Confirmed",{exact:true}));
+  await button("Cancel appointment").click();
+  await page.getByLabel("Cancellation reason").fill("Access no longer required");
+  await page.getByLabel(/I reviewed this cancellation/).check();
+  assert.equal((await throughGateway("Confirm cancellation","practice-answer")).data.state,"CANCELLED");
+  await wait(page.getByText("Cancelled",{exact:true}));
+  await button("Back to professionals").click();
+  const timeline=(await throughGateway("Work timeline","practice-timeline")).data;
+  assert.ok(timeline.steps.some(s=>s.id===appointments.items[0].id&&s.state==="CANCELLED"));
+  assert.ok(timeline.steps.some(s=>s.kind==="WORK_HANDOVER"&&s.mandate_id===nextMandate.id));
+  // The pending transfer restricts the property. Finish professional work on the active property first.
+  {
+    await throughGateway("Listings","owner-listings");
+    await button("Create listing").click();
+    await page.getByLabel("Transaction type").selectOption("SALE");
+    await page.getByLabel("Listing title").fill("Garden flat for sale");
+    await page.getByLabel("Description").fill("Two bedrooms near the garden entrance for sale.");
+    const listing=(await throughGateway("Save listing draft","owner-create-listing")).data;
+    await wait(heading("Garden flat for sale"));
+    await page.getByLabel("Title document type").fill("CERTIFICATE_OF_OCCUPANCY");
+    await throughGateway("Save details","owner-edit-listing");
+    await page.getByLabel("Base price in NGN").fill("90000000");
+    await page.getByLabel("Rate period").selectOption("TOTAL");
+    await page.getByLabel("Payment cycle").selectOption("ONE_TIME");
+    await throughGateway("Save base price","listing-set-price");
+    await throughGateway("Availability","listing-availability");
+    await page.getByLabel("Availability note").fill("Ready for sale");
+    await throughGateway("Save availability","listing-window");
+    await wait(page.getByText("Availability recorded"));
+    await throughGateway("Confirm saved availability","listing-confirm");
+    await button("Manage media").click();
+    for(let i=0;i<5;i++)await page.getByRole("checkbox",{name:new RegExp("Test garden "+i)}).check();
+    await throughGateway("Save listing media","listing-photos");
+    await wait(button("Manage media"));
+    const readiness=await throughGateway("Preview listing","listing-preview");
+    assert.ok(readiness.data.publishable,"Sale readiness failed for "+readiness.data.problems.map(v=>v.code).join(", "));
+    await button("Review publication").click();
+    await throughGateway("Publish listing","listing-transition");
+    assert.equal((await fetch(capture+"/marketplace-buy",{method:"POST",body:listing.id})).status,201);
+    const all=(await throughGateway("Sales","sales-list")).data;
+    const sale=all.items.find(r=>r.listing_id===listing.id&&r.status==="OFFERING");
+    assert.ok(sale,"Buyer offer should open a sale for this listing");
+    await throughGateway("Review sale "+sale.id.slice(-8),"sales-read");
+    const acknowledge=()=>page.getByLabel("I have checked the sale terms and confirm this decision").check();
+    const update=async(label,route)=>{
+      await acknowledge();
+      const nextRead=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/sales-read");
+      const answer=await throughGateway("Confirm "+label,route);
+      const read=await nextRead;
+      assert.equal(read.status(),200);
+      assert.equal(answer.data.id,sale.id);
+      return answer.data;
+    };
+    await button("Accept offer").click();
+    await page.getByLabel("Settlement method").selectOption("OFF_PLATFORM");
+    const accepted=await update("accept offer","sales-offer");
+    assert.equal(accepted.status,"OFFER_ACCEPTED");
+    assert.equal(accepted.agreed_price_minor,9000000000);
+    for(const entry of accepted.milestones.filter(m=>m.required_for_completion)){
+      const row=page.locator(".customer-row").filter({has:heading(entry.title)});
+      await row.getByRole("button",{name:"Record evidence",exact:true}).click();
+      await page.getByLabel("Milestone document 1").setInputFiles({
+        name:entry.code+".pdf",mimeType:"application/pdf",
+        buffer:Buffer.from("%PDF-1.7\n"+("Synthetic sale test only "+entry.code+" ").repeat(120))
+      });
+      for(let i=0;i<30&&await button("Confirm record evidence").isDisabled();i++){
+        if(await button("Check document status").isVisible())await button("Check document status").click();
+        await delay(500);
+      }
+      const result=await update("record evidence","sales-milestone");
+      const saved=result.milestones.find(m=>m.id===entry.id);
+      assert.equal(saved.evidence_media_ids.length,1);
+      if(entry.kind==="PAYMENT"){
+        assert.equal(saved.status,"AWAITING_CONFIRMATION");
+        assert.equal((await fetch(capture+"/marketplace-balance",{method:"POST",body:sale.id})).status,200);
+        const current=(await throughGateway("Refresh sale","sales-read")).data;
+        assert.equal(current.milestones.find(m=>m.id===entry.id).status,"SATISFIED");
+      }else assert.equal(saved.status,"SATISFIED");
+    }
+    for(const stage of ["DUE_DILIGENCE","CONTRACTING","CONDITIONS_PENDING","CLOSING","COMPLETED"]){
+      await button("Advance sale").click();
+      assert.equal((await update("advance sale","sales-advance")).status,stage);
+    }
+    await button("Open ownership transfer").click();
+    await page.getByLabel("Buyer email address").fill("sale-buyer@example.test");
+    await page.getByLabel("Confirm buyer address").fill("sale-buyer@example.test");
+    await acknowledge();
+    const sent=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/sales-transfer");
+    await button("Confirm open ownership transfer").click();
+    let answer=await sent;
+    let transfer;
+    if(answer.status()===403){
+      assert.equal((await answer.json()).error.code,"STEP_UP_REQUIRED");
+      if(Date.now()%30000>26000)await delay(4300);
+      await enterCode(authenticatorCode(secret.trim()));
+      await wait(page.getByText(/Security confirmed. Check the details/));
+      transfer=(await throughGateway("Confirm open ownership transfer","sales-transfer")).data;
+    }else{
+      assert.equal(answer.status(),200);
+      transfer=(await answer.json()).data;
+    }
+    assert.equal(transfer.sale_id,sale.id);
+    assert.equal(transfer.recipient_accepted,false);
+    await wait(page.getByText(/Buyer acceptance and platform review/));
+    const invitations=await throughGateway("Ownership transfers","transfer-incoming");
+    assert.deepEqual(invitations.data,[]);
+    const checkTransfer=()=>page.getByLabel("I have checked the property, recipient and consequences").check();
+    await button("Pending transfers").click();
+    const current=(await throughGateway("Review Ownesto Browser Test Apartment","transfer-current")).data.item;
+    assert.equal(current.id,transfer.id);
+    assert.equal(current.status,"OPEN");
+    assert.equal(current.sale_id,sale.id);
+    await button("Cancel transfer").click();
+    await checkTransfer();
+    const cancelled=(await throughGateway("Confirm cancel transfer","transfer-cancel")).data;
+    assert.equal(cancelled.status,"CANCELLED");
+    await button("Review Ownesto Browser Test Apartment").click();
+    await button("Open transfer").click();
+    await page.getByLabel("Transfer type").selectOption("TRANSFER");
+    await page.getByLabel("Recipient account email").fill("test-recipient@example.test");
+    await page.getByLabel("Confirm recipient email").fill("test-recipient@example.test");
+    await checkTransfer();
+    const opened=(await throughGateway("Confirm open transfer","transfer-open")).data;
+    assert.equal(opened.status,"OPEN");
+    assert.notEqual(opened.id,cancelled.id);
+    await button("Review Ownesto Browser Test Apartment").click();
+    await button("Cancel transfer").click();
+    await checkTransfer();
+    const restored=(await throughGateway("Confirm cancel transfer","transfer-cancel")).data;
+    assert.equal(restored.id,opened.id);
+    assert.equal(restored.status,"CANCELLED");
+    await wait(button("Review Ownesto Browser Test Apartment"));
+  }
+  {
+    const invited=await throughGateway("Co-ownership and consent","rights-invites");
+    assert.deepEqual(invited.data,[]);
+    const votes=await throughGateway("My decisions","rights-mine");
+    assert.deepEqual(votes.data,[]);
+    await throughGateway("Property parties","owner-properties");
+    const accountParties=await throughGateway("Review Ownesto Browser Test Apartment","rights-parties");
+    assert.equal(accountParties.data.primary.status,"VERIFIED");
+    const check=()=>page.getByLabel("I have checked the property, terms and authority").check();
+    await button("Add a party").click();
+    await page.getByLabel("Role on property").selectOption("AUTHORIZED_REPRESENTATIVE");
+    await page.getByLabel("Full name",{exact:true}).fill("Test delegate");
+    await page.getByLabel("Invitee email").fill("delegate@example.test");
+    await page.getByLabel("Authority expires (local time)").fill(new Date(Date.now()+7*86400000).toISOString().slice(0,16));
+    await page.getByLabel("property.view",{exact:true}).check();
+    await check();
+    const added=(await throughGateway("Confirm add a party","rights-add")).data;
+    assert.equal(added.status,"INVITED");
+    assert.deepEqual(added.capabilities,["property.view"]);
+    await button("Remove Test delegate").click();
+    await check();
+    const removed=(await throughGateway("Confirm remove party","rights-remove")).data;
+    assert.equal(removed.id,added.id);
+    assert.equal(removed.status,"REVOKED");
+    await throughGateway("Consent history","rights-history");
+    await button("Request consent").click();
+    await page.getByLabel("Proposed action").selectOption("OWNERSHIP_TRANSFER");
+    await check();
+    const refusal=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/rights-request");
+    await button("Confirm request consent").click();
+    const answer=await refusal;
+    assert.equal(answer.status(),422);
+    assert.equal((await answer.json()).error.code,"NO_CONSENT_REQUIRED");
+    await wait(page.getByText(/There are no other principals/));
+  }
+  {
+    const current=(await throughGateway("Disputes","case-list")).data;
+    assert.deepEqual(current,[]);
+    const check=()=>page.getByLabel("I confirm this case action").check();
+    await throughGateway("New dispute","owner-properties");
+    await page.getByRole("combobox",{name:"Property",exact:true}).selectOption({index:1});
+    await page.getByRole("combobox",{name:"Issue category"}).selectOption("SERVICE_QUALITY");
+    await page.getByLabel("What happened?").fill("Test only. Check the synthetic handover record.");
+    await check();
+    const opened=(await throughGateway("Confirm open dispute","case-open")).data;
+    assert.equal(opened.status,"OPEN");
+    await wait(button("Add information"));
+    await button("Add information").click();
+    await page.getByLabel("Additional information").fill("Attaching the test handover.");
+    await button("Attach evidence").click();
+    await page.getByLabel("Case document 1").setInputFiles({
+      name:"case-test.pdf",mimeType:"application/pdf",
+      buffer:Buffer.from("%PDF-1.7\n"+("Synthetic case test only ").repeat(120))
+    });
+    for(let i=0;i<30&&await button("Confirm add information").isDisabled();i++){
+      if(await button("Check document status").isVisible())await button("Check document status").click();
+      await delay(500);
+    }
+    await check();
+    const added=(await throughGateway("Confirm add information","case-update")).data;
+    assert.equal(added.id,opened.id);
+    assert.ok(added.evidence.some(e=>e.media_id)&&added.evidence.some(e=>e.note==="Attaching the test handover."));
+    await wait(button("Withdraw dispute"));
+    const refreshed=(await throughGateway("Refresh case","case-read")).data;
+    assert.equal(refreshed.version,added.version);
+    await button("Withdraw dispute").click();await check();
+    const closed=(await throughGateway("Confirm withdraw dispute","case-update")).data;
+    assert.equal(closed.status,"WITHDRAWN");
+    await wait(page.getByRole("heading",{name:/Withdrawn/}));
+    assert.equal(await button("Add information").count(),0);
+  }
   await button("Switch workspace").click();
   await wait(heading("Your workspaces"));
   await button("Create a company").click();
@@ -1006,6 +1733,12 @@ try {
   await button("Save company details").click();
   await wait(button("Open verification case"));
   await button("Confirm recent sign-in").click();
+  await page.getByLabel("Security method").selectOption("SMS");
+  const unavailableCode=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/ownesto/step-up-challenge");
+  await button("Send security code").click();
+  assert.equal((await unavailableCode).status(),422,"Unverified SMS must be refused");
+  await wait(page.getByText(/This method is unavailable for this sign-in/));
+  await page.getByLabel("Security method").selectOption("TOTP");
   // Never reuse the authenticator time step consumed by enrollment.
   if (Math.floor(Date.now() / 30_000) === enrollmentWindow) await delay(30_500 - Date.now() % 30_000);
   if (Date.now() % 30_000 > 26_000) await delay(4300);
@@ -1062,6 +1795,75 @@ try {
   await wait(page.getByRole("button", { name: /Ownesto Browser Test Company.*representative/i }));
 
   await page.getByRole("button", { name: /Ownesto Browser Test Company.*representative/i }).click();
+  await throughGateway("My authority","my-authority");
+  await wait(heading("Approval queue"));
+  await wait(page.getByText("No visible requests on this page."));
+  {
+    const policies=(await throughGateway("Approval policies","policy-list")).data;
+    assert.equal(policies.offset,0);
+    await button("New policy").click();
+    await page.getByLabel("Threshold in minor units").fill("1450000");
+    await page.getByLabel("Currency code",{exact:true}).fill("NGN");
+    await page.getByLabel(/I reviewed the scope and requirements/).check();
+    const created=(await throughGateway("Save and activate policy","policy-save")).data;
+    assert.equal(created.policy.version,1);
+    assert.equal(created.policy.action,"COMMERCIAL_EXPENSE_APPROVAL");
+    assert.equal(created.policy.threshold_minor,1450000);
+    assert.equal(created.policy.levels[0].require_mfa,true);
+    const checked=(await throughGateway("Refresh policy","policy-detail")).data;
+    assert.equal(checked.policy.id,created.policy.id);
+    await button("Revise policy").click();
+    await page.getByLabel("Approvers required",{exact:true}).fill("2");
+    await page.getByLabel(/I reviewed the scope and requirements/).check();
+    const revised=(await throughGateway("Activate new revision","policy-save")).data;
+    assert.equal(revised.policy.version,2);
+    assert.equal(revised.policy_key,created.policy_key);
+    assert.equal(revised.policy.levels[0].count,2);
+    await button("Deactivate policy").click();
+    await page.getByLabel(/I reviewed this version/).check();
+    const inactive=(await throughGateway("Confirm policy change","policy-status")).data;
+    assert.equal(inactive.policy.id,revised.policy.id);
+    assert.equal(inactive.policy.active,false);
+    await button("All policies").click();
+    await button("Back to my authority").click();
+  }
+  await throughGateway("Company structure","company-units");
+  const levels=["region","branch","department","team"];
+  for(const [index,level] of levels.entries()){
+    await button("Add "+level).click();
+    const label=level[0].toUpperCase()+level.slice(1)+" name";
+    const title="Lagos "+level;
+    await page.getByLabel(label).fill(title);
+    if(level==="branch"){
+      await page.getByLabel("Time zone",{exact:true}).fill("Africa/Lagos");
+      await page.getByLabel("Operating currency").fill("NGN");
+    }
+    await page.getByLabel(/I reviewed the company/).check();
+    const created=(await throughGateway("Save "+level,"company-save-unit")).data;
+    assert.equal(created.name,title);
+    assert.equal(created.version,1);
+    await button("Edit "+level).click();
+    await page.getByLabel(label).fill(title+" west");
+    await page.getByLabel(/I reviewed the company/).check();
+    const updated=(await throughGateway("Save "+level,"company-save-unit")).data;
+    assert.equal(updated.id,created.id);
+    assert.equal(updated.version,2);
+    await wait(heading(title+" west"));
+    const plural=level==="branch"?"branches":level+"s";
+    await throughGateway("Back to "+plural,"company-units");
+    assert.equal((await throughGateway("Open "+title+" west","company-unit")).data.id,created.id);
+    if(index<3)await wait(button("Add "+levels[index+1]));
+  }
+  await button("Back to my authority").click();
+  const members=(await throughGateway("Staff handovers","staff-directory")).data;
+  const mine=members.items.find(v=>v.status==="ACTIVE");
+  assert.ok(mine);
+  const ownRecord=(await throughGateway("Open employee "+mine.email,"staff-record")).data;
+  assert.equal(ownRecord.record.staff_id,mine.staff_id);
+  assert.equal(ownRecord.self,true);
+  assert.deepEqual(ownRecord.choices,[]);
+  await wait(page.getByText("No handover on file."));
+  await button("Overview").click();
   await button("Team and access").click();
   await wait(heading("Team and access"));
   await button("Choose a role to invite staff").click();
@@ -1078,6 +1880,83 @@ try {
   assert.equal((await denied).status(), 403, "Staff changes after activation require an independent approval");
   await button("Cancel").click();
   await button("Settings").click();
+  {
+    const preferences=(await throughGateway("Privacy choices","privacy-preferences")).data;
+    assert.equal(preferences.notice.version,"test-v1");
+    await button("Review Product analytics").click();
+    await wait(page.getByText(/Synthetic notice for isolated process tests/));
+    await page.getByLabel("I confirm this privacy choice for the selected purpose").check();
+    const granted=(await throughGateway("Confirm consent","privacy-consent")).data;
+    assert.equal(granted.decision,"GRANTED");
+    await button("Withdraw Product analytics").click();
+    await page.getByLabel("I confirm this privacy choice for the selected purpose").check();
+    const withdrawn=(await throughGateway("Confirm withdrawal","privacy-consent")).data;
+    assert.equal(withdrawn.decision,"WITHDRAWN");
+    await throughGateway("Data requests","privacy-list");
+    await button("New data request").click();
+    await page.getByRole("combobox",{name:"Request type",exact:true}).selectOption("CORRECTION");
+    await page.getByLabel("What should the review team know?").fill("Test only. Check spelling on the synthetic owner account.");
+    await page.getByLabel("I confirm this correction request").check();
+    const created=(await throughGateway("Submit data request","privacy-open")).data;
+    assert.ok(["VERIFIED_REQUESTER","SUBMITTED"].includes(created.status));
+    const viewed=(await throughGateway("Refresh data request","privacy-read")).data;
+    assert.equal(viewed.id,created.id);
+    assert.equal(viewed.request_type,"CORRECTION");
+    const records=(await throughGateway("Data requests","privacy-list")).data;
+    assert.ok(records.some(r=>r.id===created.id));
+    await button("Close privacy details").click();
+  }
+  {
+    const status=(await throughGateway("Check account eligibility","owner-eligibility")).data;
+    assert.deepEqual(status.gates.map(g=>g.action).sort(),["LISTING_PUBLISH","OWNERSHIP_TRANSFER","PAYOUT","SALE"]);
+    await button("Close personal details").click();
+    const initial=(await throughGateway("Edit owner profile","owner-profile")).data;
+    assert.equal(status.account_id,initial.account_id);
+    await page.getByLabel("Preferred name",{exact:true}).fill("Ownesto test owner");
+    await page.getByLabel("Language codes").fill("en-NG, yo");
+    await page.getByRole("checkbox",{name:"Captions",exact:true}).check();
+    const updated=(await throughGateway("Save owner profile","owner-profile-save")).data;
+    assert.equal(updated.version,initial.version+1);
+    assert.deepEqual(updated.languages,["en-NG","yo"]);
+    assert.ok(updated.accessibility_needs.includes("CAPTIONS"));
+    assert.equal(updated.public_profile,false);
+    assert.equal((await throughGateway("Reload saved profile","owner-profile")).data.preferred_name,"Ownesto test owner");
+    await button("Close personal details").click();
+    assert.deepEqual((await throughGateway("Private contacts","owner-contacts")).data,[]);
+    await button("Add private contact").click();
+    await page.getByLabel("Contact name",{exact:true}).fill("Emergency test contact");
+    await page.getByLabel("Contact email",{exact:true}).fill("test-neighbour@example.test");
+    const added=(await throughGateway("Save private contact","owner-contact-add")).data;
+    assert.equal(added.contact_type,"EMERGENCY");
+    assert.equal(added.verified,false);
+    const list=(await throughGateway("Reload contacts","owner-contacts")).data;
+    assert.equal(list[0].id,added.id);
+    await button("Remove contact").click();
+    assert.equal((await throughGateway("Confirm contact removal","owner-contact-remove")).data.id,added.id);
+    assert.deepEqual((await throughGateway("Reload contacts","owner-contacts")).data,[]);
+    await button("Close personal details").click();
+  }
+  const currentSessions=await throughGateway("Active sessions","security-sessions");
+  assert.ok(currentSessions.data.some(s=>s.current));
+  const knownDevices=await throughGateway("Sign-in devices","security-devices");
+  assert.ok(Array.isArray(knownDevices.data));
+  const activityLog=await throughGateway("Security activity","security-events");
+  assert.ok(activityLog.data.items.length>0);
+  const factors=await throughGateway("Sign-in methods","security-methods");
+  assert.equal(factors.data.totp_enabled,true);
+  const devices=await throughGateway("Manage push devices","push-devices");
+  assert.deepEqual(devices.data,[]);
+  await wait(page.getByText("No active push devices.",{exact:true}));
+  await button("Close devices").click();
+  const quietToggle=page.getByRole("checkbox",{name:"Quiet hours"});
+  await quietToggle.check();
+  const quietSave=await throughGateway("Save preferences","save-notifications");
+  assert.deepEqual(quietSave.data.quiet_hours,{start:"22:00",end:"07:00",timezone:"Africa/Lagos"});
+  assert.deepEqual(quietSave.data.always_on_categories,["SECURITY"]);
+  await wait(page.getByText("Preferences saved.",{exact:true}));
+  await quietToggle.uncheck();
+  assert.equal((await throughGateway("Save preferences","save-notifications")).data.quiet_hours,null);
+  await wait(page.getByText("Preferences saved.",{exact:true}));
   const own = await throughGateway("Manage linked accounts","links-identity");
   assert.equal(own.data.status,"ASSIGNED");
   assert.equal(own.data.can_link,true);
@@ -1120,9 +1999,18 @@ try {
     await freshFactor();
     await wait(page.getByText(/Enter the code sent to your new phone number/));
   }
-  const telephoneCode = await newCode("", "phone");
+  let telephoneCode = await newCode("", "phone");
   await enterCode(telephoneCode);
   await wait(page.getByText("Your phone number was confirmed."));
+  await button("Link previous identity").click();
+  await page.getByLabel("Security method").selectOption("SMS");
+  const stepUpTicket=(await throughGateway("Send security code","step-up-challenge")).data;
+  assert.equal(stepUpTicket.channel,"SMS");
+  telephoneCode=await newCode(telephoneCode,"phone");
+  await page.getByLabel("One-time code").fill(telephoneCode);
+  await throughGateway("Confirm current account","step-up");
+  await wait(page.getByLabel("Previous company email"));
+  await button("Cancel linking").click();
   const signOut = page.waitForResponse((response) =>
     new URL(response.url()).pathname === "/api/ownesto/logout");
   await button("Sign out").click();

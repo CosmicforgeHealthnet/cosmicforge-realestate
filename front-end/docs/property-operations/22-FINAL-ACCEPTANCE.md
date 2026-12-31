@@ -76,3 +76,65 @@ Maintenance adds 15 mapped personal operations, 11 with signed browser evidence.
 4,871 classified. Of 1,932 required routes, 294 have web mappings, 295 have Flutter mappings, 221 have some gateway evidence, 1,637 have neither platform mapped. This inventory does not imply journey or device verification.
 
 Personal mandate reads, acceptance of a proposed scope revision and termination now have signed browser evidence. The professional walkthrough checks are frontend tests. INTERNAL_BLOCKER_REMAINS.
+
+4,960 classified operations. 1,949 required including 11 background operations. 308 web mappings, 309 Flutter mappings and 1,640 with neither. 225 have a gateway evidence entry. INTERNAL_BLOCKER_REMAINS.
+
+Professional billing checkpoint · INTERNAL_BLOCKER_REMAINS. 4,960 classified, 1,949 required including background, 326 web mappings, 327 Flutter mappings, 235 with some gateway evidence and 1,622 unmapped required. These are operation counts, not full journey passes.
+
+My authority checkpoint · INTERNAL_BLOCKER_REMAINS. 330 web mappings, 331 Flutter mappings, 237 rows with some gateway evidence, 1,618 required operations unmapped.
+
+Professional report checkpoint · INTERNAL_BLOCKER_REMAINS. 340 web mappings, 341 Flutter mappings, 241 rows with some gateway evidence, 1,608 required operations unmapped.
+
+Professional document checkpoint · INTERNAL_BLOCKER_REMAINS. 354 web mappings, 355 Flutter mappings, 248 rows with some gateway evidence and 1,594 required operations unmapped.
+
+Handover maps two more operations. 1,592 required operations still lack mappings. INTERNAL_BLOCKER_REMAINS.
+
+Professional quality maps fourteen more operations. Signed handover evidence added. 370 web and 371 Flutter mappings across 1,949 required operations. 1,578 remain unmapped. INTERNAL_BLOCKER_REMAINS.
+
+4,960 classified operations, 1,949 required. 376 web and 377 mobile mappings. 257 rows have gateway evidence. 1,572 required operations unmapped. INTERNAL_BLOCKER_REMAINS.
+
+4,960 classified operations. 1,949 required including 11 background operations. 392 web and 393 mobile mappings, 273 rows with gateway evidence, 1,556 without mappings. Signed hierarchy verification covers creation, listing, detail and rename. Parent moves and signed lifecycle coverage remain open. INTERNAL_BLOCKER_REMAINS.
+
+Staff checkpoint · INTERNAL_BLOCKER_REMAINS. 4,960 classified operations. 1,949 required including 11 background operations. 398 web and 399 Flutter mappings, 275 with some gateway evidence. 1,550 remain unmapped. See 19 for the limits of the signed checks.
+
+Account protection · INTERNAL_BLOCKER_REMAINS. All 4,960 operations classified. 1,949 required including 11 background operations. 409 web and 410 Flutter mappings, 282 with some gateway evidence. 1,539 remain unmapped. See 19 for actual test scope.
+
+INTERNAL_BLOCKER_REMAINS · After reconciliation with 78843191 the register contains 4,960 classified operations, 1,949 required including background work, 423 mapped to web, 424 mapped to Flutter and 1,525 without either mapping. 297 have some signed evidence. This includes partial responses and empty registers. Signed web and Android evidence, platform limitations and pending CI are recorded separately.
+
+### Security method reconciliation
+
+4,960 classified, 1,949 required including background. Web maps 424, Flutter maps 425, 1,524 have neither mapping and 299 rows carry some gateway evidence. These counts do not measure complete journeys. INTERNAL_BLOCKER_REMAINS.
+
+Property passports and professional report consent add 26 web and Flutter mappings. Of 4,960 classified operations, 1,949 require integration. 450 have web mappings, 451 have Flutter mappings, 308 have some gateway evidence and 1,498 have neither client mapped. See 19 for exact signed coverage. INTERNAL_BLOCKER_REMAINS.
+
+J16 project authority and schedule — 4,960 classified, 1,949 required, 462 web and 463 Flutter mappings, 1,486 without either mapping, 312 with gateway evidence. The signed personal journey covers proposing, reading, approving and revoking a project, not schedule approval. INTERNAL_BLOCKER_REMAINS.
+
+J16 handover, evidence, defects and aftercare add 14 client mappings. 4,960 classified, 1,949 required, 476 web, 477 Flutter, 1,472 without either mapping, 312 with gateway evidence for a successful flow. Negative handover evidence is separate. INTERNAL_BLOCKER_REMAINS.
+
+INTERNAL_BLOCKER_REMAINS. Project payment checkpoint covers 494 web and 495 Flutter mappings out of 1,949 required operations. 312 have some gateway evidence. Check 12 for outcomes including refusals. Native financial verification and 1,454 required operations without a client mapping remain.
+
+INTERNAL_BLOCKER_REMAINS. Supplier checkpoint adds 19 mappings for a total of 513 web and 514 Flutter. 318 of 1,949 required rows have some gateway evidence, including limited and negative cases. 1,435 rows lack a client mapping. Supplier checkout and full device testing are outstanding.
+
+INTERNAL_BLOCKER_REMAINS. Orders and suppliers now covers temporary manager handover and revocation, short-lived artisan access, missed visits, private evidence review, acceptance or rework, complaints, eligible appeals and completed work reviews. Entry secrets are transient. Acceptance is separate from payment. Added 12 mappings for J11, J13 and J23. Across 4,960 classified operations, 1,949 are required, 525 mapped on web, 526 on Flutter, 1,423 missing both and 318 with gateway evidence. Web lint and production build passed. Desktop and mobile Chromium visit fixtures passed 10/10 in 41s. Flutter analysis and six focused tests passed. Disposable PostgreSQL supply suites passed seven owner tests in 35.536s and six company tests in 88.506s. Signed browser and device confirmation for populated visits remains open.
+
+INTERNAL_BLOCKER_REMAINS. J14 adds nine supplier quote routes on web and Flutter. Browser fixtures passed 10/10 in 55.6s on desktop and phone layouts, including restricted approval, company pagination entry, overspend, fractional kobo and separately proposed purchases. Eight focused Flutter tests and analysis passed. Web lint and build passed. An initial selector failure and a subsequent real response mismatch were corrected. Go nil IDs encode as JSON null on personal proposals. TestOwnestoBrowserRegistrationRealProcess passed in 169.72s on disposable local services, PostgreSQL and Redis. Personal proposal, read and authorisation passed. Reconciliation refused an unknown supplier with 409 and the request remained approved without a publication. No positive provider bid, company publication, charge or native RFQ is certified. Inventory and directory checks passed with 4,960 classified operations, 1,949 required, 534 web and 535 Flutter mappings, 1,414 missing both and 322 with gateway evidence including negative results.
+
+INTERNAL_BLOCKER_REMAINS. J21 gained seven policy integrations on web and Flutter. The generated list covers 93 governed actions and their mandatory approver permissions. CI now checks for changes. Four isolated Chromium tests passed in 33.3s including permission refusal and NGN display. Two Flutter tests passed, with clean analysis. After fixing a TypeScript confirmation event type, web lint and build passed. Signed TestOwnestoBrowserRegistrationRealProcess passed in 199.19s for company list, creation, read, amendment and deactivation on disposable local services. Currency display was improved after the signed build and verified separately in browser fixtures. No signed native or secondary scope evidence. Of 4,960 classified operations, 1,949 are required. Web maps 541, Flutter 542, 1,407 lack both and 327 have gateway evidence including refusals. The previous RFQ checkpoint passed all four Ownesto frontend jobs in [run 52857679263](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52857679263).
+
+INTERNAL_BLOCKER_REMAINS. J14/J21 adds independent review requests for publication, pending company orders and quoted artisan work. The server re-reads the supplier record and policy, binds the digest, amount, version, company and requester, and returns a request to track in My authority. No automatic decision or checkout. Web lint and build, ten focused Chromium cases (37.4s), nine Flutter tests and Flutter analysis passed. The new evaluation and submission paths use isolated fixtures. A signed company tender, eligible supplier and independent reviewer remain needed. Inventory checks passed with 4,960 classified, 1,949 required, 542 web mappings, 543 Flutter mappings, 1,406 missing both and 327 with signed gateway evidence including refusals.
+
+INTERNAL_BLOCKER_REMAINS. Personal profile, contacts and eligibility now have signed browser evidence. Of 1,949 required operations, 548 have web mappings, 549 have Flutter mappings and 333 have gateway evidence recorded. 1,400 still need both client mappings. Native, business, cross-service and release checks remain open.
+
+INTERNAL_BLOCKER_REMAINS. After personal sales reconciliation 4,960 classified, 1,945 required, 554 web and 555 Flutter mappings, 339 rows with gateway evidence, 1,390 lacking both mappings.
+
+INTERNAL_BLOCKER_REMAINS. Personal data room checkpoint covers 560 web and 561 mobile mappings out of 1,939 required operations, with 345 gateway evidence entries. Native data room verification remains open.
+
+INTERNAL_BLOCKER_REMAINS. Personal seller checkpoint has 564 web and 565 mobile mappings and 349 rows of gateway evidence. Remaining owner and company workflows, signed native coverage and full acceptance remain open.
+
+INTERNAL_BLOCKER_REMAINS. Personal ownership changes checkpoint has 570 web and 571 mobile mappings, 353 with gateway evidence and 1,368 remaining unmapped required rows.
+
+INTERNAL_BLOCKER_REMAINS. Personal rights checkpoint has 579 web and 580 Flutter mappings, 1,359 unmapped and 359 with some gateway evidence, including refusals.
+
+Six privacy operations connected on both clients, five exercised through the local signed browser workflow. INTERNAL_BLOCKER_REMAINS.
+
+J23 adds four personal operations with signed browser evidence. Also reconciled 34 duplicate application routes using the service route inventory, dispatch tests and professional_work.go. The separate origin scope variants for approval creation and policy evaluation remain open. INTERNAL_BLOCKER_REMAINS.

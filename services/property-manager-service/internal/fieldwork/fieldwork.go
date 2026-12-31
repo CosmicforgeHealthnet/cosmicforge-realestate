@@ -58,7 +58,7 @@ func (m *Module) Routes() []api.Route {
 		a(p, "/inspection-templates/{template_id}/versions", 201, versionInput{}, m.createVersion, "Publish a new immutable checklist version."),
 		a(p, "/field-tasks", 201, taskInput{}, m.createTask, "Plan a field task on a live, fresh mandate the actor may act on (kind decides the firm capability); optional assignee within scope."),
 		a(g, "/field-tasks", 200, nil, m.listTasks, "Field tasks visible to the actor (own mandates, firm mandates, or assigned).",
-			api.Param{Name: "state"}, api.Param{Name: "mandate_id"}, api.Param{Name: "limit"}, api.Param{Name: "offset"}, api.Param{Name: "firm_id"}, api.Param{Name: "assignee_id"}, api.Param{Name: "activity", Description: "CREATED or COMPLETED with activity_day."}, api.Param{Name: "activity_day", Description: "UTC calendar date, required with activity."}, api.Param{Name: "overdue", Description: "only = past due and still open"}, api.Param{Name: "assigned", Description: "me = only tasks assigned to the actor"}),
+			api.Param{Name: "state"}, api.Param{Name: "mandate_id"}, api.Param{Name: "limit"}, api.Param{Name: "offset"}, api.Param{Name: "firm_id"}, api.Param{Name: "assignee_id"}, api.Param{Name: "activity", Description: "CREATED or COMPLETED with activity_day."}, api.Param{Name: "activity_day", Description: "UTC calendar date, required with activity."}, api.Param{Name: "open", Description: "only = exclude completed and cancelled tasks before pagination"}, api.Param{Name: "overdue", Description: "only = past due and still open"}, api.Param{Name: "assigned", Description: "me = tasks assigned to the actor, unassigned = no assignee"}),
 		a(g, "/field-tasks/{task_id}", 200, nil, m.getTask, "One task with history, evidence and inspection."),
 		a(p, "/field-tasks/{task_id}/assign", 200, assignInput{}, m.assignTask, "Assign (or reassign) to an account within scope on the mandate."),
 		a(p, "/field-tasks/{task_id}/start", 200, versionOnly{}, m.startTask, "The assignee starts work (mandate must be live)."),
@@ -76,9 +76,10 @@ func (m *Module) Routes() []api.Route {
 			api.Param{Name: "limit"}, api.Param{Name: "offset"}, api.Param{Name: "freshness"}, api.Param{Name: "q", Description: "Partial property or mandate reference, up to 36 characters."}, api.Param{Name: "firm_id"}, api.Param{Name: "source"}, api.Param{Name: "property_id"}, api.Param{Name: "state"}),
 		a(p, "/portfolio/{mandate_source}/{mandate_id}/refresh", 200, nil, m.refresh, "Verify a mandate live at its source; a live answer makes the projection fresh again."),
 		a(g, "/dashboard", 200, nil, m.dashboard, "Current counts, schedule, workload, quick actions and 60 full UTC days of task creations and completions in current scope.",
-			api.Param{Name: "from"}, api.Param{Name: "to"}, api.Param{Name: "firm_id"}),
+			api.Param{Name: "from"}, api.Param{Name: "to"}, api.Param{Name: "firm_id"},
+			api.Param{Name: "calendar_limit", Description: "Visit page size, 1–500."}, api.Param{Name: "calendar_after", Description: "Continue within the same schedule window and workspace."}, api.Param{Name: "calendar_zone", Description: "IANA zone for day totals. Defaults to UTC."}),
 		a(p, "/offline-sync", 200, offlineInput{}, m.offlineSync, "Replay offline field operations with client operation ids and expected versions; stale or unauthorised ones become reconciliation tasks."),
-		a(g, "/reconciliation-tasks", 200, nil, m.listReconciliation, "The actor's reconciliation tasks.", api.Param{Name: "state"}),
+		a(g, "/reconciliation-tasks", 200, nil, m.listReconciliation, "The actor's reconciliation tasks, with submission details only for visible current assignments.", api.Param{Name: "state"}, api.Param{Name: "firm_id"}, api.Param{Name: "limit"}, api.Param{Name: "cursor"}),
 		a(p, "/reconciliation-tasks/{reconciliation_id}/resolve", 200, resolveInput{}, m.resolveReconciliation, "Resolve (after re-applying online) or discard a reconciliation task."),
 	}
 }
@@ -307,6 +308,7 @@ func uniqueAs(err error, code, msg string) error {
 
 // Task is a field task.
 type Task struct {
+	FirmID            *ids.ID         `json:"firm_id"`
 	ID                ids.ID          `json:"id"`
 	MandateSource     string          `json:"mandate_source"`
 	MandateID         ids.ID          `json:"mandate_id"`
@@ -366,6 +368,9 @@ func scanTask(row pgx.Row) (Task, error) {
 		&t.ScheduledStart, &t.DurationMinutes, &t.Timezone, &t.DueAt, &t.StartedAt, &t.CompletedAt, &t.TemplateVersionID, &t.BlockedReason, &t.CreatedBy, &t.Version, &t.CreatedAt, &t.ownerType, &t.ownerID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return t, apperrors.NotFound("TASK_NOT_FOUND", "Task not found.")
+	}
+	if err == nil && t.ownerType == "FIRM" {
+		t.FirmID = &t.ownerID
 	}
 	return t, err
 }
@@ -601,6 +606,8 @@ func (m *Module) getTask(w http.ResponseWriter, r *http.Request) {
 }
 
 // Lists and dashboard totals must use the same time-bound staff scope.
+const openTasks = " AND t.state NOT IN ('COMPLETED','CANCELLED')"
+
 const taskVisibility = `((t.manager_owner_type='ACCOUNT' AND t.manager_owner_id=$1)
  OR (t.manager_owner_type='FIRM' AND EXISTS(
  SELECT 1 FROM staff_memberships s JOIN firm_roles ro ON ro.id=s.role_id JOIN manager_firms f ON f.id=s.firm_id
@@ -634,15 +641,24 @@ func (m *Module) listTasks(w http.ResponseWriter, r *http.Request) {
 		where += " AND t." + col + ">=$2 AND t." + col + "<$3"
 		args = append(args, day, day.AddDate(0, 0, 1))
 	}
+	if q.Has("open") {
+		if len(q["open"]) != 1 || q.Get("open") != "only" || q.Get("state") == "COMPLETED" || q.Get("state") == "CANCELLED" || q.Get("activity") == "COMPLETED" {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Choose open=only without a terminal state or completion date."))
+			return
+		}
+		where += openTasks
+	}
 	if only := q.Get("overdue"); only != "" {
 		if only != "only" {
 			domainkit.Fail(w, r, apperrors.InvalidRequest("overdue must be only."))
 			return
 		}
-		where += ` AND t.due_at<now() AND t.state NOT IN ('COMPLETED','CANCELLED')`
+		where += ` AND t.due_at<now()` + openTasks
 	}
-	if q.Get("assigned") != "" && q.Get("assigned") != "me" {
-		domainkit.Fail(w, r, apperrors.InvalidRequest("assigned must be me."))
+	if q.Get("assigned") == "unassigned" && !q.Has("assignee_id") && len(q["assigned"]) == 1 {
+		where += " AND t.assignee_id IS NULL"
+	} else if (q.Get("assigned") != "" && q.Get("assigned") != "me") || len(q["assigned"]) > 1 {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose assigned=me or unassigned without an assignee id."))
 		return
 	}
 	for _, filter := range []string{"firm_id", "assignee_id"} {
@@ -914,19 +930,24 @@ func (m *Module) readyForReview(ctx context.Context, tx pgx.Tx, t Task) error {
 		return err
 	}
 	if t.Kind == "INSPECTION" {
-		var finished bool
-		var missing int
-		err := tx.QueryRow(ctx, `SELECT i.finished_at IS NOT NULL, (SELECT count(*) FROM jsonb_array_elements(v.items) it WHERE (it->>'required')::boolean
-			AND NOT EXISTS(SELECT 1 FROM checklist_responses r WHERE r.inspection_id=i.id AND r.item_key=it->>'key'))
-			FROM inspections i JOIN checklist_versions v ON v.id=i.checklist_version_id WHERE i.task_id=$1`, t.ID).Scan(&finished, &missing)
-		if errors.Is(err, pgx.ErrNoRows) || err == nil && (!finished || missing > 0) {
-			return apperrors.Unprocessable("INSPECTION_INCOMPLETE", "Finish the inspection with every required checklist item before submitting.")
-		}
-		if err != nil {
-			return err
-		}
+		return checkInspection(ctx, tx, t.ID, true)
 	} else if n == 0 {
 		return apperrors.Unprocessable("EVIDENCE_REQUIRED", "Attach at least one evidence reference before submitting.")
+	}
+	return nil
+}
+
+func checkInspection(ctx context.Context, tx pgx.Tx, task ids.ID, requireFinish bool) error {
+	var finished bool
+	var missing int
+	err := tx.QueryRow(ctx, `SELECT i.finished_at IS NOT NULL, (SELECT count(*) FROM jsonb_array_elements(v.items) it WHERE (it->>'required')::boolean
+			AND NOT EXISTS(SELECT 1 FROM checklist_responses r WHERE r.inspection_id=i.id AND r.item_key=it->>'key'))
+			FROM inspections i JOIN checklist_versions v ON v.id=i.checklist_version_id WHERE i.task_id=$1`, task).Scan(&finished, &missing)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && (requireFinish && !finished || missing > 0) {
+		return apperrors.Unprocessable("INSPECTION_INCOMPLETE", "Finish the inspection with every required checklist item before submitting.")
+	}
+	if err != nil {
+		return err
 	}
 	return nil
 }
@@ -963,6 +984,9 @@ func (m *Module) review(w http.ResponseWriter, r *http.Request) {
 			check: func(ctx context.Context, tx pgx.Tx, t *Task, md commands.Mandate) error {
 				if t.ReviewerID == nil || *t.ReviewerID != domainkit.ActorID(ctx) {
 					return apperrors.PermissionDenied("Only the reviewer decides.")
+				}
+				if in.Decision != "COMPLETE" && in.Decision != "REWORK" {
+					return apperrors.InvalidRequest("Choose completion or rework.")
 				}
 				if in.Decision == "REWORK" && len(strings.TrimSpace(in.Note)) < 3 {
 					return apperrors.InvalidRequest("Rework needs a note explaining what to redo.")
@@ -1096,7 +1120,16 @@ func (m *Module) saveResponse(ctx context.Context, tx pgx.Tx, t Task, in respons
 		return err
 	}
 	if finished && t.State != "REWORK" {
-		return apperrors.Conflict("INSPECTION_FINISHED", "The inspection is finished.")
+		// Starting work before entering a correction must not strand the
+		// inspector with a locked answer. Reassignment clears reviewer_id,
+		// so use the task's own recorded review history.
+		var returned bool
+		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM field_task_history WHERE task_id=$1 AND to_state='REWORK')`, t.ID).Scan(&returned); err != nil {
+			return err
+		}
+		if t.State != "IN_PROGRESS" || !returned {
+			return apperrors.Conflict("INSPECTION_FINISHED", "The inspection is finished.")
+		}
 	}
 	var list []ChecklistItem
 	_ = json.Unmarshal(items, &list)
@@ -1134,9 +1167,17 @@ func (m *Module) saveResponse(ctx context.Context, tx pgx.Tx, t Task, in respons
 	if media == nil {
 		media = []ids.ID{}
 	}
+	// A correction invalidates the previously computed severity. Keep the
+	// checklist and its evidence. A photo-only rework can still use the
+	// previous finished inspection when no observation has changed.
+	if finished {
+		if _, err = tx.Exec(ctx, `UPDATE inspections SET finished_at=NULL,overall_severity=NULL WHERE id=$1`, inspection); err != nil {
+			return err
+		}
+	}
 	_, err = tx.Exec(ctx, `INSERT INTO checklist_responses(id,inspection_id,item_key,result,severity,value,note,evidence_media,recorded_at,recorded_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-		ON CONFLICT (inspection_id,item_key) DO UPDATE SET result=EXCLUDED.result,severity=EXCLUDED.severity,value=EXCLUDED.value,note=EXCLUDED.note,evidence_media=EXCLUDED.evidence_media,
-		recorded_at=EXCLUDED.recorded_at,recorded_by=EXCLUDED.recorded_by`, ids.New(), inspection, in.ItemKey, in.Result, in.Severity, nullStr(in.Value), nullStr(in.Note), media, at, domainkit.ActorID(ctx))
+		ON CONFLICT (inspection_id,item_key) DO UPDATE SET result=EXCLUDED.result,severity=EXCLUDED.severity,value=EXCLUDED.value,note=EXCLUDED.note,evidence_media=CASE WHEN $11 THEN checklist_responses.evidence_media ELSE EXCLUDED.evidence_media END,
+		recorded_at=EXCLUDED.recorded_at,recorded_by=EXCLUDED.recorded_by`, ids.New(), inspection, in.ItemKey, in.Result, in.Severity, nullStr(in.Value), nullStr(in.Note), media, at, domainkit.ActorID(ctx), in.EvidenceMedia == nil)
 	return err
 }
 
@@ -1151,6 +1192,12 @@ func (m *Module) finishInspection(w http.ResponseWriter, r *http.Request) {
 	m.rt.Command(w, r, "fieldwork.inspection.finish", nil, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		t, err := m.inspectionTask(ctx, tx, r)
 		if err != nil {
+			return domainkit.Change{}, err
+		}
+		if t.Inspection == nil {
+			return domainkit.Change{}, apperrors.Conflict("INSPECTION_NOT_STARTED", "Start the inspection first.")
+		}
+		if err := checkInspection(ctx, tx, t.ID, false); err != nil {
 			return domainkit.Change{}, err
 		}
 		tag, err := tx.Exec(ctx, `UPDATE inspections i SET finished_at=$2,overall_severity=coalesce((SELECT CASE max(CASE severity WHEN 'CRITICAL' THEN 4 WHEN 'HIGH' THEN 3 WHEN 'MEDIUM' THEN 2 WHEN 'LOW' THEN 1 ELSE 0 END)

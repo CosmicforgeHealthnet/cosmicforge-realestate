@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -25,6 +26,19 @@ import (
 // property, lifting a maintenance block, and everything once the delegation
 // is revoked.
 func TestPMJ14BusinessHotelOperationsRealProcess(t *testing.T) {
+	exerciseHotel(t, false)
+}
+func TestPropertyManagerHotelBrowserRealProcess(t *testing.T) {
+	if os.Getenv("CF_E2E_PM_BROWSER") != "1" || !consolidatePropertyOperations() {
+		t.Skip("requires built PM web, local Chromium and consolidated process fixture")
+	}
+	if only := os.Getenv("CF_E2E_PM_SUITE"); only != "" && only != "hotel-browser.mjs" {
+		t.Skip("different browser scenario")
+	}
+	exerciseHotel(t, true)
+}
+
+func exerciseHotel(t *testing.T, browser bool) {
 	p := startCrossPlatform(t)
 	b := onboardBusiness(t, p)
 	b.supplyBusiness()
@@ -182,77 +196,151 @@ func TestPMJ14BusinessHotelOperationsRealProcess(t *testing.T) {
 		b.observeManualRoomAccess(t, stay.StayID, "ISSUE")
 	}
 
-	// Guest service by the manager.
-	request := committed("HOTEL_GUEST_REQUEST", map[string]any{"reservation_id": rid, "kind": "HOUSEKEEPING", "request": "Extra pillows requested by the guest"})
-	if request["state"] != "OPEN" || request["stay_id"] != stay.StayID.String() {
-		t.Fatalf("guest request %v", request)
+	// Manager projections bind active stays, open folios and requests
+	// without leaking source policy snapshots, guest or payment identities.
+	lookup := func(path, id string) map[string]any {
+		t.Helper()
+		list := dataMap(t, p.as(manager, "GET", "/api/v1/property-manager/"+path+"?mandate_id="+mandate.String()+"&mandate_source=BUSINESS&limit=25", nil), 200)
+		for _, raw := range list["items"].([]any) {
+			row := raw.(map[string]any)
+			for _, key := range []string{"guest_id", "source_reference", "risk_status", "policy_snapshot", "corporate_contract_id", "created_by", "evidence_reference", "snapshot", "registration_reference", "guest", "payment_responsibility"} {
+				if _, found := row[key]; found {
+					t.Fatal("unnecessary manager disclosure", path, key)
+				}
+			}
+			if row["id"] == id {
+				return row
+			}
+		}
+		t.Fatal("missing record", path)
+		return nil
 	}
-	committed("HOTEL_GUEST_REQUEST", map[string]any{"reservation_id": rid, "guest_request_id": request["id"], "version": 1, "state": "RESOLVED", "request": "Pillows delivered by housekeeping"})
-
+	active := lookup("reservations", rid)
+	if active["active_stays"].([]any)[0].(map[string]any)["stay_id"] != stay.StayID.String() || active["open_folios"].([]any)[0].(map[string]any)["id"] != stay.FolioID.String() {
+		t.Fatal("incorrect room or folio")
+	}
 	// Folio: a recommendation the organisation decides; the ledger is untouched.
 	type folioView struct {
 		Items []any `json:"items"`
 	}
 	before := dataOf[folioView](t, b.must(b.owner, "GET", "/folios/"+stay.FolioID.String(), nil, 200))
-	recommendation := committed("HOTEL_FOLIO_RECOMMEND", map[string]any{"folio_id": stay.FolioID.String(), "recommendation": "Waive minibar charge: fridge was faulty on arrival", "kind": "ADJUSTMENT", "amount_minor": 2000})
-	if recommendation["state"] != "PENDING" {
-		t.Fatalf("recommendation %v", recommendation)
-	}
-	b.must(b.owner, "POST", "/manager-approval-requests/"+recommendation["id"].(string)+"/decision", map[string]any{"decision": "APPROVE", "version": recommendation["version"]}, 200)
-	if after := dataOf[folioView](t, b.must(b.owner, "GET", "/folios/"+stay.FolioID.String(), nil, 200)); len(after.Items) != len(before.Items) {
-		t.Fatalf("a manager recommendation posted to the folio: %d -> %d", len(before.Items), len(after.Items))
-	}
 
-	// Departure by the front desk, then turnover by the manager.
-	var detail struct {
-		Stay struct {
-			Version int64 `json:"version"`
-		} `json:"stay"`
-		Folio struct {
-			Version  int64  `json:"version"`
-			Currency string `json:"currency"`
-		} `json:"folio"`
-		BalanceMinor int64 `json:"balance_minor"`
-	}
-	b.must(b.owner, "GET", "/stays/"+stay.StayID.String(), nil, 200).data(t, &detail)
-	v = reservation()
-	out := map[string]any{"stay_id": stay.StayID, "version": detail.Stay.Version, "reservation_version": v.Reservation.Version, "folio_version": detail.Folio.Version, "reason": "Guest departed"}
-	if detail.BalanceMinor != 0 {
-		exposure := detail.BalanceMinor
-		if exposure < 0 {
-			exposure = -exposure
+	latest := func(action string) map[string]any {
+		t.Helper()
+		r := firstItem(t, p.as(manager, "GET", "/api/v1/property-manager/delegated-commands?action="+action+"&workspace=PERSONAL", nil))
+		if r == nil || r["state"] != "COMMITTED" || r["property_id"] != b.property.String() {
+			t.Fatal("missing hotel confirmation", action)
 		}
-		out["approval_id"] = b.approval("COMMERCIAL_PMS_DEPARTURE_DEBT", "pms:approve", "", &exposure, detail.Folio.Currency, map[string]any{"stay_id": stay.StayID, "command": withoutApproval(out)}, "PROPERTY", b.property)
+		return r["result"].(map[string]any)
 	}
-	b.must(b.owner, "POST", "/reservations/"+rid+"/check-out", out, 200)
-	if consolidatePropertyOperations() {
-		b.observeManualRoomAccess(t, stay.StayID, "REVOKE")
-	}
-	room := dataOf[struct {
-		State   string `json:"state"`
-		Version int64  `json:"version"`
-	}](t, b.must(b.owner, "GET", "/room-status/"+b.unit.String(), nil, 200))
-	if room.State != "VACANT_DIRTY" {
-		t.Fatalf("after departure the room is %s", room.State)
-	}
-	// (the manager's step-up from earlier is still within its window)
-	committed("HOTEL_ROOM_STATUS", roomStatus(b.unit, "VACANT_CLEAN", room.Version))
-	// A maintenance block can be raised; lifting it stays with the organisation.
-	committed("HOTEL_ROOM_STATUS", roomStatus(b.unit, "OUT_OF_ORDER", room.Version+1))
-	if rc := refused("HOTEL_ROOM_STATUS", roomStatus(b.unit, "VACANT_DIRTY", room.Version+2)); rc.State != "DENIED" {
-		t.Fatalf("lifting a maintenance block: %+v", rc)
-	}
+	var day string
+	var request, recommendation, validated map[string]any
+	checkRequest := func() string {
+		t.Helper()
+		if browser {
+			request = latest("HOTEL_GUEST_REQUEST")
+		}
+		if request["state"] != "OPEN" || request["stay_id"] != stay.StayID.String() {
+			t.Fatalf("guest request %v", request)
+		}
+		current := lookup("guest-requests", request["id"].(string))
+		if current["reservation_id"] != rid || current["request"] != "Extra pillows requested by the guest" {
+			t.Fatal("missing guest request context")
+		}
 
-	// Night audit: the manager validates; closing needs the organisation.
-	audit := dataOf[struct {
-		Snapshot struct {
-			Day struct {
-				Day string `json:"day"`
-			} `json:"day"`
-		} `json:"snapshot"`
-	}](t, b.must(b.owner, "POST", "/night-audit/validate", map[string]any{"property_id": b.property, "reason": "Front desk audit"}, 201))
-	day := audit.Snapshot.Day.Day
-	validated := committed("HOTEL_NIGHT_AUDIT_ACTION", map[string]any{"business_date": day, "step": "VALIDATE", "reason": "Manager night audit"})
+		return ""
+	}
+	departure := func() string {
+		t.Helper()
+		if browser {
+			recommendation = latest("HOTEL_FOLIO_RECOMMEND")
+		}
+		if resolved := lookup("guest-requests", request["id"].(string)); resolved["state"] != "RESOLVED" {
+			t.Fatal("guest request not resolved")
+		}
+		if recommendation["state"] != "PENDING" {
+			t.Fatalf("recommendation %v", recommendation)
+		}
+		b.must(b.owner, "POST", "/manager-approval-requests/"+recommendation["id"].(string)+"/decision", map[string]any{"decision": "APPROVE", "version": recommendation["version"]}, 200)
+		if after := dataOf[folioView](t, b.must(b.owner, "GET", "/folios/"+stay.FolioID.String(), nil, 200)); len(after.Items) != len(before.Items) {
+			t.Fatalf("a manager recommendation posted to the folio: %d -> %d", len(before.Items), len(after.Items))
+		}
+
+		// Departure by the front desk, then turnover by the manager.
+		var detail struct {
+			Stay struct {
+				Version int64 `json:"version"`
+			} `json:"stay"`
+			Folio struct {
+				Version  int64  `json:"version"`
+				Currency string `json:"currency"`
+			} `json:"folio"`
+			BalanceMinor int64 `json:"balance_minor"`
+		}
+		b.must(b.owner, "GET", "/stays/"+stay.StayID.String(), nil, 200).data(t, &detail)
+		v = reservation()
+		out := map[string]any{"stay_id": stay.StayID, "version": detail.Stay.Version, "reservation_version": v.Reservation.Version, "folio_version": detail.Folio.Version, "reason": "Guest departed"}
+		if detail.BalanceMinor != 0 {
+			exposure := detail.BalanceMinor
+			if exposure < 0 {
+				exposure = -exposure
+			}
+			out["approval_id"] = b.approval("COMMERCIAL_PMS_DEPARTURE_DEBT", "pms:approve", "", &exposure, detail.Folio.Currency, map[string]any{"stay_id": stay.StayID, "command": withoutApproval(out)}, "PROPERTY", b.property)
+		}
+		b.must(b.owner, "POST", "/reservations/"+rid+"/check-out", out, 200)
+		if consolidatePropertyOperations() {
+			b.observeManualRoomAccess(t, stay.StayID, "REVOKE")
+		}
+		room := dataOf[struct {
+			State   string `json:"state"`
+			Version int64  `json:"version"`
+		}](t, b.must(b.owner, "GET", "/room-status/"+b.unit.String(), nil, 200))
+		if room.State != "VACANT_DIRTY" {
+			t.Fatalf("after departure the room is %s", room.State)
+		}
+		if ended := lookup("reservations", rid); len(ended["active_stays"].([]any)) != 0 || len(ended["open_folios"].([]any)) != 0 {
+			t.Fatal("departed stay still actionable")
+		}
+		// (the manager's step-up from earlier is still within its window)
+		committed("HOTEL_ROOM_STATUS", roomStatus(b.unit, "VACANT_CLEAN", room.Version))
+		// A maintenance block can be raised; lifting it stays with the organisation.
+		committed("HOTEL_ROOM_STATUS", roomStatus(b.unit, "OUT_OF_ORDER", room.Version+1))
+		if rc := refused("HOTEL_ROOM_STATUS", roomStatus(b.unit, "VACANT_DIRTY", room.Version+2)); rc.State != "DENIED" {
+			t.Fatalf("lifting a maintenance block: %+v", rc)
+		}
+
+		// Night audit: the manager validates; closing needs the organisation.
+		audit := dataOf[struct {
+			Snapshot struct {
+				Day struct {
+					Day string `json:"day"`
+				} `json:"day"`
+			} `json:"snapshot"`
+		}](t, b.must(b.owner, "POST", "/night-audit/validate", map[string]any{"property_id": b.property, "reason": "Front desk audit"}, 201))
+		day = audit.Snapshot.Day.Day
+
+		return day
+	}
+	if browser {
+		runWithCounterparties(t, p.platformEnv, managerEmail, freeAddr(t), "hotel-browser.mjs", []counterparty{{"request", checkRequest}, {"checkout", departure}}, "PM_TEST_PROPERTY="+b.property.String())
+		validated = latest("HOTEL_NIGHT_AUDIT_ACTION")
+	} else {
+		request = committed("HOTEL_GUEST_REQUEST", map[string]any{"reservation_id": rid, "kind": "HOUSEKEEPING", "request": "Extra pillows requested by the guest"})
+
+		checkRequest()
+		current := lookup("guest-requests", request["id"].(string))
+		committed("HOTEL_GUEST_REQUEST", map[string]any{"reservation_id": current["reservation_id"], "guest_request_id": current["id"], "version": current["version"], "state": "RESOLVED", "request": "Pillows delivered by housekeeping"})
+
+		recommendation = committed("HOTEL_FOLIO_RECOMMEND", map[string]any{"folio_id": stay.FolioID.String(), "recommendation": "Waive minibar charge: fridge was faulty on arrival", "kind": "ADJUSTMENT", "amount_minor": 2000})
+
+		departure()
+		validated = committed("HOTEL_NIGHT_AUDIT_ACTION", map[string]any{"business_date": day, "step": "VALIDATE", "reason": "Manager night audit"})
+
+	}
+	night := lookup("night-audits", validated["id"].(string))
+	if night["business_date"] != day || night["snapshot_digest"] != validated["snapshot_digest"] || (night["state"] == "EXCEPTIONS" && night["can_request_close"] != false) {
+		t.Fatal("incorrect audit snapshot")
+	}
 	if validated["snapshot_digest"] == nil {
 		t.Fatalf("night audit %v", validated)
 	}

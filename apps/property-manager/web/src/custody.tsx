@@ -450,7 +450,10 @@ export function Custody({
                       sub={date(r.occurred_at)}
                     />
                     <p>{r.description}</p>
-                    <p>{r.evidence_media?.length ?? 0} supporting files</p>
+                    <p>
+                      {r.evidence_media?.length ?? 0} supporting{" "}
+                      {r.evidence_media?.length === 1 ? "file" : "files"}
+                    </p>
                     <details>
                       <summary>Add evidence</summary>
                       <Evidence incident={r.id} done={ctx.refresh} />

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'gateway.dart';
+import 'security_proof.dart';
 import 'models.dart';
 import 'portfolio_home.dart';
 import 'session_controller.dart';
@@ -31,11 +32,10 @@ class _TeamState extends State<TeamDirectory> {
   TeamRecord? selected;
   final email = TextEditingController(),
       reason = TextEditingController(),
-      approval = TextEditingController(),
-      code = TextEditingController();
+      approval = TextEditingController();
   String search = '';
   final grants = <String>{};
-  bool inherit = false, proof = false, recovery = false;
+  bool inherit = false, proof = false;
   String? intent, fingerprint;
   bool get inviting => section == TeamSection.roles;
 
@@ -49,7 +49,7 @@ class _TeamState extends State<TeamDirectory> {
 
   @override
   void dispose() {
-    for (final field in [email, reason, approval, code]) {
+    for (final field in [email, reason, approval]) {
       field.dispose();
     }
     super.dispose();
@@ -76,7 +76,7 @@ class _TeamState extends State<TeamDirectory> {
   }
 
   void clear() {
-    for (final field in [email, reason, approval, code]) {
+    for (final field in [email, reason, approval]) {
       field.clear();
     }
     selected = null;
@@ -85,7 +85,6 @@ class _TeamState extends State<TeamDirectory> {
     grants.clear();
     inherit = false;
     proof = false;
-    recovery = false;
     intent = null;
     fingerprint = null;
   }
@@ -173,16 +172,10 @@ class _TeamState extends State<TeamDirectory> {
     if (mounted) setState(() => notice = message);
   }
 
-  Future<void> confirm() async {
-    final text = code.text.trim();
-    code.clear();
-    if (text.isEmpty) return;
+  Future<void> confirm(String method, String text, String? challenge) async {
     final result = await request(
-      (s) => widget.api.confirmAccountProof(
-        s,
-        recovery ? 'RECOVERY_CODE' : 'TOTP',
-        text,
-      ),
+      (s) =>
+          widget.api.confirmAccountProof(s, method, text, challenge: challenge),
     );
     if (result == true && mounted) {
       setState(() {
@@ -268,24 +261,11 @@ class _TeamState extends State<TeamDirectory> {
       child: const Text('Cancel'),
     ),
     if (proof) ...[
-      CheckboxListTile(
-        value: recovery,
-        title: const Text('Use a recovery code'),
-        onChanged: busy
-            ? null
-            : (v) => setState(() {
-                recovery = v!;
-                code.clear();
-              }),
-      ),
-      edit(
-        recovery ? 'Recovery code' : 'One-time code',
-        code,
-        recovery ? 100 : 6,
-      ),
-      OutlinedButton(
-        onPressed: busy ? null : confirm,
-        child: const Text('Confirm security code'),
+      SecurityProof(
+        session: widget.session,
+        api: widget.api,
+        busy: busy,
+        confirm: confirm,
       ),
     ] else
       TextButton(

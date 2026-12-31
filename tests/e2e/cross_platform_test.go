@@ -289,22 +289,7 @@ func startCrossPlatformWithDelivery(t *testing.T, withOwner bool, browserOrigin 
 	s3 := s3mem.New()
 	_ = s3.CreateBucket("cf-media")
 	storage := gofakes3.New(s3).Server()
-	if browserOrigin != "" {
-		handler := storage
-		storage = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.Header.Get("Origin") == browserOrigin {
-				w.Header().Set("Access-Control-Allow-Origin", browserOrigin)
-				w.Header().Set("Vary", "Origin")
-				if r.Method == http.MethodOptions {
-					w.Header().Set("Access-Control-Allow-Methods", "PUT")
-					w.Header().Set("Access-Control-Allow-Headers", r.Header.Get("Access-Control-Request-Headers"))
-					w.WriteHeader(http.StatusNoContent)
-					return
-				}
-			}
-			handler.ServeHTTP(w, r)
-		})
-	}
+	storage = allowBrowserUpload(storage, browserOrigin)
 	s3srv := httptest.NewServer(storage)
 	t.Cleanup(s3srv.Close)
 	p.paystack = newPaystackDouble(t)
@@ -380,7 +365,7 @@ func startCrossPlatformWithDelivery(t *testing.T, withOwner bool, browserOrigin 
 			"PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService]},
 		platform.MarketplaceService: append(userTokens(platform.MarketplaceService), "MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService], "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService], "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService], "PAYMENT_SERVICE_URL", p.internal[platform.PaymentService], "PAYMENT_LEGAL_ENTITY", "cosmicforge-ng",
 			"PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService]),
-		platform.PropertyManagerService: append(userTokens(platform.PropertyManagerService), "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService],
+		platform.PropertyManagerService: append(userTokens(platform.PropertyManagerService), "PM_VISITOR_KEYS", security.RandomToken(32), "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService],
 			"ARTISAN_SERVICE_URL", p.internal[platform.ArtisanService], "PROFESSIONAL_SERVICES_SERVICE_URL", p.internal[platform.ProfessionalServicesService],
 			"ADMIN_SERVICE_URL", p.internal[platform.AdminService], "PM_SWEEP_INTERVAL", "1s", "PM_INVITATION_ACCEPT_URL", "https://manager.cross.test/invitations/accept", "VERIFICATION_SERVICE_URL", p.internal[platform.VerificationService],
 			"MEDIA_SERVICE_URL", p.internal[platform.MediaDocumentService], "PAYMENT_SERVICE_URL", p.internal[platform.PaymentService], "PAYMENT_LEGAL_ENTITY", "cosmicforge-ng"),
@@ -580,3 +565,24 @@ func TestCrossPlatformBootsEveryOwningService(t *testing.T) {
 }
 
 func serviceDelegation() serviceauth.Delegation { return serviceauth.Delegation{} }
+
+// Permit direct PUT only for the specific local browser used by this test.
+func allowBrowserUpload(storage http.Handler, browserOrigin string) http.Handler {
+	if browserOrigin != "" {
+		handler := storage
+		storage = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("Origin") == browserOrigin {
+				w.Header().Set("Access-Control-Allow-Origin", browserOrigin)
+				w.Header().Set("Vary", "Origin")
+				if r.Method == http.MethodOptions {
+					w.Header().Set("Access-Control-Allow-Methods", "PUT")
+					w.Header().Set("Access-Control-Allow-Headers", r.Header.Get("Access-Control-Request-Headers"))
+					w.WriteHeader(http.StatusNoContent)
+					return
+				}
+			}
+			handler.ServeHTTP(w, r)
+		})
+	}
+	return storage
+}

@@ -1,7 +1,13 @@
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'gateway.dart';
+import 'owner_profile.dart';
+import 'privacy.dart';
+import 'account_security.dart';
+import 'security_proof.dart';
+import 'push_devices.dart';
 import 'previous_identity.dart';
 import 'linked_accounts.dart';
 import 'models.dart';
@@ -12,10 +18,12 @@ class MobileAccountSettings extends StatefulWidget {
     super.key,
     required this.controller,
     required this.gateway,
+    this.picking,
   });
 
   final SessionController controller;
   final Gateway gateway;
+  final ValueChanged<bool>? picking;
 
   @override
   State<MobileAccountSettings> createState() => _MobileAccountSettingsState();
@@ -79,6 +87,39 @@ class _MobileAccountSettingsState extends State<MobileAccountSettings> {
                 title: const Text('Display name'),
                 subtitle: Text(name),
               ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Owner profile'),
+              subtitle: const Text('Personal details and private contacts'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: widget.controller.busy
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => OwnerProfileScreen(
+                          session: widget.controller,
+                          api: widget.gateway,
+                        ),
+                      ),
+                    ),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Privacy'),
+              subtitle: const Text('Personal owner consents and data requests'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: widget.controller.busy
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => PrivacyScreen(
+                          picking: widget.picking,
+                          session: widget.controller,
+                          api: widget.gateway,
+                        ),
+                      ),
+                    ),
+            ),
             for (final kind in ContactKind.values)
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -149,6 +190,44 @@ class _MobileAccountSettingsState extends State<MobileAccountSettings> {
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
+            title: const Text('Account security'),
+            subtitle: const Text(
+              'Sessions, devices, activity and sign-in methods.',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: widget.controller.busy
+                ? null
+                : () => showModalBottomSheet<void>(
+                    context: context,
+                    useSafeArea: true,
+                    isScrollControlled: true,
+                    builder: (_) => SecuritySheet(
+                      session: widget.controller,
+                      api: widget.gateway,
+                    ),
+                  ),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Push devices'),
+            subtitle: const Text(
+              'Review or stop alerts on registered devices.',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: widget.controller.busy
+                ? null
+                : () => showModalBottomSheet<void>(
+                    context: context,
+                    useSafeArea: true,
+                    isScrollControlled: true,
+                    builder: (_) => PushDeviceSheet(
+                      session: widget.controller,
+                      api: widget.gateway,
+                    ),
+                  ),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
             title: const Text('Notification preferences'),
             subtitle: const Text(
               'Choose which account, transaction and activity updates you receive.',
@@ -190,7 +269,6 @@ class _ContactSheet extends StatefulWidget {
 class _ContactSheetState extends State<_ContactSheet> {
   final _form = GlobalKey<FormState>();
   final _value = TextEditingController(), _code = TextEditingController();
-  String _method = 'TOTP';
   String? _challenge;
   bool _busy = false, _stepUp = false;
   Problem? _problem;
@@ -224,7 +302,11 @@ class _ContactSheetState extends State<_ContactSheet> {
     }
   }
 
-  Future<void> _submit() async {
+  Future<void> _submit([
+    String? method,
+    String? proof,
+    String? challengeId,
+  ]) async {
     if (_busy || !_form.currentState!.validate()) return;
     setState(() {
       _busy = true;
@@ -235,8 +317,9 @@ class _ContactSheetState extends State<_ContactSheet> {
         final valid = await widget.controller.canonicalRequest(
           (session) => widget.gateway.confirmAccountProof(
             session,
-            _method,
-            _code.text.trim(),
+            method!,
+            proof!,
+            challenge: challengeId,
           ),
         );
         if (!mounted) return;
@@ -271,7 +354,6 @@ class _ContactSheetState extends State<_ContactSheet> {
   @override
   Widget build(BuildContext context) {
     final input = _stepUp || _challenge != null;
-    final recovery = _stepUp && _method == 'RECOVERY_CODE';
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         24,
@@ -301,52 +383,26 @@ class _ContactSheetState extends State<_ContactSheet> {
             if (_stepUp) ...[
               const Text('Confirm your identity to change this contact.'),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: _method,
-                decoration: const InputDecoration(labelText: 'Security method'),
-                items: const [
-                  DropdownMenuItem(
-                    value: 'TOTP',
-                    child: Text('Authenticator app'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'RECOVERY_CODE',
-                    child: Text('Recovery code'),
-                  ),
-                ],
-                onChanged: _busy
-                    ? null
-                    : (value) => setState(() {
-                        _method = value!;
-                        _code.clear();
-                      }),
+              SecurityProof(
+                session: widget.controller,
+                api: widget.gateway,
+                busy: _busy,
+                confirm: _submit,
               ),
-            ],
-            if (input)
+            ] else if (input)
               TextFormField(
-                key: ValueKey(recovery),
                 controller: _code,
                 enabled: !_busy,
-                decoration: InputDecoration(
-                  labelText: recovery ? 'Recovery code' : 'One-time code',
-                ),
-                keyboardType: recovery
-                    ? TextInputType.text
-                    : TextInputType.number,
-                autofillHints: recovery
-                    ? null
-                    : const [AutofillHints.oneTimeCode],
-                inputFormatters: recovery
-                    ? null
-                    : [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(6),
-                      ],
-                validator: (value) => recovery
-                    ? ((value ?? '').trim().isEmpty
-                          ? 'Enter a recovery code.'
-                          : null)
-                    : (value?.length != 6 ? 'Enter the six-digit code.' : null),
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'One-time code'),
+                keyboardType: TextInputType.number,
+                autofillHints: const [AutofillHints.oneTimeCode],
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(6),
+                ],
+                validator: (value) =>
+                    value?.length != 6 ? 'Enter the six-digit code.' : null,
               )
             else
               TextFormField(
@@ -361,16 +417,17 @@ class _ContactSheetState extends State<_ContactSheet> {
                 validator: widget.kind.validate,
               ),
             const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _busy ? null : _submit,
-              child: Text(
-                _busy
-                    ? 'Working…'
-                    : input
-                    ? 'Confirm code'
-                    : 'Send confirmation code',
+            if (!_stepUp)
+              FilledButton(
+                onPressed: _busy ? null : _submit,
+                child: Text(
+                  _busy
+                      ? 'Working…'
+                      : input
+                      ? 'Confirm code'
+                      : 'Send confirmation code',
+                ),
               ),
-            ),
             if (_challenge != null && !_stepUp)
               TextButton(
                 onPressed: _busy
@@ -412,7 +469,6 @@ class _NotificationSheetState extends State<_NotificationSheet> {
     'PUSH': 'Push',
     'EMAIL': 'Email',
     'SMS': 'Text message',
-    'WHATSAPP': 'WhatsApp',
   };
 
   @override
@@ -423,17 +479,148 @@ class _NotificationSheetState extends State<_NotificationSheet> {
     });
   }
 
+  final zone = TextEditingController();
+  final _scroll = ScrollController();
+  String? _validation;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    zone.dispose();
+    super.dispose();
+  }
+
+  void _editHours(Map<String, dynamic>? value) {
+    setState(() {
+      _quietHours = value;
+      _saved = false;
+      _changed = true;
+      _validation = null;
+    });
+  }
+
+  Future<void> _time(String name) async {
+    final quiet = _quietHours;
+    if (quiet == null) return;
+    final value = (quiet[name] as String).split(':');
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: int.parse(value.first),
+        minute: int.parse(value.last),
+      ),
+      helpText: name == 'start' ? 'Start quiet hours' : 'End quiet hours',
+    );
+    if (!mounted || time == null || _quietHours != quiet) return;
+    String two(int v) => v.toString().padLeft(2, '0');
+    _editHours({...quiet, name: '${two(time.hour)}:${two(time.minute)}'});
+  }
+
+  List<Widget> quietControls() => [
+    const Divider(height: 28),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: const Text('Quiet hours'),
+      subtitle: const Text(
+        'Delay non-critical push alerts and text messages during a daily time window.',
+      ),
+      value: _quietHours != null,
+      onChanged: _busy
+          ? null
+          : (active) {
+              zone.text = active ? 'Africa/Lagos' : '';
+              _editHours(
+                active
+                    ? {'start': '22:00', 'end': '07:00', 'timezone': zone.text}
+                    : null,
+              );
+            },
+    ),
+    if (_quietHours case final quiet?) ...[
+      Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          for (final name in ['start', 'end'])
+            OutlinedButton.icon(
+              onPressed: _busy ? null : () => _time(name),
+              icon: const Icon(Icons.schedule),
+              label: Text(
+                '${name == "start" ? "Start" : "End"} · ${quiet[name]}',
+              ),
+            ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: zone,
+        enabled: !_busy,
+        autocorrect: false,
+        enableSuggestions: false,
+        maxLength: 80,
+        decoration: const InputDecoration(
+          labelText: 'Quiet hours time zone',
+          helperText: 'Use a time zone such as Africa/Lagos.',
+        ),
+        onChanged: (value) => _editHours({...quiet, 'timezone': value.trim()}),
+      ),
+      if (_validation != null)
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            _validation!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ),
+    ],
+    const SizedBox(height: 12),
+  ];
+
   void _apply(Map<String, dynamic> result) {
     final preferences = result['preferences'];
-    if (preferences is! List) {
+    final quiet = result['quiet_hours'];
+    final clock = RegExp(r'^([01]\d|2[0-3]):[0-5]\d$');
+    final seen = <String>{};
+    if (preferences is! List ||
+        preferences.length != 9 ||
+        preferences.any(
+          (item) =>
+              item is! Map<String, dynamic> ||
+              !_categories.containsKey(item['category']) ||
+              !_labels.containsKey(item['channel']) ||
+              item['enabled'] is! bool ||
+              !seen.add('${item["category"]}/${item["channel"]}'),
+        ) ||
+        quiet != null &&
+            (quiet is! Map<String, dynamic> ||
+                quiet["start"] is! String ||
+                quiet["end"] is! String ||
+                !clock.hasMatch(quiet['start'].toString()) ||
+                !clock.hasMatch(quiet['end'].toString()) ||
+                quiet['start'] == quiet['end'] ||
+                quiet['timezone'] is! String ||
+                (quiet['timezone'] as String).trim().isEmpty)) {
       _error = Problem.contract;
+      _draft = null;
       return;
     }
     _draft = preferences
-        .whereType<Map<String, dynamic>>()
-        .map((entry) => Map<String, dynamic>.of(entry))
+        .cast<Map<String, dynamic>>()
+        .map(
+          (entry) => <String, dynamic>{
+            'category': entry['category'],
+            'channel': entry['channel'],
+            'enabled': entry['enabled'],
+          },
+        )
         .toList();
-    _quietHours = result['quiet_hours'] as Map<String, dynamic>?;
+    _quietHours = quiet == null
+        ? null
+        : <String, dynamic>{
+            for (final key in ['start', 'end', 'timezone']) key: quiet[key],
+          };
+    zone.text = _quietHours?['timezone'] ?? '';
+    _validation = null;
     _changed = false;
   }
 
@@ -458,6 +645,17 @@ class _NotificationSheetState extends State<_NotificationSheet> {
 
   Future<void> _save() async {
     if (_busy || !_changed || _draft == null) return;
+    if (_quietHours case final quiet?) {
+      if (quiet['start'] == quiet['end'] ||
+          zone.text.trim().isEmpty ||
+          zone.text.trim() == 'Local') {
+        setState(
+          () => _validation =
+              'Choose different start and end times and enter a time zone.',
+        );
+        return;
+      }
+    }
     setState(() {
       _busy = true;
       _saved = false;
@@ -473,19 +671,30 @@ class _NotificationSheetState extends State<_NotificationSheet> {
     if (!mounted) return;
     setState(() {
       if (result != null) {
+        final intended = _draft!;
+        final window = _quietHours;
         _apply(result);
+        if (_error == null &&
+            (!mapEquals(window, _quietHours) ||
+                !intended.every(
+                  (setting) => _draft!.any((item) => mapEquals(item, setting)),
+                ))) {
+          _error = Problem.conflict;
+        }
         _saved = _error == null;
       } else {
         _error = widget.controller.problem;
       }
       _busy = false;
     });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
   @override
   Widget build(BuildContext context) => FractionallySizedBox(
     heightFactor: .85,
     child: ListView(
+      controller: _scroll,
       padding: const EdgeInsets.all(24),
       children: [
         Text(
@@ -526,6 +735,7 @@ class _NotificationSheetState extends State<_NotificationSheet> {
                       }),
               ),
           ],
+          ...quietControls(),
           FilledButton(
             onPressed: _busy || !_changed ? null : _save,
             child: const Text('Save preferences'),

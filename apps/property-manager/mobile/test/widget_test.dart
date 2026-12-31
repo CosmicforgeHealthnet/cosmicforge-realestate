@@ -9,6 +9,53 @@ import 'package:property_manager/gateway.dart';
 import 'package:property_manager/generated.dart';
 
 void main() {
+  testWidgets(
+    'Help searches only available lessons and returns a lesson without verifying it',
+    (tester) async {
+      final steps = guideLessons('STAFF', null);
+      String? selected;
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () async {
+                  selected = await Navigator.push<String>(
+                    context,
+                    MaterialPageRoute(builder: (_) => GuideHelp(steps, 0)),
+                  );
+                },
+                child: const Text('Open help'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open help'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'bank payout');
+      await tester.pumpAndSettle();
+      expect(find.text('0 topics'), findsOneWidget);
+      await tester.tap(find.text('Clear filters'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text("What's new"));
+      await tester.enterText(find.byType(TextField), 'unknown retry');
+      await tester.pumpAndSettle();
+      expect(find.text('1 topic'), findsOneWidget);
+      await tester.tap(find.text('An action has no confirmed outcome'));
+      await tester.pumpAndSettle();
+      final open = find.text('Open guide · Check outcomes');
+      await tester.ensureVisible(open);
+      await tester.pumpAndSettle();
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      expect(selected, 'inbox');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   test(
     'pending and failed report files give different recovery instructions',
     () {
@@ -62,6 +109,37 @@ void main() {
     expect(responses, ['status', 'cancel']);
     expect(find.text('Welcome back'), findsOneWidget);
   });
+  testWidgets(
+    'completed recovery discards its handle and offers a fresh sign in',
+    (tester) async {
+      final g = Gateway(
+        transport: MockClient((request) async {
+          expect(request.url.pathSegments.last, 'status');
+          expect(request.headers.containsKey('Authorization'), isFalse);
+          return http.Response(
+            jsonEncode({
+              'data': {'status': 'COMPLETED'},
+            }),
+            200,
+          );
+        }),
+      );
+      final slot = '${g.storageKey}.recovery';
+      await g.storage.write(key: slot, value: 'recovery-test');
+      await tester.pumpWidget(ManagerApp(gateway: g));
+      await tester.pumpAndSettle();
+      final link = find.text('Lost access to your contact details?');
+      await tester.ensureVisible(link);
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      expect(find.text('Completed'), findsOneWidget);
+      expect(find.text('Cancel recovery'), findsNothing);
+      expect(await g.storage.read(key: slot), isNull);
+      await tester.tap(find.text('Back to sign in'));
+      await tester.pumpAndSettle();
+      expect(find.text('Welcome back'), findsOneWidget);
+    },
+  );
   test('public registry excludes internal operations', () {
     expect(routes.length, 290);
     expect(routes['P285']!['path'], '/api/v1/property-manager/me/ownesto-id');
@@ -174,7 +252,19 @@ void main() {
             'reconciliation': {'open': 0},
             'tasks': {'overdue': 0, 'by_state': <String, dynamic>{}},
             'workload': <String, dynamic>{},
-            'calendar': [],
+            'calendar_next': r.url.queryParameters.containsKey('calendar_after')
+                ? null
+                : 'next-visit',
+            'calendar': [
+              {
+                'task_id': 'visit',
+                'title': r.url.queryParameters['calendar_after'] == 'next-visit'
+                    ? 'Last scheduled visit'
+                    : 'Initial visit',
+                'state': 'ASSIGNED',
+                'scheduled_start': now.toIso8601String(),
+              },
+            ],
             'generated_at': now.toIso8601String(),
           },
           _ => {'items': []},
@@ -187,6 +277,10 @@ void main() {
     await tester.enterText(find.byType(TextField), 'ada@example.test');
     await tester.tap(find.text('Send code'));
     await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '12345');
+    await tester.tap(find.text('Verify code'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter all six digits before verifying.'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '123456');
     await tester.tap(find.text('Verify code'));
     await tester.pumpAndSettle();
@@ -202,6 +296,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Stale'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNWidgets(3));
+    await tester.scrollUntilVisible(
+      find.byTooltip('Later visits'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Later visits'));
+    await tester.pumpAndSettle();
+    expect(find.text('Last scheduled visit'), findsOneWidget);
+    expect(find.text('Page 2'), findsOneWidget);
     await tester.ensureVisible(find.text('Customise dashboard'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Customise dashboard'));

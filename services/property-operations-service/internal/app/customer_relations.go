@@ -20,6 +20,7 @@ import (
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/serviceauth"
 )
 
@@ -242,6 +243,11 @@ func mountThreadSteps(r chi.Router, rt *domainkit.Runtime, files originFiles, sp
 		if err != nil {
 			return err
 		}
+		// holderSpeaks proved the origin account and threadStep checked the
+		// property grant. Media requires that same origin actor on both reads
+		// and grants. Keep the canonical actor on the outer command and audit.
+		ctx = requestcontext.WithActor(ctx, requestcontext.Actor{Domain: string(side.Cfg.Domain), ID: p.Uploader()})
+		ctx = requestcontext.WithOrganization(ctx, p.Org)
 		if err = side.VerifyEvidence(ctx, p.Uploader(), in.Files); err != nil {
 			return err
 		}

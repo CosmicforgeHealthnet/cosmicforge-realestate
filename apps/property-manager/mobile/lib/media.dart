@@ -60,8 +60,19 @@ Future<String> uploadMedia(
   Uint8List bytes,
   String key,
   String? kind,
-  ValueChanged<String> progress,
-) async {
+  ValueChanged<String> progress, {
+  String? uploaded,
+  bool finished = false,
+  Future<void> Function(String id, bool finished)? checkpoint,
+}) async {
+  final login = g.sessionGeneration;
+  void requireLogin() {
+    if (g.expired.value || g.sessionGeneration != login) {
+      throw const GatewayError(401, 'SIGNED_OUT');
+    }
+  }
+
+  requireLogin();
   final type = fileType(bytes);
   if (bytes.length > limit || kind == null && type == 'application/pdf') {
     throw const GatewayError(400, 'INVALID_DOCUMENT');
@@ -71,31 +82,45 @@ Future<String> uploadMedia(
       : type == 'image/png'
       ? 'png'
       : 'jpg';
-  progress('Preparing file…');
-  final ticket = await g.send(
-    'mediaStart',
-    key: key,
-    body: {
-      'filename': 'evidence.$ext',
-      'size_bytes': bytes.length,
-      'mime_type': type,
-      'checksum_sha256': sha256.convert(bytes).toString(),
-      'media_class': kind == null ? 'IMAGE' : 'VERIFICATION_DOCUMENT',
-      if (kind != null) ...{
-        'document_type': kind == 'INCORPORATION_CERTIFICATE'
-            ? 'CAC_CERTIFICATE'
-            : kind,
-        'access_classification': 'DOMAIN_RESTRICTED',
+  final String id;
+  if (uploaded == null) {
+    progress('Preparing file…');
+    final ticket = await g.send(
+      'mediaStart',
+      key: key,
+      body: {
+        'filename': 'evidence.$ext',
+        'size_bytes': bytes.length,
+        'mime_type': type,
+        'checksum_sha256': sha256.convert(bytes).toString(),
+        'media_class': kind == null ? 'IMAGE' : 'VERIFICATION_DOCUMENT',
+        if (kind != null) ...{
+          'document_type': kind == 'INCORPORATION_CERTIFICATE'
+              ? 'CAC_CERTIFICATE'
+              : kind,
+          'access_classification': 'DOMAIN_RESTRICTED',
+        },
       },
-    },
-  );
-  final target = ticket['upload'] as Json;
-  final id = ticket['media']['media_id'] as String;
-  await transferProof(g, target, bytes, progress);
+    );
+    final target = ticket['upload'] as Json;
+    id = ticket['media']['media_id'] as String;
+    requireLogin();
+    await transferProof(g, target, bytes, progress);
+    requireLogin();
+    await checkpoint?.call(id, false);
+  } else {
+    id = uploaded;
+  }
   final path = {'id': id};
-  await g.send('mediaFinish', path: path, key: '${key}_finish', body: {});
+  if (uploaded == null || !finished) {
+    requireLogin();
+    await g.send('mediaFinish', path: path, key: '${key}_finish', body: {});
+    requireLogin();
+    await checkpoint?.call(id, true);
+  }
   progress('Checking security scan…');
   for (int i = 0; i < 30; i++) {
+    requireLogin();
     final media = await g.send('mediaStatus', path: path);
     if (media['media_id'] != id) throw const GatewayError(502, 'INVALID_MEDIA');
     if (media['status'] == 'READY') {
@@ -272,7 +297,8 @@ class _AttachState extends State<AttachProof> {
                   .toList(),
           onChanged: busy ? null : (k) => setState(() => kind = k!),
         ),
-      if (busy) const LinearProgressIndicator(),
+      // A file selection or consent prompt is not a transfer.
+      if (busy && status.isNotEmpty) const LinearProgressIndicator(),
       if (status.isNotEmpty) Semantics(liveRegion: true, child: Text(status)),
       OutlinedButton(
         onPressed: busy ? null : attach,

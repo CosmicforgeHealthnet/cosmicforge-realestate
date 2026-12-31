@@ -74,7 +74,7 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 		attempts := 0
 		eventually(t, 35*time.Second, "Android Ownesto control "+description, func() bool {
 			attempts++
-			if attempts == 3 && (description == "Submit evidence for review" || description == "Check file status" || description == "Attach ownership documents" || description == "Save property draft" || description == "Save listing draft" || description == "I’ve saved my codes" || description == "Confirm recent sign-in" || description == "Open verification case" || description == "Submit company for review") {
+			if attempts == 3 && (description == "Submit evidence for review" || description == "Check file status" || description == "Attach ownership documents" || description == "Save property draft" || description == "Save listing draft" || description == "I’ve saved my codes" || description == "Confirm recent sign-in" || description == "Account verification history" || description == "Open verification case" || description == "Check certificate status" || description == "Submit company for review" || description == "My authority" || description == "Company structure" || description == "Add region" || description == "Save region") {
 				adb("shell", "input", "swipe", "500", "1450", "500", "500", "350")
 			}
 			// Stream directly into this process. Never put recovery material on shared storage.
@@ -248,9 +248,16 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 	tap(find("Check file status", false))
 	tap(find("Submit evidence for review", false))
 	tap(find("Check status", false))
-	back := find("Return to workspaces", false)
+	find("Return to workspaces", false)
 	capture("identity-reviewed")
-	tap(back)
+	tap(find("Account verification history", false))
+	tap(find("Identity · Verified", false))
+	find("Verification reference", false)
+	capture("account-check")
+	tap(find("All checks", false))
+	tap(find("Close history", false))
+	tap(find("Return to workspaces", false))
+	t.Log("Native account check history and individual review passed")
 	tap(find("Ownesto Android Test", false))
 	find("My portfolio", false)
 	t.Log("Native document picker, signed upload, review and personal workspace entry passed")
@@ -311,6 +318,17 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 	capture("professional-mandates")
 	tap(find("Back to professionals", false))
 	find("Find professionals", false)
+	for _, register := range []struct{ title, empty string }{
+		{"Delivered reports", "No reports delivered on this page."},
+		{"My complaints", "No complaints on this page."},
+		{"Professional appointments", "No professional appointments on this page."},
+		{"Work timeline", "No professional work found for this selection."},
+	} {
+		tap(find(register.title, false))
+		find(register.empty, false)
+		tap(find("Back to professionals", false))
+	}
+	t.Log("Native delivered reports, complaints, appointments and timeline reads passed")
 	adb("shell", "input", "keyevent", "KEYCODE_BACK")
 	find("Replay walkthrough", false)
 	t.Log("Native professional directory, requests and mandate empty states passed")
@@ -363,6 +381,20 @@ func TestOwnestoAndroidSignInRealProcess(t *testing.T) {
 	capture("company-reviewed")
 	tap(find("Back to workspaces", false))
 	tap(find("Ownesto Android Test Company", false))
+	find("Business operations", false)
+	tap(find("My authority", false))
+	tap(find("Company structure", false))
+	tap(find("Add region", false))
+	fill("region name", "West")
+	tap(find("I reviewed the company and these changes. Status changes can affect staff access.", false))
+	tap(find("Save region", false))
+	find("West · Saved revision 1", false)
+	capture("company-region")
+	tap(find("Back to regions", false))
+	tap(find("West", false))
+	find("Edit region", false)
+	t.Log("Native company region creation, list and detail passed")
+	adb("shell", "input", "keyevent", "KEYCODE_BACK")
 	find("Business operations", false)
 	t.Log("Native company registration, certificate review and business workspace entry passed")
 	tap(find("Sign out", false))

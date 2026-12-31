@@ -9,6 +9,23 @@ from snapshot import MANIFEST, ROW_LIMIT, batches, measure, read, save, validate
 
 
 class MarketTests(unittest.TestCase):
+    def test_stay_desk_must_be_present_with_its_reviewed_definition(self):
+        from passwordless import MARKET, NEW, structure
+        from unittest.mock import patch
+        empty = {"function": {}, "type": {}, "extension": {}}
+        before = dict(empty, relation={"business_credentials": {}})
+        after = dict(empty, relation={name: {} for name in NEW["BUSINESS"]})
+        self.assertIn("stay_desk_requests", after["relation"])
+        # Exercise the production table gate without constructing unrelated market functions.
+        expected = {"functions": {}, "changes": {}, "new": {
+            "stay_desk_requests": MARKET["BUSINESS"]["new"]["stay_desk_requests"]}}
+        with patch.dict(MARKET, BUSINESS=expected):
+            with self.assertRaisesRegex(ValueError, "unexpected new table definition for stay_desk_requests"):
+                structure("BUSINESS", before, after)
+            del after["relation"]["stay_desk_requests"]
+            with self.assertRaisesRegex(ValueError, "missing=.*stay_desk_requests"):
+                structure("BUSINESS", before, after)
+
     def test_only_exact_index_delta_allowed(self):
         from passwordless import MARKET, check_market_tables
         index = {"inquiries": MARKET["OWNER"]["changes"]["inquiries"]}

@@ -60,6 +60,10 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	law.qualify("LAWYER")
 	offering := law.draft("TITLE_SEARCH")
 	law.ok("POST", "/offerings/"+offering+"/publish", nil)
+	successor := p.expert("successor-" + email)
+	successor.qualify("LAWYER")
+	nextOffering := idIn(successor.ok("POST", "/offerings", fields{"service": "TITLE_SEARCH", "title": "Independent successor review", "description": "An independent second review of the property title.", "jurisdictions": []string{"NG"}, "languages": []string{"en"}, "fee_basis": "FIXED", "fee_from_minor": 5000000, "currency": "NGN", "turnaround_days": 10}))
+	successor.ok("POST", "/offerings/"+nextOffering+"/publish", nil)
 	type professionalStep struct {
 		path string
 		id   string
@@ -67,7 +71,7 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	}
 	proposal := make(chan professionalStep)
 	otp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPost && (r.URL.Path == "/professional-offer" || r.URL.Path == "/professional-change") {
+		if r.Method == http.MethodPost && (r.URL.Path == "/professional-offer" || r.URL.Path == "/professional-change" || r.URL.Path == "/successor-offer" || r.URL.Path == "/successor-begin") {
 			raw, err := io.ReadAll(io.LimitReader(r.Body, 37))
 			id, parseErr := ids.ParseV7(string(raw))
 			if err != nil || parseErr != nil {
@@ -100,11 +104,54 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 			w.WriteHeader(res.status)
 			return
 		}
-		if r.Method == http.MethodPost && (r.URL.Path == "/marketplace-application" || r.URL.Path == "/marketplace-accept" || r.URL.Path == "/marketplace-confirm-signature") {
+		if r.Method == http.MethodPost && (r.URL.Path == "/marketplace-buy" || r.URL.Path == "/marketplace-balance" || r.URL.Path == "/marketplace-works" || r.URL.Path == "/marketplace-conversation" || r.URL.Path == "/marketplace-application" || r.URL.Path == "/marketplace-accept" || r.URL.Path == "/marketplace-confirm-signature") {
 			body, err := io.ReadAll(io.LimitReader(r.Body, 37))
 			id, invalid := ids.Parse(string(body))
 			if err != nil || invalid != nil || len(body) != 36 {
 				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			if r.URL.Path == "/marketplace-conversation" || r.URL.Path == "/marketplace-works" {
+				token, authErr := p.signers[platform.MarketplaceService].TokenFor(string(platform.PropertyOperationsService), visitor)
+				if authErr != nil {
+					w.WriteHeader(http.StatusInternalServerError)
+					return
+				}
+				desk := p.internal[platform.PropertyOperationsService] + "/internal/v1/property-operations/desk/"
+				if r.URL.Path == "/marketplace-works" {
+					request := send(t, "POST", desk+"works-permissions", token, "", map[string]any{
+						"tenancy_id": id, "works": "Fit reversible shelves in the study.",
+					}, ids.New().String())
+					w.WriteHeader(request.status)
+					return
+				}
+				opened := send(t, "POST", desk+"conversations", token, "", map[string]any{
+					"source_domain": "individual-owner", "kind": "viewing", "record_id": id,
+					"customer_name": "Test Visitor", "text": "Could you confirm the floor plan?",
+				}, ids.New().String())
+				if opened.status != http.StatusCreated {
+					t.Logf("Marketplace conversation creation returned %d", opened.status)
+					w.WriteHeader(opened.status)
+					return
+				}
+				review := send(t, "POST", desk+"reviews", token, "", map[string]any{
+					"source_domain": "individual-owner", "kind": "viewing", "record_id": id,
+					"overall": 4, "accuracy": 5, "body": "Helpful viewing and clear directions.",
+				}, ids.New().String())
+				w.WriteHeader(review.status)
+				return
+			}
+			if r.URL.Path == "/marketplace-buy" {
+				res := p.actor(platform.MarketplaceService, visitor, "POST", "/sale-offers", map[string]any{
+					"listing_id": id, "buyer_display_name": "Test Buyer", "amount_minor": 9000000000,
+					"currency": "NGN", "financing": "CASH", "proof_of_funds_ref": "Synthetic test only",
+				})
+				w.WriteHeader(res.status)
+				return
+			}
+			if r.URL.Path == "/marketplace-balance" {
+				res := p.actor(platform.MarketplaceService, visitor, "POST", "/transactions/sales/"+id.String()+"/customer-action", map[string]any{"action": "CONFIRM_MILESTONE", "milestone_code": "BALANCE_PAYMENT"})
+				w.WriteHeader(res.status)
 				return
 			}
 			if r.URL.Path == "/marketplace-confirm-signature" {
@@ -228,7 +275,7 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 		base := "http://" + address
 		next := exec.CommandContext(ctx, "node", filepath.Join("node_modules", "next", "dist", "bin", "next"), "start", "-H", "127.0.0.1", "-p", port)
 		next.Dir = web
-		next.Env = append(os.Environ(), "PO_GATEWAY_URL="+p.gateway, "OWNESTO_WEB_ORIGIN="+base, "OWNESTO_SESSION_DATABASE_URL="+sessions.URL, "OWNESTO_SESSION_KEY="+secret, "NEXT_TELEMETRY_DISABLED=1")
+		next.Env = append(os.Environ(), "PO_GATEWAY_URL="+p.gateway, "OWNESTO_WEB_ORIGIN="+base, "OWNESTO_SESSION_DATABASE_URL="+sessions.URL, "OWNESTO_SESSION_KEY="+secret, "NEXT_TELEMETRY_DISABLED=1", "OWNESTO_PRIVACY_VERSION=test-v1", "OWNESTO_PRIVACY_NOTICE=Synthetic notice for isolated process tests. No marketing or analytics provider runs in this test.")
 		next.Stdout, next.Stderr = logFile, logFile
 		if err := next.Start(); err != nil {
 			t.Fatal(err)
@@ -250,7 +297,7 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	}
 	browser := exec.CommandContext(ctx, "node", filepath.Join("e2e", "signed-gateway-registration.mjs"))
 	browser.Dir = web
-	browser.Env = append(os.Environ(), "OWNESTO_TEST_ORIGIN="+origin, "OWNESTO_TEST_REPLICA=http://"+replica, "OWNESTO_TEST_OTP="+otp.URL, "OWNESTO_TEST_EMAIL="+email, "OWNESTO_TEST_PHONE="+testPhone(email))
+	browser.Env = append(os.Environ(), "OWNESTO_TEST_ORIGIN="+origin, "OWNESTO_TEST_REPLICA=http://"+replica, "OWNESTO_TEST_OTP="+otp.URL, "OWNESTO_TEST_EMAIL="+email, "OWNESTO_TEST_PHONE="+testPhone(email), "OWNESTO_TEST_VISITOR="+visitor.ActorID.String(), "OWNESTO_TEST_CONTRACTOR="+ids.New().String(), "OWNESTO_TEST_INSPECTOR="+ids.New().String())
 	type outcome struct {
 		output []byte
 		err    error
@@ -262,6 +309,7 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	}()
 	// Keep test assertions on the test goroutine and issue exactly one quote.
 	didQuote, didChange := false, false
+	var successorRequest, successorMandate string
 	for browser != nil {
 		select {
 		case result := <-finished:
@@ -270,7 +318,23 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 			}
 			browser = nil
 		case step := <-proposal:
-			if step.path == "/professional-offer" {
+			if step.path == "/successor-offer" {
+				if !didChange || successorRequest != "" {
+					t.Fatal("unexpected successor request")
+				}
+				successor.quote(step.id, 5000000)
+				successorRequest = step.id
+			} else if step.path == "/successor-begin" {
+				if successorRequest == "" || successorMandate != "" {
+					t.Fatal("unexpected successor mandate")
+				}
+				record := successor.ok("GET", "/mandates/"+step.id, nil)
+				if record["request_id"] != successorRequest {
+					t.Fatal("wrong successor request")
+				}
+				successorMandate = successor.begins(record)
+				successor.ok("POST", "/bookings", fields{"mandate_id": successorMandate, "kind": "SITE_VISIT", "mode": "IN_PERSON", "title": "Review site boundaries", "local_start": time.Now().UTC().AddDate(0, 0, 14).Format(time.DateOnly) + "T10:00", "timezone": "Africa/Lagos", "minutes": 45})
+			} else if step.path == "/professional-offer" {
 				if didQuote {
 					t.Fatal("duplicate professional quote request")
 				}
@@ -282,13 +346,17 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 				}
 				mandate := law.ok("GET", "/mandates/"+step.id, nil)
 				active := law.begins(mandate)
+				law.invoice(active, 5000000)
+				law.ok("POST", "/mandates/"+active+"/evidence/requests", fields{"from": "CLIENT", "items": []any{fields{"category": "SURVEY", "label": "Survey drawing", "confidentiality": "STANDARD", "required": true}}})
+				law.report(active, "TITLE_REPORT", "TITLE_SEARCH", fields{"case_id": law.title(active)})
+				law.ok("POST", "/mandates/"+active+"/questions", fields{"question": "Which registry should we check first?"})
 				law.ok("POST", "/mandates/"+active+"/changes", fields{"kind": "SCOPE", "description": "Include a separate registry index in the signed report."})
 				didChange = true
 			}
 			close(step.done)
 		}
 	}
-	if !didQuote || !didChange {
+	if !didQuote || !didChange || successorMandate == "" {
 		t.Fatal("professional appointment and change path was not exercised")
 	}
 	var count int

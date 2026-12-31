@@ -15,3 +15,13 @@ Recovery access defaults to this session. A private-device checkbox before proof
 ### Account links and Ownesto ID
 
 Settings → Manage linked accounts uses the current canonical session. The public ten-character ID can be pending. Each target application keeps its independent sign-in. Account links do not grant company membership or import former identities. Owners choose the other application, their verified email, phone or public ID, the purpose and the exact information they wish to share. Contact verification proves control of an address. Only the recipient can approve. Review the current request before confirming a decision. A fresh authentication check can be completed in the panel. Decisions are never retried automatically.
+
+Personal account settings now include a verification history with case type filters, status, timestamps and decision basis. Only checks for the authenticated OWNER subject are requested. These checks do not certify legal title. The certificate picker holds an interrupted selection in memory and separates transfer retry from completion retry. A clean scan is required to attach the document.
+
+Notification quiet hours now have an explicit enable switch, local time fields and an IANA zone. The account gateway validates the zone. Empty, local-only and equal boundaries are rejected. Saving triggers a fresh preferences read and compares the returned schedule and channels. SECURITY remains permanently enabled. This has no effect on a property or tenancy time zone.
+
+### Additional security checks
+
+Account settings, previous identity, account links, company verification, staff and device removal share ContactStepUp and SecurityProof. Only the canonical session requests and verifies a channel challenge. The server may reject a delivery method based on contact verification, policy or the sign-in channel. Requesting a replacement or switching methods discards the old code. TOTP and recovery proofs omit the challenge ID. Proof of recent authentication does not convey consent to link another identity.
+
+The app gateway exposes canonical OTP login, registration and setup with per-operation field allowlists. It implements neither the separate origin sign-in interface nor the retired staff and registration interfaces. The older regression adapter only accepts a local HTTP server on 127.0.0.1 with an explicit port. Canonical workspace and origin-access requests continue through the existing gateway.

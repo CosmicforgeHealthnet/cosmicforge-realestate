@@ -11,7 +11,11 @@ import { checked, gateway, GatewayError, prefix } from "@/lib/gateway";
 import { staffActions, staffData } from "@/lib/staff-data";
 import { linkActions, linkedData } from "@/lib/linked-data";
 import { companyActions, companyData } from "@/lib/company-data";
+import { securityActions, securityData } from "@/lib/account-security";
+import { deviceActions, deviceData } from "@/lib/push-devices";
 import { identityActions, identityData } from "@/lib/verification-data";
+import {privacyActions,privacyData} from "@/lib/privacy-data";
+import {ownerProfileActions,ownerProfileData} from "@/lib/owner-profile";
 import { portfolioActions, scopedData } from "@/lib/scoped-data";
 
 export const dynamic = "force-dynamic";
@@ -190,8 +194,17 @@ async function dispatch(request: NextRequest, action: string) {
     await accountCall(prefix + "/auth/invitations/accept", "POST", input);
     return reply({ data: null });
   }
+  if (action === "step-up-challenge") {
+    const input = z.strictObject({method:z.enum(["EMAIL","SMS"])}).parse(await body(request));
+    const ticket=checked(challenge.refine(v=>v.channel===input.method&&Date.parse(v.expires_at)>Date.now()),
+      await accountCall(prefix+"/auth/step-up/challenge","POST",input));
+    return reply({data:ticket});
+  }
   if (action === "step-up") {
-    const input = z.strictObject({ method: z.enum(["TOTP", "RECOVERY_CODE"]), code: factorCode }).parse(await body(request));
+    const input = z.union([
+      z.strictObject({method:z.enum(["TOTP","RECOVERY_CODE"]),code:factorCode}),
+      z.strictObject({method:z.enum(["EMAIL","SMS"]),code:otp,challenge_id:id}),
+    ]).parse(await body(request));
     checked(z.object({ verified: z.literal(true) }), await accountCall(prefix + "/auth/step-up", "POST", input));
     return reply({ data: null });
   }
@@ -222,9 +235,17 @@ async function dispatch(request: NextRequest, action: string) {
     await accountCall(prefix + "/auth/" + kind + "/confirm", "POST", input);
     return reply({ data: null });
   }
-  if (identityActions.has(action) || action === "notifications" || action === "save-notifications" || action === "profile") {
+  if (privacyActions.has(action) || ownerProfileActions.has(action) || securityActions.has(action) || deviceActions.has(action) || identityActions.has(action) || action === "notifications" || action === "save-notifications" || action === "profile") {
     const proof = await accountCall(prefix + "/auth/origin-access", "POST", { origin: "OWNER" });
     const { access_token } = checked(z.object({ access_token: token }), proof);
+    if(privacyActions.has(action))return reply({data:await privacyData(action,await body(request),access_token)});
+    if(ownerProfileActions.has(action))return reply({data:await ownerProfileData(action,await body(request),access_token)});
+    if (securityActions.has(action)) {
+      return reply({ data: await securityData(action, await body(request), access_token) });
+    }
+    if (deviceActions.has(action)) {
+      return reply({ data: await deviceData(action, await body(request), access_token) });
+    }
     if (identityActions.has(action)) {
       return reply({ data: await identityData(action, await body(request), access_token) });
     }

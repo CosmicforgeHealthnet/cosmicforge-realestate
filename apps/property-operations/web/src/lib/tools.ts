@@ -43,6 +43,34 @@ export const tools = [
     "scope": "personal"
   },
   {
+    "key": "rights",
+    "title": "Co-ownership and consent",
+    "detail": "Review roles, permissions, shares and decisions",
+    "keywords": "co-owner coownership invitations property consent representatives executor beneficial rights",
+    "scope": "personal"
+  },
+  {
+    "key": "disputes",
+    "title": "Disputes",
+    "detail": "Raise a concern and track case evidence and decisions",
+    "keywords": "fraud case evidence safety disputes",
+    "scope": "personal"
+  },
+  {
+    "key": "transfers",
+    "title": "Ownership transfers",
+    "detail": "Open a case, accept an invitation or submit evidence",
+    "keywords": "transfer title succession incapacity property ownership cases invitations",
+    "scope": "personal"
+  },
+  {
+    "key": "sales",
+    "title": "Sales",
+    "detail": "Property sales, offers, due diligence and closing",
+    "keywords": "transactions seller land purchase milestone title survey contract",
+    "scope": "personal"
+  },
+  {
     "key": "claims",
     "title": "Property claims",
     "detail": "Review shared purchases and claims on sales",
@@ -74,7 +102,7 @@ export const tools = [
     "key": "professionals",
     "title": "Professionals",
     "detail": "Find services and review quote requests",
-    "keywords": "valuation survey quotes specialist",
+    "keywords": "valuation survey quotes specialist mandates safety work approvals invoices charges disputes",
     "scope": "workspace"
   },
   {
@@ -83,6 +111,41 @@ export const tools = [
     "detail": "Portfolio reports and PDF exports",
     "keywords": "occupancy summary downloads",
     "scope": "personal"
+  },
+  {
+    "key": "supply",
+    "title": "Orders and suppliers",
+    "detail": "Materials, artisans and equipment hire",
+    "keywords": "vendors procurement equipment orders supply artisan services materials rentals returns warranties delivery purchasing",
+    "scope": "workspace"
+  },
+  {
+    "key": "projects",
+    "title": "Construction projects",
+    "detail": "Spending ceilings and bills of quantities",
+    "keywords": "projects construction contractor inspector project authorizations authority variations bill of quantities schedule budget",
+    "scope": "workspace"
+  },
+  {
+    "key": "passports",
+    "title": "Property passports",
+    "detail": "Records, access and legal review",
+    "keywords": "property title passport ownership grants share professional report risk cases appeals",
+    "scope": "workspace"
+  },
+  {
+    "key": "inbox",
+    "title": "Customer inbox",
+    "detail": "Property conversations and reviews",
+    "keywords": "messages contacts calls customer reviews challenges",
+    "scope": "workspace"
+  },
+  {
+    "key": "authority",
+    "title": "My authority",
+    "detail": "Company access, limits and approvals",
+    "keywords": "role grants approval requests pending decisions submit cancel policies thresholds limits",
+    "scope": "business"
   },
   {
     "key": "team",

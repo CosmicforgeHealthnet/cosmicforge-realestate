@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"net/url"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -217,10 +218,23 @@ func TestSessionsDevicesRefreshReuseAndImmediateRevocation(t *testing.T) {
 	}
 	sessions := k.as(a1, id, "GET", "/sessions", nil).Items()
 	devices := k.as(a1, id, "GET", "/devices", nil).Items()
+	current := 0
+	for _, d := range devices {
+		device := d.(map[string]any)
+		if device["current"] == true {
+			current++
+			if device["name"] == "Cy's phone" {
+				t.Fatal("the current device was confused with the second phone")
+			}
+		}
+	}
+	if current != 1 {
+		t.Fatalf("expected one current device, got %d", current)
+	}
 	if len(sessions) != 2 || len(devices) != 2 {
 		t.Fatalf("sessions %d devices %d", len(sessions), len(devices))
 	}
-	current := 0
+	current = 0
 	for _, s := range sessions {
 		if s.(map[string]any)["current"] == true {
 			current++
@@ -230,6 +244,43 @@ func TestSessionsDevicesRefreshReuseAndImmediateRevocation(t *testing.T) {
 		t.Fatal("exactly one session is the current one")
 	}
 
+	if _, err := k.RT.Pool.Exec(context.Background(), `INSERT INTO security_events(id,account_id,kind) VALUES($1,$3,'EXAMPLE_A'),($2,$3,'EXAMPLE_B')`, ids.New(), ids.New(), id); err != nil {
+		t.Fatal(err)
+	}
+	for _, root := range []string{"/sessions", "/devices", "/security-events"} {
+		for _, bad := range []string{"?limit=0", "?limit=201", "?cursor=invalid", "?cursor=dupe&cursor=two"} {
+			if r := k.as(a1, id, "GET", root+bad, nil); r.Status != 400 {
+				t.Fatalf("%s %s: %d", root, bad, r.Status)
+			}
+		}
+		seen := map[string]bool{}
+		next := root + "?limit=1"
+		for i := 0; i < 32; i++ {
+			r := k.as(a1, id, "GET", next, nil)
+			if r.Status != 200 || len(r.Items()) != 1 {
+				t.Fatalf("missing page %s %d", root, r.Status)
+			}
+			row := r.Items()[0].(map[string]any)
+			key := row["id"].(string)
+			if root == "/security-events" && i < 2 && !strings.HasPrefix(row["kind"].(string), "EXAMPLE_") {
+				t.Fatal("skipped timestamp tie")
+			}
+			if seen[key] {
+				t.Fatalf("repeat on %s", root)
+			}
+			seen[key] = true
+			if r.Data()["next_cursor"] == nil {
+				break
+			}
+			next = root + "?limit=1&cursor=" + url.QueryEscape(r.Data()["next_cursor"].(string))
+		}
+		if root != "/security-events" && len(seen) != 2 {
+			t.Fatalf("lost records on %s", root)
+		}
+		if root == "/security-events" && len(seen) != len(k.as(a1, id, "GET", root, nil).Items()) {
+			t.Fatal("lost activity")
+		}
+	}
 	// Refresh rotates; reusing the consumed token revokes the session.
 	r1 := k.Public("POST", "/auth/refresh", map[string]any{"refresh_token": t2["refresh_token"]}, nil)
 	if r1.Status != 200 || r1.Data()["refresh_token"] == t2["refresh_token"] {

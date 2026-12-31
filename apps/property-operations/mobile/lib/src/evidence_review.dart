@@ -255,6 +255,148 @@ class _EvidenceReviewState extends State<EvidenceReview> {
     await load();
   }
 
+  bool checksVisible = false;
+  String? checkType, currentPage, checkId;
+  AccountCheckPage? checks;
+  AccountCheck? selectedCheck;
+  Future<void> readChecks([String? page]) async {
+    checksVisible = true;
+    currentPage = page;
+    checkId = null;
+    selectedCheck = null;
+    checks = null;
+    checks = await request(
+      (s) => api.accountChecks(s, type: checkType, cursor: page),
+    );
+  }
+
+  Future<void> readCheck(String id) async {
+    checkId = id;
+    selectedCheck = null;
+    selectedCheck = await request((s) => api.accountCheck(s, id));
+  }
+
+  Widget accountHistory(BuildContext context, bool disabled) {
+    final theme = Theme.of(context);
+    final locale = MaterialLocalizations.of(context);
+    String date(DateTime value) =>
+        '${locale.formatMediumDate(value)} · ${locale.formatTimeOfDay(TimeOfDay.fromDateTime(value), alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context))}';
+    Future<void> refresh() =>
+        checkId == null ? readChecks(currentPage) : readCheck(checkId!);
+    return RefreshIndicator(
+      onRefresh: () => run(refresh),
+      child: ListView(
+        key: const ValueKey('personal-checks'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(22),
+        children: [
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              icon: const Icon(Icons.arrow_back),
+              label: Text(checkId == null ? 'Close history' : 'All checks'),
+              onPressed: disabled
+                  ? null
+                  : () => setState(() {
+                      if (checkId == null) {
+                        checksVisible = false;
+                        checks = null;
+                        checkType = null;
+                        currentPage = null;
+                      }
+                      checkId = null;
+                      selectedCheck = null;
+                    }),
+            ),
+          ),
+          Text(
+            'Account verification history',
+            style: theme.textTheme.headlineMedium,
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'These checks relate to your personal account. A document review does not certify ownership or guarantee legal title.',
+          ),
+          const SizedBox(height: 18),
+          if (checkId == null)
+            DropdownButtonFormField<String>(
+              isExpanded: true,
+              initialValue: checkType ?? '',
+              decoration: const InputDecoration(labelText: 'Type of check'),
+              items: [
+                const DropdownMenuItem(value: '', child: Text('All checks')),
+                for (final value in AccountCheck.types)
+                  DropdownMenuItem(value: value, child: Text(words(value))),
+              ],
+              onChanged: disabled
+                  ? null
+                  : (v) {
+                      checkType = v == '' ? null : v;
+                      run(readChecks);
+                    },
+            ),
+          if (busy) const LinearProgressIndicator(),
+          if (!busy &&
+              (checkId == null ? checks == null : selectedCheck == null)) ...[
+            const Text(
+              'This check could not be loaded. Confirm your connection and account access.',
+            ),
+            OutlinedButton(
+              onPressed: disabled ? null : () => run(refresh),
+              child: const Text('Retry'),
+            ),
+          ],
+          if (checkId == null && checks != null) ...[
+            if (checks!.items.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: Text('No personal checks on this page.'),
+              ),
+            for (final row in checks!.items)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.fact_check_outlined),
+                title: Text('${words(row.type)} · ${words(row.status)}'),
+                subtitle: Text(date(row.dates['created_at']!)),
+                trailing: const Icon(Icons.chevron_right),
+                enabled: !disabled,
+                onTap: () => run(() => readCheck(row.id)),
+              ),
+            if (currentPage != null)
+              TextButton(
+                onPressed: disabled ? null : () => run(readChecks),
+                child: const Text('First page'),
+              ),
+            if (checks!.cursor case final next?)
+              OutlinedButton(
+                onPressed: disabled ? null : () => run(() => readChecks(next)),
+                child: const Text('Next page'),
+              ),
+          ],
+          if (selectedCheck case final record?) ...[
+            Text(
+              '${words(record.type)} · ${words(record.status)}',
+              style: theme.textTheme.titleLarge,
+            ),
+            Text(
+              AccountCheck.sources[record.basis] ??
+                  'Decision basis unavailable',
+            ),
+            const Divider(height: 28),
+            for (final entry in record.dates.entries)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(words(entry.key)),
+                subtitle: Text(date(entry.value)),
+              ),
+            Text('Verification reference', style: theme.textTheme.labelLarge),
+            SelectableText(record.id),
+          ],
+        ],
+      ),
+    );
+  }
+
   String words(String value) =>
       value[0].toUpperCase() +
       value.substring(1).toLowerCase().replaceAll('_', ' ');
@@ -280,6 +422,7 @@ class _EvidenceReviewState extends State<EvidenceReview> {
     final uploadable = history != null && !locked && cursor == null;
     final labels = personal ? identity : authority;
     final disabled = busy || widget.session.busy;
+    if (personal && checksVisible) return accountHistory(context, disabled);
     final reason = personal ? first?.reason : claim?.reason;
     return RefreshIndicator(
       onRefresh: () => run(load),
@@ -391,6 +534,12 @@ class _EvidenceReviewState extends State<EvidenceReview> {
             TextButton(
               onPressed: disabled ? null : () => run(() => load(next)),
               child: const Text('Older cases'),
+            ),
+          if (personal)
+            OutlinedButton.icon(
+              onPressed: disabled ? null : () => run(readChecks),
+              icon: const Icon(Icons.history),
+              label: const Text('Account verification history'),
             ),
           if (uploadable) ...[
             const SizedBox(height: 12),

@@ -721311,7 +721311,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{business_internal_url}}/internal/v1/business-supply/manager-records/{{business_id}}",
+                  "raw": "{{business_internal_url}}/internal/v1/business-supply/manager-records/{{business_id}}?account_id={{business_account_id}}&kind={{business_kind}}",
                   "host": [
                     "{{business_internal_url}}"
                   ],
@@ -721321,6 +721321,38 @@
                     "business-supply",
                     "manager-records",
                     "{{business_id}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "account_id",
+                      "value": "{{business_account_id}}",
+                      "disabled": false
+                    },
+                    {
+                      "key": "kind",
+                      "value": "{{business_kind}}",
+                      "disabled": false
+                    },
+                    {
+                      "key": "reservation_id",
+                      "value": "{{business_reservation_id}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "work_order_id",
+                      "value": "{{business_work_order_id}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{business_limit}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{business_cursor}}",
+                      "disabled": true
+                    }
                   ]
                 },
                 "description": "Authentication: business access JWT plus live account/session. Permission: signed:property-manager-service. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Current canonical graph, tenant scope and policy versions are revalidated. Exact minor-unit money; no implicit FX or future-domain execution. PM-07/08 live read of one kind of record (query kind: listings, viewings, applications, tenancies, maintenance, rent-obligations, deposit-obligations, work-orders, vendor-quotes, reservations, guest-requests, night-audits, housekeeping; account_id) of the property a live delegation (path id) covers, for the manager it names with the matching delegated capability; at most 100, newest first; rent and deposit states are the Payment readbacks Business holds, never recomputed; no copy is kept by property-manager-service. ",
@@ -721351,7 +721383,7 @@
                       }
                     ],
                     "url": {
-                      "raw": "{{business_internal_url}}/internal/v1/business-supply/manager-records/{{business_id}}",
+                      "raw": "{{business_internal_url}}/internal/v1/business-supply/manager-records/{{business_id}}?account_id={{business_account_id}}&kind={{business_kind}}",
                       "host": [
                         "{{business_internal_url}}"
                       ],
@@ -721361,6 +721393,38 @@
                         "business-supply",
                         "manager-records",
                         "{{business_id}}"
+                      ],
+                      "query": [
+                        {
+                          "key": "account_id",
+                          "value": "{{business_account_id}}",
+                          "disabled": false
+                        },
+                        {
+                          "key": "kind",
+                          "value": "{{business_kind}}",
+                          "disabled": false
+                        },
+                        {
+                          "key": "reservation_id",
+                          "value": "{{business_reservation_id}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "work_order_id",
+                          "value": "{{business_work_order_id}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "limit",
+                          "value": "{{business_limit}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "cursor",
+                          "value": "{{business_cursor}}",
+                          "disabled": true
+                        }
                       ]
                     },
                     "description": "Authentication: business access JWT plus live account/session. Permission: signed:property-manager-service. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Current canonical graph, tenant scope and policy versions are revalidated. Exact minor-unit money; no implicit FX or future-domain execution. PM-07/08 live read of one kind of record (query kind: listings, viewings, applications, tenancies, maintenance, rent-obligations, deposit-obligations, work-orders, vendor-quotes, reservations, guest-requests, night-audits, housekeeping; account_id) of the property a live delegation (path id) covers, for the manager it names with the matching delegated capability; at most 100, newest first; rent and deposit states are the Payment readbacks Business holds, never recomputed; no copy is kept by property-manager-service. ",
@@ -721383,7 +721447,7 @@
                       "value": "application/json"
                     }
                   ],
-                  "body": "{\n  \"data\": {}\n}"
+                  "body": "{\n  \"data\": {\n    \"property_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"delegation_id\": \"019a5fb0-0000-7000-8000-000000000001\",\n    \"items\": [],\n    \"read_at\": \"2026-10-30T12:00:00Z\",\n    \"page\": {\n      \"has_more\": false,\n      \"next_cursor\": null\n    }\n  }\n}"
                 },
                 {
                   "name": "Invalid request fields.",
@@ -721400,7 +721464,7 @@
                       }
                     ],
                     "url": {
-                      "raw": "{{business_internal_url}}/internal/v1/business-supply/manager-records/{{business_id}}",
+                      "raw": "{{business_internal_url}}/internal/v1/business-supply/manager-records/{{business_id}}?account_id={{business_account_id}}&kind={{business_kind}}",
                       "host": [
                         "{{business_internal_url}}"
                       ],
@@ -721410,6 +721474,38 @@
                         "business-supply",
                         "manager-records",
                         "{{business_id}}"
+                      ],
+                      "query": [
+                        {
+                          "key": "account_id",
+                          "value": "{{business_account_id}}",
+                          "disabled": false
+                        },
+                        {
+                          "key": "kind",
+                          "value": "{{business_kind}}",
+                          "disabled": false
+                        },
+                        {
+                          "key": "reservation_id",
+                          "value": "{{business_reservation_id}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "work_order_id",
+                          "value": "{{business_work_order_id}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "limit",
+                          "value": "{{business_limit}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "cursor",
+                          "value": "{{business_cursor}}",
+                          "disabled": true
+                        }
                       ]
                     },
                     "description": "Authentication: business access JWT plus live account/session. Permission: signed:property-manager-service. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Current canonical graph, tenant scope and policy versions are revalidated. Exact minor-unit money; no implicit FX or future-domain execution. PM-07/08 live read of one kind of record (query kind: listings, viewings, applications, tenancies, maintenance, rent-obligations, deposit-obligations, work-orders, vendor-quotes, reservations, guest-requests, night-audits, housekeeping; account_id) of the property a live delegation (path id) covers, for the manager it names with the matching delegated capability; at most 100, newest first; rent and deposit states are the Payment readbacks Business holds, never recomputed; no copy is kept by property-manager-service. ",
@@ -721449,7 +721545,7 @@
                       }
                     ],
                     "url": {
-                      "raw": "{{business_internal_url}}/internal/v1/business-supply/manager-records/{{business_id}}",
+                      "raw": "{{business_internal_url}}/internal/v1/business-supply/manager-records/{{business_id}}?account_id={{business_account_id}}&kind={{business_kind}}",
                       "host": [
                         "{{business_internal_url}}"
                       ],
@@ -721459,6 +721555,38 @@
                         "business-supply",
                         "manager-records",
                         "{{business_id}}"
+                      ],
+                      "query": [
+                        {
+                          "key": "account_id",
+                          "value": "{{business_account_id}}",
+                          "disabled": false
+                        },
+                        {
+                          "key": "kind",
+                          "value": "{{business_kind}}",
+                          "disabled": false
+                        },
+                        {
+                          "key": "reservation_id",
+                          "value": "{{business_reservation_id}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "work_order_id",
+                          "value": "{{business_work_order_id}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "limit",
+                          "value": "{{business_limit}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "cursor",
+                          "value": "{{business_cursor}}",
+                          "disabled": true
+                        }
                       ]
                     },
                     "description": "Authentication: business access JWT plus live account/session. Permission: signed:property-manager-service. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Current canonical graph, tenant scope and policy versions are revalidated. Exact minor-unit money; no implicit FX or future-domain execution. PM-07/08 live read of one kind of record (query kind: listings, viewings, applications, tenancies, maintenance, rent-obligations, deposit-obligations, work-orders, vendor-quotes, reservations, guest-requests, night-audits, housekeeping; account_id) of the property a live delegation (path id) covers, for the manager it names with the matching delegated capability; at most 100, newest first; rent and deposit states are the Payment readbacks Business holds, never recomputed; no copy is kept by property-manager-service. ",
@@ -721498,7 +721626,7 @@
                       }
                     ],
                     "url": {
-                      "raw": "{{business_internal_url}}/internal/v1/business-supply/manager-records/{{business_id}}",
+                      "raw": "{{business_internal_url}}/internal/v1/business-supply/manager-records/{{business_id}}?account_id={{business_account_id}}&kind={{business_kind}}",
                       "host": [
                         "{{business_internal_url}}"
                       ],
@@ -721508,6 +721636,38 @@
                         "business-supply",
                         "manager-records",
                         "{{business_id}}"
+                      ],
+                      "query": [
+                        {
+                          "key": "account_id",
+                          "value": "{{business_account_id}}",
+                          "disabled": false
+                        },
+                        {
+                          "key": "kind",
+                          "value": "{{business_kind}}",
+                          "disabled": false
+                        },
+                        {
+                          "key": "reservation_id",
+                          "value": "{{business_reservation_id}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "work_order_id",
+                          "value": "{{business_work_order_id}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "limit",
+                          "value": "{{business_limit}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "cursor",
+                          "value": "{{business_cursor}}",
+                          "disabled": true
+                        }
                       ]
                     },
                     "description": "Authentication: business access JWT plus live account/session. Permission: signed:property-manager-service. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Current canonical graph, tenant scope and policy versions are revalidated. Exact minor-unit money; no implicit FX or future-domain execution. PM-07/08 live read of one kind of record (query kind: listings, viewings, applications, tenancies, maintenance, rent-obligations, deposit-obligations, work-orders, vendor-quotes, reservations, guest-requests, night-audits, housekeeping; account_id) of the property a live delegation (path id) covers, for the manager it names with the matching delegated capability; at most 100, newest first; rent and deposit states are the Payment readbacks Business holds, never recomputed; no copy is kept by property-manager-service. ",
@@ -721547,7 +721707,7 @@
                       }
                     ],
                     "url": {
-                      "raw": "{{business_internal_url}}/internal/v1/business-supply/manager-records/{{business_id}}",
+                      "raw": "{{business_internal_url}}/internal/v1/business-supply/manager-records/{{business_id}}?account_id={{business_account_id}}&kind={{business_kind}}",
                       "host": [
                         "{{business_internal_url}}"
                       ],
@@ -721557,6 +721717,38 @@
                         "business-supply",
                         "manager-records",
                         "{{business_id}}"
+                      ],
+                      "query": [
+                        {
+                          "key": "account_id",
+                          "value": "{{business_account_id}}",
+                          "disabled": false
+                        },
+                        {
+                          "key": "kind",
+                          "value": "{{business_kind}}",
+                          "disabled": false
+                        },
+                        {
+                          "key": "reservation_id",
+                          "value": "{{business_reservation_id}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "work_order_id",
+                          "value": "{{business_work_order_id}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "limit",
+                          "value": "{{business_limit}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "cursor",
+                          "value": "{{business_cursor}}",
+                          "disabled": true
+                        }
                       ]
                     },
                     "description": "Authentication: business access JWT plus live account/session. Permission: signed:property-manager-service. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Current canonical graph, tenant scope and policy versions are revalidated. Exact minor-unit money; no implicit FX or future-domain execution. PM-07/08 live read of one kind of record (query kind: listings, viewings, applications, tenancies, maintenance, rent-obligations, deposit-obligations, work-orders, vendor-quotes, reservations, guest-requests, night-audits, housekeeping; account_id) of the property a live delegation (path id) covers, for the manager it names with the matching delegated capability; at most 100, newest first; rent and deposit states are the Payment readbacks Business holds, never recomputed; no copy is kept by property-manager-service. ",
@@ -721596,7 +721788,7 @@
                       }
                     ],
                     "url": {
-                      "raw": "{{business_internal_url}}/internal/v1/business-supply/manager-records/{{business_id}}",
+                      "raw": "{{business_internal_url}}/internal/v1/business-supply/manager-records/{{business_id}}?account_id={{business_account_id}}&kind={{business_kind}}",
                       "host": [
                         "{{business_internal_url}}"
                       ],
@@ -721606,6 +721798,38 @@
                         "business-supply",
                         "manager-records",
                         "{{business_id}}"
+                      ],
+                      "query": [
+                        {
+                          "key": "account_id",
+                          "value": "{{business_account_id}}",
+                          "disabled": false
+                        },
+                        {
+                          "key": "kind",
+                          "value": "{{business_kind}}",
+                          "disabled": false
+                        },
+                        {
+                          "key": "reservation_id",
+                          "value": "{{business_reservation_id}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "work_order_id",
+                          "value": "{{business_work_order_id}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "limit",
+                          "value": "{{business_limit}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "cursor",
+                          "value": "{{business_cursor}}",
+                          "disabled": true
+                        }
                       ]
                     },
                     "description": "Authentication: business access JWT plus live account/session. Permission: signed:property-manager-service. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Current canonical graph, tenant scope and policy versions are revalidated. Exact minor-unit money; no implicit FX or future-domain execution. PM-07/08 live read of one kind of record (query kind: listings, viewings, applications, tenancies, maintenance, rent-obligations, deposit-obligations, work-orders, vendor-quotes, reservations, guest-requests, night-audits, housekeeping; account_id) of the property a live delegation (path id) covers, for the manager it names with the matching delegated capability; at most 100, newest first; rent and deposit states are the Payment readbacks Business holds, never recomputed; no copy is kept by property-manager-service. ",
@@ -721645,7 +721869,7 @@
                       }
                     ],
                     "url": {
-                      "raw": "{{business_internal_url}}/internal/v1/business-supply/manager-records/{{business_id}}",
+                      "raw": "{{business_internal_url}}/internal/v1/business-supply/manager-records/{{business_id}}?account_id={{business_account_id}}&kind={{business_kind}}",
                       "host": [
                         "{{business_internal_url}}"
                       ],
@@ -721655,6 +721879,38 @@
                         "business-supply",
                         "manager-records",
                         "{{business_id}}"
+                      ],
+                      "query": [
+                        {
+                          "key": "account_id",
+                          "value": "{{business_account_id}}",
+                          "disabled": false
+                        },
+                        {
+                          "key": "kind",
+                          "value": "{{business_kind}}",
+                          "disabled": false
+                        },
+                        {
+                          "key": "reservation_id",
+                          "value": "{{business_reservation_id}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "work_order_id",
+                          "value": "{{business_work_order_id}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "limit",
+                          "value": "{{business_limit}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "cursor",
+                          "value": "{{business_cursor}}",
+                          "disabled": true
+                        }
                       ]
                     },
                     "description": "Authentication: business access JWT plus live account/session. Permission: signed:property-manager-service. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Current canonical graph, tenant scope and policy versions are revalidated. Exact minor-unit money; no implicit FX or future-domain execution. PM-07/08 live read of one kind of record (query kind: listings, viewings, applications, tenancies, maintenance, rent-obligations, deposit-obligations, work-orders, vendor-quotes, reservations, guest-requests, night-audits, housekeeping; account_id) of the property a live delegation (path id) covers, for the manager it names with the matching delegated capability; at most 100, newest first; rent and deposit states are the Payment readbacks Business holds, never recomputed; no copy is kept by property-manager-service. ",
@@ -721694,7 +721950,7 @@
                       }
                     ],
                     "url": {
-                      "raw": "{{business_internal_url}}/internal/v1/business-supply/manager-records/{{business_id}}",
+                      "raw": "{{business_internal_url}}/internal/v1/business-supply/manager-records/{{business_id}}?account_id={{business_account_id}}&kind={{business_kind}}",
                       "host": [
                         "{{business_internal_url}}"
                       ],
@@ -721704,6 +721960,38 @@
                         "business-supply",
                         "manager-records",
                         "{{business_id}}"
+                      ],
+                      "query": [
+                        {
+                          "key": "account_id",
+                          "value": "{{business_account_id}}",
+                          "disabled": false
+                        },
+                        {
+                          "key": "kind",
+                          "value": "{{business_kind}}",
+                          "disabled": false
+                        },
+                        {
+                          "key": "reservation_id",
+                          "value": "{{business_reservation_id}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "work_order_id",
+                          "value": "{{business_work_order_id}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "limit",
+                          "value": "{{business_limit}}",
+                          "disabled": true
+                        },
+                        {
+                          "key": "cursor",
+                          "value": "{{business_cursor}}",
+                          "disabled": true
+                        }
                       ]
                     },
                     "description": "Authentication: business access JWT plus live account/session. Permission: signed:property-manager-service. Scope: trusted organisation and resolved resource hierarchy. Optimistic version, token single-use or documented provider key protects applicable retries. Current canonical graph, tenant scope and policy versions are revalidated. Exact minor-unit money; no implicit FX or future-domain execution. PM-07/08 live read of one kind of record (query kind: listings, viewings, applications, tenancies, maintenance, rent-obligations, deposit-obligations, work-orders, vendor-quotes, reservations, guest-requests, night-audits, housekeeping; account_id) of the property a live delegation (path id) covers, for the manager it names with the matching delegated capability; at most 100, newest first; rent and deposit states are the Payment readbacks Business holds, never recomputed; no copy is kept by property-manager-service. ",
@@ -732237,7 +732525,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/devices",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/devices?limit={{limit}}&cursor={{cursor}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -732246,6 +732534,16 @@
                     "v1",
                     "property-manager",
                     "devices"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    }
                   ]
                 },
                 "description": "Devices the account has signed in from."
@@ -732880,7 +733178,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/security-events?before={{before}}&limit={{limit}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/security-events?before={{before}}&limit={{limit}}&cursor={{cursor}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -732898,6 +733196,10 @@
                     {
                       "key": "limit",
                       "value": "{{limit}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
                     }
                   ]
                 },
@@ -732930,7 +733232,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/sessions",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/sessions?limit={{limit}}&cursor={{cursor}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -732939,6 +733241,16 @@
                     "v1",
                     "property-manager",
                     "sessions"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    }
                   ]
                 },
                 "description": "Active sessions of the account (current one flagged)."
@@ -735904,7 +736216,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/agreements",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/agreements?limit={{limit}}&cursor={{cursor}}&manager_owner_id={{manager_owner_id}}&view={{view}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -735913,6 +736225,24 @@
                     "v1",
                     "property-manager",
                     "agreements"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "manager_owner_id",
+                      "value": "{{manager_owner_id}}"
+                    },
+                    {
+                      "key": "view",
+                      "value": "{{view}}"
+                    }
                   ]
                 },
                 "description": "Management agreements of the manager or their firms."
@@ -736393,7 +736723,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/appointment-requests",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/appointment-requests?limit={{limit}}&cursor={{cursor}}&manager_owner_id={{manager_owner_id}}&view={{view}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -736402,6 +736732,24 @@
                     "v1",
                     "property-manager",
                     "appointment-requests"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "manager_owner_id",
+                      "value": "{{manager_owner_id}}"
+                    },
+                    {
+                      "key": "view",
+                      "value": "{{view}}"
+                    }
                   ]
                 },
                 "description": "Appointment requests addressed to the manager or their firms (mandate.respond)."
@@ -737238,7 +737586,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/delegated-commands?key_id={{key_id}}&command_key={{command_key}}&mandate_source={{mandate_source}}&mandate_id={{mandate_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/delegated-commands?workspace={{workspace}}&firm_id={{firm_id}}&outcome={{outcome}}&action={{action}}&view={{view}}&limit={{limit}}&offset={{offset}}&key_id={{key_id}}&command_key={{command_key}}&mandate_source={{mandate_source}}&mandate_id={{mandate_id}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -737249,6 +737597,34 @@
                     "delegated-commands"
                   ],
                   "query": [
+                    {
+                      "key": "workspace",
+                      "value": "{{workspace}}"
+                    },
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    },
+                    {
+                      "key": "outcome",
+                      "value": "{{outcome}}"
+                    },
+                    {
+                      "key": "action",
+                      "value": "{{action}}"
+                    },
+                    {
+                      "key": "view",
+                      "value": "{{view}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "offset",
+                      "value": "{{offset}}"
+                    },
                     {
                       "key": "key_id",
                       "value": "{{key_id}}"
@@ -737267,7 +737643,7 @@
                     }
                   ]
                 },
-                "description": "The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history. Supply key_id with the OWNER mandate for custody decisions."
+                "description": "The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history. Supply key_id with the OWNER mandate for custody decisions. Use workspace PERSONAL or firm_id. SUMMARY excludes details. Details are redacted when authority lapses."
               }
             },
             {
@@ -737817,7 +738193,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/dashboard?from={{from}}&to={{to}}&firm_id={{firm_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/dashboard?from={{from}}&to={{to}}&firm_id={{firm_id}}&calendar_limit={{calendar_limit}}&calendar_after={{calendar_after}}&calendar_zone={{calendar_zone}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -737839,6 +738215,18 @@
                     {
                       "key": "firm_id",
                       "value": "{{firm_id}}"
+                    },
+                    {
+                      "key": "calendar_limit",
+                      "value": "{{calendar_limit}}"
+                    },
+                    {
+                      "key": "calendar_after",
+                      "value": "{{calendar_after}}"
+                    },
+                    {
+                      "key": "calendar_zone",
+                      "value": "{{calendar_zone}}"
                     }
                   ]
                 },
@@ -738211,7 +738599,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks?state={{state}}&mandate_id={{mandate_id}}&limit={{limit}}&offset={{offset}}&firm_id={{firm_id}}&assignee_id={{assignee_id}}&activity={{activity}}&activity_day={{activity_day}}&overdue={{overdue}}&assigned={{assigned}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/field-tasks?state={{state}}&mandate_id={{mandate_id}}&limit={{limit}}&offset={{offset}}&firm_id={{firm_id}}&assignee_id={{assignee_id}}&activity={{activity}}&activity_day={{activity_day}}&open={{open}}&overdue={{overdue}}&assigned={{assigned}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -738253,6 +738641,10 @@
                     {
                       "key": "activity_day",
                       "value": "{{activity_day}}"
+                    },
+                    {
+                      "key": "open",
+                      "value": "{{open}}"
                     },
                     {
                       "key": "overdue",
@@ -739203,7 +739595,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/listings?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&status={{status}}&listing_id={{listing_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/listings?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&status={{status}}&listing_id={{listing_id}}&cursor={{cursor}}&limit={{limit}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -739229,6 +739621,14 @@
                     {
                       "key": "listing_id",
                       "value": "{{listing_id}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
                     }
                   ]
                 },
@@ -739261,7 +739661,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/viewings?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&status={{status}}&listing_id={{listing_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/viewings?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&status={{status}}&listing_id={{listing_id}}&cursor={{cursor}}&limit={{limit}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -739287,6 +739687,14 @@
                     {
                       "key": "listing_id",
                       "value": "{{listing_id}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
                     }
                   ]
                 },
@@ -739786,7 +740194,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/applications?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&status={{status}}&listing_id={{listing_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/applications?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&status={{status}}&listing_id={{listing_id}}&cursor={{cursor}}&limit={{limit}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -739812,6 +740220,14 @@
                     {
                       "key": "listing_id",
                       "value": "{{listing_id}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
                     }
                   ]
                 },
@@ -739844,7 +740260,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/deposit-obligations?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&status={{status}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/deposit-obligations?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&status={{status}}&cursor={{cursor}}&limit={{limit}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -739866,6 +740282,14 @@
                     {
                       "key": "status",
                       "value": "{{status}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
                     }
                   ]
                 },
@@ -739898,7 +740322,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/rent-obligations?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&status={{status}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/rent-obligations?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&status={{status}}&cursor={{cursor}}&limit={{limit}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -739920,6 +740344,14 @@
                     {
                       "key": "status",
                       "value": "{{status}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
                     }
                   ]
                 },
@@ -739952,7 +740384,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/tenancies?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&status={{status}}&listing_id={{listing_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/tenancies?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&status={{status}}&listing_id={{listing_id}}&cursor={{cursor}}&limit={{limit}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -739978,6 +740410,14 @@
                     {
                       "key": "listing_id",
                       "value": "{{listing_id}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
                     }
                   ]
                 },
@@ -740393,7 +740833,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/maintenance?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&status={{status}}&record_kind={{record_kind}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/maintenance?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&status={{status}}&record_kind={{record_kind}}&cursor={{cursor}}&limit={{limit}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -740419,6 +740859,14 @@
                     {
                       "key": "record_kind",
                       "value": "{{record_kind}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
                     }
                   ]
                 },
@@ -741462,7 +741910,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/commercial?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&section={{section}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/commercial?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&section={{section}}&cursor={{cursor}}&limit={{limit}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -741484,6 +741932,14 @@
                     {
                       "key": "section",
                       "value": "{{section}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
                     }
                   ]
                 },
@@ -741516,7 +741972,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/land?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/land?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&cursor={{cursor}}&limit={{limit}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -741534,6 +741990,14 @@
                     {
                       "key": "mandate_id",
                       "value": "{{mandate_id}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
                     }
                   ]
                 },
@@ -741877,7 +742341,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-appointments?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/professional-appointments?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&cursor={{cursor}}&limit={{limit}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -741895,6 +742359,14 @@
                     {
                       "key": "mandate_id",
                       "value": "{{mandate_id}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
                     }
                   ]
                 },
@@ -741927,7 +742399,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/sales?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&section={{section}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/sales?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&section={{section}}&cursor={{cursor}}&limit={{limit}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -741949,6 +742421,14 @@
                     {
                       "key": "section",
                       "value": "{{section}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
                     }
                   ]
                 },
@@ -742014,7 +742494,7 @@
                     }
                   ]
                 },
-                "description": "Verified, listed professionals for a live mandate, searched at professional-services-service (profession, region, language)."
+                "description": "Up to 20 verified, listed professionals under a live mandate with professionals.appoint. Filter by profession, region or language at professional-services-service."
               }
             },
             {
@@ -743967,7 +744447,7 @@
                     "waive"
                   ]
                 },
-                "description": "Consent to a disclosed conflict that may be waived. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/requests/{id}/conflict/waive in the Professional Services contract."
+                "description": "Consent to a disclosed conflict that may be waived after step-up on this session. Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals/requests/{id}/conflict/waive in the Professional Services contract."
               }
             },
             {
@@ -744395,7 +744875,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/guest-requests?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/guest-requests?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&cursor={{cursor}}&limit={{limit}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -744413,6 +744893,14 @@
                     {
                       "key": "mandate_id",
                       "value": "{{mandate_id}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
                     }
                   ]
                 },
@@ -744445,7 +744933,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/housekeeping-tasks?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/housekeeping-tasks?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&cursor={{cursor}}&limit={{limit}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -744463,6 +744951,14 @@
                     {
                       "key": "mandate_id",
                       "value": "{{mandate_id}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
                     }
                   ]
                 },
@@ -744495,7 +744991,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/night-audits?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/night-audits?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&cursor={{cursor}}&limit={{limit}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -744513,6 +745009,14 @@
                     {
                       "key": "mandate_id",
                       "value": "{{mandate_id}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
                     }
                   ]
                 },
@@ -744545,7 +745049,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/reservations?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&room_view={{room_view}}&reservation_id={{reservation_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/reservations?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&room_view={{room_view}}&reservation_id={{reservation_id}}&cursor={{cursor}}&limit={{limit}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -744571,6 +745075,14 @@
                     {
                       "key": "reservation_id",
                       "value": "{{reservation_id}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
                     }
                   ]
                 },
@@ -745681,7 +746193,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/reconciliation-tasks?state={{state}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/reconciliation-tasks?state={{state}}&firm_id={{firm_id}}&limit={{limit}}&cursor={{cursor}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -745695,10 +746207,22 @@
                     {
                       "key": "state",
                       "value": "{{state}}"
+                    },
+                    {
+                      "key": "firm_id",
+                      "value": "{{firm_id}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
                     }
                   ]
                 },
-                "description": "The actor's reconciliation tasks."
+                "description": "The actor's reconciliation tasks, with submission details only for visible current assignments."
               }
             },
             {
@@ -745882,7 +746406,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/fees?firm_id={{firm_id}}&state={{state}}&agreement_id={{agreement_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/fees?firm_id={{firm_id}}&state={{state}}&agreement_id={{agreement_id}}&limit={{limit}}&offset={{offset}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -745904,6 +746428,14 @@
                     {
                       "key": "agreement_id",
                       "value": "{{agreement_id}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "offset",
+                      "value": "{{offset}}"
                     }
                   ]
                 },
@@ -746190,7 +746722,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/payouts?firm_id={{firm_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/payouts?firm_id={{firm_id}}&obligation_id={{obligation_id}}&limit={{limit}}&offset={{offset}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -746204,6 +746736,18 @@
                     {
                       "key": "firm_id",
                       "value": "{{firm_id}}"
+                    },
+                    {
+                      "key": "obligation_id",
+                      "value": "{{obligation_id}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "offset",
+                      "value": "{{offset}}"
                     }
                   ]
                 },
@@ -746545,7 +747089,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/notification-status",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/notification-status?limit={{limit}}&cursor={{cursor}}&delivery_state={{delivery_state}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -746554,9 +747098,23 @@
                     "v1",
                     "property-manager",
                     "notification-status"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    },
+                    {
+                      "key": "delivery_state",
+                      "value": "{{delivery_state}}"
+                    }
                   ]
                 },
-                "description": "The actor's operational notifications: queued, sent, delivered, suppressed by preference (with reason) or failed."
+                "description": "Personal operational email history, newest first. Suppression and deferral include reason codes."
               }
             },
             {
@@ -746678,7 +747236,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/communication-contexts?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/communication-contexts?mandate_source={{mandate_source}}&mandate_id={{mandate_id}}&limit={{limit}}&cursor={{cursor}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -746696,6 +747254,14 @@
                     {
                       "key": "mandate_id",
                       "value": "{{mandate_id}}"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
                     }
                   ]
                 },
@@ -747936,7 +748502,7 @@
                     "closure"
                   ]
                 },
-                "description": "Close the manager account: refused while mandates, fees, handovers or legal holds are open; otherwise access ends and records are retained.",
+                "description": "Close the manager account with a recently verified step-up on this session: refused while mandates, fees, handovers or legal holds are open; otherwise access ends and records are retained.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"reason\": \"\"\n}",

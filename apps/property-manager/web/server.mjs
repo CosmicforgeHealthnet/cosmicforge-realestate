@@ -1,3 +1,4 @@
+import { sessionStorage } from "./sessions.mjs";
 import express from "express";
 import { z } from "zod";
 import { randomBytes } from "node:crypto";
@@ -78,14 +79,9 @@ const mediaInput = z.strictObject({
   ]),
 });
 const opts = { path: "/", secure, httpOnly: true, sameSite: "strict" };
-const sessions = new Map();
-const recoveries = new Map(),
-  recoveryCookie = cookie + "-recovery";
-setInterval(() => {
-  for (const [k, s] of recoveries)
-    if (s.until <= Date.now()) recoveries.delete(k);
-  for (const [k, s] of sessions) if (s.until <= Date.now()) sessions.delete(k);
-}, 60000).unref();
+const { sessions, recoveries } = sessionStorage(process.env, secure);
+const recoveryCookie = cookie + "-recovery";
+const finalRecovery = new Set(["COMPLETED", "CANCELLED", "EXPIRED", "REFUSED"]);
 app.disable("x-powered-by");
 app.use((req, res, next) => {
   res
@@ -116,28 +112,41 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
     return fail(404, "UNKNOWN_OPERATION");
   const op = routes[ref] ?? uploads[ref],
     { body, path = {}, query = {}, key } = req.body || {};
-  let outgoing = body;
+  let outgoing = body,
+    recovery;
   const recoveryHandle = req.headers.cookie
     ?.split(/;\s*/)
     .find((v) => v.startsWith(recoveryCookie + "="))
     ?.slice(recoveryCookie.length + 1);
-  function clearRecovery() {
-    recoveries.delete(recoveryHandle);
+  async function clearRecovery() {
     res.clearCookie(recoveryCookie, opts);
+    await recoveries.remove(recoveryHandle);
   }
   if (["P026", "P027", "P028", "P029", "P030"].includes(ref)) {
     if (
-      (ref === "P026" || ref === "P029") &&
+      ref === "P026" &&
       typeof body?.cancel_code === "string" &&
       body.cancel_code.trim()
     ) {
       outgoing = { cancel_code: body.cancel_code.trim() };
     } else {
-      const recovery = recoveries.get(recoveryHandle);
+      recovery = await recoveries.get(recoveryHandle);
       if (!recovery || recovery.until <= Date.now()) {
-        clearRecovery();
+        await clearRecovery();
         return fail(401, "INVALID_RECOVERY");
       }
+      if (
+        (ref !== "P029" || req.body.recoveryId !== undefined) &&
+        req.body.recoveryId !== recovery.id
+      )
+        return fail(409, "RECOVERY_CHANGED");
+      if (
+        ref === "P028" &&
+        !recovery.pending?.some((p) => p.media === body?.media_id)
+      )
+        return fail(409, "RECOVERY_CHANGED");
+      if (recovery.submitted && ref !== "P029" && ref !== "P026")
+        return fail(409, "RECOVERY_SUBMITTED");
       if (ref === "P027" && secure && !storage)
         return fail(503, "MEDIA_ORIGIN_REQUIRED");
       outgoing = { ...body, recovery_token: recovery.token };
@@ -168,13 +177,13 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
     ?.split(/;\s*/)
     .find((v) => v.startsWith(cookie + "="))
     ?.slice(cookie.length + 1);
-  const session = sessions.get(handle);
-  function clear() {
-    sessions.delete(handle);
+  let session = op.auth ? await sessions.get(handle) : undefined;
+  async function clear() {
     res.clearCookie(cookie, opts);
+    await sessions.remove(handle);
   }
   if (op.auth && (!session || session.until <= Date.now())) {
-    clear();
+    await clear();
     return fail(401, "SIGN_IN_REQUIRED");
   }
   if (
@@ -205,6 +214,19 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
   for (const name of op.query)
     if (query?.[name] != null && query[name] !== "")
       target.searchParams.set(name, String(query[name]));
+  // An installation label is not a session or proof of account ownership.
+  // Never reuse the server's own user agent as the browser identity.
+  const deviceCookie = cookie + "-device";
+  const supplied = req.headers.cookie
+    ?.split(/;\s*/)
+    .find((v) => v.startsWith(deviceCookie + "="))
+    ?.slice(deviceCookie.length + 1);
+  const device =
+    ref === "P035"
+      ? /^[a-f0-9]{48}$/.test(supplied ?? "")
+        ? supplied
+        : randomBytes(24).toString("hex")
+      : undefined;
   const send = (url, method, data, token, id) =>
     fetch(url, {
       method,
@@ -213,6 +235,9 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
       headers: {
         "Content-Type": "application/json",
         "X-Device-Platform": "WEB",
+        ...(device
+          ? { "X-Device-ID": device, "X-Device-Name": "Web browser" }
+          : {}),
         ...(token ? { Authorization: "Bearer " + token } : {}),
         ...(id ? { "Idempotency-Key": id } : {}),
       },
@@ -234,22 +259,23 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
     });
   };
   async function refresh() {
-    if (!session.rotating)
-      session.rotating = (async () => {
-        const r = await send(new URL(routes.P038.path, gateway), "POST", {
-          refresh_token: session.refresh,
-        });
-        if (r.status === 401 || r.status === 403) {
-          clear();
-          return false;
-        }
-        if (!r.ok) throw Error();
-        update(session, (await r.json()).data);
-        return sessions.get(handle) === session;
-      })().finally(() => {
-        delete session.rotating;
+    const previous = session.access;
+    session = await sessions.mutate(handle, async (current) => {
+      if (current.access !== previous) return current;
+      const r = await send(new URL(routes.P038.path, gateway), "POST", {
+        refresh_token: current.refresh,
       });
-    return session.rotating;
+      if (r.status === 401 || r.status === 403) return;
+      if (!r.ok) throw Error();
+      update(current, (await r.json()).data);
+      return current;
+    });
+    if (!session) {
+      res.clearCookie(cookie, opts);
+      return false;
+    }
+    res.cookie(cookie, handle, { ...opts, maxAge: session.until - Date.now() });
+    return true;
   }
   try {
     if (op.auth && session.expires < Date.now() + 15000 && !(await refresh()))
@@ -268,9 +294,21 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
       (op.auth && r.status === 401) ||
       (r.ok && ["P001", "P033"].includes(ref))
     )
-      clear();
+      await clear();
     if (r.ok && (ref === "P035" || (ref === "P026" && !outgoing.cancel_code)))
-      clearRecovery();
+      await clearRecovery();
+    if (r.ok && ref === "P028") {
+      const changed = await recoveries.mutate(recoveryHandle, (record) => {
+        const item = record.pending?.find((p) => p.media === body.media_id);
+        if (!item) throw Error("Superseded upload");
+        return {
+          ...record,
+          pending: record.pending.filter((p) => p.media !== item.media),
+          attached: [...new Set([...(record.attached ?? []), item.kind])],
+        };
+      });
+      if (!changed) return fail(409, "RECOVERY_CHANGED");
+    }
     if (r.status === 204) return res.status(204).end();
     const payload = await r.json();
     if (!r.ok) {
@@ -278,20 +316,59 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
         res.set("Retry-After", r.headers.get("retry-after"));
       return fail(r.status, payload.error?.code || "REQUEST_FAILED");
     }
-    if (ref === "P142") session.actor = payload.data.id;
+    if (ref === "P142" && session.actor !== payload.data.id) {
+      const actor = payload.data.id;
+      if (typeof actor !== "string" || !actor || session.actor)
+        return fail(401, "SESSION_CHANGED");
+      const bound = await sessions.mutate(handle, (current) =>
+        current.actor && current.actor !== actor
+          ? undefined
+          : { ...current, actor },
+      );
+      if (!bound) return fail(401, "SESSION_CHANGED");
+    }
+    if (ref === "P029" && finalRecovery.has(payload.data.status))
+      await clearRecovery();
+    if (ref === "P029") {
+      payload.data.recovery_id = recovery.id;
+      payload.data.attached = recovery.attached || [];
+    }
+    if (
+      (ref === "P030" || ref === "P029") &&
+      !recovery.submitted &&
+      ["IN_REVIEW", "APPROVED"].includes(payload.data.status)
+    ) {
+      // Contact verification expires after a day. Reviews take up to 30 days,
+      // followed by the contact-protection window. Only allow status and stop.
+      const until = Date.now() + 34 * 86400000;
+      const active = await recoveries.mutate(recoveryHandle, (record) => ({
+        ...record,
+        submitted: true,
+        until,
+      }));
+      if (active)
+        res.cookie(recoveryCookie, recoveryHandle, {
+          ...opts,
+          maxAge: until - Date.now(),
+        });
+    }
     if (ref === "P031") {
       const { recovery_token, expires_at, evidence_required } = payload.data;
       const until = Date.parse(expires_at);
       if (!recovery_token || !(until > Date.now()))
         return fail(502, "INVALID_RECOVERY");
       const handle = randomBytes(32).toString("hex");
-      recoveries.delete(recoveryHandle);
-      recoveries.set(handle, { token: recovery_token, until });
+      const recovery_id = randomBytes(16).toString("hex");
+      await recoveries.insert(recoveryHandle, handle, {
+        id: recovery_id,
+        token: recovery_token,
+        until,
+      });
       res.cookie(recoveryCookie, handle, {
         ...opts,
         maxAge: until - Date.now(),
       });
-      return res.json({ data: { expires_at, evidence_required } });
+      return res.json({ data: { recovery_id, expires_at, evidence_required } });
     }
     if (["P027", "P182", "P243"].includes(ref)) {
       const ticket =
@@ -310,6 +387,18 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
         (ref !== "P027" && ticket.media_id !== payload.data.media_id)
       )
         return fail(502, "INVALID_TRANSFER");
+      if (ref === "P027") {
+        const kind = body.evidence_type;
+        const live = await recoveries.mutate(recoveryHandle, (record) => ({
+          ...record,
+          pending: [
+            ...(record.pending || []).filter((p) => p.kind !== kind),
+            { media: payload.data.media_id, kind },
+          ],
+          attached: (record.attached || []).filter((k) => k !== kind),
+        }));
+        if (!live) return fail(409, "RECOVERY_CHANGED");
+      }
     }
     if (["P196", "P217", "P198", "P201"].includes(ref)) {
       const transfer = payload.data;
@@ -371,22 +460,24 @@ app.post("/session/:ref", express.json({ limit: "2mb" }), async (req, res) => {
       return res.json({ data: { media_id, status, scan_status } });
     }
     if (ref === "P035") {
+      res.cookie(deviceCookie, device, { ...opts, maxAge: 180 * 86400000 });
       const state = {};
       update(state, payload.data);
       const id = randomBytes(32).toString("hex");
-      sessions.delete(handle);
-      sessions.set(id, state);
+      await sessions.insert(handle, id, state);
       res.cookie(cookie, id, { ...opts, maxAge: state.until - Date.now() });
       return res.json({ data: { authenticated: true } });
     }
     return res.status(r.status).json({ data: payload.data });
   } catch {
-    if (ref === "P032") clear();
+    if (ref === "P032") await clear();
     return fail(502, "GATEWAY_UNAVAILABLE");
   }
 });
 app.use((err, req, res, next) =>
-  res.status(400).json({ error: { code: "INVALID_REQUEST" } }),
+  err?.status >= 400 && err.status < 500
+    ? res.status(400).json({ error: { code: "INVALID_REQUEST" } })
+    : res.status(503).json({ error: { code: "SESSION_STORE_UNAVAILABLE" } }),
 );
 if (dev) {
   const { createServer } = await import("vite");

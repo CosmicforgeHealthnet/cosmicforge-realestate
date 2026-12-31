@@ -1,5 +1,8 @@
 "use client";
 
+import {PracticeCalendar,PracticeTimeline} from "./practice-calendar";
+import {ProfessionalQuality} from "./professional-quality";
+import {DeliveredReports} from "./delivered-reports";
 import {ProfessionalMandates} from "./professional-mandates";
 import {QuoteReview} from "./quote-review";
 import { useRef, useState } from "react";
@@ -11,8 +14,14 @@ import type { ProfessionalOffering, ProfessionalRequest } from "@/lib/profession
 import { words } from "./dashboard";
 import { Button, Field, Problem } from "./ui";
 
+import {ReportConsents} from "./report-consents";
+
 export function Professionals({ accountId, workspace }: { accountId: string; workspace: Workspace }) {
   const [view, setView] = useState<"directory" | "requests">("directory");
+  const [agenda,open]=useState<"visits"|"timeline">();
+  const [cases,showCases]=useState(false);
+  const [consents,showConsents]=useState(false);
+  const [reports,showReports]=useState(false);
   const [mandates, showMandates]=useState(false);
   const [review, setReview] = useState<string>();
   const [selected, setSelected] = useState<string>();
@@ -24,9 +33,14 @@ export function Professionals({ accountId, workspace }: { accountId: string; wor
       view === "directory" ? "professional-directory" : "professional-requests",
       { workspaceId: workspace.id, jurisdiction: jurisdiction || undefined, cursor }, signal,
     ),
-    enabled: !selected && !review && !mandates,
+    enabled: !selected && !review && !mandates && !reports && !consents && !cases && !agenda,
   });
 
+  if(agenda==="visits")return <PracticeCalendar workspace={workspace} back={()=>open(undefined)}/>;
+  if(agenda==="timeline")return <PracticeTimeline workspace={workspace} back={()=>open(undefined)}/>;
+  if(cases)return <ProfessionalQuality workspace={workspace} back={()=>showCases(false)}/>;
+  if(consents)return <ReportConsents workspace={workspace} back={()=>showConsents(false)}/>;
+  if(reports)return <DeliveredReports workspace={workspace} back={()=>showReports(false)}/>;
   if(mandates)return <ProfessionalMandates workspace={workspace} back={()=>showMandates(false)}/>;
   if(review)return <QuoteReview workspace={workspace} requestId={review} back={()=>{setReview(undefined);records.refetch();}}/>;
   if (selected) return <ProfessionalDetail accountId={accountId} workspace={workspace} id={selected} close={(requested) => {
@@ -40,6 +54,13 @@ export function Professionals({ accountId, workspace }: { accountId: string; wor
   return <section className="panel stack">
     <div className="split">
       <h2>{view === "directory" ? "Professional directory" : "Quote requests"}</h2>
+    </div>
+    <div className="cluster">
+      <Button variant="secondary" onClick={()=>open("visits")}>Professional appointments</Button>
+      <Button variant="secondary" onClick={()=>open("timeline")}>Work timeline</Button>
+      <Button variant="secondary" onClick={()=>showCases(true)}>My complaints</Button>
+      <Button variant="secondary" onClick={()=>showConsents(true)}>Report consent</Button>
+      <Button variant="secondary" onClick={()=>showReports(true)}>Delivered reports</Button>
       <Button variant="secondary" data-professional-step="mandates" onClick={()=>showMandates(true)}>Mandates</Button>
       <Button variant="secondary" data-professional-step={view==="directory"?"requests":undefined} onClick={() => {
         setCursor(undefined);

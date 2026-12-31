@@ -1,5 +1,37 @@
 part of 'main.dart';
 
+String payoutUpdate(P164ResultItemsItem item) {
+  const notes = <String, String>{
+    'PENDING_APPROVAL':
+        'Awaiting independent review. No transfer has been approved.',
+    'APPROVED': 'Approved for transfer. Check back for payment confirmation.',
+    'INITIATED':
+        'Transfer in progress. Refresh for an update without submitting again.',
+    'PENDING_READBACK':
+        'Transfer unconfirmed. Refresh this request and do not submit again.',
+    'PAID': 'Payment confirmed by the payment service.',
+    'REVERSED':
+        'Payment reversed. Contact support with this reference before taking further action.',
+    'FAILED': 'The transfer failed. Contact support with this reference.',
+    'REJECTED':
+        'Request declined. Review the decision with support before taking further action.',
+  };
+  final note = item.reason_code == 'PAYMENT_CONTEXT_MISMATCH'
+      ? 'Transfer details need review. Contact support with this reference. Do not submit again.'
+      : (notes[item.state] ?? notes['PENDING_READBACK']!);
+  return '$note Reference ${item.id}';
+}
+
+Json statementDates(DateTimeRange selected) {
+  DateTime utc(DateTime d) => DateTime.utc(d.year, d.month, d.day);
+  return {
+    'from': utc(selected.start).toIso8601String(),
+    'to': utc(selected.end)
+        .add(const Duration(hours: 23, minutes: 59, seconds: 59))
+        .toIso8601String(),
+  };
+}
+
 String minorAmount(int value, String currency) {
   final digits = NumberFormat.currency(name: currency).decimalDigits!;
   final raw = value.toString().replaceFirst('-', '').padLeft(digits + 1, '0');
@@ -56,19 +88,39 @@ class FinancePanel extends StatefulWidget {
 
 class _FinanceState extends State<FinancePanel> {
   DateTimeRange? range;
+  int feePage = 0, payoutPage = 0;
+  static const pageSize = 25;
+  Widget history(
+    Widget rows,
+    String name,
+    int index,
+    bool more,
+    ValueChanged<int> update,
+  ) => Column(
+    children: [
+      rows,
+      if (index > 0 || more)
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            TextButton(
+              onPressed: index > 0
+                  ? () => setState(() => update(index - 1))
+                  : null,
+              child: Text('Newer $name'),
+            ),
+            Semantics(liveRegion: true, child: Text('Page ${index + 1}')),
+            TextButton(
+              onPressed: more ? () => setState(() => update(index + 1)) : null,
+              child: Text('Older $name'),
+            ),
+          ],
+        ),
+    ],
+  );
   ManagerClient get sdk => widget.gateway.sdk;
   Json get scope => {'firm_id': ?widget.firm};
-  Json get period => {
-    ...scope,
-    if (range != null) ...{
-      'from': range!.start.toUtc().toIso8601String(),
-      'to': DateTime(
-        range!.end.year,
-        range!.end.month,
-        range!.end.day + 1,
-      ).toUtc().toIso8601String(),
-    },
-  };
+  Json get period => {...scope, if (range != null) ...statementDates(range!)};
   Future<void> financial(
     String name,
     String key,
@@ -95,8 +147,14 @@ class _FinanceState extends State<FinancePanel> {
       const Text(
         'A new fee becomes payable only after the payer approves. Check existing fees before trying again.',
       ),
-      Load(
-        () => sdk.p002(),
+      _CursorPages<P002Result>(
+        (page) => sdk.p002(
+          query: P002Query({
+            ...page,
+            'manager_owner_id': widget.firm ?? widget.user,
+            'view': 'ACTIVE',
+          }),
+        ),
         (p) => records(
           p.items
               .where((a) => a.state == 'ACTIVE' && a.firm_id == widget.firm)
@@ -137,6 +195,8 @@ class _FinanceState extends State<FinancePanel> {
                 );
               }),
         ),
+        (data) => data.next_cursor,
+        'agreements',
       ),
     ],
   );
@@ -197,6 +257,34 @@ class _FinanceState extends State<FinancePanel> {
       title: const Text('Fees & earnings'),
       children: [
         if (widget.manage) _ConfirmIdentity(sdk),
+        if (widget.manage)
+          ExpansionTile(
+            title: const Text('Open an earnings wallet'),
+            children: [
+              const Text(
+                'Verify yourself or the company first. A wallet can receive fees. Payouts need a separate destination and approval.',
+              ),
+              _CommandForm('Open wallet', const ['currency'], const {}, (
+                v,
+                key,
+              ) async {
+                final c = v['currency'].toString().toUpperCase();
+                if (!RegExp(r'^[A-Z]{3}$').hasMatch(c)) {
+                  throw const GatewayError(422, 'INVALID_CURRENCY');
+                }
+                await financial('wallet.$c', key, (stable) async {
+                  final read = await sdk.p163(
+                    key: stable,
+                    body: P163Body({...scope, 'currency': c}),
+                  );
+                  if (read.owner_id != (widget.firm ?? widget.user) ||
+                      read.currency != c) {
+                    throw const GatewayError(409, 'CHECK_DESTINATION');
+                  }
+                });
+              }, widget.reload),
+            ],
+          ),
         if (widget.manage) destination(),
         extras(),
         ExpansionTile(
@@ -234,7 +322,7 @@ class _FinanceState extends State<FinancePanel> {
               (p) => Column(
                 children: [
                   Text(
-                    '${when(p.period.from)} – ${when(p.period.to)} (exclusive)',
+                    '${p.period.from.substring(0, 10)} – ${p.period.to.substring(0, 10)} (UTC, inclusive)',
                   ),
                   if (p.lines.isEmpty) const Text('No fees for this period.'),
                   for (final l in p.lines)
@@ -273,39 +361,65 @@ class _FinanceState extends State<FinancePanel> {
           title: const Text('Payout requests'),
           children: [
             Load(
-              () => sdk.p164(query: P164Query(scope)),
-              (p) => records(
-                p.items.map(
-                  (x) => ListTile(
-                    title: Text(minorAmount(x.amount_minor, x.currency)),
-                    subtitle: Text(
-                      '${title(x.state)} · ${when(x.created_at)}\n${x.reason_code == null ? '' : title(x.reason_code!)}',
+              key: ValueKey('payouts-$payoutPage'),
+              () => sdk.p164(
+                query: P164Query({
+                  ...scope,
+                  'limit': pageSize,
+                  'offset': pageSize * payoutPage,
+                }),
+              ),
+              (p) => history(
+                records(
+                  p.items.map(
+                    (x) => ListTile(
+                      title: Text(minorAmount(x.amount_minor, x.currency)),
+                      subtitle: Text(
+                        '${title(x.state)} · ${when(x.created_at)}\n${payoutUpdate(x)}',
+                      ),
                     ),
                   ),
                 ),
+                'payouts',
+                payoutPage,
+                p.has_more,
+                (n) => payoutPage = n,
               ),
             ),
           ],
         ),
         Load(
-          () => sdk.p070(query: P070Query(scope)),
-          (p) => records(
-            p.items.map(
-              (f) => ExpansionTile(
-                key: ValueKey(f.id),
-                title: Text(minorAmount(f.amount_minor, f.currency)),
-                subtitle: Text('${title(f.state)} · due ${f.due_on}'),
-                children: [
-                  Load(
-                    () => sdk.p072(
-                      query: P072Query(scope),
-                      path: P072Path({'obligation_id': f.id}),
+          key: ValueKey('fees-$feePage'),
+          () => sdk.p070(
+            query: P070Query({
+              ...scope,
+              'limit': pageSize,
+              'offset': pageSize * feePage,
+            }),
+          ),
+          (p) => history(
+            records(
+              p.items.map(
+                (f) => ExpansionTile(
+                  key: ValueKey(f.id),
+                  title: Text(minorAmount(f.amount_minor, f.currency)),
+                  subtitle: Text('${title(f.state)} · due ${f.due_on}'),
+                  children: [
+                    Load(
+                      () => sdk.p072(
+                        query: P072Query(scope),
+                        path: P072Path({'obligation_id': f.id}),
+                      ),
+                      detail,
                     ),
-                    detail,
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
+            'fees',
+            feePage,
+            p.has_more,
+            (n) => feePage = n,
           ),
         ),
       ],
@@ -344,44 +458,50 @@ class _FinanceState extends State<FinancePanel> {
             title: Text(title(event.to_state)),
             subtitle: Text(when(event.created_at)),
           ),
-        if (widget.manage &&
-            f.state == 'SETTLED' &&
-            available != null &&
-            available > 0)
-          Load(() => sdk.p164(query: P164Query(scope)), (p) {
-            final current = p.items
-                .where((x) => x.obligation_id == f.id)
-                .firstOrNull;
-            if (current != null) {
-              return Text('Payout · ${title(current.state)}');
-            }
-            return Load(() => sdk.p162(query: P162Query(scope)), (w) {
-              final account = w.items
-                  .where(
-                    (x) =>
-                        x.currency == f.currency &&
-                        x.state == 'PAYOUT_READY' &&
-                        x.payout_account_id != null,
-                  )
-                  .firstOrNull
-                  ?.payout_account_id;
-              if (account == null) {
-                return const Text('A verified payout account is required.');
+        if (widget.manage)
+          Load(
+            () => sdk.p164(query: P164Query({...scope, 'obligation_id': f.id})),
+            (p) {
+              final current = p.items
+                  .where((x) => x.obligation_id == f.id)
+                  .firstOrNull;
+              if (current != null) {
+                return ListTile(
+                  title: Text('Payout · ${title(current.state)}'),
+                  subtitle: SelectableText(payoutUpdate(current)),
+                );
               }
-              return Column(
-                children: [
-                  const Text(
-                    'Requires separate approval. Check Payout requests before retrying.',
-                  ),
-                  NativeDecision(
-                    'Request ${minorAmount(available, f.currency)} to account ending ${suffix(account)}',
-                    (key) => request(f, account, available, key),
-                    widget.reload,
-                  ),
-                ],
-              );
-            });
-          }),
+              if (f.state != 'SETTLED' || available == null || available <= 0) {
+                return const SizedBox.shrink();
+              }
+              return Load(() => sdk.p162(query: P162Query(scope)), (w) {
+                final account = w.items
+                    .where(
+                      (x) =>
+                          x.currency == f.currency &&
+                          x.state == 'PAYOUT_READY' &&
+                          x.payout_account_id != null,
+                    )
+                    .firstOrNull
+                    ?.payout_account_id;
+                if (account == null) {
+                  return const Text('A verified payout account is required.');
+                }
+                return Column(
+                  children: [
+                    const Text(
+                      'Requires separate approval. Check Payout requests before retrying.',
+                    ),
+                    NativeDecision(
+                      'Request ${minorAmount(available, f.currency)} to account ending ${suffix(account)}',
+                      (key) => request(f, account, available, key),
+                      widget.reload,
+                    ),
+                  ],
+                );
+              });
+            },
+          ),
       ],
     );
   }
@@ -412,7 +532,9 @@ class _FinanceState extends State<FinancePanel> {
         payoutAvailable(live) != amount) {
       throw const GatewayError(409, 'REVIEW_AGAIN');
     }
-    final previous = await sdk.p164(query: P164Query(scope));
+    final previous = await sdk.p164(
+      query: P164Query({...scope, 'obligation_id': fee.id}),
+    );
     if (!mounted || previous.items.any((x) => x.obligation_id == fee.id)) {
       throw const GatewayError(409, 'REVIEW_AGAIN');
     }
@@ -428,4 +550,36 @@ class _FinanceState extends State<FinancePanel> {
       }),
     );
   }
+}
+
+// Preserve the original signed formula. Older versions omit the unit label.
+String priceFormula(String? formula, String code) {
+  if (formula == null || formula.isEmpty) return '';
+  String amount(String raw) {
+    final value = int.tryParse(raw);
+    return value == null ? 'Unavailable' : minorAmount(value, code);
+  }
+
+  final fixed = RegExp(
+    r'^((?:\d+ × )?\d+(?: \+ (?:\d+ × )?\d+)*) = (\d+) ([A-Z]{3})(?: minor units)?$',
+  ).firstMatch(formula);
+  if (fixed != null) {
+    if (fixed[3] != code) return 'Currency mismatch';
+    final terms = fixed[1]!
+        .split(' + ')
+        .map(
+          (part) =>
+              part.replaceFirstMapped(RegExp(r'\d+$'), (m) => amount(m[0]!)),
+        );
+    return '${terms.join(' + ')} = ${amount(fixed[2]!)}';
+  }
+  if (RegExp(r'^\d+ bp × ').hasMatch(formula)) {
+    return formula.replaceAllMapped(
+      RegExp(r'(minimum|cap) (\d+)(?: ([A-Z]{3}) minor units)?'),
+      (v) => v[3] != null && v[3] != code
+          ? 'Currency mismatch'
+          : '${v[1]!} ${amount(v[2]!)}',
+    );
+  }
+  return formula;
 }

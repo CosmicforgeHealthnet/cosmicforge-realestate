@@ -3,7 +3,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
-import 'package:cosmicforge_property_operations/src/gateway.dart';
+import '../test/support/historical/gateway.dart';
 import 'package:cosmicforge_property_operations/src/models.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
@@ -57,7 +57,11 @@ Future<void> _syncIdentity(Uri url, OriginProof proof, String id) async {
   }
 }
 
-Future<OriginProof> _login(Gateway api, Origin origin, String prefix) async {
+Future<OriginProof> _login(
+  HistoricalGateway api,
+  Origin origin,
+  String prefix,
+) async {
   final challenge =
       await _paced(
             () => api.signIn(
@@ -103,7 +107,7 @@ void main() {
           'Only disposable Owner and Business fixture accounts are allowed.',
         );
       }
-      final api = Gateway(url.origin);
+      final api = HistoricalGateway(url.origin);
       addTearDown(api.close);
       debugPrint('PO_LINKED login');
       final owner = await _login(api, Origin.owner, '');
@@ -225,7 +229,7 @@ Future<void> _checkConflict() async {
       fixture('PRIMARY_EMAIL') == fixture('EMAIL')) {
     throw StateError('Expected only the three disposable fixture accounts.');
   }
-  final api = Gateway(url.origin);
+  final api = HistoricalGateway(url.origin);
   addTearDown(api.close);
 
   Future<OriginProof> businessProof(String prefix, String organisation) async {

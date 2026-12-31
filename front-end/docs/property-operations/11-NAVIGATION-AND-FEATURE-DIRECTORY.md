@@ -37,3 +37,39 @@ Personal → Listings → Short-let listing → Stay rules, Nightly rates, Stay 
 Personal and business → Professionals → My quote requests → Review request → Clarifications, conflict check and issued quotes. Permissions are evaluated by the workspace-scoped gateway. The independently authenticated professional supplies a conflict declaration and an issued quote.
 
 Personal and business → Professionals → Mandates. The detail response is limited to 100 members and 100 changes. At the limit the UI identifies this boundary.
+
+Mandate detail links to Safety warnings, Work approvals and Questions in both clients. These are contextual views of one agreement. The directory remains the starting point for professional work.
+
+Professionals → Mandates → selected mandate → Invoices → invoice number → Review charge. Company approval is contextual to a selected charge.
+
+My authority is available to active business members from Home and All tools. Personal workspaces have no access. The queue is hidden without an active direct read grant.
+
+Delivered reports is in the Professionals directory in both workspaces. Property performance reports remain in Reports.
+
+Select Documents on a mandate to open the client-visible document register. Only active and paused mandates allow delivery against client requests.
+
+Professionals → Mandates → ended mandate → File handover on web and Flutter.
+
+Professionals → My complaints. Professionals → Mandates → Service feedback.
+
+Professionals → Professional appointments or Work timeline. The latter discloses its server limits and groups charges by currency.
+
+My authority → Company structure appears for active verified business memberships with a current hierarchy read grant. The list preserves the server offset even when all items on a page are hidden.
+
+My authority → Staff handovers is visible with current staff read grants. The existing Team and access view remains responsible for invitations.
+
+Account settings use the personal account even when the last workspace was a business. Security activity and verification history page through 20 results. Sessions and sign-in devices use the service cap of 100. Push delivery registration is distinct from sign-in device trust.
+
+Home → Customer inbox → open a property by original reference for Conversations or Customer reviews. Home → Customer inbox → Tenant works requests is independent of property import. The shared tool directory also matches messages, contacts, calls and reviews.
+
+Property passports is a workspace tool on Home and in All tools. Professionals → Report consent has its own cursor and returns to Professionals.
+
+Orders and suppliers is in both Home navigation and All tools. Catalogue search is scoped to the selected source property. Company ledgers include five server-side filters and use the last ID as the next cursor on full pages.
+
+Sales is in the personal All tools directory on both clients and the personal web sidebar. Company sale actions remain separate work.
+
+Ownership transfers is a personal tool reachable directly from web navigation and the searchable All tools directory in both clients. Filter pending or active properties and move between server pages.
+
+The personal All tools directory includes Co-ownership and consent on both platforms. Web users can also open it in workspace navigation.
+
+Disputes is in the personal navigation and All tools directory. Search terms include safety, case, evidence and fraud.

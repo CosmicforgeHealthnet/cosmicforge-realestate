@@ -87,6 +87,21 @@ void main() {
   test('changed quote scope or tax blocks appointment acceptance', () {
     final quote = <String, dynamic>{
       'id': 'q',
+      'state': 'ACCEPTED',
+      'profile_id': 'profile',
+      'billing_start': '2027-01-01',
+      'expires_at': '2027-01-04T00:00:00Z',
+      'unit_count': 1,
+      'property_count': 1,
+      'formula': 'fixed',
+      'lines': [
+        {
+          'description': 'Monthly',
+          'quantity': 1,
+          'amount_minor': 100,
+          'unit_amount_minor': 100,
+        },
+      ],
       'source': 'OWNER',
       'source_party_id': 'p',
       'manager_owner_id': 'm',
@@ -105,6 +120,39 @@ void main() {
     final split = {...quote, 'quote_id': 'q'};
     expect(sameAppointmentQuote(quote, quote, split), isTrue);
     expect(
+      sameAppointmentQuote(quote, quote, {
+        ...split,
+        'lines': [
+          {'amount_minor': 100, 'unit_amount_minor': 100, 'quantity': 2},
+        ],
+      }),
+      isFalse,
+    );
+    final request = {
+      ...quote,
+      'quote_id': 'q',
+      'state': 'REQUESTED',
+      'expires_at': '2027-01-08T00:00:00Z',
+    };
+    final now = DateTime.utc(2027, 1, 6);
+    expect(appointmentOpen(request, quote, clock: now), isTrue);
+    expect(
+      appointmentOpen(request, quote, clock: DateTime.utc(2027, 1, 8)),
+      isFalse,
+    );
+    expect(
+      appointmentOpen(
+        {...request, 'source_party_id': 'another'},
+        quote,
+        clock: now,
+      ),
+      isFalse,
+    );
+    expect(
+      appointmentOpen(request, {...quote, 'state': 'EXPIRED'}, clock: now),
+      isFalse,
+    );
+    expect(
       sameAppointmentQuote(quote, {...quote, 'scope_digest': 'changed'}, split),
       isFalse,
     );
@@ -119,9 +167,13 @@ void main() {
       Json? recorded;
       final sdk = ManagerClient((ref, {body, query, path, key}) async {
         if (ref == 'P002') {
+          expect(query!['limit'], 20);
+          expect(query['manager_owner_id'], 'actor');
+          final older = query['cursor'] == 'next';
           return {
+            'next_cursor': older ? null : 'next',
             'items': [
-              agreement,
+              if (older) {...agreement, 'source': 'BUSINESS'} else agreement,
               {...agreement, 'firm_id': 'other'},
             ],
           };
@@ -150,6 +202,10 @@ void main() {
 
       await tap(find.text('Appointments and agreements'));
       await tap(find.text('Agreements'));
+      await tap(find.text('Older agreements'));
+      expect(find.textContaining('Business ·'), findsOneWidget);
+      expect(find.textContaining('Owner ·'), findsNothing);
+      await tap(find.text('Newer agreements'));
       await tap(find.textContaining('Owner ·'));
       expect(find.text('Care plan'), findsOneWidget);
       expect(find.text('Sign agreement'), findsNothing);

@@ -19,6 +19,64 @@ void main() {
     'kind': 'INSPECTION',
   });
   test(
+    'company downloads are unavailable in personal and unrelated workspaces',
+    () async {
+      final q = FieldQueue(Gateway(), 'user1');
+      final visit = P076Result({...task.data, 'firm_id': 'company'});
+      await q.download(visit);
+      expect(q.records, isEmpty);
+      await q.download(visit, firm: 'company');
+      expect(q.visible('company').single.key, task.id);
+      expect(q.visible(null), isEmpty);
+      expect(q.visible('elsewhere'), isEmpty);
+      await q.enqueue(task.id, 'TASK_START');
+      await q.sync(firm: 'elsewhere');
+      expect(q.error, isNull);
+      expect(q.records[task.id]['queue'], hasLength(1));
+      final restored = FieldQueue(q.gateway, 'user1');
+      await restored.restore();
+      expect(restored.visible(null), isEmpty);
+      expect(restored.visible('company').single.key, task.id);
+    },
+  );
+  test(
+    'an old queue cannot submit with a later login on the same gateway',
+    () async {
+      int calls = 0;
+      final g = Gateway(
+        transport: MockClient((_) async {
+          calls++;
+          return http.Response('{}', 403);
+        }),
+      );
+      Future<void> signIn(String id) => g.remember({
+        'access_token': id,
+        'refresh_token': id,
+        'access_token_expires_at': DateTime.now()
+            .toUtc()
+            .add(const Duration(minutes: 10))
+            .toIso8601String(),
+      });
+      await signIn('first');
+      final q = FieldQueue(g, 'user1');
+      await q.download(task);
+      await q.enqueue(task.id, 'TASK_START');
+      await g.clear();
+      await signIn('second');
+      await q.sync();
+      expect(calls, 0);
+      expect(q.active, isFalse);
+      final second = FieldQueue(g, 'user2');
+      await second.restore();
+      expect(second.records, isEmpty);
+      await g.clear();
+      await signIn('first');
+      final first = FieldQueue(g, 'user1');
+      await first.restore();
+      expect(first.records[task.id]['queue'], hasLength(1));
+    },
+  );
+  test(
     'separates users and refuses online-only work or expired downloads',
     () async {
       var now = DateTime.utc(2026, 1, 1);
@@ -86,6 +144,7 @@ void main() {
       expect(keys.first, keys.last);
       expect(restored.records[task.id]['status'], 'Requires reconciliation');
       expect(restored.records[task.id]['reference'], 'case123');
+      expect(restored.records[task.id]['queue'], hasLength(1));
     },
   );
 }

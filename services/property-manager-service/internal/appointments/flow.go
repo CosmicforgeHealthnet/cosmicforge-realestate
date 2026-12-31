@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/api"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/firms"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
@@ -220,17 +221,61 @@ func (m *Module) cancelAppointment(w http.ResponseWriter, r *http.Request) {
 
 // ---- manager side ----
 
+type contractFilters struct {
+	limit  int
+	before *time.Time
+	last   *ids.ID
+	owner  *ids.ID
+	only   bool
+}
+
+func contractPage(r *http.Request, view string) (contractFilters, error) {
+	q := r.URL.Query()
+	var page contractFilters
+	var err error
+	page.limit, page.before, page.last, err = api.BeforePage(q, 200)
+	if err != nil {
+		return page, err
+	}
+	if q.Has("manager_owner_id") {
+		owner, e := ids.ParseV7(q.Get("manager_owner_id"))
+		if e != nil || len(q["manager_owner_id"]) != 1 {
+			return page, apperrors.InvalidRequest("Choose a valid manager account or firm.")
+		}
+		page.owner = &owner
+	}
+	page.only = q.Get("view") == view
+	if q.Has("view") && (len(q["view"]) != 1 || (!page.only && q.Get("view") != "ALL")) {
+		return page, apperrors.InvalidRequest("Unknown contract view.")
+	}
+	return page, nil
+}
+
 func (m *Module) listAppointments(w http.ResponseWriter, r *http.Request) {
-	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+apptCols+apptFrom+`WHERE (a.manager_owner_type='ACCOUNT' AND a.manager_owner_id=$1)
-		OR (a.manager_owner_type='FIRM' AND a.manager_owner_id IN (SELECT s.firm_id FROM staff_memberships s JOIN firm_roles ro ON ro.id=s.role_id WHERE s.account_id=$1 AND s.state='ACTIVE' AND $2=ANY(ro.capabilities) AND s.effective_from<=$3 AND (s.effective_to IS NULL OR s.effective_to>$3)))
-		ORDER BY a.created_at DESC LIMIT 200`, domainkit.ActorID(r.Context()), firms.CapMandateRespond, m.rt.Now())
+	f, err := contractPage(r, "WITH_AGREEMENT")
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+apptCols+apptFrom+`WHERE ((a.manager_owner_type='ACCOUNT' AND a.manager_owner_id=$1)
+ OR (a.manager_owner_type='FIRM' AND a.manager_owner_id IN (SELECT s.firm_id FROM staff_memberships s JOIN firm_roles ro ON ro.id=s.role_id WHERE s.account_id=$1 AND s.state='ACTIVE' AND $2=ANY(ro.capabilities) AND s.effective_from<=$3 AND (s.effective_to IS NULL OR s.effective_to>$3))))
+ AND ($4::uuid IS NULL OR a.manager_owner_id=$4)
+ AND (NOT $5::boolean OR g.id IS NOT NULL)
+ AND ($6::timestamptz IS NULL OR (a.created_at,a.id)<($6,$7::uuid))
+ ORDER BY a.created_at DESC,a.id DESC LIMIT $8`, domainkit.ActorID(r.Context()), firms.CapMandateRespond, m.rt.Now(), f.owner, f.only, f.before, f.last, f.limit+1)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
 	defer rows.Close()
 	out := []Appointment{}
+	var next *string
 	for rows.Next() {
+		if len(out) == f.limit {
+			last := out[len(out)-1]
+			next = api.BeforeCursor(last.CreatedAt, last.ID)
+			break
+		}
 		a, err := scanAppt(rows)
 		if err != nil {
 			domainkit.Fail(w, r, err)
@@ -238,7 +283,11 @@ func (m *Module) listAppointments(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, a)
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+	if err = rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out, "next_cursor": next})
 }
 
 func (m *Module) managerAppointment(ctx context.Context, q interface {
@@ -470,28 +519,45 @@ type Binding struct {
 	BoundAt            time.Time `json:"bound_at"`
 }
 
+const agreementCols = `g.id,g.appointment_id,g.source,g.source_party_id,g.manager_owner_type,g.manager_owner_id,g.state,g.starts_on::text,g.ends_on::text,g.version,v.id,v.number,v.digest,v.terms,
+			g.termination_requested_by,g.termination_reason,g.termination_effective_on::text,g.terminated_at,
+			(SELECT h.id FROM handover_cases h WHERE h.agreement_id=g.id),
+			(SELECT x.id FROM agreement_amendments x WHERE x.agreement_id=g.id AND x.state IN ('DRAFT','QUOTED','ACCEPTED_BY_PARTIES','PENDING_SOURCE') AND x.expires_at>now())`
+
+func (g *Agreement) targets() []any {
+	return []any{&g.ID, &g.AppointmentID, &g.Source, &g.SourcePartyID, &g.ManagerOwnerType, &g.ManagerOwnerID, &g.State, &g.StartsOn, &g.EndsOn, &g.Version,
+		&g.CurrentVersionID, &g.VersionNumber, &g.Digest, &g.Terms, &g.TerminationRequestedBy, &g.TerminationReason, &g.TerminationEffectiveOn, &g.TerminatedAt, &g.HandoverCaseID, &g.OpenAmendmentID}
+}
+
+// Native timestamptz scans and JSON aggregates can use different
+// locations for the same instant. Publish these receipts in UTC.
+func (g *Agreement) normalizeReceipts() {
+	for i := range g.Acceptances {
+		g.Acceptances[i].AcceptedAt = g.Acceptances[i].AcceptedAt.UTC()
+	}
+	for i := range g.Bindings {
+		g.Bindings[i].BoundAt = g.Bindings[i].BoundAt.UTC()
+	}
+}
+
 func (m *Module) loadAgreement(ctx context.Context, q interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 	Query(context.Context, string, ...any) (pgx.Rows, error)
 }, id ids.ID, lock bool) (Agreement, error) {
 	var g Agreement
-	sql := `SELECT g.id,g.appointment_id,g.source,g.source_party_id,g.manager_owner_type,g.manager_owner_id,g.state,g.starts_on::text,g.ends_on::text,g.version,v.id,v.number,v.digest,v.terms,
-			g.termination_requested_by,g.termination_reason,g.termination_effective_on::text,g.terminated_at,
-			(SELECT h.id FROM handover_cases h WHERE h.agreement_id=g.id),
-			(SELECT x.id FROM agreement_amendments x WHERE x.agreement_id=g.id AND x.state IN ('DRAFT','QUOTED','ACCEPTED_BY_PARTIES','PENDING_SOURCE') AND x.expires_at>now())
+	sql := `SELECT ` + agreementCols + `
 		FROM management_agreements g JOIN agreement_versions v ON v.id=g.current_version_id WHERE g.id=$1`
 	if lock {
 		sql += ` FOR UPDATE OF g`
 	}
-	err := q.QueryRow(ctx, sql, id).Scan(&g.ID, &g.AppointmentID, &g.Source, &g.SourcePartyID, &g.ManagerOwnerType, &g.ManagerOwnerID, &g.State, &g.StartsOn, &g.EndsOn, &g.Version,
-		&g.CurrentVersionID, &g.VersionNumber, &g.Digest, &g.Terms, &g.TerminationRequestedBy, &g.TerminationReason, &g.TerminationEffectiveOn, &g.TerminatedAt, &g.HandoverCaseID, &g.OpenAmendmentID)
+	err := q.QueryRow(ctx, sql, id).Scan(g.targets()...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return g, apperrors.NotFound("AGREEMENT_NOT_FOUND", "Agreement not found.")
 	}
 	if err != nil {
 		return g, err
 	}
-	rows, err := q.Query(ctx, `SELECT party,actor_domain,actor_id,digest,method,accepted_at FROM agreement_acceptances WHERE agreement_version_id=$1 ORDER BY accepted_at`, g.CurrentVersionID)
+	rows, err := q.Query(ctx, `SELECT party,actor_domain,actor_id,digest,method,accepted_at FROM agreement_acceptances WHERE agreement_version_id=$1 ORDER BY accepted_at,party`, g.CurrentVersionID)
 	if err != nil {
 		return g, err
 	}
@@ -509,6 +575,9 @@ func (m *Module) loadAgreement(ctx context.Context, q interface {
 		g.Acceptances = append(g.Acceptances, a)
 	}
 	rows.Close()
+	if err = rows.Err(); err != nil {
+		return g, err
+	}
 	if g.ManagerOwnerType == "FIRM" {
 		f := g.ManagerOwnerID
 		g.FirmID = &f
@@ -516,7 +585,7 @@ func (m *Module) loadAgreement(ctx context.Context, q interface {
 		acct := g.ManagerOwnerID
 		g.ManagerAccountID = &acct
 	}
-	brows, err := q.Query(ctx, `SELECT source,source_assignment_id,property_id,permission_version,status,bound_at FROM source_assignment_bindings WHERE agreement_id=$1 ORDER BY bound_at`, g.ID)
+	brows, err := q.Query(ctx, `SELECT source,source_assignment_id,property_id,permission_version,status,bound_at FROM source_assignment_bindings WHERE agreement_id=$1 ORDER BY bound_at,source_assignment_id`, g.ID)
 	if err != nil {
 		return g, err
 	}
@@ -529,6 +598,7 @@ func (m *Module) loadAgreement(ctx context.Context, q interface {
 		}
 		g.Bindings = append(g.Bindings, b)
 	}
+	g.normalizeReceipts()
 	return g, brows.Err()
 }
 
@@ -680,33 +750,61 @@ func (m *Module) getAgreementManager(w http.ResponseWriter, r *http.Request) {
 }
 
 func (m *Module) listAgreementsManager(w http.ResponseWriter, r *http.Request) {
-	rows, err := m.rt.Pool.Query(r.Context(), `SELECT g.id FROM management_agreements g WHERE (g.manager_owner_type='ACCOUNT' AND g.manager_owner_id=$1)
-		OR (g.manager_owner_type='FIRM' AND g.manager_owner_id IN (SELECT firm_id FROM staff_memberships WHERE account_id=$1 AND state='ACTIVE' AND effective_from<=$2 AND (effective_to IS NULL OR effective_to>$2))) ORDER BY g.created_at DESC LIMIT 200`, domainkit.ActorID(r.Context()), m.rt.Now())
+	f, err := contractPage(r, "ACTIVE")
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	var idsList []ids.ID
-	for rows.Next() {
-		var id ids.ID
-		if err = rows.Scan(&id); err != nil {
-			rows.Close()
-			domainkit.Fail(w, r, err)
-			return
-		}
-		idsList = append(idsList, id)
+	// Read versions, signatures and bindings in one snapshot. Select only
+	// fields already exposed by loadAgreement, including in the nested rows.
+	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+agreementCols+`,g.created_at,
+ (SELECT coalesce(jsonb_agg(to_jsonb(a) ORDER BY a.accepted_at,a.party),'[]') FROM
+ (SELECT party,actor_domain,actor_id,digest,method,accepted_at FROM agreement_acceptances WHERE agreement_version_id=v.id) a),
+ (SELECT coalesce(jsonb_agg(to_jsonb(b) ORDER BY b.bound_at,b.source_assignment_id),'[]') FROM
+ (SELECT source,source_assignment_id,property_id,permission_version,status,bound_at FROM source_assignment_bindings WHERE agreement_id=g.id) b)
+ FROM management_agreements g JOIN agreement_versions v ON v.id=g.current_version_id
+ WHERE ((g.manager_owner_type='ACCOUNT' AND g.manager_owner_id=$1)
+ OR (g.manager_owner_type='FIRM' AND g.manager_owner_id IN (SELECT firm_id FROM staff_memberships WHERE account_id=$1 AND state='ACTIVE' AND effective_from<=$2 AND (effective_to IS NULL OR effective_to>$2))))
+ AND ($3::uuid IS NULL OR g.manager_owner_id=$3) AND (NOT $4::boolean OR g.state='ACTIVE')
+ AND ($5::timestamptz IS NULL OR (g.created_at,g.id)<($5,$6::uuid))
+ ORDER BY g.created_at DESC,g.id DESC LIMIT $7`, domainkit.ActorID(r.Context()), m.rt.Now(), f.owner, f.only, f.before, f.last, f.limit+1)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
 	}
-	rows.Close()
+	defer rows.Close()
+	var next *string
+	var at time.Time
 	out := []Agreement{}
-	for _, id := range idsList {
-		g, err := m.loadAgreement(r.Context(), m.rt.Pool, id, false)
-		if err != nil {
+	for rows.Next() {
+		if len(out) == f.limit {
+			next = api.BeforeCursor(at, out[len(out)-1].ID)
+			break
+		}
+		var g Agreement
+		if err = rows.Scan(append(g.targets(), &at, &g.Acceptances, &g.Bindings)...); err != nil {
 			domainkit.Fail(w, r, err)
 			return
 		}
+		if g.ManagerOwnerType == "FIRM" {
+			g.FirmID = &g.ManagerOwnerID
+			for _, a := range g.Acceptances {
+				if a.Party == "MANAGER" {
+					acct := a.ActorID
+					g.ManagerAccountID = &acct
+				}
+			}
+		} else {
+			g.ManagerAccountID = &g.ManagerOwnerID
+		}
+		g.normalizeReceipts()
 		out = append(out, g)
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+	if err = rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out, "next_cursor": next})
 }
 
 func (m *Module) listVersionsManager(w http.ResponseWriter, r *http.Request) {
@@ -719,6 +817,7 @@ func (m *Module) listVersionsManager(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	type version struct {
+		Status    string          `json:"status"`
 		ID        ids.ID          `json:"id"`
 		Number    int             `json:"number"`
 		QuoteID   ids.ID          `json:"quote_id"`
@@ -726,7 +825,14 @@ func (m *Module) listVersionsManager(w http.ResponseWriter, r *http.Request) {
 		Terms     json.RawMessage `json:"terms"`
 		CreatedAt time.Time       `json:"created_at"`
 	}
-	rows, err := m.rt.Pool.Query(r.Context(), `SELECT id,number,quote_id,digest,terms,created_at FROM agreement_versions WHERE agreement_id=$1 ORDER BY number`, id)
+	rows, err := m.rt.Pool.Query(r.Context(), `SELECT v.id,v.number,v.quote_id,v.digest,v.terms,v.created_at,
+ CASE WHEN v.id=g.current_version_id THEN 'CURRENT'
+ WHEN x.state IS NULL OR x.state='EFFECTIVE' THEN 'SUPERSEDED'
+ WHEN x.state IN ('DRAFT','QUOTED','ACCEPTED_BY_PARTIES','PENDING_SOURCE') AND x.expires_at<=now() THEN 'EXPIRED'
+ ELSE x.state END
+ FROM agreement_versions v JOIN management_agreements g ON g.id=v.agreement_id
+ LEFT JOIN agreement_amendments x ON x.proposed_version_id=v.id AND x.agreement_id=v.agreement_id
+ WHERE v.agreement_id=$1 ORDER BY v.number`, id)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
@@ -735,11 +841,15 @@ func (m *Module) listVersionsManager(w http.ResponseWriter, r *http.Request) {
 	out := []version{}
 	for rows.Next() {
 		var v version
-		if err = rows.Scan(&v.ID, &v.Number, &v.QuoteID, &v.Digest, &v.Terms, &v.CreatedAt); err != nil {
+		if err = rows.Scan(&v.ID, &v.Number, &v.QuoteID, &v.Digest, &v.Terms, &v.CreatedAt, &v.Status); err != nil {
 			domainkit.Fail(w, r, err)
 			return
 		}
 		out = append(out, v)
+	}
+	if err = rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
 	}
 	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
 }

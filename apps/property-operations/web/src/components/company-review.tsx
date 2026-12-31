@@ -1,5 +1,7 @@
 "use client";
 
+import {ContactStepUp} from "./account-security";
+
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { call } from "@/lib/browser-api";
@@ -7,7 +9,7 @@ import type { CompanyProfile } from "@/lib/company-data";
 import type { EvidenceFile } from "@/lib/verification-data";
 import { inspectEvidence, sendEvidence, signedUpload } from "@/lib/media-upload";
 import { Team } from "./team";
-import { Button, CodeForm, Field, Problem } from "./ui";
+import { Button, Field, Problem } from "./ui";
 
 export function CompanyReview({ org, name, close }: { org: string; name: string; close: () => void }) {
   const [team, setTeam] = useState(false);
@@ -18,7 +20,6 @@ export function CompanyReview({ org, name, close }: { org: string; name: string;
   const [attached, setAttached] = useState<string>();
   const [receipt, setReceipt] = useState<string>();
   const [proof, setProof] = useState(false);
-  const [recovery, setRecovery] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const intents = useRef(new Map<string, string>());
   useEffect(() => () => controller.current?.abort(), []);
@@ -143,9 +144,8 @@ export function CompanyReview({ org, name, close }: { org: string; name: string;
         <Button disabled={busy} onClick={() => update("renew", { previous_verification_id: review.case_id })}>Request a new review</Button>}
       {state === "VERIFIED" && data.state === "ACTIVE" && <p role="status">Company verified. Return to your workspaces to check access.</p>}
       {proof ? <>
-        <label className="check-label"><input type="checkbox" checked={recovery} onChange={(e) => setRecovery(e.currentTarget.checked)} />Use a recovery code</label>
-        <CodeForm key={String(recovery)} busy={busy} recovery={recovery} action="Confirm security code" submit={(code) => perform(async () => {
-          await call("step-up", { method: recovery ? "RECOVERY_CODE" : "TOTP", code });
+        <ContactStepUp action="Confirm security code" busy={busy} onConfirm={(method,code,challenge_id) => perform(async () => {
+          await call("step-up", {method,code,challenge_id});
           setProof(false);
           setNotice("Security check confirmed. Retry your previous action.");
         })} />

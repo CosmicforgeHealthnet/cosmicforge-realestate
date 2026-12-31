@@ -70,3 +70,61 @@ J12 request review on both platforms. Open a personal or company request, ask a 
 J12 mandate review begins with the workspace’s paginated mandates. Select the engagement by title, review scope or fee changes, explicitly choose accept or decline, then confirm. The gateway re-reads current terms before submission. Ending a mandate is separately confirmed and does not settle financial obligations.
 
 J26 and J27 extend to J12 on both clients. Choose a service, check availability, select a property, enter the brief and submit. Only a scoped success receipt completes the request path. Quote and mandate review finish separately from any commercial decision.
+
+J12 follows an active mandate into its data room. The owner asks or answers a question. The warnings register acknowledges an open warning without resolving it. J16 work reviews pin the terms digest and show cost details. Approval and decline are independent of J17 payment authorisation.
+
+J12/J17/J21/J23 · Select an invoice in a mandate, inspect line items, then decide on an individual charge. A company can request an independent decision using the supplied approval terms. A conflict requires another review. The professional dispute and consent actions have no checkout side effect.
+
+J20/J21 · Select a business → My authority → expand direct grants or inspect an approval by status → review the deadline, operation, limit and policy → choose an action, enter a reason and confirm → read the server state. Further levels may still be required.
+
+J12/J23 · Choose the exact delivered revision, review findings and signature status, request clarification and confirm receipt separately. Neither a charge nor a work approval is initiated.
+
+J12/J23/J29 · Review the request and its source mandate, select a file and upload missing parts. Resume from the open screen after interruption. Check scan status and confirm the source and authority before sharing. Obtain a fresh grant with a purpose to open a shared file.
+
+J12 · Start from an ended appointment. A successful handover requires an explicit selection, reason, consent and a validated service receipt.
+
+J23 · Choose the mandate, describe the issue, select eligible shared evidence and request a remedy. From My complaints review the response, accept the proposal, withdraw, escalate after eligibility or appeal dismissal. Each action needs confirmation.
+
+J12/J23 · Accept a time with or without a time-limited site grant. Cancel to revoke the booking grant. Review cancelled events and work handovers in the timeline.
+
+J20/J21 · Create a region, create a branch using its operating time zone and currency, then add a department and team. Reopen each created record and rename it. Lifecycle changes use separate company authority. Moving an existing team or branch between parents remains gated pending the privilege change workflow.
+
+J20/J21 · Start from the employee directory, choose an employee, review their assignment, then choose a permitted action. Handover initiation requires an active different successor and a written reason. Evidence references are optional. Acknowledgement belongs to the designated successor. Completion is distinct from ending membership.
+
+J02 and J30 · End another active session, review sign-in devices, trust or remove a device, review security events, inspect available second factors, review personal verification decisions, remove a push registration. Current sign-in controls stay separate. J03 · Retry interrupted certificate upload or confirmation without selecting the file again, or discard the unconfirmed selection.
+
+J08 and J10 extensions · The customer begins a thread against a viewing. The holder reads, replies, controls contact consent and requests a call. A completed viewing also supports a public response or moderation challenge. An active tenant can separately request permission for specific works. Owners review scope, evidence and expiry before deciding. Revocation affects dependent contracts and payments.
+
+J06/J12/J23 — From Property passports select the registered property, review records, accept or decline a proposed report with an audience no wider than authorised, or withdraw it. Share access for a specific purpose and deadline, then revoke. Request legal review with evidence or respond to an eligible case using the current version. Professionals → Report consent is a separate decision by the report client.
+
+J16 — Select site → New project → name separate contractor and inspector, NGN ceiling, expiry and optional design. Business also requires budget and line. Keep the returned authority reference. Review and approve the current version and digest after any required co-owner consents. Review and approve an inspector’s schedule separately or revoke authority. J17 is a separate payment decision.
+
+J16 handover review requires a current inspected outcome. Accept the exact digest and version to close authority. Business decisions require a separate commercial approval and may attach a versioned certified milestone. The retained acceptance reference and report digest bind defect and aftercare actions. See 19 for the negative gateway case.
+
+J17 and J18 use project-payments.tsx and project_payments.dart. A charge needs a fresh grant, schedule and preview before explicit authorisation. Collection and allocation are separate decisions. The uncertain fixture returns HTTP 503 after checkout and requires a status read. The external fixture covers pending collection. No automatic retry of a charge.
+
+J13–J15 use supply.tsx, supply-data.ts, supply.dart and supply_gateway.dart. Choose a catalogue item or existing artisan service reference → submit proposal → verify current terms → separately authorise → send and reconcile → review supplier status. Review delivery, quotation, dispute, rental confirmation or return, cancellation and claims only in applicable states. No automatic charge or entry.
+
+J11 grant or end permission for the current manager. J13 issue or revoke entry, record a missed appointment, review submitted work and accept or request rework. J23 submit a complaint or eligible appeal. Completing work does not authorise a charge.
+
+J14 begins in the selected property. Save the reference, review the proposal, authorise publication and reconcile. Review each offer against the requested line and committed budget. Proposing the purchase does not approve the order. Re-read the order before a separate decision.
+
+J21 checks current grants and company identity at each action. Authoring a high-risk rule requires MFA at every approval level. A new revision activates immediately and supersedes earlier versions. Activation is an explicit decision followed by a fresh read.
+
+J14/J21 adds independent review requests for publication, pending company orders and quoted artisan work. The server re-reads the supplier record and policy, binds the digest, amount, version, company and requester, and returns a request to track in My authority. No automatic decision or checkout. Web lint and build, ten focused Chromium cases (37.4s), nine Flutter tests and Flutter analysis passed. The new evaluation and submission paths use isolated fixtures. A signed company tender, eligible supplier and independent reviewer remain needed. Inventory checks passed with 4,960 classified, 1,949 required, 542 web mappings, 543 Flutter mappings, 1,406 missing both and 327 with signed gateway evidence including refusals.
+
+J01/J02 follow-up. Check account requirements. Open the personal profile, edit and save, then reload the saved revision. If another device has saved changes, review its newer record before editing again. Add a private contact, re-read it, cancel or confirm removal and verify the resulting list.
+
+J08 personal sale. Open an active property sale, inspect the saved record, enter a blocking title check, resolve with a note, cancel with a reason and confirm the closed record. The signed journey verifies the register and detail again after cancellation.
+
+J08 personal sale data room. An owner opens the room, assigns a file category, selects a recipient and categories, confirms the grant, checks the resulting scope and expiry, revokes access and removes the file. See signed-gateway-registration.mjs and sale_test.dart.
+
+J08 personal seller continuation. Publish a sale listing, receive an offer from a separate signed Marketplace test actor, accept it for external settlement, provide synthetic evidence, wait for the buyer's separate confirmation, finish the required checklist and open a guarded ownership case.
+
+J06 and J08. An eligible owner opens a transfer, succession or incapacity case, or follows a completed whole-property sale. Only the addressed recipient can accept. Evidence follows acceptance, with up to 20 files. Cancellation is available while OPEN or EVIDENCE_PENDING. Review and final authority stay with the backend.
+
+J06 property rights. Inspect a property, invite a representative with one permitted capability and future expiry, review and revoke the invitation, read consent history and request consent for an exact property. Incoming role and vote decisions require the corresponding recipient.
+
+J02 privacy extension. Select a purpose and review the configured notice before confirming. Withdraw separately. Submit access, export, correction, deletion, objection or restriction requests. Review the case, confirm the requester when required and inspect the resulting decision or linked report.
+
+J23 owners raise a concern against their own record, add a note or clean files, respond to a reviewer and follow the outcome or withdraw. Only an authorised operator may resolve or reject. Signed coverage ends at withdrawal.

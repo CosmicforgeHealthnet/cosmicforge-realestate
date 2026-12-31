@@ -112,3 +112,5 @@ e66b969f531d7255f44d707064353806518403f5:front-end/docs/property-operations/12-A
 # Historical parser-only example at manager.example, a synthetic sequence
 # used in the Flutter test. Future revisions remain subject to both scans.
 cdce778da70180af71ae9258e1249821fad5f39d:apps/property-manager/mobile/test/company_test.dart:generic-api-key:11
+# The pinned Git revision of the survey change (git rev-parse 63acf086).
+3c51443ebf6a2bf74b739ca00fe0789acb51019b:services/property-operations-service/origins/owner_manager_changes.py:generic-api-key:19

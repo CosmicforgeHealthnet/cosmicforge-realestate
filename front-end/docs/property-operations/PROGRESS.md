@@ -195,3 +195,151 @@ Parent `ee12a1b77d5be5fc830b8139a7b7e875ceb6236b`. Resolve via `git log -1 --dif
 ### Milestones 3 and 7 · Professional walkthroughs and signed mandate rerun
 
 Parent `c715af37a5130de8533bb9b77d5e66229b6328c8`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/professional_guide.dart`. The two clients guide request submission, quote review and mandate review. Signed personal browser passed in 165.19 s. Four walkthrough fixtures, Flutter analysis, 131 tests passed. Android rerun in progress after correcting empty list semantics. See 19. Update the three signed native registers only after a pass. Next implement mandate questions and answers, safety acknowledgements and work approvals independently of payments, then handover, finance and remaining owner workflows. 1,637 unmapped operations. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 7 · Professional mandate records
+
+Parent `93abd2e17a499354e5f8d03ea6f45c7e1cfcefba`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/mandate_register.dart`. Questions, safety and work decisions on both clients, 14 mappings. Review 19 for the 56 Chromium and 133 Flutter results. Inventory updated to 4,960 declarations after the staging merge, 1,640 unmapped required. New signed question test awaits live run. Rerun Android after the registration 503 and signed browser on separate databases, then update evidence. Next add invoice detail, charge decisions and disputes, then handover, documents, customer relations and remaining workflows. INTERNAL_BLOCKER_REMAINS.
+
+### Milestones 7 and 9 · Professional invoices and separate charge approvals
+
+Parent `82146877b78d65ee3082c89c3e5990ebee06b99a`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/professional_invoices.dart`. Added 18 mappings. See 19 for the signed personal browser and earlier native Android passes, 60 Chromium fixtures and 136 Flutter tests. 1,622 required operations still unmapped. Verify CI including the inspection conflict fix. Next implement company approval queues, professional handover, documents, customer relations and remaining workflows. Payment preview, iOS device and full end-to-end verification outstanding. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 10 · My authority and company approval requests
+
+Parent `68817f0d29544d7dfd75bc0535a3ba01a56d17c6`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/authority_gateway.dart`. Four more operation mappings and two expanded. See 19 for the signed membership and empty approval queue, both browser fixtures and 139 Flutter tests. 1,618 required operations unmapped. Next connect professional delivered reports, acknowledgement, questions and handover. Continue with customer relations, business and personal workflows, device coverage and CI follow-up. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 7 · Signed professional reports
+
+Parent `cf49fed83cf7cb6a07ba92fa6dd1150ebd4352cd`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/delivered_gateway.dart`. Ten mappings added. Signed personal browser verified four report operations. See 19 for results and limitations. 1,608 required operations unmapped. Next connect shared documents, multipart uploads, scan status and file grants, then handover and remaining workflows. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 7 · Professional document exchange
+
+Parent `e3a8a99eea29d4f3d2cab9662a7bbf1c7840fed4`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/room_gateway.dart`. Fourteen mappings added including seven signed personal operations. See 19 for evidence. 1,594 required operations unmapped. Next add selective file handover to a successor appointment and professional review and complaints, then continue remaining business and personal workflows. Device and CI checks outstanding. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 7 · Professional handover
+
+Parent `2b3aad909f6f66c84fbf20d73ee31d87aeb2582c`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/handover_gateway.dart`. See 19 for handover checks. 1,592 required operations unmapped. Next verify signed handover together with professional reviews and complaints, then continue customer relations, business and personal workflows, device and CI checks. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 7 · Professional quality and redress
+
+Parent `f0104104d418670841ed1313a91235f404ffa75d`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/quality_gateway.dart`. See 19 for evidence. Handover receipt verified. 1,578 required operations still lack mappings. Next verify the signed review and complaint lifecycle alongside professional visits and the timeline. Continue native, business, personal and CI coverage. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 7 · Professional appointments and timeline
+
+Parent `4501127397b44ec4ee42323d5ab30c189601f150`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/calendar_gateway.dart`. Signed review and complaint lifecycle, site entry, cancellation and timeline passed. See 19. 1,572 required operations unmapped. Next connect hierarchy grants, regions, branches, departments and teams in My authority. Continue device, company, personal and CI coverage. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 10 · Company structure
+
+Parent `906c909c551ed35bd36e68304fb4b02108b19e3d`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/hierarchy_gateway.dart`. See 19 for the 16 signed operations, 74 Chromium tests, 153 Flutter tests and verification boundaries. Next verify native reads and region creation through the gateway, cover staff details and handovers, remaining customer and service workflows, parity and CI. 1,556 required operations still lack mappings. INTERNAL_BLOCKER_REMAINS.
+
+### Milestone 10 · Staff transitions
+
+Parent `35a6d024cf52e5a5d0499f733548a94828f07fe0`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/staff_transition_gateway.dart`. Directory, employee and absent handover reads verified on web. See 19. Next recover interrupted certificate transfers, repeat the extended native gateway run, implement account verification history and continue signed, permissions and device coverage. 1,550 required operations remain unmapped. INTERNAL_BLOCKER_REMAINS.
+
+### Phase 1 follow-up · Account protection and verification history
+
+Parent `8ae26b4dadbe2e7578e9586ae90c9aa9eff92e81`. Resolve via `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/security_gateway.dart`. See 19 for signed reads, Flutter 160, eight browser fixtures and prior CI. Next verify native history, company regions and professional registers with disposable Redis, finish PostgreSQL 18 migration checks and static analysis on staging, then quiet hours, provider registration and remaining workflows. 1,539 operations lack mappings. INTERNAL_BLOCKER_REMAINS.
+
+### CI follow-up · Property Operations migration and project lint
+
+Account settings commit `0535383d3dde83e0161778ae588cf49c6e37240f`. Locate the subsequent fix with `git log -1 --format=%H -- scripts/operations/property_operations/market_desk_schema.json`. See 19 for the two local PostgreSQL 18 import and recovery rehearsals and staticcheck. Next check CI, Android history and region flow, notification quiet hours, all other workflows and outstanding coverage. INTERNAL_BLOCKER_REMAINS.
+
+### Native follow-up · Personal check history, professional registers and company regions
+
+App `0535383d3dde83e0161778ae588cf49c6e37240f`, parent `06c987188850b31cb0551b670aada6053b23dc7b` after concurrent manager changes. Signed Android test passed in 630.17 s. Ten matrix entries updated and latest manager contract readback reconciled. See 19 for exact limits. Next verify quiet hours on web and implement the customer inbox in both clients. Staff transitions, native mutations, iOS and the outstanding operations in 12 remain open. INTERNAL_BLOCKER_REMAINS.
+
+### Customer conversations, tenant works and quiet hours
+
+Parent `78843191bedc9a62845050c07ca6e033c298894e`. Resolve the delivery with `git log -1 --diff-filter=A --format=%H -- apps/property-operations/web/src/lib/customer-data.ts`. Integrated 14 additional routes and corrected the Media actor handoff. Signed browser 175.94 s, four PostgreSQL regressions, Flutter 167 and focused web evidence in 19. Prior 9366724d backend jobs cancelled by newer staging updates. Next complete step-up challenges for verified email and SMS, then passport and project journeys. Preserve outstanding native inbox, company, accessibility, provider and API work from 21 and 12. INTERNAL_BLOCKER_REMAINS.
+
+### Step-up by verified email or phone
+
+Parent `beef53773e176349ce99ed7bee5e50f864b9ff61`. Resolve this revision with `git log -1 --diff-filter=A --format=%H -- apps/property-operations/mobile/lib/src/security_proof.dart`. Signed browser 165.42 s, 92 Playwright fixtures and 169 Flutter tests passed. 12, 19 and 22 record scope and limits. Staging 8e1059ce corrected the stale Professional Services traceability register after d36e650c. Rechecked documents.py --check and inventory and directory checks. Next implement personal and business property passports and verify the scoped routes through the signed gateway, then projects and the remaining work in 12 and 21. Native step-up delivery and final CI still pending. INTERNAL_BLOCKER_REMAINS.
+
+### Property passports and report consent
+
+Parent afe5ce0c49a0380f0597619d4b40c4abffa36ce5 on staging after 67d92f5a. Find delivery using `git log -1 --diff-filter=A --format=%H -- apps/property-operations/web/src/lib/passport-data.ts`. Fixed exact passport dispatch on both origins, connected 26 operations, signed personal evidence in 19. Flutter 174, Playwright 98, signed browser 145.36 s. 972f099a frontend CI green, backend required checks cancelled during concurrent updates. 67ebdeac historical scan issue corrected as described in 19. Next wire scoped construction proposals and budget decisions, schedules, handover, aftercare and separate charge review on both platforms. Outstanding cases and required operation gaps remain in 21 and 12. INTERNAL_BLOCKER_REMAINS.
+
+### Construction projects and isolated browser sessions
+
+Parent 26ecb5935492cc89985468b8df0dda8b0f8ba96d. Resolve delivery with `git log -1 --diff-filter=A --format=%H -- apps/property-operations/web/src/lib/project-data.ts`. Reconciled manager contract and 12 new J16 integrations. Signed personal browser 163.10 s, six Go integration tests, 100 browser fixtures and 177 Flutter tests passed. Fixed the concurrent quiet-hours reset from staging run 52841122358 in the fixture, preserving CI concurrency. Next implement J16 handover review, private evidence, defects and aftercare, then J17 payment review. Continue outstanding rows in 12 and blockers in 21. INTERNAL_BLOCKER_REMAINS.
+
+### Construction handover and aftercare
+
+Parent 30487dafd3acd744e6acab40bfd59e5a0909ad84. Resolve delivery with `git log -1 --diff-filter=A --format=%H -- apps/property-operations/web/src/lib/site-handover.ts`. Fourteen new mappings. Signed browser 174.80 s including handover refusal, four web fixtures, four Flutter tests and analysis passed. 12, 19, 21 and 22 record remaining gaps. Next J17 scoped payables, preview, separate authorisation, status, checkout, external references, allocations, release and refunds, then remaining company and personal workflows. INTERNAL_BLOCKER_REMAINS.
+
+### Project payment review and reconciliation
+
+Parent 04578c3bd23c9cd8fc0b9e1d0f43eceb63421ff6. Resolve delivery with `git log -1 --diff-filter=A --format=%H -- apps/property-operations/web/src/lib/project-payments.ts`. Added 18 project payment mappings including explicit authority, collection, status, allocation, release and refund lookup. Signed browser 153.64 s with schedule refusal, 108 Chromium fixtures and 180 Flutter tests. Verify new iOS sign-in check in Actions. Next implement signed supplier catalogue, requests and orders for J13–J15, then outstanding rows in 12. See 19, 21 and 22 for evidence and blockers. INTERNAL_BLOCKER_REMAINS.
+
+### Acquisition, equipment and supplier decisions
+
+Parent b141c0ec56f9163145c8f2d9bec7d2986fd3d98e. Resolve delivery with `git log -1 --diff-filter=A --format=%H -- apps/property-operations/web/src/lib/supply-data.ts`. Integrated 19 operations in web and Flutter. Signed personal browser 171.77 s including refused unknown listing, ten Chromium fixtures, four Flutter tests, analysis, lint, production build and matrix check passed. Reconciled manager OpenAPI changes. Next implement scoped order handover, artisan visit, private evidence and feedback, then tendering. Continue remaining rows in 12, evidence in 19 and gaps in 21. INTERNAL_BLOCKER_REMAINS.
+
+### Artisan visits and delegated handover
+
+Base 4cb4eedc5b34f2b1c0e44e84cc45415945190b01. Resolve this checkpoint with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/lib/supplier-visit.ts`.
+
+Orders and suppliers now covers temporary manager handover and revocation, short-lived artisan access, missed visits, private evidence review, acceptance or rework, complaints, eligible appeals and completed work reviews. Entry secrets are transient. Acceptance is separate from payment. Added 12 mappings for J11, J13 and J23. Across 4,960 classified operations, 1,949 are required, 525 mapped on web, 526 on Flutter, 1,423 missing both and 318 with gateway evidence. Web lint and production build passed. Desktop and mobile Chromium visit fixtures passed 10/10 in 41s. Flutter analysis and six focused tests passed. Disposable PostgreSQL supply suites passed seven owner tests in 35.536s and six company tests in 88.506s. Signed browser and device confirmation for populated visits remains open.
+
+Next implement requests for quotes and awards under J14, then continue remaining unmapped workflows, device and gateway verification and CI.
+
+### Requests for quotes and supplier bid selection
+
+Parent 554ffb66aab487ec732f06f90ef16ee11690b46d. Resolve delivery with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/lib/tender.ts`.
+
+J14 adds nine supplier quote routes on web and Flutter. Browser fixtures passed 10/10 in 55.6s on desktop and phone layouts, including restricted approval, company pagination entry, overspend, fractional kobo and separately proposed purchases. Eight focused Flutter tests and analysis passed. Web lint and build passed. An initial selector failure and a subsequent real response mismatch were corrected. Go nil IDs encode as JSON null on personal proposals. TestOwnestoBrowserRegistrationRealProcess passed in 169.72s on disposable local services, PostgreSQL and Redis. Personal proposal, read and authorisation passed. Reconciliation refused an unknown supplier with 409 and the request remained approved without a publication. No positive provider bid, company publication, charge or native RFQ is certified. Inventory and directory checks passed with 4,960 classified operations, 1,949 required, 534 web and 535 Flutter mappings, 1,414 missing both and 322 with gateway evidence including negative results.
+
+Next implement J21 approval policies and commercial authorisation, then continue the unconnected journeys and native and gateway verification. Track cancellations on shared staging separately.
+
+### Company policy management
+
+Parent 8e0a55442dba98d50085fa780205b7ef9dbb4f97. Resolve delivery with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/lib/policy-data.ts`.
+
+J21 gained seven policy integrations on web and Flutter. The generated list covers 93 governed actions and their mandatory approver permissions. CI now checks for changes. Four isolated Chromium tests passed in 33.3s including permission refusal and NGN display. Two Flutter tests passed, with clean analysis. After fixing a TypeScript confirmation event type, web lint and build passed. Signed TestOwnestoBrowserRegistrationRealProcess passed in 199.19s for company list, creation, read, amendment and deactivation on disposable local services. Currency display was improved after the signed build and verified separately in browser fixtures. No signed native or secondary scope evidence. Of 4,960 classified operations, 1,949 are required. Web maps 541, Flutter 542, 1,407 lack both and 327 have gateway evidence including refusals. The previous RFQ checkpoint passed all four Ownesto frontend jobs in [run 52857679263](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52857679263).
+
+Next add commercial expense policy evaluation and independent request creation for supplier quotes and orders. Continue native and gateway evidence and remaining business and personal workflows.
+
+### Supplier expense review requests
+
+Parent fb54173860687a6a7f570497c51ca409aa5f99d5. Resolve delivery with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/lib/supplier-expense.ts`.
+
+J14/J21 adds independent review requests for publication, pending company orders and quoted artisan work. The server re-reads the supplier record and policy, binds the digest, amount, version, company and requester, and returns a request to track in My authority. No automatic decision or checkout. Web lint and build, ten focused Chromium cases (37.4s), nine Flutter tests and Flutter analysis passed. The new evaluation and submission paths use isolated fixtures. A signed company tender, eligible supplier and independent reviewer remain needed. Inventory checks passed with 4,960 classified, 1,949 required, 542 web mappings, 543 Flutter mappings, 1,406 missing both and 327 with signed gateway evidence including refusals.
+
+Next implement personal owner profile and private contact settings, then remaining owner and business operations. Collect running regression results and monitor staging checks.
+
+### Personal profile, contacts and account checks
+
+Base b86eee8a8fade1363098a0765176b0c92f2b92db. Find this delivery with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/lib/owner-profile.ts`. Restored private owner settings, revision protection, personal account eligibility and private contacts on both clients. Web lint and build, 2 Chromium fixtures, 4 Flutter tests, analysis and signed browser through all six operations passed (138.81s). Prior 5690e516 regression passed 142 web and 191 Flutter. Inventory 4,960 classified, 1,949 required, 548 web and 549 Flutter mapped, 333 with gateway evidence, 1,400 unmapped. Next isolate historical password adapters, rerun Flutter and implement the sale transaction register, due diligence and closing. Signed native parity, current SHA CI and final acceptance remain open. See 21-REMAINING-GAPS.md.
+
+### Flutter account entry isolation
+
+Base 60bd6c54d2893afeedc0e7dda7ec8a66d77f8f94. Resolve this delivery with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/mobile/test/passwordless_gateway_test.dart`. Separated historical credential screens and HTTP entry from the app. Existing fixture coverage retained. Flutter analysis and 197/197 tests passed. No operation count change. Next implement personal sales and evidence flows. Current native and gateway regression, staging CI and the remaining module work in 21 are open.
+
+### Personal sale register and diligence
+
+Base 40787dc58903c5f221b654bd5a96574dd722a3f6. Resolve delivery with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/lib/sale-data.ts`. Sale stages, active property selection, opening, detail, checking and ending are connected on both clients. 2 Chromium cases, 2 Flutter tests, analysis, lint and build passed. Signed browser passed 166.00s, 6 added operations plus 4 verified compatibility paths. Totals 4,960 classified, 1,945 required, 554 web and 555 Flutter mappings, 339 gateway evidence, 1,390 unmapped. Next connect sale data rooms, evidence, restricted grants and revocation. Then continue sale milestones and other open workflows. No signed native sales evidence. Monitor frontend Actions and outstanding acceptance checks.
+
+### Milestone 5 · Personal sale data rooms
+
+Parent fbb79cf0862816a2581903a7caef02d608e26ae4. Find this checkpoint with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/components/sale-files.tsx`. Six personal room routes connected across web and Flutter. Six equivalent owner paths documented as aliases. 4,960 classified, 1,939 required, 560 web, 561 mobile, 1,378 unmapped, 345 with gateway evidence. Inventory and directory checks passed after upstream agreement schema updates. Web production build, lint, two Chromium scenarios, Flutter analysis, three sale tests and signed browser registration with the full room lifecycle passed (185.81 s after adding the missing explicit test confirmation). Next implement offer decisions, milestone evidence, stage changes and sale transfers. Signed Android and iOS, business sale workflows, remaining matrix and full acceptance pending.
+
+### Milestone 5 · Sale closing
+
+Parent aa1421db44ff9bbd631f2c353d6b4475ba08f03e. Resolve checkpoint with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/components/closing.tsx`. New offer decisions, milestone actions, stage changes and sale transfer opening on web and Flutter. Four browser fixtures and five Flutter sale tests passed, with clean analysis, web lint and production build. First signed scenario locked the test property before requesting professional work. Moved ownership change after the work requiring an active property. Full signed browser rerun passed in 221.84 s including external test settlement with buyer confirmation. 4,960 classified, 1,939 required, 564 web and 565 Flutter mappings, 1,374 unmapped and 349 with gateway evidence. Next add the incoming and outgoing ownership case register, evidence after acceptance, cancellation and related co-owner rights. Signed native coverage and remaining matrix still open. Earlier frontend run 52865327997 passed web, contract, Android and iOS checks.
+
+### Milestone 4 and 5 · Ownership transfers
+
+Parent a61a393785b474a4c519a3a34326449b2eccd073. Resolve checkpoint with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/components/transfers.tsx`. New directory entry and six incoming, outgoing, acceptance and evidence routes on web and Flutter. Six browser scenarios, six Flutter tests, analysis, lint and build passed. Signed browser passed in 171.12 s covering the list, open, current case and cancellation, including property restoration. Recipient acceptance and transfer evidence remain unverified against the gateway. 4,960 classified, 1,939 required, 570 web, 571 Flutter, 1,368 unmapped and 353 gateway evidence entries. Directory and inventory regeneration checked after merging the Property Manager account changes. Next implement co-owner and representative invitations, permission selection, consent requests and decisions. Continue signed native and CI checks and remaining workflows.
+
+### Milestone 4 · Co-ownership and consent
+
+Parent ffac3c4873c6f2bd993b1a953bcc45d30b816feb. Resolve checkpoint with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/components/rights.tsx`. Nine operations connected for roles, grants, consent requests and decisions on both clients. Generated 30 safe-to-delegate choices from owner policy with CI drift checks. Two Playwright fixtures, eight Flutter sales and rights tests, web build, lint and analysis passed. Signed browser suite passed in 165.01 s covering representative invitation and revocation, lists and NO_CONSENT_REQUIRED. Positive multi-party responses and signed native runs remain. All 4,960 classified, 1,939 required, 579 web, 580 Flutter, 1,359 unmapped, 359 with gateway evidence. Directory and inventory regenerated after upstream contract changes. Next wire personal privacy decisions, requests, identity confirmation and private reports in settings. Continue remaining matrix, full platform tests and CI verification.
+
+### Milestone 1 and 2 · Personal privacy
+
+Parent 78ab1953eab6dd6fdfd6992df29136b14cff9197. Resolve checkpoint with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/components/privacy.tsx`. Six personal owner privacy operations connected. Two browser fixtures, mobile loopback with and without a notice, analysis, lint and production build passed. Signed browser passed in 163.07 s, including grant, withdrawal and a correction request. Separate requester verification, final export delivery, approved notice and native device evidence pending. 4,960 classified, 1,939 required, 585 web, 586 Flutter, 1,353 unmapped and 364 with gateway evidence. Earlier contract drift on a61a3937 cleared on b8451317 (run 52871179188). Next implement J23 personal disputes, add clean scanned evidence and case status handling. Continue remaining platform workflows, signed native and CI checks.
+
+### Milestone 11 · Owner dispute cases and route reconciliation
+
+Parent 6fac20ce9cb3aa98b9379389dc5e44089fc7fa2f. Resolve checkpoint with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/components/disputes.tsx`. New personal dispute forms, evidence and history on web and Flutter. Two browser fixtures and four focused Flutter tests passed. Clean analysis, lint and web build. Signed browser passed in 153.48 s including a scanned attachment, note, readback and withdrawal. Operator resolution and native gateway runs remain open. Matched 34 duplicate project and governance operations to their exact canonical handlers and reran Go dispatch checks. All 4,960 classified, 1,905 required, 589 web, 590 Flutter, 1,315 unmapped, 368 with gateway evidence. Next implement J11 manager proposals, assignments, permission history, activity and approval decisions. Keep appointment and fee workflows distinct. Continue remaining matrix, native, accessibility and CI checks.

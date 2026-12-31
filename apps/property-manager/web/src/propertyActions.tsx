@@ -1,15 +1,18 @@
-import type { ReactNode } from "react";
-import { Problem, label, money } from "./api";
+import { scannedMedia, type MediaTicket } from "./evidence";
+import { useState, useRef, type ReactNode } from "react";
+import { Problem, date, label, money } from "./api";
 import type { Result } from "./models";
 type Data = Record<string, unknown>;
 type Values = Record<string, string>;
 type Edit = (
   action: string,
   name: string,
-  payload: (v: Values) => Data,
+  payload: (v: Values) => Data | Promise<Data>,
   fields?: ReactNode,
+  requestApproval?: boolean,
 ) => ReactNode;
 type Form = {
+  actor: string;
   edit: Edit;
   owner: boolean;
   x: Result<"P167">["items"][number];
@@ -118,6 +121,121 @@ const copy = (r: Data) => (
     {notes("description", "Property description", str(r.description), 5, 2000)}
   </>
 );
+const offers = [
+  "RENT_LONG_TERM",
+  "SALE",
+  "SHORT_LET",
+  "COMMERCIAL_LEASE",
+  "LAND_LEASE",
+];
+const termsInMonths = ["RENT_LONG_TERM", "COMMERCIAL_LEASE", "LAND_LEASE"];
+function ListingDraft() {
+  const [type, setType] = useState("");
+  return (
+    <>
+      {copy({})}
+      <label>
+        Offer
+        <select
+          name="transaction_type"
+          required
+          value={type}
+          onChange={(e) => setType(e.target.value)}
+        >
+          <option disabled value="">
+            Choose an offer
+          </option>
+          {offers.map((t) => (
+            <option key={t} value={t}>
+              {label(t)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div key={type}>
+        {type === "RENT_LONG_TERM" &&
+          options("furnishing", "Furnishing", [
+            "UNFURNISHED",
+            "SEMI_FURNISHED",
+            "FURNISHED",
+          ])}
+        {termsInMonths.includes(type) &&
+          field(
+            "min_term_months",
+            "Minimum term in months",
+            "number",
+            "",
+            1,
+            600,
+          )}
+        {(type === "COMMERCIAL_LEASE" || type === "LAND_LEASE") &&
+          notes("permitted_use", "Permitted use", "", 1, 200)}
+        {type === "SALE" && (
+          <label>
+            Title document
+            <input
+              required
+              name="title_document_type"
+              pattern="[A-Za-z][A-Za-z0-9 _]{1,39}"
+              maxLength={40}
+              placeholder="Certificate of occupancy"
+            />
+          </label>
+        )}
+        {type === "SHORT_LET" && (
+          <>
+            {field("max_guests", "Maximum guests", "number", "", 1, 100)}
+            {field("min_nights", "Minimum nights", "number", "", 1, 365)}
+            {field("check_in_time", "Check-in time", "time")}
+            {field("check_out_time", "Check-out time", "time")}
+          </>
+        )}
+      </div>
+      <label>
+        Highlights, up to 10 lines
+        <textarea name="highlights" maxLength={500} />
+      </label>
+      <p>
+        The owner must select ready photos and confirm the price before
+        publication.
+      </p>
+    </>
+  );
+}
+function listingDetails(v: Values) {
+  const highlights = v.highlights
+    .split("\n")
+    .map((t) => t.trim())
+    .filter(Boolean);
+  if (highlights.length > 10) throw new Problem(400, "TOO_MANY_HIGHLIGHTS");
+  const code = v.transaction_type;
+  return {
+    highlights,
+    ...(code === "RENT_LONG_TERM" ? { furnishing: v.furnishing } : {}),
+    ...(termsInMonths.includes(code)
+      ? { min_term_months: Number(v.min_term_months) }
+      : {}),
+    ...(["COMMERCIAL_LEASE", "LAND_LEASE"].includes(code)
+      ? { permitted_use: v.permitted_use.trim() }
+      : {}),
+    ...(code === "SALE"
+      ? {
+          title_document_type: v.title_document_type
+            .trim()
+            .replace(/\s+/g, "_")
+            .toUpperCase(),
+        }
+      : {}),
+    ...(code === "SHORT_LET"
+      ? {
+          max_guests: Number(v.max_guests),
+          min_nights: Number(v.min_nights),
+          check_in_time: v.check_in_time,
+          check_out_time: v.check_out_time,
+        }
+      : {}),
+  };
+}
 export function propertyTools({ edit, x, owner }: Form, actions: string[]) {
   return (
     <>
@@ -130,27 +248,9 @@ export function propertyTools({ edit, x, owner }: Form, actions: string[]) {
             title: v.title,
             description: v.description,
             transaction_type: v.transaction_type,
-            details: {
-              highlights: v.highlights
-                .split("\n")
-                .map((t) => t.trim())
-                .filter(Boolean),
-            },
+            details: listingDetails(v),
           }),
-          <>
-            {copy({})}
-            {options("transaction_type", "Offer", [
-              "RENT_LONG_TERM",
-              "SALE",
-              "SHORT_LET",
-              "COMMERCIAL_LEASE",
-              "LAND_LEASE",
-            ])}
-            <label>
-              Highlights, one per line
-              <textarea name="highlights" maxLength={500} />
-            </label>
-          </>,
+          <ListingDraft />,
         )}
       {actions.length > 0 &&
         edit(
@@ -176,16 +276,28 @@ export function propertyTools({ edit, x, owner }: Form, actions: string[]) {
     </>
   );
 }
-export function practitioner(edit: Edit, r: Data) {
+export function practitioner(edit: Edit, r: Result<"P227">["items"][number]) {
   const professional_ref = str(r.account_id),
     professional_label = str(r.display_name);
-  if (!professional_ref || !professional_label) return null;
+  if (!professional_ref || !professional_label || r.verified !== true)
+    return null;
   return (
     <article key={professional_ref}>
       <strong>{professional_label}</strong>
       <p>
-        {label(str(r.profession))} {r.verified === true ? "· Verified" : ""}
+        {label(r.profession)} · Verified · {r.completed_appointments} completed
+        appointments
       </p>
+      <p>
+        {r.regions.join(", ")}
+        {r.languages?.length ? " · " + r.languages.join(", ") : ""}
+      </p>
+      {r.fee_from_minor != null && r.fee_currency && (
+        <p>
+          From {money(r.fee_from_minor, r.fee_currency)}. Confirm the full quote
+          with the owner.
+        </p>
+      )}
       {edit(
         "PROFESSIONAL_REQUEST",
         "Request a visit",
@@ -220,7 +332,7 @@ export function practitioner(edit: Edit, r: Data) {
   );
 }
 export function recordTools(
-  { edit, owner, minor, x }: Form,
+  { edit, owner, minor, x, actor }: Form,
   target: string,
   r: Data,
   id: string,
@@ -348,7 +460,8 @@ export function recordTools(
               {str(r.end_date) || "Open term"}
             </p>
           )}
-          {agreement &&
+          {!owner &&
+            agreement &&
             edit(
               "AGREEMENT_SIGN",
               "Send agreement for signature",
@@ -422,89 +535,23 @@ export function recordTools(
                   </>,
                 ),
               )}
-              {edit(
-                "TENANCY_NOTICE",
-                "Prepare notice",
-                (v) =>
-                  owner
-                    ? {
-                        tenancy_id: id,
-                        notice_type: v.kind,
-                        summary: v.message,
-                        delivery_channel: "PLATFORM",
-                      }
-                    : {
-                        tenancy_id: id,
-                        notice_type: v.kind,
-                        summary: v.message,
-                        version,
-                      },
-                <>
-                  {options(
-                    "kind",
-                    "Notice type",
-                    owner
-                      ? [
-                          "GENERAL",
-                          "RENT_REMINDER",
-                          "RENEWAL",
-                          "ENTRY",
-                          "BREACH",
-                          "ARREARS",
-                          "RENT_REVIEW",
-                          "TERMINATION",
-                        ]
-                      : ["TERMINATION"],
-                  )}
-                  {notes("message", "Notice for tenant")}
-                  <p>Published through the platform after approval.</p>
-                </>,
-              )}
             </>
           )}
-          {owner
-            ? edit(
-                "TENANCY_MOVE_OUT",
-                "Manage move-out",
-                (v) => {
-                  if (
-                    (v.action === "START" && !v.day) ||
-                    (v.action === "SCHEDULE_INSPECTION" && !v.visit)
-                  )
-                    throw new Problem(400, "DATE_REQUIRED");
-                  return {
-                    tenancy_id: id,
-                    action: v.action,
-                    move_out_date: v.action === "START" ? v.day : undefined,
-                    inspection_at:
-                      v.action === "SCHEDULE_INSPECTION"
-                        ? new Date(v.visit).toISOString()
-                        : undefined,
-                  };
-                },
-                <>
-                  {options("action", "Next step", [
-                    "START",
-                    "SCHEDULE_INSPECTION",
-                    "COMPLETE_INSPECTION",
-                    "KEYS_RETURNED",
-                    "COMPLETE",
-                  ])}
-                  <label>
-                    Move-out date for start
-                    <input name="day" type="date" />
-                  </label>
-                  <label>
-                    Visit time for scheduling
-                    <input name="visit" type="datetime-local" />
-                  </label>
-                </>,
-              )
-            : version !== undefined &&
-              edit("TENANCY_MOVE_OUT", "End tenancy", () => ({
-                tenancy_id: id,
-                version,
-              }))}
+          {owner ? (
+            <OwnerTenancy record={r} id={id} state={state} edit={edit} />
+          ) : (
+            Number.isSafeInteger(version) &&
+            ["ACTIVE", "NOTICE_GIVEN"].includes(state) && (
+              <BusinessExit
+                key={id + state}
+                id={id}
+                version={Number(version)}
+                actor={actor}
+                notice={state === "ACTIVE"}
+                edit={edit}
+              />
+            )
+          )}
         </>
       );
     case "P127":
@@ -514,7 +561,12 @@ export function recordTools(
         edit(
           "MAINTENANCE_CHANGE_ORDER",
           "Propose cost change",
-          (v) => ({ request_id: id, ...terms(minor, v), reason: v.reason }),
+          (v) => ({
+            request_id: id,
+            version: r.version,
+            ...terms(minor, v),
+            reason: v.reason,
+          }),
           <>
             {amount(code, "Change order amount")}
             {notes("reason", "Why has the cost changed?")}
@@ -526,8 +578,28 @@ export function recordTools(
         version !== undefined && (
           <>
             <p>
-              {str(r.professional_label)} · {str(r.scope)}
+              {label(str(r.purpose))} · {str(r.professional_label)} ·{" "}
+              {str(r.scope)}
             </p>
+            {typeof r.due_by === "string" && <p>Due by {r.due_by}</p>}
+            {typeof r.quote_valid_until === "string" && (
+              <p>Quote expiry · {date(r.quote_valid_until)}</p>
+            )}
+            {state === "REQUESTED" && (
+              <p>Waiting for the professional to quote.</p>
+            )}
+            {state === "QUOTING" && (
+              <p>
+                The owner must review the quote and appoint the professional.
+              </p>
+            )}
+            {typeof r.report_submitted_at === "string" && (
+              <p>Report submitted · {date(r.report_submitted_at)}</p>
+            )}
+            {state === "REPORT_SUBMITTED" && (
+              <p>The owner must review the report.</p>
+            )}
+            {state === "ACCEPTED" && <p>The owner accepted the report.</p>}
             {r.access_granted === true && (
               <p>
                 Current grant ·{" "}
@@ -669,7 +741,7 @@ export function recordTools(
         </>
       );
     }
-    case "P246":
+    case "P246": {
       if (!owner && r.record === "PHYSICAL_ROOM" && version !== undefined) {
         const next: Record<string, string[]> = {
           UNSET: ["VACANT_DIRTY", "BLOCKED", "OUT_OF_ORDER"],
@@ -788,7 +860,7 @@ export function recordTools(
                 "SHORTLET_TURNOVER",
                 "Schedule turnover",
                 (v) => ({
-                  booking_id: id,
+                  ...booking,
                   job_type: v.job,
                   scheduled_for: new Date(v.when).toISOString(),
                   assignee_type: "MANAGER",
@@ -815,84 +887,233 @@ export function recordTools(
           </>
         );
       }
+      if (owner) return null;
+      const stays = applicationList(r.active_stays);
+      const folios = applicationList(r.open_folios);
       return (
-        !owner && (
-          <>
-            {edit(
-              "HOTEL_GUEST_REQUEST",
-              "Record guest request",
-              (v) => ({ reservation_id: id, kind: v.kind, request: v.request }),
-              <>
-                {options("kind", "Department", [
-                  "HOUSEKEEPING",
-                  "MAINTENANCE",
-                  "SERVICE",
-                  "ACCESSIBILITY",
-                  "OTHER",
-                ])}
-                {notes("request", "Guest request")}
-              </>,
-            )}
-            {str(r.room_id) &&
-              edit(
-                "SHORTLET_TURNOVER",
-                "Schedule room turnover",
-                (v) => ({ booking_id: id, room_id: r.room_id, title: v.title }),
-                field("title", "Turnover instructions"),
+        <>
+          {stays.map((stay) => (
+            <div key={str(stay.stay_id)}>
+              <strong>{str(stay.room)}</strong>
+              {edit(
+                "HOTEL_GUEST_REQUEST",
+                "Record guest request",
+                (v) => ({
+                  reservation_id: id,
+                  stay_id: stay.stay_id,
+                  kind: v.kind,
+                  request: v.request,
+                }),
+                <>
+                  {options("kind", "Department", [
+                    "HOUSEKEEPING",
+                    "MAINTENANCE",
+                    "SERVICE",
+                    "ACCESSIBILITY",
+                    "OTHER",
+                  ])}
+                  {notes("request", "Guest request", "", 5)}
+                </>,
               )}
-            {str(r.folio_id) &&
-              edit(
-                "HOTEL_FOLIO_RECOMMEND",
-                "Recommend a folio correction",
-                (v) => ({ folio_id: r.folio_id, recommendation: v.note }),
-                notes("note", "Recommendation for the front desk"),
-              )}
-          </>
-        )
+            </div>
+          ))}
+          {folios.map((f) => {
+            const room = str(stays.find((s) => s.stay_id === f.stay_id)?.room);
+            return (
+              <div key={str(f.id)}>
+                {edit(
+                  "HOTEL_FOLIO_RECOMMEND",
+                  "Recommend a folio correction · " +
+                    (room || str(f.id).slice(-8)),
+                  (v) => ({
+                    folio_id: f.id,
+                    recommendation: v.note,
+                    ...(v.amount
+                      ? {
+                          amount_minor: minor(v.amount, str(f.currency)),
+                          currency: f.currency,
+                        }
+                      : {}),
+                  }),
+                  <>
+                    <p>
+                      The front desk reviews your recommendation. The balance
+                      stays unchanged.
+                    </p>
+                    {notes(
+                      "note",
+                      "Recommendation for the front desk",
+                      "",
+                      5,
+                      500,
+                    )}
+                    <label>
+                      Amount to review ({str(f.currency)}, optional)
+                      <input name="amount" inputMode="decimal" />
+                    </label>
+                  </>,
+                )}
+              </div>
+            );
+          })}
+        </>
       );
+    }
     case "P107":
       return (
-        version !== undefined &&
-        str(r.reservation_id) &&
-        str(r.request) &&
-        edit(
-          "HOTEL_GUEST_REQUEST",
-          "Update guest request",
-          (v) => ({
-            reservation_id: r.reservation_id,
-            request: r.request,
-            kind: r.kind,
-            guest_request_id: id,
-            version,
-            state: v.state,
-          }),
-          options("state", "Next status", [
-            "ACKNOWLEDGED",
-            "RESOLVED",
-            "CANCELLED",
-          ]),
-        )
+        <>
+          {version !== undefined &&
+            str(r.reservation_id) &&
+            ["OPEN", "ACKNOWLEDGED"].includes(state) &&
+            edit(
+              "HOTEL_GUEST_REQUEST",
+              "Update guest request",
+              (v) => ({
+                reservation_id: r.reservation_id,
+                request: v.request,
+                guest_request_id: id,
+                version,
+                state: v.state,
+              }),
+              <>
+                {options(
+                  "state",
+                  "Next status",
+                  state === "OPEN"
+                    ? ["ACKNOWLEDGED", "RESOLVED", "CANCELLED"]
+                    : ["RESOLVED", "CANCELLED"],
+                )}
+                {notes("request", "What did you do?", "", 5)}
+              </>,
+            )}
+        </>
       );
     case "P145":
       return (
-        state === "VALIDATED" &&
-        str(r.snapshot_digest) &&
-        str(r.business_date) &&
-        edit(
-          "HOTEL_NIGHT_AUDIT_ACTION",
-          "Close validated day",
-          () => ({
-            audit_id: id,
-            business_date: r.business_date,
-            step: "CLOSE",
-            snapshot_digest: r.snapshot_digest,
-          }),
-          <p>
-            Close {str(r.business_date)} using the latest validated snapshot.
-          </p>,
-        )
+        <>
+          {applicationList(r.exceptions).map((e) => (
+            <p key={str(e.code)}>
+              {label(str(e.code))} · {Number(e.quantity)}
+            </p>
+          ))}
+          {state === "EXCEPTIONS" && (
+            <p>
+              The organisation must resolve these exceptions before closing the
+              day.
+            </p>
+          )}
+          {state === "READY" &&
+            r.can_request_close === true &&
+            str(r.snapshot_digest) &&
+            str(r.business_date) &&
+            edit(
+              "HOTEL_NIGHT_AUDIT_ACTION",
+              "Close validated day",
+              () => ({
+                audit_id: id,
+                business_date: r.business_date,
+                step: "CLOSE",
+                snapshot_digest: r.snapshot_digest,
+              }),
+              <p>
+                Request organisation approval for the latest snapshot on{" "}
+                {str(r.business_date)}. A changed snapshot requires a new
+                review.
+              </p>,
+              true,
+            )}
+        </>
       );
   }
+}
+export function publication(r: Data) {
+  const price = r.pricing as Data | null;
+  return price &&
+    str(price.pricing_version_id) &&
+    iso(price.currency) &&
+    Number.isSafeInteger(price.base_amount_minor)
+    ? { pricing_version_id: str(price.pricing_version_id) }
+    : undefined;
+}
+export function ListingSummary({ r }: { r: Data }) {
+  const price = r.pricing as Data | null,
+    availability = r.availability as Data | null,
+    facts = r.details as Data | null;
+  const code = iso(price?.currency);
+  const photos = Array.isArray(r.media)
+    ? r.media.filter((m) => m?.media_status === "READY").length
+    : null;
+  const fees = Array.isArray(price?.fees) ? (price.fees as Data[]) : [];
+  return (
+    <div className="listing-summary">
+      {r.description && typeof r.description === "string" ? (
+        <p>{r.description}</p>
+      ) : null}
+      <dl>
+        {price && publication(r) ? (
+          <>
+            <div>
+              <dt>Base price · {label(str(price.base_period))}</dt>
+              <dd>{money(Number(price.base_amount_minor), code)}</dd>
+            </div>
+            {Number.isSafeInteger(price.deposit_amount_minor) && (
+              <div>
+                <dt>Deposit</dt>
+                <dd>{money(Number(price.deposit_amount_minor), code)}</dd>
+              </div>
+            )}
+            {price.payment_cycle && typeof price.payment_cycle === "string" ? (
+              <div>
+                <dt>Payment cycle</dt>
+                <dd>{label(price.payment_cycle)}</dd>
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <div>
+            <dt>Price</dt>
+            <dd>Awaiting owner pricing</dd>
+          </div>
+        )}
+        {photos !== null && (
+          <div>
+            <dt>Ready media</dt>
+            <dd>{photos}</dd>
+          </div>
+        )}
+        {availability && str(availability.status) && (
+          <div>
+            <dt>Availability</dt>
+            <dd>{label(str(availability.status))}</dd>
+          </div>
+        )}
+        {facts && str(facts.furnishing) && (
+          <div>
+            <dt>Furnishing</dt>
+            <dd>{label(str(facts.furnishing))}</dd>
+          </div>
+        )}
+        {facts && Number.isSafeInteger(facts.min_term_months) && (
+          <div>
+            <dt>Minimum term</dt>
+            <dd>{Number(facts.min_term_months)} months</dd>
+          </div>
+        )}
+      </dl>
+      {fees.map((f, i) => (
+        <p key={i}>
+          {str(f.label) || label(str(f.category))} ·{" "}
+          {f.mandatory ? "Required" : "Optional"} · {label(str(f.frequency))} ·{" "}
+          {f.calculation === "FIXED" && Number.isSafeInteger(f.amount_minor)
+            ? money(Number(f.amount_minor), code)
+            : f.calculation === "PERCENT_OF_BASE" &&
+                Number.isSafeInteger(f.rate_bps)
+              ? Number(f.rate_bps) / 100 + "% of base price"
+              : "Check charge with owner"}
+        </p>
+      ))}
+    </div>
+  );
 }
 export function recordFacts(r: Data) {
   return (
@@ -920,7 +1141,15 @@ export function recordFacts(r: Data) {
           ? code && Number.isSafeInteger(n)
             ? money(Number(n), code)
             : ""
-          : str(n);
+          : [
+                "record",
+                "transaction_type",
+                "kind",
+                "last_payment_status",
+                "frequency",
+              ].includes(k)
+            ? label(str(n))
+            : str(n);
         return value ? (
           <div key={k}>
             <dt>{label(k.replace("_minor", "").toUpperCase())}</dt>
@@ -931,7 +1160,227 @@ export function recordFacts(r: Data) {
     </dl>
   );
 }
+const applicationList = (v: unknown): Data[] =>
+  Array.isArray(v)
+    ? v.filter((x) => x && typeof x === "object" && !Array.isArray(x))
+    : [];
+const decisions = ["APPROVED", "WAITLISTED", "CONDITIONAL", "DECLINED"];
+const reasons = [
+  "INCOME_BELOW_POLICY",
+  "INCOMPLETE_APPLICATION",
+  "REFERENCES_UNSATISFACTORY",
+  "OCCUPANCY_LIMIT",
+  "MOVE_IN_DATE_MISMATCH",
+  "PROPERTY_NO_LONGER_AVAILABLE",
+  "OTHER_LAWFUL_REASON",
+];
+function DecisionFields({ choices }: { choices: string[] }) {
+  const [choice, choose] = useState(""),
+    [reason, why] = useState("");
+  return (
+    <>
+      <label>
+        Decision
+        <select
+          name="decision"
+          required
+          value={choice}
+          onChange={(e) => choose(e.target.value)}
+        >
+          <option value="" disabled>
+            Choose decision
+          </option>
+          {choices.map((v) => (
+            <option key={v} value={v}>
+              {label(v)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {choice === "CONDITIONAL" && notes("condition", "Condition for approval")}
+      {choice === "DECLINED" && (
+        <>
+          <label>
+            Reason for declining
+            <select
+              name="decline"
+              required
+              value={reason}
+              onChange={(e) => why(e.target.value)}
+            >
+              <option value="" disabled>
+                Select reason
+              </option>
+              {reasons.map((v) => (
+                <option key={v} value={v}>
+                  {label(v)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {reason === "OTHER_LAWFUL_REASON" &&
+            notes("explanation", "Explain the reason", "", 10)}
+        </>
+      )}
+    </>
+  );
+}
+export function applicationTools(
+  { owner, edit }: Form,
+  r: Data,
+  id: string,
+  state: string,
+) {
+  const policy = r.screening_policy as Data | undefined;
+  const criteria = applicationList(policy?.criteria).filter((c) => str(c.type));
+  const results = applicationList(r.screening_results);
+  const target = {
+    application_id: id,
+    ...(Number.isSafeInteger(r.version) ? { version: r.version } : {}),
+    ...(owner && Array.isArray(r.screening_results)
+      ? { screening_count: results.length }
+      : {}),
+  };
+  const ready = owner
+    ? ["UNDER_REVIEW", "HUMAN_REVIEW"].includes(state)
+    : state === "SCREENING";
+  const choices = owner
+    ? decisions.filter(
+        (v) =>
+          Array.isArray(r.allowed_next_statuses) &&
+          r.allowed_next_statuses.includes(v),
+      )
+    : state === "SCREENING"
+      ? ["APPROVE", "REJECT"]
+      : state === "SUBMITTED"
+        ? ["REJECT"]
+        : [];
+  return (
+    <>
+      {owner && (
+        <div className="listing-summary">
+          {Number.isInteger(r.term_months) && (
+            <p>Requested term · {String(r.term_months)} months</p>
+          )}
+          {Number.isInteger(r.occupants) && (
+            <p>Occupants · {String(r.occupants)}</p>
+          )}
+          {typeof r.has_pets === "boolean" && (
+            <p>Pets · {r.has_pets ? "Yes" : "No"}</p>
+          )}
+          {criteria.length > 0 && (
+            <>
+              <h4>Screening policy · Version {String(policy?.version_no)}</h4>
+              <ul>
+                {criteria.map((c) => (
+                  <li key={str(c.type)}>
+                    {label(str(c.type))} ·{" "}
+                    {typeof c.bool_value === "boolean"
+                      ? c.bool_value
+                        ? "Yes"
+                        : "No"
+                      : c.type === "MIN_INCOME_MULTIPLE"
+                        ? Number(c.int_value) / 10000 + " × monthly rent"
+                        : String(c.int_value)}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {results.length > 0 && (
+            <>
+              <h4>Review history</h4>
+              {results.map((c, i) => (
+                <p key={i}>
+                  {label(str(c.criterion))} · {label(str(c.outcome))} ·{" "}
+                  {label(str(c.source))}
+                </p>
+              ))}
+            </>
+          )}
+        </div>
+      )}
+      {(state === "SUBMITTED" ||
+        (owner && ["RECEIVED", "APPEAL"].includes(state))) &&
+        edit("APPLICATION_REVIEW", "Start review", () => ({
+          ...target,
+        }))}
+      {ready &&
+        (!owner || criteria.length > 0) &&
+        edit(
+          "APPLICATION_RECOMMEND",
+          "Record a recommendation",
+          (v) => ({
+            ...target,
+            criterion: v.criterion.trim(),
+            outcome: v.outcome,
+          }),
+          <>
+            <label>
+              Screening criterion
+              {owner ? (
+                <select name="criterion" defaultValue="" required>
+                  <option value="" disabled>
+                    Select a criterion
+                  </option>
+                  {criteria.map((c) => (
+                    <option key={str(c.type)} value={str(c.type)}>
+                      {label(str(c.type))}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  name="criterion"
+                  required
+                  minLength={2}
+                  maxLength={120}
+                />
+              )}
+            </label>
+            <label>
+              Outcome
+              <select name="outcome" defaultValue="" required>
+                <option value="" disabled>
+                  Choose outcome
+                </option>
+                {(owner
+                  ? ["MET", "NOT_MET", "UNKNOWN", "WAIVED"]
+                  : ["MEETS", "DOES_NOT_MEET"]
+                ).map((v) => (
+                  <option key={v} value={v}>
+                    {label(v)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>,
+        )}
+      {choices.length > 0 &&
+        edit(
+          "APPLICATION_DECIDE",
+          "Recommend a decision",
+          (v) => ({
+            ...target,
+            decision: v.decision,
+            ...(v.decision === "DECLINED"
+              ? {
+                  reason_codes: [v.decline],
+                  ...(v.decline === "OTHER_LAWFUL_REASON"
+                    ? { note: v.explanation.trim() }
+                    : {}),
+                }
+              : v.decision === "CONDITIONAL"
+                ? { conditions: [v.condition.trim()] }
+                : {}),
+          }),
+          <DecisionFields choices={choices} />,
+        )}
+    </>
+  );
+}
 const approved = [
+  "TENANCY_MOVE_OUT",
   "SALE_OFFER",
   "ACCESS_KEY_TRANSFER",
   "COMMERCIAL_SERVICE_CHARGE",
@@ -951,7 +1400,12 @@ const approved = [
   "PROFESSIONAL_REQUEST",
   "MAINTENANCE_APPROVE",
 ];
-export function review(a: Result<"P020">, p: Data, submit: ReactNode) {
+export function review(
+  a: Result<"P020">,
+  p: Data,
+  supplyVersion: number,
+  submit: ReactNode,
+) {
   if (
     !approved.includes(a.action) ||
     (a.action.startsWith("SALE_") && p?.intent !== "RECOMMENDATION") ||
@@ -963,21 +1417,40 @@ export function review(a: Result<"P020">, p: Data, submit: ReactNode) {
     return null;
   if (
     a.action.startsWith("SUPPLY_") &&
-    (!Number.isSafeInteger(a.amount_minor) ||
+    (!Number.isSafeInteger(supplyVersion) ||
+      supplyVersion < 1 ||
+      p.source_version !== supplyVersion ||
+      !Number.isSafeInteger(a.amount_minor) ||
       a.amount_minor !== p.amount_minor ||
       a.currency !== p.currency ||
       !str(p.deadline) ||
+      !Number.isFinite(Date.parse(str(p.deadline))) ||
       Date.parse(str(p.deadline)) <= Date.now())
   )
     return (
-      <p>These terms are incomplete or expired. Review the current offer.</p>
+      <p>
+        These terms are incomplete, expired or out of date. Refresh authority
+        and review the current offer.
+      </p>
     );
   const code = iso(p.currency) || iso(a.currency);
   const rows = Object.entries(p);
   if (
     rows.some(
       ([k, v]) =>
-        !["string", "number", "boolean"].includes(typeof v) ||
+        (!["string", "number", "boolean"].includes(typeof v) &&
+          !(
+            (a.action === "TENANCY_NOTICE" &&
+              k === "evidence_refs" &&
+              Array.isArray(v) &&
+              v.length === 1 &&
+              typeof v[0] === "string") ||
+            (a.action === "APPLICATION_DECIDE" &&
+              ["reason_codes", "conditions"].includes(k) &&
+              Array.isArray(v) &&
+              v.length > 0 &&
+              v.every((x) => typeof x === "string" && x.trim()))
+          )) ||
         (typeof v === "number" && !Number.isSafeInteger(v)) ||
         (k.endsWith("_minor") && !code),
     )
@@ -1006,12 +1479,358 @@ export function review(a: Result<"P020">, p: Data, submit: ReactNode) {
               )}
             </dt>
             <dd style={{ overflowWrap: "anywhere" }}>
-              {k.endsWith("_minor") ? money(Number(v), code) : String(v)}
+              {k.endsWith("_minor")
+                ? money(Number(v), code)
+                : Array.isArray(v)
+                  ? v
+                      .map((x) => (k === "reason_codes" ? label(x) : x))
+                      .join(" · ")
+                  : String(v)}
             </dd>
           </div>
         ))}
       </dl>
       {submit}
     </>
+  );
+}
+
+function OwnerTenancy({
+  record: r,
+  id,
+  state,
+  edit,
+}: {
+  record: Data;
+  id: string;
+  state: string;
+  edit: Edit;
+}) {
+  const [kind, pick] = useState("");
+  const notices = applicationList(r.recent_notices);
+  const templates = applicationList(r.notice_options);
+  const required = Array.isArray(r.template_required)
+    ? r.template_required
+    : [];
+  const base = { tenancy_id: id, version: r.version };
+  const departure = r.move_out as Data | undefined;
+  const checks = applicationList(r.checklists);
+  const inspected = checks.some(
+    (c) =>
+      c.phase === "MOVE_OUT" &&
+      ["SUBMITTED", "ACKNOWLEDGED"].includes(str(c.status)),
+  );
+  const running = ["ACTIVE", "RENEWAL_PENDING", "TERMINATION_PENDING"].includes(
+    state,
+  );
+  const canGiveNotice =
+    running && !!r.customer_ref_id && Array.isArray(r.template_required);
+  const complete =
+    departure?.status === "INSPECTED" ||
+    departure?.status === "SETTLEMENT_PENDING";
+  if (!Number.isSafeInteger(r.version)) return null;
+  return (
+    <>
+      {state === "PENDING_MOVE_IN" &&
+        edit(
+          "TENANCY_MOVE_IN",
+          "Record move-in",
+          () => base,
+          <p>Confirm the tenant has moved in. Occupancy starts now.</p>,
+        )}
+      {checks.map((c) => (
+        <p key={str(c.phase)}>
+          {label(str(c.phase))} checklist · {label(str(c.status))}
+        </p>
+      ))}
+      {canGiveNotice &&
+        edit(
+          "TENANCY_NOTICE",
+          "Prepare notice",
+          (v) => ({
+            ...base,
+            stage: "DRAFT",
+            notice_type: v.kind,
+            summary: v.message.trim(),
+            delivery_channel: "PLATFORM",
+            ...(v.template ? { template_id: v.template } : {}),
+          }),
+          <>
+            <p>
+              Request approval for a draft. Sending it requires a separate
+              decision.
+            </p>
+            <label>
+              Notice type
+              <select
+                name="kind"
+                required
+                value={kind}
+                onChange={(e) => pick(e.target.value)}
+              >
+                <option value="" disabled>
+                  Choose a notice
+                </option>
+                {[
+                  "GENERAL",
+                  "RENT_REMINDER",
+                  "RENEWAL",
+                  "ENTRY",
+                  "BREACH",
+                  "ARREARS",
+                  "RENT_REVIEW",
+                  "TERMINATION",
+                ].map((v) => (
+                  <option
+                    key={v}
+                    value={v}
+                    disabled={
+                      required.includes(v) &&
+                      !templates.some((t) => t.notice_type === v)
+                    }
+                  >
+                    {label(v)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {required.includes(kind) && (
+              <label>
+                Approved template
+                <select name="template" key={kind} defaultValue="" required>
+                  <option value="" disabled>
+                    Choose a template
+                  </option>
+                  {templates
+                    .filter((t) => t.notice_type === kind)
+                    .map((t) => (
+                      <option key={str(t.id)} value={str(t.id)}>
+                        {str(t.title)} · v{Number(t.version)} · minimum{" "}
+                        {Number(t.min_notice_days)} days
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
+            {notes("message", "Notice for tenant")}
+          </>,
+        )}
+      {notices.length > 0 && <h4>Recent notices</h4>}
+      {notices.map((n) => (
+        <div key={str(n.id)} className="listing-summary">
+          <strong>
+            {label(str(n.notice_type))} · {label(str(n.status))}
+          </strong>
+          <p>{str(n.summary)}</p>
+          {str(n.effective_date) && <p>Effective {str(n.effective_date)}</p>}
+          {canGiveNotice &&
+            n.can_issue === true &&
+            edit(
+              "TENANCY_NOTICE",
+              "Issue notice",
+              () => ({
+                ...base,
+                notice_type: n.notice_type,
+                summary: n.summary,
+                stage: "ISSUE",
+                notice_id: n.id,
+                notice_version: n.version,
+                ...(n.template_id ? { template_id: n.template_id } : {}),
+              }),
+              <p>
+                Ask the owner to authorise issuing this exact draft to the
+                tenant through the platform.
+              </p>,
+            )}
+        </div>
+      ))}
+      {state === "TERMINATION_PENDING" && (
+        <p>Termination effective {str(r.termination_effective_date)}</p>
+      )}
+      {(state === "TERMINATION_PENDING" ||
+        (state === "ACTIVE" && !!r.end_date)) &&
+        edit(
+          "TENANCY_MOVE_OUT",
+          "Start move-out",
+          (v) => ({ ...base, action: "START", move_out_date: v.day }),
+          <label>
+            Agreed move-out date
+            <input
+              type="date"
+              name="day"
+              required
+              min={str(
+                state === "TERMINATION_PENDING"
+                  ? r.termination_effective_date
+                  : r.end_date,
+              )}
+            />
+          </label>,
+        )}
+      {departure && (
+        <div className="listing-summary">
+          <h4>Move-out · {label(str(departure.status))}</h4>
+          <p>
+            {str(departure.move_out_date)} ·{" "}
+            {departure.keys_returned
+              ? "Keys returned"
+              : "Key return unconfirmed"}
+          </p>
+          {typeof departure.return_to_market === "boolean" && (
+            <p>
+              {departure.return_to_market
+                ? "Return to market approved"
+                : "Keep off market"}
+            </p>
+          )}
+          {state === "MOVE_OUT_PENDING" && (
+            <>
+              {["OPEN", "INSPECTION_SCHEDULED"].includes(
+                str(departure.status),
+              ) && (
+                <>
+                  {edit(
+                    "TENANCY_MOVE_OUT",
+                    "Schedule move-out inspection",
+                    (v) => ({
+                      ...base,
+                      action: "SCHEDULE_INSPECTION",
+                      move_out_version: departure.version,
+                      inspection_at: new Date(v.start).toISOString(),
+                    }),
+                    field("start", "Visit time", "datetime-local"),
+                  )}
+                  {inspected ? (
+                    edit(
+                      "TENANCY_MOVE_OUT",
+                      "Complete move-out inspection",
+                      () => ({
+                        ...base,
+                        action: "COMPLETE_INSPECTION",
+                        move_out_version: departure.version,
+                      }),
+                    )
+                  ) : (
+                    <p>
+                      The owner must submit the move-out condition checklist
+                      before inspection can be completed.
+                    </p>
+                  )}
+                </>
+              )}
+              {complete &&
+                !departure.keys_returned &&
+                edit("TENANCY_MOVE_OUT", "Confirm key return", () => ({
+                  ...base,
+                  action: "KEYS_RETURNED",
+                  move_out_version: departure.version,
+                }))}
+              {complete &&
+                departure.keys_returned === true &&
+                edit(
+                  "TENANCY_MOVE_OUT",
+                  "Complete move-out",
+                  (v) => ({
+                    ...base,
+                    action: "COMPLETE",
+                    move_out_version: departure.version,
+                    return_to_market: v.market === "RETURN",
+                  }),
+                  <>
+                    <p>
+                      The owner must approve this choice. Deposit settlement is
+                      checked separately.
+                    </p>
+                    <label>
+                      After move-out
+                      <select name="market" required defaultValue="">
+                        <option value="" disabled>
+                          Choose availability
+                        </option>
+                        <option value="OFF">Keep off market</option>
+                        <option value="RETURN">Return to market</option>
+                      </select>
+                    </label>
+                  </>,
+                  true,
+                )}
+            </>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function BusinessExit({
+  actor,
+  id,
+  version,
+  notice,
+  edit,
+}: {
+  actor: string;
+  id: string;
+  version: number;
+  notice: boolean;
+  edit: Edit;
+}) {
+  const input = useRef<HTMLInputElement>(null),
+    ticket = useRef<MediaTicket | null>(null),
+    key = useRef("");
+  const [status, tell] = useState("");
+  return edit(
+    notice ? "TENANCY_NOTICE" : "TENANCY_MOVE_OUT",
+    notice ? "Propose termination notice" : "End tenancy",
+    async (v) => {
+      const file = input.current?.files?.[0];
+      if (
+        !file?.size ||
+        file.size > 15 * 1024 * 1024 ||
+        !["image/png", "image/jpeg", "application/pdf"].includes(file.type)
+      )
+        throw new Problem(422, "INVALID_DOCUMENT");
+      const media = await scannedMedia(
+        file,
+        "WORK_EVIDENCE",
+        key.current,
+        ticket,
+        tell,
+        undefined,
+        actor,
+      );
+      tell("Security scan passed");
+      return {
+        tenancy_id: id,
+        version,
+        evidence_refs: [media],
+        reason: v.message,
+        ...(notice ? { notice_type: "TERMINATION", summary: v.message } : {}),
+      };
+    },
+    <>
+      {notes(
+        "message",
+        notice ? "Reason for notice" : "Reason for ending tenancy",
+        "",
+        10,
+        500,
+      )}
+      <label>
+        {notice ? "Signed notice" : "Handover evidence"}
+        <input
+          type="file"
+          accept="image/png,image/jpeg,application/pdf"
+          ref={input}
+          required
+          onChange={() => {
+            key.current = crypto.randomUUID();
+            ticket.current = null;
+            tell("");
+          }}
+        />
+      </label>
+      <p role="status">{status}</p>
+    </>,
   );
 }

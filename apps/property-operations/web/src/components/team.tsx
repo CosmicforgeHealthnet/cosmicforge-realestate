@@ -1,11 +1,13 @@
 "use client";
 
+import {ContactStepUp} from "./account-security";
+
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { call } from "@/lib/browser-api";
 import type { Employee, StaffRole, Invitation, TeamPage } from "@/lib/staff-data";
 import type { Workspace } from "@/lib/contracts";
-import { Button, CodeForm, Field, Problem } from "./ui";
+import { Button, Field, Problem } from "./ui";
 
 type Section = "staff" | "roles" | "invitations";
 const sections = { staff: "Employees", roles: "Roles and access", invitations: "Invitations" };
@@ -25,7 +27,6 @@ export function Team({ workspace, setup, close }: TeamContext) {
   const [notice, setNotice] = useState("");
   const [problem, setProblem] = useState<unknown>();
   const [security, setSecurity] = useState(false);
-  const [backup, setBackup] = useState(false);
   const key = useRef<{ body: string; id: string } | undefined>(undefined);
   const context = workspace ? { workspaceId: workspace.id } : { organisation_id: setup.id };
   const path = setup ? "setup-team-" : "team-";
@@ -119,9 +120,8 @@ export function Team({ workspace, setup, close }: TeamContext) {
         </div>
       </form>
       {security ? <>
-        <label className="check-label"><input type="checkbox" checked={backup} onChange={(e) => setBackup(e.currentTarget.checked)} />Use a recovery code</label>
-        <CodeForm key={String(backup)} busy={busy} recovery={backup} submit={(code) => perform(async () => {
-          await call("step-up", { method: backup ? "RECOVERY_CODE" : "TOTP", code });
+        <ContactStepUp action="Confirm security code" busy={busy} onConfirm={(method,code,challenge_id) => perform(async () => {
+          await call("step-up", {method,code,challenge_id});
           setSecurity(false);
           setNotice("Security check confirmed. Review the details before submitting.");
         })} />

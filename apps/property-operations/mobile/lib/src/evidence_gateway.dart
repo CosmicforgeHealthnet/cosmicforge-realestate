@@ -23,6 +23,71 @@ class ReviewCase {
   final DateTime? expires;
 }
 
+typedef AccountCheckPage = ({List<AccountCheck> items, String? cursor});
+
+class AccountCheck {
+  static const types = {
+    'IDENTITY',
+    'BUSINESS',
+    'PROPERTY_AUTHORITY',
+    'PROFESSIONAL_CREDENTIAL',
+    'OPERATING_CAPACITY',
+    'INSURANCE_COVER',
+  };
+  static const sources = {
+    'DOCUMENT_REVIEW': 'Documents reviewed',
+    'PROVIDER_CHECK': 'Provider check',
+    'AUTHORITATIVE_SOURCE': 'Authoritative source consulted',
+    'TEST_ADAPTER': 'Test environment only',
+  };
+  static const _states = {
+    'DRAFT',
+    'SUBMITTED',
+    'PROCESSING',
+    'MANUAL_REVIEW',
+    'VERIFIED',
+    'REJECTED',
+    'EXPIRED',
+  };
+  final String id, type, status;
+  final String? basis;
+  final Map<String, DateTime> dates;
+  AccountCheck(
+    Map<String, dynamic> row, {
+    String? requestedId,
+    String? requestedType,
+  }) : id = _id(row, 'verification_id'),
+       type = _text(row, 'verification_type'),
+       status = _text(row, 'status'),
+       basis = row['decision_basis'] == null
+           ? null
+           : _text(row, 'decision_basis'),
+       dates = {
+         for (final key in [
+           'created_at',
+           'submitted_at',
+           'decided_at',
+           'updated_at',
+           'expires_at',
+         ])
+           if (key == 'created_at' || key == 'updated_at' || row[key] != null)
+             key: _date(_text(row, key)),
+       } {
+    if (!types.contains(type) ||
+        !_states.contains(status) ||
+        basis != null && !sources.containsKey(basis) ||
+        requestedId != null && requestedId != id ||
+        requestedType != null && requestedType != type) {
+      throw Problem.contract;
+    }
+  }
+  static DateTime _date(String value) {
+    final date = DateTime.tryParse(value);
+    if (date == null || !date.isUtc) throw Problem.contract;
+    return date.toLocal();
+  }
+}
+
 class ProofFile {
   ProofFile(this.name, this.bytes) {
     if (name.trim().isEmpty ||
@@ -51,6 +116,50 @@ class ProofFile {
 }
 
 extension EvidenceGateway on Gateway {
+  static const _checks = '/api/v1/verification/cases';
+  Future<AccountCheckPage> accountChecks(
+    Session account, {
+    String? type,
+    String? cursor,
+  }) async {
+    if (type != null && !AccountCheck.types.contains(type) ||
+        cursor != null && (cursor.isEmpty || cursor.length > 512)) {
+      throw Problem.invalid;
+    }
+    final response = await _request(
+      _checks,
+      method: 'GET',
+      bearer: await _ownerBearer(account),
+      filters: {'limit': 20, 'cursor': ?cursor, 'verification_type': ?type},
+      paginated: true,
+    );
+    final data = response['data'];
+    final page = _object(response['page']);
+    if (data is! List || data.length > 20 || page['has_more'] is! bool) {
+      throw Problem.contract;
+    }
+    final next = page['has_more'] == true ? _text(page, 'next_cursor') : null;
+    if (next != null && (next == cursor || next.length > 512 || next.isEmpty)) {
+      throw Problem.contract;
+    }
+    return (
+      items: data
+          .map((row) => AccountCheck(_object(row), requestedType: type))
+          .toList(),
+      cursor: next,
+    );
+  }
+
+  Future<AccountCheck> accountCheck(Session account, String id) async {
+    if (!uuidV7.hasMatch(id)) throw Problem.invalid;
+    final response = await _request(
+      '$_checks/$id',
+      method: 'GET',
+      bearer: await _ownerBearer(account),
+    );
+    return AccountCheck(response, requestedId: id);
+  }
+
   String _reviewPath(String? property) {
     if (property == null) return '/api/v1/owner/verification';
     if (!uuidV7.hasMatch(property)) throw Problem.invalid;
@@ -232,6 +341,8 @@ extension EvidenceGateway on Gateway {
                   kind == 'MAINTENANCE' ||
                   kind == 'SERVICE_CHARGE' ||
                   kind == 'UTILITY_BILL' ||
+                  kind == 'CONVERSATION' ||
+                  kind == 'DISPUTE_EVIDENCE' || kind == 'SALE_EVIDENCE' ||
                   kind == 'AGREEMENT' ||
                   kind == 'TENANCY' ||
                   kind == 'PROPERTY_CLAIM')
@@ -249,6 +360,13 @@ extension EvidenceGateway on Gateway {
   Future<void> _transfer(
     _Json target,
     ProofFile file,
+    CancelToken cancel,
+    ProgressCallback progress,
+  ) => _putBytes(target, file.bytes, cancel, progress);
+
+  Future<void> _putBytes(
+    _Json target,
+    Uint8List bytes,
     CancelToken cancel,
     ProgressCallback progress,
   ) async {
@@ -282,7 +400,7 @@ extension EvidenceGateway on Gateway {
       }
       headers[key] = e.value as String;
     }
-    headers['content-length'] = file.bytes.length.toString();
+    headers['content-length'] = bytes.length.toString();
     // Signed URLs go to object storage in an isolated client, never with an account bearer.
     final storage = Dio(
       BaseOptions(
@@ -296,7 +414,7 @@ extension EvidenceGateway on Gateway {
     try {
       await storage.putUri<void>(
         uri,
-        data: Stream.value(file.bytes),
+        data: Stream.value(bytes),
         options: Options(headers: headers),
         cancelToken: cancel,
         onSendProgress: progress,

@@ -10,7 +10,12 @@ import 'field_views.dart';
 
 part 'links.dart';
 part 'guide.dart';
+part 'delivery.dart';
+part 'help_articles.dart';
+part 'help.dart';
 part 'commands.dart';
+part 'applicants.dart';
+part 'tenants.dart';
 part 'controls.dart';
 part 'procurement.dart';
 part 'mandates.dart';
@@ -218,6 +223,10 @@ class _EntryState extends State<Entry> {
     });
     try {
       if (challenge != null && !resend) {
+        if (code.text.length != 6) {
+          setState(() => error = 'Enter all six digits before verifying.');
+          return;
+        }
         final t = await sdk.p035(
           body: P035Body({
             'challenge_id': challenge!.challenge_id,
@@ -378,6 +387,7 @@ class _EntryState extends State<Entry> {
                       ),
                     ],
                     TextField(
+                      key: const ValueKey('entry-contact'),
                       controller: contact,
                       decoration: InputDecoration(
                         labelText: register
@@ -390,6 +400,7 @@ class _EntryState extends State<Entry> {
                     ),
                   ] else
                     TextField(
+                      key: const ValueKey('entry-code'),
                       controller: code,
                       autofocus: true,
                       keyboardType: TextInputType.number,
@@ -487,6 +498,27 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   String? firm;
   int tab = 0;
   int portfolioPage = 0;
+  DateTime? visitStart;
+  final visitPages = <String>[];
+  DateTime get firstDay => DateUtils.dateOnly(visitStart ?? DateTime.now());
+  DateTime get afterWeek =>
+      DateTime(firstDay.year, firstDay.month, firstDay.day + 7);
+  Future<void> chooseVisitWeek() async {
+    final before = firm;
+    final date = await showDatePicker(
+      context: context,
+      initialDate: firstDay,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2200),
+      helpText: 'Show a week starting on',
+    );
+    if (!mounted || before != firm || date == null) return;
+    setState(() {
+      visitStart = date;
+      visitPages.clear();
+    });
+  }
+
   String propertySearch = '';
   int epoch = 0;
   String filter = '';
@@ -587,9 +619,9 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted && !widget.g.picking) {
-      reload();
+      if (firm == null) reload();
       if (visits.records.isNotEmpty) {
-        unawaited(visits.sync());
+        unawaited(visits.sync(firm: firm));
       }
     }
   }
@@ -637,7 +669,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                 ),
               );
             }
-            return content(wide, g, sdk, scope);
+            return FirmWatch(scope, sdk, reload, content(wide, g, sdk, scope));
           },
         ),
       );
@@ -648,6 +680,8 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   void switchFirm(String? id) => setState(() {
     looking = null;
     firm = id;
+    visitPages.clear();
+    visitStart = null;
     propertySearch = '';
     portfolioPage = 0;
     epoch++;
@@ -775,7 +809,18 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                       ),
                       if (here(["dashboard"])) pointer(),
                       Load(
-                        () => sdk.p056(query: P056Query({'firm_id': ?firm})),
+                        key: ValueKey(
+                          'visits-$firm-$firstDay-${visitPages.lastOrNull}',
+                        ),
+                        () => sdk.p056(
+                          query: P056Query({
+                            'firm_id': ?firm,
+                            'from': firstDay.toUtc().toIso8601String(),
+                            'to': afterWeek.toUtc().toIso8601String(),
+                            'calendar_limit': 12,
+                            'calendar_after': ?visitPages.lastOrNull,
+                          }),
+                        ),
                         (a) => Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -870,6 +915,29 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                             ),
                                           ],
                                         ),
+                                        Wrap(
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          children: [
+                                            TextButton.icon(
+                                              icon: const Icon(
+                                                Icons.date_range_outlined,
+                                              ),
+                                              label: Text(
+                                                '${DateFormat.MMMd().format(firstDay)} – ${DateFormat.yMMMd().format(DateTime(afterWeek.year, afterWeek.month, afterWeek.day - 1))}',
+                                              ),
+                                              onPressed: chooseVisitWeek,
+                                            ),
+                                            if (visitStart != null)
+                                              TextButton(
+                                                onPressed: () => setState(() {
+                                                  visitStart = null;
+                                                  visitPages.clear();
+                                                }),
+                                                child: const Text('Today'),
+                                              ),
+                                          ],
+                                        ),
                                         if (a.calendar.isEmpty)
                                           const Text(
                                             'No visits in the current window.',
@@ -882,6 +950,43 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                               '${when(t.scheduled_start)} · ${title(t.state)}',
                                             ),
                                             onTap: () => task(t.task_id, scope),
+                                          ),
+                                        if (visitPages.isNotEmpty ||
+                                            a.calendar_next != null)
+                                          Wrap(
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            children: [
+                                              IconButton(
+                                                tooltip: 'Earlier visits',
+                                                onPressed: visitPages.isEmpty
+                                                    ? null
+                                                    : () => setState(() {
+                                                        visitPages.removeLast();
+                                                      }),
+                                                icon: const Icon(
+                                                  Icons.chevron_left,
+                                                ),
+                                              ),
+                                              Text(
+                                                'Page ${visitPages.length + 1}',
+                                              ),
+                                              IconButton(
+                                                tooltip: 'Later visits',
+                                                onPressed:
+                                                    a.calendar_next == null
+                                                    ? null
+                                                    : () => setState(() {
+                                                        visitStart = firstDay;
+                                                        visitPages.add(
+                                                          a.calendar_next!,
+                                                        );
+                                                      }),
+                                                icon: const Icon(
+                                                  Icons.chevron_right,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                       ],
                                     ),
@@ -905,9 +1010,21 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                 ),
                                 'WORKLOAD': _workCounts(
                                   'Open work by assignee',
-                                  a.workload,
-                                  (v) => go(2, 'member:$v'),
+                                  {
+                                    ...a.workload,
+                                    if ((a.data['unassigned_open'] as int? ??
+                                            0) >
+                                        0)
+                                      'unassigned': a.unassigned_open,
+                                  },
+                                  (v) => go(
+                                    2,
+                                    v == 'unassigned' ? v : 'member:$v',
+                                  ),
                                   user: widget.me.id,
+                                  names:
+                                      a.data['workload_labels'] as Json? ??
+                                      const {},
                                 ),
                                 'PERFORMANCE': PerformanceCard(
                                   sdk,
@@ -1168,7 +1285,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                         ],
                       ),
                     if (here(['work', 'inspection'])) pointer(),
-                    if (tab == 2) FieldDownloads(visits, reload),
+                    if (tab == 2) FieldDownloads(visits, reload, firm: firm),
                     if (tab == 2)
                       TaskPages(
                         sdk,
@@ -1199,40 +1316,65 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                           ),
                         ),
                       if (filter == 'pending' || filter.isEmpty)
-                        Load(
-                          () => sdk.p058(),
-                          (p) => records(
-                            p.items
-                                .where(
-                                  (x) =>
-                                      filter.isEmpty ||
-                                      x.state == 'UNKNOWN_PENDING_READBACK',
-                                )
-                                .map(
-                                  (x) => ListTile(
-                                    title: Text(title(x.action)),
-                                    subtitle: Text(
-                                      x.state == 'UNKNOWN_PENDING_READBACK'
-                                          ? 'Awaiting confirmation. Do not send again.'
-                                          : title(x.state),
-                                    ),
-                                  ),
-                                ),
-                          ),
+                        ReceiptHistory(
+                          sdk,
+                          widget.me.id,
+                          firm,
+                          filter == "pending",
+                          key: ValueKey("receipts.$firm.$epoch.$filter"),
                         ),
                       if (filter.isEmpty && firm == null)
                         TrustPanel(sdk, reload),
                       if (filter == 'sync' || filter.isEmpty)
-                        Load(
-                          () => sdk.p235(
-                            query: const P235Query({'state': 'OPEN'}),
+                        _CursorPages<P235Result>(
+                          (page) => sdk.p235(
+                            query: P235Query({
+                              ...page,
+                              'state': 'OPEN',
+                              if (firm != null) 'firm_id': firm,
+                            }),
                           ),
                           (p) => records(
                             p.items.map(
                               (x) => ExpansionTile(
-                                title: Text(title(x.reason_code)),
-                                subtitle: Text(when(x.created_at)),
+                                title: Text(
+                                  '${title(x.operation)} · ${title(x.reason_code)}',
+                                ),
+                                subtitle: Text(
+                                  'Recorded ${when(x.recorded_at)}',
+                                ),
                                 children: [
+                                  SelectableText('Receipt · ${x.id}'),
+                                  if (x.task_id != null)
+                                    if (x.payload['payload']
+                                        case final Map<String, dynamic>
+                                            saved) ...[
+                                      for (final key in [
+                                        'result',
+                                        'kind',
+                                        'value',
+                                        'note',
+                                      ])
+                                        if (saved[key] case final String value
+                                            when value.trim().isNotEmpty)
+                                          _fact(
+                                            key == 'note'
+                                                ? 'Field notes'
+                                                : title(key),
+                                            ['kind', 'result'].contains(key)
+                                                ? title(value)
+                                                : value,
+                                          ),
+                                    ],
+                                  if (x.task_id != null)
+                                    TextButton(
+                                      onPressed: () => task(x.task_id!, scope),
+                                      child: const Text('Review current task'),
+                                    )
+                                  else
+                                    const Text(
+                                      'Task details unavailable. Check your access.',
+                                    ),
                                   const Text(
                                     'Review the task before closing this issue. This will not repeat the original work.',
                                   ),
@@ -1260,20 +1402,17 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                               ),
                             ),
                           ),
+                          (p) => p.next_cursor,
+                          'issues',
                         ),
                       if (filter.isEmpty)
-                        Load(
-                          () => sdk.p146(),
-                          (p) => records(
-                            p.items.map(
-                              (x) => ListTile(
-                                title: Text(title(x.template_key)),
-                                subtitle: Text(
-                                  '${title(x.state)} · ${when(x.created_at)}',
-                                ),
-                              ),
-                            ),
-                          ),
+                        DeliveryHistory(
+                          sdk,
+                          go,
+                          key: ValueKey((firm, epoch)),
+                          can: (c) =>
+                              scope?.can(c) ??
+                              (widget.me.account_type != 'STAFF'),
                         ),
                     ],
                     if (here(['profile', 'services', 'pricing', 'publication']))
@@ -1406,27 +1545,34 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                       SecurityPanel(g, reload),
                       Connections(g),
                       const Text('Active sessions'),
-                      Load(
-                        () => sdk.p253(),
+                      _CursorPages<P253Result>(
+                        (page) => sdk.p253(query: P253Query(page)),
                         (p) => records(
                           p.items.map(
-                            (x) => ListTile(
-                              title: Text(
-                                x.current
-                                    ? 'This device'
-                                    : x.device?.name ?? 'Session',
-                              ),
-                              subtitle: Text('Expires ${when(x.expires_at)}'),
-                              trailing: x.current
-                                  ? null
-                                  : NativeDecision('Revoke', (_) async {
-                                      await sdk.p254(
-                                        path: P254Path({'id': x.id}),
-                                      );
-                                    }, reload),
+                            (x) => Column(
+                              children: [
+                                ListTile(
+                                  title: Text(
+                                    x.current
+                                        ? 'This session'
+                                        : "${x.device?.name.isNotEmpty == true ? x.device!.name : 'Session'} · ${(x.device?.id ?? x.id).split('-').last}",
+                                  ),
+                                  subtitle: Text(
+                                    'Expires ${when(x.expires_at)}',
+                                  ),
+                                ),
+                                if (!x.current)
+                                  NativeDecision('Revoke', (_) async {
+                                    await sdk.p254(
+                                      path: P254Path({'id': x.id}),
+                                    );
+                                  }, reload),
+                              ],
                             ),
                           ),
                         ),
+                        (d) => d.next_cursor,
+                        'sessions',
                       ),
                       FilledButton(
                         onPressed: logout,
@@ -1486,7 +1632,12 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                             body: P087Body({'version': t.version}),
                           );
                         }, () => Navigator.pop(context)),
+                      if (t.assignee_id == widget.me.id && t.firm_id != firm)
+                        const Text(
+                          'Open the assigned workspace to save this visit.',
+                        ),
                       if (t.assignee_id == widget.me.id &&
+                          t.firm_id == firm &&
                           [
                             'ASSIGNED',
                             'IN_PROGRESS',
@@ -1496,7 +1647,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                           icon: const Icon(Icons.download_for_offline_outlined),
                           label: const Text('Save for offline work'),
                           onPressed: () async {
-                            await visits.download(t);
+                            await visits.download(t, firm: firm);
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
@@ -1512,7 +1663,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                           },
                         ),
                       if (t.assignee_id == widget.me.id &&
-                          t.state == 'IN_PROGRESS' &&
+                          ['IN_PROGRESS', 'REWORK'].contains(t.state) &&
                           t.kind == 'INSPECTION')
                         LiveInspection(sdk, t),
                       if (t.scheduled_start != null)

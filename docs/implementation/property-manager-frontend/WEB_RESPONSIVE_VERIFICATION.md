@@ -19,3 +19,49 @@ The task activity chart passed all 25 Home widths in the three Playwright engine
 The latest guide fixture is in evidence/chromium-guided.png. The focused workspace selector has a visible outline. Guide actions passed in Chromium, Firefox and WebKit.
 
 The nine fixture tests passed after route splitting, including guide focus after loading the destination, saved layout, offline sign-out across two tabs and location consent (simulated Chromium position, no position submitted on Firefox and WebKit).
+
+The nine-case browser run includes forward and backward fee and payout page navigation, a lost response and recovery by the specific fee ID, and the original idempotency key check. These use controlled gateway fixtures. See the separate signed fee and handover screenshots for live process evidence.
+
+After the repair readback changes, the production build and ESLint passed. Chromium passed three cases. Firefox timed out during the identity-review click while a native process build was also active. Without a concurrent PM build, all six Firefox and WebKit checks passed in 1.8 minutes with the same timeouts. These nine checks use the gateway fixture.
+
+pm-artisan6 at 1366 × 960 using the local gateway and Chromium. Review the [quote](evidence/pm-artisan-quote.png), [unpaid completion and warranty](evidence/pm-artisan-completed.png) and [allocated payment](evidence/pm-artisan-settled.png).
+
+[Booking report](evidence/pm-stay.png) in signed Chromium at 1366 × 960 includes refusals and conflicts separately from completed commands.
+
+pm-page-web passed nine gateway fixture tests in Chromium, Firefox and WebKit. Each engine navigated to the older repair page and back, retained the active property filter and disabled forward paging on the last page.
+
+pm-hotel-web2 passed nine gateway fixture tests across Chromium, Firefox and WebKit. pm-hotel-browser2 verified guest service and audit exceptions in signed Chromium at 1366 × 960. The first signed attempt used an incorrect department selector. [Service update](evidence/pm-hotel-service.png) · [Unresolved audit](evidence/pm-hotel-audit.png).
+
+[Professional services](evidence/pm-professional-quote.png) at 1366 × 960 in Chromium with local service data. The principal retains approval control.
+
+[Survey report readback](evidence/pm-survey-report.png) from the signed Chromium journey. pm-survey-web2 passed all nine fixture checks across the three browser engines.
+
+pm-load-web2 passed production build, lint and all nine browser fixture cases in 2.3 minutes. Chromium, Firefox and WebKit selected the named assignee and unassigned bars, checked the server filter and completed the guide check. Firefox previously missed a click immediately after spotlight focus moved. Focus now scrolls instantly to avoid moving the target. pm-load-signed separately verified the named firm chart and review in signed Chromium.
+
+pm-sup-web passed all nine cases on Chromium, Firefox and WebKit including an empty next supplier page, returning to the pump offer and reviewing the exact amount.
+
+pm-auth-sup-web2 passed all 9 Chromium, Firefox and WebKit fixtures against the production build. The purchase fixture deliberately uses Owner event revision 3 and spending revision 8. The earlier mismatch in the fixture and a mixed-version browser process both failed closed.
+
+Signed J16 complaint and rating review, appeal and fresh publication consent passed in Chromium with the Admin and Business service processes. [Inbox after correction](evidence/pm-appeal-overturned.png).
+
+The payout and pricing revision passed TypeScript, production build, ESLint and nine Playwright checks across Chromium, Firefox and WebKit. Fixture cases distinguish a mismatch from a confirmation and reversal. The [signed browser result](evidence/pm-transfer-confirmed.png) used simulated funds.
+
+Both PostgreSQL session regression runs passed the 9 browser checks. The final run included a stale case rejection and used Chromium, Firefox and WebKit. Production bundle, ESLint and TypeScript checks passed.
+
+[Signed weekly schedule](evidence/pm-week-signed.png) shows an appointment across midnight in the selected firm. Playwright fixtures on three engines also exercise later visit pages. No native device claim for this check.
+
+All nine Playwright fixture tests passed in pm-sync-web2, including P076 access denial before sending a photo, locked local work and a fresh read after permissions were restored. The previous test tried to edit a hidden checklist without refreshing after the denial.
+
+pm-ntf-web4 passed all nine browser fixture checks including queued email under quiet hours, suppression on a later page, reset after filtering and failed delivery. Two prior Firefox runs timed out opening the recovery form. Selecting the recovery button by role and checking the heading passed in Firefox isolation and in the three-engine suite.
+
+pm-comms-web passed the production build, lint and all nine browser fixture tests across Chromium, WebKit and Firefox. The new checks page forward, back and forward again, exclude records from another property and open a participant list.
+
+pm-appt-web passed the production build and lint and all 12 Playwright checks in 2.4 minutes across Chromium, Firefox and WebKit. Each engine project ran the added quote consistency test, which is a pure function test. It checks mismatch in party, pricing version, tax, quantity, total and scope. The three-decision signed journey ran separately in Chromium.
+
+The account changes passed type checking, production build, ESLint and all 12 Playwright checks across Chromium, Firefox and WebKit. [Recognised devices](evidence/pm-devices.png) shows the current browser and revoked record from the separate signed desktop test. The complete contact and closure journey was exercised in Chromium only.
+
+The access changes passed production build, ESLint and all 12 Chromium, WebKit and Firefox checks. The two-party signed staff test additionally ran on Chromium.
+
+pm-bind-web2 passed production build, ESLint and all 12 Chromium, WebKit and Firefox scenarios. The conflict fixture now verifies cancellation of removal leaves the sealed submission intact, then verifies explicit confirmation removes it.
+
+After the firm reconnect change, pm-bind-web3 timed out in WebKit waiting for Older emails to become stable. The unchanged twelve fixture tests passed on a new run (pm-bind-web4, 2.3 minutes, Chromium, Firefox and WebKit). Intermittent timeout cause not established. The signed conflict run used Chromium only.

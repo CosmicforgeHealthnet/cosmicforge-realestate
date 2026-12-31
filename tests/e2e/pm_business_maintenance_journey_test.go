@@ -104,6 +104,22 @@ func TestPMJ10BusinessMaintenanceArtisanRealProcess(t *testing.T) {
 	if quote.State != "RECEIVED" {
 		t.Fatal("missing submitted quote", quote)
 	}
+	quotePath := "/api/v1/property-manager/maintenance-quotes?mandate_source=BUSINESS&mandate_id=" + m.mandate.String() + "&request_id="
+	compare := func(work ids.ID) []any {
+		data := dataMap(t, p.asUser(m.tok, "GET", quotePath+work.String(), nil, ""), 200)
+		if data["request_id"] != work.String() || data["mandate_id"] != m.mandate.String() {
+			t.Fatal("mismatched quote comparison")
+		}
+		return data["quotes"].([]any)
+	}
+	quotes := compare(wo.ID)
+	if len(quotes) != 1 || len(compare(ids.New())) != 0 {
+		t.Fatal("work order quote scope")
+	}
+	quoted := quotes[0].(map[string]any)
+	if quoted["id"] != quote.ID.String() || quoted["currency"] != "NGN" || quoted["amount_minor"] != float64(85000) || quoted["status"] != "RECEIVED" {
+		t.Fatal("Business estimate missing from live comparison")
+	}
 	m.committed(t, "MAINTENANCE_QUOTE_RECOMMEND", map[string]any{"request_id": wo.ID.String(), "quote_id": quote.ID.String(), "note": "Best warranty"}, "")
 	if r := b.call(b.owner, "GET", "/work-orders/"+wo.ID.String(), nil); !strings.Contains(string(r.body), "manager_recommendation") {
 		t.Fatalf("the recommendation is recorded on the work order: %s", r.body)
@@ -270,7 +286,7 @@ func TestPMJ10BusinessMaintenanceArtisanRealProcess(t *testing.T) {
 	})
 
 	payer := serviceauth.Delegation{ActorDomain: platform.DomainBusinessOperations, ActorID: b.owner.account, OrganizationID: b.owner.org}
-	exerciseMaintenanceRefund(t, p.platformEnv, platform.BusinessOperationsService, payer, policy, artisanID, payment["intent_id"].(string), "maintenance_assignment:"+pa.ID.String(), int64(approved["amount_minor"].(float64)), "", "", readback)
+	exerciseMaintenanceRefund(t, p.platformEnv, platform.BusinessOperationsService, payer, policy, artisanID, payment["intent_id"].(string), "maintenance_assignment:"+pa.ID.String(), int64(approved["amount_minor"].(float64)), "", "", readback)()
 	exerciseAssignedAsset(t, p.platformEnv, artisan, work, wo.ID.String(), asset.ID.String(), func() response { return b.must(b.owner, "GET", base+"/asset-service", nil, 200) })
 	assigned := p.checked(p.as(artisan, "GET", providerAssetPath(work), nil), 200)
 	contract, ok := assigned["preventive_plan"].(map[string]any)

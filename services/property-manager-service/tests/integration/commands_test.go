@@ -13,6 +13,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 )
 
 // sourceDouble scripts a source's answers to delegated commands by action
@@ -76,6 +77,7 @@ func committed(result map[string]any) func(domaintest.Call) (int, any) {
 // that never received the command gets it again), live owner authorization,
 // and firm staff acting only within their effective scope.
 func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
+	t.Setenv("PM_VISITOR_KEYS", security.RandomToken(32))
 	k, fake := firmKit(t)
 	src := newSourceDouble()
 	k.Owner.Reply = src.reply
@@ -200,6 +202,10 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 		status, count int
 	}{
 		{"mandate_source=OWNER&mandate_id=" + mandate, 200, 1},
+		{"workspace=PERSONAL&action=MAINTENANCE_CREATE&outcome=COMMITTED", 200, 1},
+		{"workspace=PERSONAL&firm_id=" + firm, 400, 0}, {"firm_id=" + firm, 200, 0},
+		{"view=RAW", 400, 0}, {"action=OTHER", 400, 0}, {"outcome=OTHER", 400, 0},
+		{"limit=201", 400, 0}, {"limit=2&limit=1", 400, 0}, {"offset=-1", 400, 0},
 		{"mandate_source=BUSINESS&mandate_id=" + mandate, 200, 0},
 		{"mandate_source=OWNER&mandate_id=" + ids.New().String(), 200, 0},
 		{"mandate_source=OWNER", 400, 0}, {"mandate_id=" + mandate, 400, 0},
@@ -253,6 +259,18 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 		t.Fatalf("in-flight command lost %s", pending.Raw)
 	}
 	pendingID := pending.Data()["id"].(string)
+	recent := k.Actor(admin, "GET", "/delegated-commands?workspace=PERSONAL&limit=1&view=SUMMARY", "", nil)
+	if recent.Status != 200 || recent.Data()["has_more"] != true || len(recent.Items()) != 1 || recent.Items()[0].(map[string]any)["payload"] != nil || recent.Items()[0].(map[string]any)["details_withheld"] != true {
+		t.Fatalf("history page %s", recent.Raw)
+	}
+	older := k.Actor(admin, "GET", "/delegated-commands?workspace=PERSONAL&limit=1&offset=1&view=SUMMARY", "", nil)
+	if len(older.Items()) != 1 || older.Items()[0].(map[string]any)["id"] == recent.Items()[0].(map[string]any)["id"] {
+		t.Fatalf("second page %s", older.Raw)
+	}
+	if open := k.Actor(admin, "GET", "/delegated-commands?outcome=UNCERTAIN", "", nil); len(open.Items()) != 1 || open.Items()[0].(map[string]any)["id"] != pendingID || open.Items()[0].(map[string]any)["payload"] == nil {
+		t.Fatalf("unresolved commands %s", open.Raw)
+	}
+
 	src.mu.Lock()
 	src.receipts[pendingID] = map[string]any{"command_id": pendingID, "state": "COMMITTED", "result": map[string]any{"work": "complete"}}
 	src.mu.Unlock()
@@ -260,6 +278,71 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 		t.Fatalf("source completion missing %s", g.Raw)
 	}
 
+	// A worker can win a race against the unconfirmed POST. Its final
+	// receipt and side effects must survive a later timeout.
+	if _, err := k.RT.Pool.Exec(context.Background(), "UPDATE owner_mandates SET capabilities=array_append(capabilities,'viewings.manage'),version=version+1 WHERE id=$1", mandate); err != nil {
+		t.Fatal(err)
+	}
+	visitor := map[string]any{"viewing_id": ids.New().String(), "access_code": "000901"}
+	k.Owner.Reply = func(call domaintest.Call) (int, any) {
+		if call.Method == "GET" && strings.Contains(call.Path, "/delegated-commands/") {
+			return 200, map[string]any{"command_id": strings.Split(call.Path, "/delegated-commands/")[1], "state": "COMMITTED", "result": map[string]any{"status": "CHECKED_IN"}}
+		}
+		if call.Method == "POST" && call.Body["action"] == "VIEWING_ATTEND" {
+			if call.Body["payload"].(map[string]any)["access_code"] != visitor["access_code"] || call.Body["digest"] != commands.Digest("VIEWING_ATTEND", assignment, visitor) {
+				t.Error("wrong source terms")
+			}
+			id := call.Body["command_id"].(string)
+			if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE delegated_commands SET next_readback_at=now() WHERE id=$1 AND payload->>'access_code'<>$2 AND payload ? 'visitor_key_id'`, id, visitor["access_code"]); err != nil {
+				t.Error(err)
+			}
+			if err := commands.New(k.RT, nil).Sweep(context.Background()); err != nil {
+				t.Error(err)
+			}
+			return 503, map[string]any{"code": "UNAVAILABLE", "message": "Delayed response"}
+		}
+		return src.reply(call)
+	}
+	late := cmd(admin, "delayed-arrival", "VIEWING_ATTEND", visitor, "")
+	if late.Status != 201 || late.Data()["state"] != "COMMITTED" || strings.Contains(string(late.Raw), "access_code") || strings.Contains(string(late.Raw), "visitor_key_id") {
+		t.Fatal("delayed reply changed the receipt", late.Status, late.Data()["state"])
+	}
+	if k.scalar(`SELECT count(*) FROM delegated_commands WHERE id=$1 AND attempts=1 AND settled_at IS NOT NULL AND NOT (payload ? 'access_code')`, late.Data()["id"]).(int64) != 1 {
+		t.Fatal("late timeout reopened or retained the code")
+	}
+	if retry := cmd(admin, "delayed-arrival", "VIEWING_ATTEND", visitor, ""); retry.Status != 200 || retry.Data()["id"] != late.Data()["id"] {
+		t.Fatal("same-key replay failed")
+	}
+	visitor["access_code"] = "000902"
+	if different := cmd(admin, "delayed-arrival", "VIEWING_ATTEND", visitor, ""); different.Status != 409 {
+		t.Fatal("changed code reused original key")
+	}
+	k.Owner.Reply = src.reply
+	src.answer["VIEWING_ATTEND"] = func(domaintest.Call) (int, any) { return 503, map[string]any{"code": "UNAVAILABLE", "message": "down"} }
+	pendingVisit := cmd(admin, "legacy-arrival", "VIEWING_ATTEND", visitor, "")
+	if pendingVisit.Status != 201 || pendingVisit.Data()["state"] != "UNKNOWN_PENDING_READBACK" {
+		t.Fatal("unconfirmed arrival missing")
+	}
+	visitID := pendingVisit.Data()["id"].(string)
+	legacyDigest := commands.Digest("VIEWING_ATTEND", assignment, visitor)
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE delegated_commands SET payload=$2,digest=$3 WHERE id=$1`, visitID, visitor, legacyDigest); err != nil {
+		t.Fatal(err)
+	}
+	if got := k.Actor(admin, "GET", "/delegated-commands/"+visitID, "", nil); got.Data()["state"] != "UNKNOWN_PENDING_READBACK" || strings.Contains(string(got.Raw), "access_code") {
+		t.Fatal("legacy recovery disclosed a visitor code")
+	}
+	if k.scalar(`SELECT count(*) FROM delegated_commands WHERE id=$1 AND payload ? 'visitor_key_id' AND payload->>'access_code'<>$2 AND digest<>$3`, visitID, visitor["access_code"], legacyDigest).(int64) != 1 {
+		t.Fatal("plaintext retained")
+	}
+	src.answer["VIEWING_ATTEND"] = func(call domaintest.Call) (int, any) {
+		if call.Body["payload"].(map[string]any)["access_code"] != visitor["access_code"] || call.Body["digest"] != legacyDigest || call.Key != "pm-command:"+visitID {
+			t.Error("wrong resend")
+		}
+		return committed(map[string]any{"status": "CHECKED_IN"})(call)
+	}
+	if got := k.Actor(admin, "GET", "/delegated-commands/"+visitID, "", nil); got.Data()["state"] != "COMMITTED" {
+		t.Fatal("sealed resend failed")
+	}
 	// Unknown outcome: read back by command id, never assumed.
 	src.answer["MAINTENANCE_REWORK"] = func(domaintest.Call) (int, any) { return 503, map[string]any{"code": "UNAVAILABLE", "message": "down"} }
 	u := cmd(admin, "c-unknown-1", "MAINTENANCE_REWORK", map[string]any{"request_id": ids.New(), "reason": "Still leaking"}, "")
@@ -351,6 +434,17 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 	if calls[len(calls)-1].Body["approval_request_id"] != approval {
 		t.Fatal("the source receives the approval to verify")
 	}
+	if list := k.Actor(admin, "GET", "/approval-requests?state=USED", "", nil).Items(); len(list) != 1 || list[0].(map[string]any)["id"] != approval {
+		t.Fatal("committed approval still actionable")
+	}
+	usedApproval := approval
+	// Exercise outages and stale readbacks on a separate approved request
+	// that has not already been consumed by a signed command receipt.
+	other := k.Actor(admin, "POST", "/approval-requests", "ap-separate", map[string]any{"mandate_source": "OWNER", "mandate_id": mandate, "action": "TENANCY_NOTICE", "payload": notice, "summary": "Read a separate decision"})
+	approval = other.Data()["id"].(string)
+	if g := k.Actor(admin, "GET", "/approval-requests/"+approval, "", nil); g.Data()["state"] != "APPROVED" {
+		t.Fatalf("approval readback %s", g.Raw)
+	}
 	// A stale local approval cannot stand in for source readback.
 	for _, tc := range []struct {
 		status          int
@@ -413,7 +507,7 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 	if d := cmd(tolu, "s-1", "OWNER_APPROVAL_REQUEST", report, ""); d.Status != 403 {
 		t.Fatalf("no scope grant yet: %d %s", d.Status, d.Raw)
 	}
-	k.Actor(admin, "POST", "/firms/"+firm+"/scope-grants", "g-tolu", map[string]any{"membership_id": membership, "mandate_source": "OWNER", "mandate_id": mandate, "capabilities": []string{"report.submit"}})
+	toluGrant := k.Actor(admin, "POST", "/firms/"+firm+"/scope-grants", "g-tolu", map[string]any{"membership_id": membership, "mandate_source": "OWNER", "mandate_id": mandate, "capabilities": []string{"report.submit"}})
 	if r := k.Actor(tolu, "GET", controlPath+"REQUEST", "", nil); r.Status != 403 {
 		t.Fatalf("report scope cannot read controls: %d", r.Status)
 	}
@@ -426,6 +520,25 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 	}
 	if g := k.Actor(admin, "GET", "/delegated-commands/"+d.Data()["id"].(string), "", nil); g.Status != 404 {
 		t.Fatalf("commands are the actor's own: %d", g.Status)
+	}
+
+	staffReceipt := d.Data()["id"].(string)
+	if list := k.Actor(tolu, "GET", "/delegated-commands?firm_id="+firm, "", nil); len(list.Items()) != 1 || list.Items()[0].(map[string]any)["payload"] == nil {
+		t.Fatalf("granted history %s", list.Raw)
+	}
+	if revoked := k.Actor(admin, "POST", "/scope-grants/"+toluGrant.Data()["id"].(string)+"/revoke", "stop-tolu", nil); revoked.Status != 200 {
+		t.Fatal("failed to revoke staff grant")
+	}
+	for _, read := range []domaintest.Response{
+		k.Actor(tolu, "GET", "/delegated-commands/"+staffReceipt, "", nil),
+		cmd(tolu, "s-2", "OWNER_APPROVAL_REQUEST", report, ""),
+	} {
+		if read.Status != 200 || read.Data()["state"] != "COMMITTED" || read.Data()["details_withheld"] != true || read.Data()["payload"] != nil || read.Data()["result"] != nil {
+			t.Fatalf("former staff receipt %s", read.Raw)
+		}
+	}
+	if list := k.Actor(tolu, "GET", "/delegated-commands?command_key=s-2", "", nil); len(list.Items()) != 1 || list.Items()[0].(map[string]any)["payload"] != nil || list.Items()[0].(map[string]any)["result"] != nil {
+		t.Fatalf("former staff history %s", list.Raw)
 	}
 
 	// Approval does not itself hand over the key. A transfer requires the exact
@@ -494,6 +607,12 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 	if r := k.Actor(admin, "GET", scope, "", nil); r.Status != 200 || len(r.Items()) > 0 {
 		t.Fatalf("revoked actions %d", r.Status)
 	}
+	if r := k.Actor(admin, "GET", "/approval-requests?mandate_id="+mandate, "", nil); r.Status != 200 || len(r.Items()) != 0 {
+		t.Fatal("approval history escaped a revoked mandate")
+	}
+	if r := k.Actor(admin, "GET", "/approval-requests/"+usedApproval, "", nil); r.Status != 403 && r.Status != 404 {
+		t.Fatal("former manager read a consumed approval")
+	}
 	if d := cmd(admin, "c-after", "MAINTENANCE_CREATE", leak, ""); d.Status != 403 {
 		t.Fatalf("revoked mandate: %d %s", d.Status, d.Raw)
 	}
@@ -528,7 +647,7 @@ func TestDelegatedCommandsAgainstBusinessSource(t *testing.T) {
 	}
 	work := ids.New()
 	scope := "?mandate_source=BUSINESS&mandate_id=" + mandate
-	wrong := false
+	wrong, cycle := false, false
 	k.Business.Reply = func(c domaintest.Call) (int, any) {
 		if !strings.Contains(c.Path, "/manager-records/") {
 			return src.reply(c)
@@ -543,10 +662,18 @@ func TestDelegatedCommandsAgainstBusinessSource(t *testing.T) {
 			rows = []map[string]any{{"record": "ASSIGNMENT_OPTION", "reservation_id": work}}
 		case strings.Contains(c.Query, "kind=physical-rooms"):
 			rows = []map[string]any{{"record": "PHYSICAL_ROOM", "room_id": work}}
+		case strings.Contains(c.Query, "kind=work-orders") && strings.Contains(c.Query, "limit=1") && strings.Contains(c.Query, "cursor=next"):
+			return 200, map[string]any{"property_id": pid, "delegation_id": assignment, "items": []map[string]any{{"id": work, "state": "DRAFT"}}, "page": map[string]any{"has_more": true, "next_cursor": "last"}}
 		case strings.Contains(c.Query, "kind=work-orders"):
 			rows = []map[string]any{{"id": work, "state": "DRAFT"}}
-		case strings.Contains(c.Query, "kind=vendor-quotes"):
-			rows = []map[string]any{{"id": ids.New(), "parent_id": work, "state": "RECEIVED"}, {"id": ids.New(), "parent_id": ids.New(), "state": "RECEIVED"}}
+		case strings.Contains(c.Query, "kind=vendor-quotes") && strings.Contains(c.Query, "work_order_id="+work.String()):
+			if !strings.Contains(c.Query, "cursor=next") || cycle {
+				rows = []map[string]any{{"id": ids.New(), "parent_id": work, "state": "RECEIVED", "currency": "NGN", "amount_minor": 900, "starts_at": "2031-06-02T03:00:00-03:00"}}
+				return 200, map[string]any{"property_id": pid, "delegation_id": assignment, "items": rows, "page": map[string]any{"has_more": true, "next_cursor": "next"}}
+			}
+			rows = []map[string]any{{"id": ids.New(), "parent_id": work, "state": "RECEIVED", "currency": "NGN", "amount_minor": 850, "starts_at": "2031-06-02T05:30:00Z"},
+				{"id": ids.New(), "parent_id": work, "state": "RECEIVED", "currency": "NGN", "amount_minor": 850, "starts_at": "invalid"},
+				{"id": ids.New(), "parent_id": ids.New(), "state": "RECEIVED"}}
 		default:
 			t.Errorf("unexpected Business records query %s", c.Query)
 		}
@@ -554,6 +681,14 @@ func TestDelegatedCommandsAgainstBusinessSource(t *testing.T) {
 	}
 	if x := k.Actor(mgr, "GET", "/maintenance"+scope+"&record_kind=WORK_ORDER", "", nil); x.Status != 200 || len(x.Data()["items"].([]any)) != 1 {
 		t.Fatalf("work order read %d %s", x.Status, x.Raw)
+	}
+	if x := k.Actor(mgr, "GET", "/maintenance"+scope+"&record_kind=WORK_ORDER&cursor=next&limit=1", "", nil); x.Status != 200 || x.Data()["page"].(map[string]any)["next_cursor"] != "last" {
+		t.Fatalf("cursor lost %d %s", x.Status, x.Raw)
+	}
+	for _, bad := range []string{"limit=0", "limit=101", "limit=1&limit=5", "cursor=", "cursor=a&cursor=b", "limit=text"} {
+		if x := k.Actor(mgr, "GET", "/maintenance"+scope+"&record_kind=WORK_ORDER&"+bad, "", nil); x.Status != 400 {
+			t.Fatalf("invalid record page accepted %s %d", bad, x.Status)
+		}
 	}
 	if x := k.Actor(mgr, "GET", "/maintenance"+scope+"&record_kind=other", "", nil); x.Status != 400 {
 		t.Fatalf("unknown kind %d", x.Status)
@@ -574,9 +709,21 @@ func TestDelegatedCommandsAgainstBusinessSource(t *testing.T) {
 		}
 	}
 	quotePath := "/maintenance-quotes" + scope + "&request_id=" + work.String()
-	if x := k.Actor(mgr, "GET", quotePath, "", nil); x.Status != 200 || len(x.Data()["quotes"].([]any)) != 1 {
-		t.Fatalf("quote comparison %d %s", x.Status, x.Raw)
+	xq := k.Actor(mgr, "GET", quotePath, "", nil)
+	if xq.Status != 200 || len(xq.Data()["quotes"].([]any)) != 3 {
+		t.Fatalf("quote comparison %d %s", xq.Status, xq.Raw)
 	}
+	for i, raw := range xq.Data()["quotes"].([]any) {
+		flags := raw.(map[string]any)["flags"].([]any)
+		if i == 0 && len(flags) != 0 || i == 1 && (len(flags) != 2 || flags[0] != "CHEAPEST" || flags[1] != "EARLIEST_START") || i == 2 && (len(flags) != 1 || flags[0] != "CHEAPEST") {
+			t.Fatalf("quote %d: unexpected comparison %v", i, flags)
+		}
+	}
+	cycle = true
+	if x := k.Actor(mgr, "GET", quotePath, "", nil); x.Status != 503 {
+		t.Fatal("partial quote comparison after cyclic cursor", x.Status)
+	}
+	cycle = false
 	wrong = true
 	if x := k.Actor(mgr, "GET", quotePath, "", nil); x.Status != 503 {
 		t.Fatalf("wrong property %d", x.Status)

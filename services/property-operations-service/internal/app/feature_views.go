@@ -70,7 +70,7 @@ func mountFeatureViews(r chi.Router, rt *domainkit.Runtime, personal, enterprise
 			s.serveWork(w, r, route, rule, record, session, workspace, target, origin)
 			return
 		}
-		// Everything else is an exact resource read. A URL mapping alone does not
+		// The remaining reviewed operations address an exact property. A URL mapping alone does not
 		// determine all resource IDs involved in an origin operation.
 		if !reviewedFeature(route) {
 			domainkit.Fail(w, r, apperrors.PermissionDenied("Canonical access is unavailable for this operation."))
@@ -153,8 +153,31 @@ var propertyReads = map[string][]string{
 }
 
 func reviewedFeature(route legacyview.Route) bool {
-	_, reviewed := propertyReads[route.Template]
-	return route.Method == http.MethodGet && !route.PropertyID.IsZero() && reviewed
+	if route.Internal || route.PropertyID.IsZero() {
+		return false
+	}
+	if _, reviewed := propertyReads[route.Template]; reviewed {
+		return route.Method == http.MethodGet
+	}
+	// Passport handlers bind every component, grant and case to this
+	// property and enforce origin capabilities, version and step-up rules.
+	// Keep the method and template explicit so new children stay closed.
+	if route.Origin != legacyview.Personal && route.Origin != legacyview.Business {
+		return false
+	}
+	child, ok := strings.CutPrefix(route.Template, Prefix+"/"+string(route.Origin)+"/properties/{property_id}/passport")
+	if !ok {
+		return false
+	}
+	switch child {
+	case "", "/offers", "/cases", "/components/{component_id}/report":
+		return route.Method == http.MethodGet
+	case "/grants", "/legal-reviews":
+		return route.Method == http.MethodGet || route.Method == http.MethodPost
+	case "/cases/{case_id}/answer", "/components/{component_id}/decide", "/grants/{grant_id}/revoke":
+		return route.Method == http.MethodPost
+	}
+	return false
 }
 
 func validPropertyQuery(route legacyview.Route, raw string) bool {
@@ -202,7 +225,7 @@ type propertyResponse struct {
 
 func (w *propertyResponse) WriteHeader(status int) {
 	w.Header().Del("X-Canonical-Property-ID")
-	if status == http.StatusOK {
+	if status == http.StatusOK || status == http.StatusCreated {
 		w.Header().Set("X-Canonical-Property-ID", w.id.String())
 	}
 	w.Header().Set("Cache-Control", "no-store")

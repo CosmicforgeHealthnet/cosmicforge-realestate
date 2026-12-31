@@ -153,6 +153,24 @@ try {
   await expect(button(staff, "Finance")).toHaveCount(0);
   await expect(button(staff, "Team")).toHaveCount(0);
   await click(rep, "Refresh");
+  await click(rep, "Schedule");
+  await rep.getByText("Schedule a shift", { exact: true }).click();
+  const member = rep.locator('select[name="member"]:visible');
+  const employee = await member
+    .locator("option")
+    .filter({ hasText: "Ivy Banks" })
+    .getAttribute("value");
+  await member.selectOption(employee);
+  const local = (hours) => {
+    const date = new Date(Date.now() + hours * 3600000);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 16);
+  };
+  await rep.getByLabel("Starts", { exact: true }).fill(local(24));
+  await rep.getByLabel("Ends within 24 hours").fill(local(28));
+  await saved(rep, "P256", () => click(rep, "Schedule shift"));
+  await rep.getByText("Ivy Banks · Regular", { exact: true }).waitFor();
   await click(rep, "Members");
   await rep.locator("summary").filter({ hasText: "Ivy Banks" }).click();
   await rep
@@ -163,7 +181,7 @@ try {
     .getByRole("textbox", { name: "Reason", exact: true })
     .fill("Assignment ended");
   await saved(rep, "P097", () => confirm(rep, "Remove Ivy Banks"));
-  await click(staff, "Refresh");
+  stage = "active workspace must close on removal without interaction";
   await staff.getByText(/Access to this firm is no longer available/).waitFor();
   await click(staff, "Return home");
   for (const p of [rep, staff]) {

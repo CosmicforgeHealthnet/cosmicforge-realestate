@@ -15,6 +15,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"slices"
@@ -27,12 +28,14 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/api"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/firms"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/audit"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/config"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/events"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/pagination"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
@@ -40,8 +43,9 @@ const tag = "07 Delegated Commands"
 
 // Module is the delegated-command bounded context.
 type Module struct {
-	supply supplyClient
-	rt     *domainkit.Runtime
+	visitorKeys []visitorKey
+	supply      supplyClient
+	rt          *domainkit.Runtime
 	// stepUp checks a recent step-up on the actor's session (high-risk
 	// actions carry mfa=true in the registry).
 	stepUp func(context.Context) error
@@ -49,7 +53,7 @@ type Module struct {
 
 // New builds the module; stepUp is identity's step-up check.
 func New(rt *domainkit.Runtime, stepUp func(context.Context) error) *Module {
-	return &Module{rt: rt, stepUp: stepUp}
+	return &Module{rt: rt, stepUp: stepUp, visitorKeys: loadVisitorKeys(config.New())}
 }
 
 // requireStepUp enforces a recent step-up for high-risk actions.
@@ -66,6 +70,9 @@ func (m *Module) requireStepUp(ctx context.Context, a Action, source string, pay
 // Routes declares the module's HTTP operations.
 func (m *Module) Routes() []api.Route {
 	a := func(method, path string, status int, req any, h http.HandlerFunc, summary string, q ...api.Param) api.Route {
+		if IsPropertyList(path) {
+			q = append(q, api.Param{Name: "cursor", Description: "Continue the same property list using the previous page cursor. Excludes room choices."}, api.Param{Name: "limit", Description: "Page size from 1 to 100. Excludes room choices."})
+		}
 		return api.Route{Method: method, Path: path, Audience: api.Actor, Tag: tag, Status: status, Req: req, Handler: h, Summary: summary, Query: q}
 	}
 	g, p := http.MethodGet, http.MethodPost
@@ -83,7 +90,7 @@ func (m *Module) Routes() []api.Route {
 		a(g, "/warranties", 200, nil, m.listSupply(domainkit.ManagedReturn), "My return and warranty requests under a current mandate.", api.Param{Name: "mandate_source", Required: true}, api.Param{Name: "mandate_id", Required: true}),
 		a(g, "/delegated-actions", 200, nil, m.listActions, "The typed delegated-action registry: firm and source capabilities, required fields, MFA, approval and amount rules per action. Supply both mandate selectors for current scoped actions.", api.Param{Name: "mandate_source"}, api.Param{Name: "mandate_id"}),
 		a(p, "/delegated-commands", 201, commandInput{}, m.create, "Perform a typed action under a mandate. PM checks the actor, firm staff scope, mandate state and capability; the source re-authorizes and commits or rejects. Header Idempotency-Key = command key."),
-		a(g, "/delegated-commands", 200, nil, m.list, "The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history. Supply key_id with the OWNER mandate for custody decisions.", api.Param{Name: "key_id"}, api.Param{Name: "command_key"}, api.Param{Name: "mandate_source"}, api.Param{Name: "mandate_id"}),
+		a(g, "/delegated-commands", 200, nil, m.list, "The actor's delegated commands, newest first. Filter by original command key for recovery, or supply both mandate selectors for property history. Supply key_id with the OWNER mandate for custody decisions. Use workspace PERSONAL or firm_id. SUMMARY excludes details. Details are redacted when authority lapses.", api.Param{Name: "workspace"}, api.Param{Name: "firm_id"}, api.Param{Name: "outcome"}, api.Param{Name: "action"}, api.Param{Name: "view"}, api.Param{Name: "limit"}, api.Param{Name: "offset"}, api.Param{Name: "key_id"}, api.Param{Name: "command_key"}, api.Param{Name: "mandate_source"}, api.Param{Name: "mandate_id"}),
 		a(g, "/delegated-commands/{command_id}", 200, nil, m.get, "One command; an unknown outcome is read back from the source first."),
 		a(p, "/approval-requests", 201, approvalInput{}, m.createApproval, "Ask the source owner/organisation to approve an exact action (digest-bound); later commands cite it."),
 		a(g, "/approval-requests", 200, nil, m.listApprovals, "The actor's approval requests with their last known source state (the single read refreshes it live).",
@@ -285,6 +292,17 @@ func check(a Action, md Mandate, payload map[string]any) error {
 	if !granted {
 		return apperrors.PermissionDenied("The mandate does not grant " + capability + ".")
 	}
+	if md.Source == "OWNER" && a.Key == "TENANCY_MOVE_OUT" {
+		switch payload["action"] {
+		case "START", "SCHEDULE_INSPECTION", "COMPLETE_INSPECTION", "KEYS_RETURNED":
+		case "COMPLETE":
+			if _, ok := payload["return_to_market"].(bool); !ok || payload["version"] == nil || payload["move_out_version"] == nil {
+				return apperrors.InvalidRequest("Choose a current tenancy, move-out and return-to-market decision.")
+			}
+		default:
+			return apperrors.InvalidRequest("Choose a move-out step.")
+		}
+	}
 	for _, fld := range a.Fields {
 		if v, ok := payload[fld]; !ok || v == nil || v == "" {
 			return apperrors.InvalidRequest(a.Key + " requires payload." + fld + ".")
@@ -297,6 +315,7 @@ func check(a Action, md Mandate, payload map[string]any) error {
 
 // Command is a delegated command.
 type Command struct {
+	DetailsWithheld    bool            `json:"details_withheld,omitempty"`
 	ID                 ids.ID          `json:"id"`
 	CommandKey         string          `json:"command_key"`
 	ActorAccountID     ids.ID          `json:"actor_account_id"`
@@ -383,10 +402,18 @@ func (m *Module) submit(w http.ResponseWriter, r *http.Request, in commandInput)
 	if in.Payload == nil {
 		in.Payload = map[string]any{}
 	}
+	if in.Action == "VIEWING_ATTEND" {
+		for field := range in.Payload {
+			if field != "viewing_id" && field != "access_code" && field != "version" {
+				domainkit.Fail(w, r, apperrors.InvalidRequest("Check the viewing and visitor code."))
+				return
+			}
+		}
+	}
 	actor := domainkit.ActorID(ctx)
 	if existing, err := scanCommand(m.rt.Pool.QueryRow(ctx, `SELECT `+cmdCols+` FROM delegated_commands WHERE actor_account_id=$1 AND command_key=$2`, actor, key)); err == nil {
 		digest := Digest(existing.Action, existing.SourceAssignmentID, in.Payload)
-		if existing.Action != in.Action || existing.MandateID != in.MandateID || existing.MandateSource != in.MandateSource || existing.Digest != digest || domainkit.ManagedAction(in.Action) && (existing.ApprovalRequestID == nil || in.ApprovalRequestID == nil || *existing.ApprovalRequestID != *in.ApprovalRequestID) {
+		if existing.Action != in.Action || existing.MandateID != in.MandateID || existing.MandateSource != in.MandateSource || !m.matchesDigest(existing, digest) || domainkit.ManagedAction(in.Action) && (existing.ApprovalRequestID == nil || in.ApprovalRequestID == nil || *existing.ApprovalRequestID != *in.ApprovalRequestID) {
 			domainkit.Fail(w, r, apperrors.Conflict("IDEMPOTENCY_KEY_REUSED", "This command key was used for a different command."))
 			return
 		}
@@ -396,7 +423,10 @@ func (m *Module) submit(w http.ResponseWriter, r *http.Request, in commandInput)
 				return
 			}
 		}
-		domainkit.Data(w, http.StatusOK, existing)
+		if !m.mayReadDetails(ctx, existing, receiptScopes{}) {
+			existing = summaryReceipt(existing)
+		}
+		domainkit.Data(w, http.StatusOK, clientReceipt(existing))
 		return
 	}
 	if domainkit.ManagedAction(in.Action) {
@@ -420,7 +450,7 @@ func (m *Module) submit(w http.ResponseWriter, r *http.Request, in commandInput)
 	if err == nil {
 		err = m.requireStepUp(ctx, a, md.Source, in.Payload)
 	}
-	if err == nil && a.Approval == always {
+	if err == nil && a.NeedsApproval(md.Source, in.Payload) {
 		if in.ApprovalRequestID == nil {
 			err = apperrors.Conflict("APPROVAL_REQUIRED", a.Key+" needs an approval request approved by the source for this exact action.")
 		} else {
@@ -447,12 +477,17 @@ func (m *Module) submit(w http.ResponseWriter, r *http.Request, in commandInput)
 	c := Command{ID: ids.New(), CommandKey: key, ActorAccountID: actor, ManagerAccountID: md.ManagerAccountID, FirmID: md.FirmID, MandateSource: md.Source, MandateID: md.ID,
 		SourceAssignmentID: md.AssignmentID, PropertyID: md.PropertyID, Action: a.Key, SourceCapability: a.SourceCapability(md.Source), Payload: raw, Digest: digest,
 		ApprovalRequestID: in.ApprovalRequestID, State: "RECEIVED", organisation: md.OrganisationID, permissionVersion: md.PermissionVersion, membershipVersion: md.MembershipVersion}
+	c, err = m.protectVisitor(c)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
 	if err = database.WithTx(ctx, m.rt.Pool, database.TxOptions{}, func(ctx context.Context, tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `INSERT INTO delegated_commands(id,command_key,actor_account_id,manager_account_id,firm_id,membership_version,mandate_source,mandate_id,source_assignment_id,organisation_id,
 				property_id,permission_version,action,source_capability,payload,digest,approval_request_id,state) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,'SENT')
 			ON CONFLICT (actor_account_id,command_key) DO NOTHING`,
 			c.ID, c.CommandKey, c.ActorAccountID, c.ManagerAccountID, c.FirmID, c.membershipVersion, c.MandateSource, c.MandateID, c.SourceAssignmentID, c.organisation,
-			c.PropertyID, c.permissionVersion, c.Action, c.SourceCapability, raw, c.Digest, c.ApprovalRequestID)
+			c.PropertyID, c.permissionVersion, c.Action, c.SourceCapability, []byte(c.Payload), c.Digest, c.ApprovalRequestID)
 		if err == nil && tag.RowsAffected() == 0 {
 			err = apperrors.Conflict("COMMAND_IN_PROGRESS", "A command with this key is being processed; read it back.")
 		}
@@ -472,7 +507,7 @@ func (m *Module) submit(w http.ResponseWriter, r *http.Request, in commandInput)
 			m.rt.Log.Warn("Supply dispatch awaits retry", "command_id", c.ID, "error", e)
 		}
 	}
-	domainkit.Data(w, http.StatusCreated, c)
+	domainkit.Data(w, http.StatusCreated, clientReceipt(c))
 }
 
 // envelope is the signed command body sent to the source.
@@ -522,7 +557,11 @@ type sourceReceipt struct {
 // send delivers the command and settles it from the source's answer.
 func (m *Module) send(ctx context.Context, c Command) (Command, error) {
 	var rc sourceReceipt
-	err := m.callSource(ctx, c, http.MethodPost, "/delegated-commands", "pm-command:"+c.ID.String(), c.envelope(), &rc)
+	forward, err := m.visitorForSource(c)
+	if err != nil {
+		return c, err
+	}
+	err = m.callSource(ctx, c, http.MethodPost, "/delegated-commands", "pm-command:"+c.ID.String(), forward.envelope(), &rc)
 	return m.settle(ctx, c, "SEND", rc, err)
 }
 
@@ -539,6 +578,9 @@ func (m *Module) settle(ctx context.Context, c Command, kind string, rc sourceRe
 		state, code, msg = "UNKNOWN_PENDING_READBACK", "SOURCE_RECEIPT_MISMATCH", "The source receipt does not identify this command."
 	case callErr == nil && rc.State == "COMMITTED":
 		result = rc.Result
+		if strings.HasPrefix(c.Action, "VIEWING_") {
+			result = withoutVisitorCode(result)
+		}
 	case callErr == nil:
 		state, code, msg = "UNKNOWN_PENDING_READBACK", "SOURCE_RECEIPT_"+rc.State, "The source has not settled the command yet."
 	case errors.As(callErr, &ae) && ae.Status == http.StatusConflict && ae.Code == apperrors.CodeIdempotencyInProgress:
@@ -566,12 +608,30 @@ func (m *Module) settle(ctx context.Context, c Command, kind string, rc sourceRe
 			t := m.rt.Now()
 			settled = &t
 		}
-		if _, err := tx.Exec(ctx, `UPDATE delegated_commands SET state=$2,reason_code=$3,message=$4,result=coalesce($5,result),attempts=attempts+1,next_readback_at=$6,settled_at=$7,updated_at=now() WHERE id=$1`,
-			c.ID, state, codeRef, msgRef, nullJSON(result), next, settled); err != nil {
+		// Source replies and background readbacks can race. A late timeout
+		// cannot reopen a settled command or repeat its side effects.
+		updated, err := tx.Exec(ctx, `UPDATE delegated_commands SET state=$2,reason_code=$3,message=$4,result=coalesce($5,result),
+             payload=CASE WHEN action='VIEWING_ATTEND' AND $7::timestamptz IS NOT NULL THEN payload-'access_code' ELSE payload END,attempts=attempts+1,next_readback_at=$6,settled_at=$7,updated_at=now() WHERE id=$1 AND state IN ('RECEIVED','SENT','UNKNOWN_PENDING_READBACK')`,
+			c.ID, state, codeRef, msgRef, nullJSON(result), next, settled)
+		if err != nil || updated.RowsAffected() == 0 {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO command_attempts(id,command_id,kind,outcome,code) VALUES($1,$2,$3,$4,$5)`, ids.New(), c.ID, kind, state, codeRef); err != nil {
 			return err
+		}
+		if state == "COMMITTED" && c.ApprovalRequestID != nil {
+			// The two sources consume these exact approvals in the transaction
+			// that produced the committed receipt. A stale list must not invite reuse.
+			if rule, ok := Lookup(c.Action); ok {
+				var payload map[string]any
+				_ = json.Unmarshal(c.Payload, &payload)
+				if rule.NeedsApproval(c.MandateSource, payload) {
+					if _, err := tx.Exec(ctx, `UPDATE source_approval_refs SET state='USED',source_state_at=now(),updated_at=now()
+ WHERE id=$1 AND mandate_source=$2 AND mandate_id=$3 AND action=$4 AND digest=$5 AND source_assignment_id=$6 AND property_id=$7`, c.ApprovalRequestID, c.MandateSource, c.MandateID, c.Action, c.Digest, c.SourceAssignmentID, c.PropertyID); err != nil {
+						return err
+					}
+				}
+			}
 		}
 		if state == "COMMITTED" && domainkit.ManagedAction(c.Action) {
 			if _, e := tx.Exec(ctx, "INSERT INTO manager_supply_dispatch(command_id,retry_at) VALUES($1,clock_timestamp()+interval '1 minute') ON CONFLICT DO NOTHING", c.ID); e != nil {
@@ -602,6 +662,24 @@ func nullJSON(raw json.RawMessage) any {
 // readback asks the source for the command's receipt; a source that never
 // received it gets the same command again (its receipt makes that safe).
 func (m *Module) readback(ctx context.Context, c Command) (Command, error) {
+	// Migrate old pending codes on the first readback. The version check
+	// prevents a pending copy from overwriting a concurrently settled row.
+	if c.Action == "VIEWING_ATTEND" && len(m.visitorKeys) > 0 {
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(c.Payload, &fields) == nil && fields["access_code"] != nil && fields["visitor_key_id"] == nil {
+			next, err := m.protectVisitor(c)
+			if err == nil {
+				tag, err := m.rt.Pool.Exec(ctx, `UPDATE delegated_commands SET payload=$2,digest=$3 WHERE id=$1 AND digest=$4 AND state IN ('SENT','UNKNOWN_PENDING_READBACK')`, c.ID, []byte(next.Payload), next.Digest, c.Digest)
+				if err != nil {
+					return c, err
+				}
+				if tag.RowsAffected() == 0 {
+					return scanCommand(m.rt.Pool.QueryRow(ctx, `SELECT `+cmdCols+` FROM delegated_commands WHERE id=$1`, c.ID))
+				}
+				c = next
+			}
+		}
+	}
 	var rc sourceReceipt
 	err := m.callSource(ctx, c, http.MethodGet, "/delegated-commands/"+c.ID.String(), "", nil, &rc)
 	var ae *apperrors.Error
@@ -622,6 +700,70 @@ func (m *Module) own(ctx context.Context, id ids.ID) (Command, error) {
 	return scanCommand(m.rt.Pool.QueryRow(ctx, `SELECT `+cmdCols+` FROM delegated_commands WHERE id=$1 AND actor_account_id=$2`, id, domainkit.ActorID(ctx)))
 }
 
+// A former assignee still needs an outcome to avoid repeating an operation.
+// The original payload and source response require current property authority.
+type receiptScope struct {
+	source, capability string
+	mandate            ids.ID
+}
+type receiptScopes map[receiptScope]Mandate
+
+func (m *Module) mayReadDetails(ctx context.Context, c Command, cache receiptScopes) bool {
+	action, ok := Lookup(c.Action)
+	if !ok || c.ActorAccountID != domainkit.ActorID(ctx) {
+		return false
+	}
+	k := receiptScope{c.MandateSource, action.FirmCapability, c.MandateID}
+	md, ok := cache[k]
+	if !ok {
+		var err error
+		md, err = m.resolve(ctx, m.rt.Pool, k.source, k.mandate, k.capability)
+		if err != nil {
+			md = Mandate{}
+		}
+		cache[k] = md
+	}
+	return md.Live && m.rt.Now().Sub(md.SyncedAt) <= FreshFor && md.AssignmentID == c.SourceAssignmentID && md.PropertyID == c.PropertyID && md.ManagerAccountID == c.ManagerAccountID &&
+		(md.FirmID == nil && c.FirmID == nil || md.FirmID != nil && c.FirmID != nil && *md.FirmID == *c.FirmID) &&
+		action.SourceCapability(md.Source) == c.SourceCapability && slices.Contains(md.Capabilities, c.SourceCapability)
+}
+
+// Viewing credentials belong to the visitor. Do not expose them (or the
+// digest of a short code) in a receipt, including historical records.
+func clientReceipt(c Command) Command {
+	if strings.HasPrefix(c.Action, "VIEWING_") {
+		c.Payload = withoutVisitorCode(c.Payload)
+		c.Result = withoutVisitorCode(c.Result)
+		if c.Action == "VIEWING_ATTEND" {
+			c.Digest = ""
+		}
+	}
+	return c
+}
+
+func withoutVisitorCode(raw json.RawMessage) json.RawMessage {
+	if len(raw) == 0 {
+		return raw
+	}
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(raw, &fields) != nil {
+		return nil
+	}
+	for k := range fields {
+		if strings.EqualFold(k, "access_code") || strings.EqualFold(k, "visitor_key_id") {
+			delete(fields, k)
+		}
+	}
+	safe, _ := json.Marshal(fields)
+	return safe
+}
+
+func summaryReceipt(c Command) Command {
+	c.Payload, c.Result, c.Message = nil, nil, nil
+	c.DetailsWithheld = true
+	return c
+}
+
 func (m *Module) get(w http.ResponseWriter, r *http.Request) {
 	id, err := ids.ParseV7(chi.URLParam(r, "command_id"))
 	if err != nil {
@@ -629,18 +771,53 @@ func (m *Module) get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c, err := m.own(r.Context(), id)
-	if err == nil && c.State == "UNKNOWN_PENDING_READBACK" {
+	if err == nil && !m.mayReadDetails(r.Context(), c, receiptScopes{}) {
+		c = summaryReceipt(c)
+	} else if err == nil && c.State == "UNKNOWN_PENDING_READBACK" {
 		c, err = m.readback(r.Context(), c)
 	}
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	domainkit.Data(w, http.StatusOK, c)
+	domainkit.Data(w, http.StatusOK, clientReceipt(c))
 }
 
 func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
+	limit, offset, err := api.PageBounds(q, 200)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	invalid := func() {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Choose a valid workspace, action, view and outcome."))
+	}
+	for _, field := range []string{"view", "firm_id", "workspace", "action", "outcome", "command_key", "mandate_source", "mandate_id", "key_id"} {
+		if q.Has(field) && (len(q[field]) != 1 || q.Get(field) == "") {
+			invalid()
+			return
+		}
+	}
+	var firm *ids.ID
+	if q.Has("firm_id") {
+		id, e := ids.ParseV7(q.Get("firm_id"))
+		if e != nil || q.Has("workspace") {
+			invalid()
+			return
+		}
+		firm = &id
+	}
+	action, outcome := q.Get("action"), q.Get("outcome")
+	if _, ok := Lookup(action); action != "" && !ok {
+		invalid()
+		return
+	}
+	if q.Has("workspace") && q.Get("workspace") != "PERSONAL" || q.Has("view") && q.Get("view") != "SUMMARY" ||
+		!slices.Contains([]string{"", "UNCERTAIN", "COMMITTED", "DENIED", "CONFLICT"}, outcome) {
+		invalid()
+		return
+	}
 	key := q.Get("command_key")
 	if q.Has("command_key") && (key == "" || len(key) > 128) {
 		domainkit.Fail(w, r, apperrors.InvalidRequest("A bounded command key is required."))
@@ -669,7 +846,11 @@ func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 		}
 		keyID = &id
 	}
-	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+cmdCols+` FROM delegated_commands WHERE actor_account_id=$1 AND ($2::text='' OR command_key=$2) AND ($3::uuid IS NULL OR (mandate_id=$3 AND mandate_source=$4)) AND ($5::uuid IS NULL OR (action='ACCESS_KEY_TRANSFER' AND payload->>'key_id'=$5::uuid::text)) ORDER BY created_at DESC,id DESC LIMIT 200`, domainkit.ActorID(r.Context()), key, mandate, source, keyID)
+	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+cmdCols+` FROM delegated_commands WHERE actor_account_id=$1 AND ($2::text='' OR command_key=$2) AND ($3::uuid IS NULL OR (mandate_id=$3 AND mandate_source=$4)) AND ($5::uuid IS NULL OR (action='ACCESS_KEY_TRANSFER' AND payload->>'key_id'=$5::uuid::text))
+    AND ($6::uuid IS NULL OR firm_id=$6) AND (NOT $7::boolean OR firm_id IS NULL)
+    AND ($8::text='' OR action=$8)
+    AND ($9::text='' OR state=$9 OR ($9='UNCERTAIN' AND state IN ('RECEIVED','SENT','UNKNOWN_PENDING_READBACK')))
+    ORDER BY created_at DESC,id DESC LIMIT $10 OFFSET $11`, domainkit.ActorID(r.Context()), key, mandate, source, keyID, firm, q.Has("workspace"), action, outcome, limit+1, offset)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
@@ -688,7 +869,18 @@ func (m *Module) list(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+	more := len(out) > limit
+	if more {
+		out = out[:limit]
+	}
+	cache := receiptScopes{}
+	for i, c := range out {
+		if q.Get("view") == "SUMMARY" || !m.mayReadDetails(r.Context(), c, cache) {
+			out[i] = summaryReceipt(c)
+		}
+		out[i] = clientReceipt(out[i])
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out, "has_more": more})
 }
 
 // Sweep reads back commands whose outcome is unknown (worker).
@@ -781,6 +973,10 @@ func (m *Module) createApproval(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	a, ok := Lookup(in.Action)
 	summary := strings.TrimSpace(in.Summary)
+	if in.Action == "VIEWING_ATTEND" {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("Check in the visitor directly. Visitor codes cannot be sent for approval."))
+		return
+	}
 	if domainkit.ManagedAction(in.Action) {
 		terms, valid := domainkit.ParseManagedTerms(in.Action, in.Payload, m.rt.Now())
 		if !valid || in.AmountMinor == nil || *in.AmountMinor != terms.Amount || in.Currency != terms.Currency {
@@ -872,7 +1068,7 @@ func (m *Module) settleApproval(ctx context.Context, ap Approval, src sourceAppr
 	case callErr == nil:
 	case errors.As(callErr, &ae) && ae.Status >= 400 && ae.Status < 500:
 		// The source refused to record it: nothing to approve.
-		_, _ = m.rt.Pool.Exec(ctx, `UPDATE source_approval_refs SET state='REJECTED',updated_at=now() WHERE id=$1`, ap.ID)
+		_, _ = m.rt.Pool.Exec(ctx, `UPDATE source_approval_refs SET state='REJECTED',updated_at=now() WHERE id=$1 AND state IN ('REQUESTED','UNKNOWN_PENDING_READBACK')`, ap.ID)
 		return ap, callErr
 	default:
 		state = "UNKNOWN_PENDING_READBACK"
@@ -886,6 +1082,26 @@ func (m *Module) settleApproval(ctx context.Context, ap Approval, src sourceAppr
 	return ap, nil
 }
 
+func (m *Module) approvalScope(ctx context.Context, ap Approval, cache receiptScopes) (Mandate, error) {
+	rule, ok := Lookup(ap.Action)
+	if !ok {
+		return Mandate{}, apperrors.InvalidRequest("Unknown approval action.")
+	}
+	k := receiptScope{ap.MandateSource, rule.FirmCapability, ap.MandateID}
+	md, ok := cache[k]
+	if !ok {
+		var err error
+		md, err = m.resolve(ctx, m.rt.Pool, k.source, k.mandate, k.capability)
+		if err != nil {
+			return Mandate{}, err
+		}
+		cache[k] = md
+	}
+	if !md.Live || m.rt.Now().Sub(md.SyncedAt) > FreshFor || md.AssignmentID != ap.assignment || md.PropertyID != ap.property || md.ManagerAccountID != ap.manager || !slices.Contains(md.Capabilities, rule.SourceCapability(md.Source)) {
+		return Mandate{}, apperrors.PermissionDenied("Refresh your assignment to view this request.")
+	}
+	return md, nil
+}
 func (m *Module) listApprovals(w http.ResponseWriter, r *http.Request) {
 	ctx, q := r.Context(), r.URL.Query()
 	rows, err := m.rt.Pool.Query(ctx, `SELECT `+approvalCols+` FROM source_approval_refs WHERE actor_account_id=$1 AND ($2='' OR mandate_id::text=$2) AND ($3='' OR state=$3)
@@ -904,7 +1120,26 @@ func (m *Module) listApprovals(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, a)
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+	if err := rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	rows.Close()
+	cache := receiptScopes{}
+	visible := out[:0]
+	for _, a := range out {
+		if _, err := m.approvalScope(ctx, a, cache); err != nil {
+			switch apperrors.From(err).Status {
+			case http.StatusNotFound, http.StatusForbidden:
+				continue
+			}
+			domainkit.Fail(w, r, err)
+			return
+		}
+		visible = append(visible, a)
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": visible})
 }
 
 func (m *Module) getApproval(w http.ResponseWriter, r *http.Request) {
@@ -920,24 +1155,16 @@ func (m *Module) getApproval(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	if slices.Contains([]string{"EXPIRED", "USED", "WITHDRAWN", "REJECTED"}, ap.State) {
-		domainkit.Data(w, http.StatusOK, ap)
-		return
-	}
-	action, ok := Lookup(ap.Action)
-	if !ok {
-		domainkit.Fail(w, r, apperrors.InvalidRequest("Unknown approval action."))
-		return
-	}
-	md, err := m.resolve(ctx, m.rt.Pool, ap.MandateSource, ap.MandateID, action.FirmCapability)
+	md, err := m.approvalScope(ctx, ap, receiptScopes{})
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	if !md.Live || md.AssignmentID != ap.assignment || md.PropertyID != ap.property || md.ManagerAccountID != ap.manager {
-		domainkit.Fail(w, r, apperrors.PermissionDenied("This assignment is no longer available."))
+	if slices.Contains([]string{"EXPIRED", "USED", "WITHDRAWN", "REJECTED"}, ap.State) {
+		domainkit.Data(w, http.StatusOK, ap)
 		return
 	}
+	action, _ := Lookup(ap.Action)
 	var src sourceApproval
 	callErr := m.callSource(ctx, ap.command(), http.MethodGet, "/manager-approval-requests/"+ap.ID.String(), "", nil, &src)
 	var ae *apperrors.Error
@@ -990,6 +1217,10 @@ func (m *Module) cancelApproval(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	ap, err := scanApproval(m.rt.Pool.QueryRow(ctx, `SELECT `+approvalCols+` FROM source_approval_refs WHERE id=$1 AND actor_account_id=$2`, id, domainkit.ActorID(ctx)))
 	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	if _, err = m.approvalScope(ctx, ap, receiptScopes{}); err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
@@ -1075,6 +1306,32 @@ func (m *Module) shareEvidence(ctx context.Context, source string, payload map[s
 // sourceList reads one kind of source record for a managed property live
 // from the source (the source applies its own capability check on the
 // property; PM keeps no copy).
+// IsPropertyList identifies source-backed routes with cursor pagination.
+func IsPropertyList(path string) bool {
+	switch path {
+	case "/applications", "/viewings", "/tenancies", "/maintenance", "/commercial", "/deposit-obligations", "/guest-requests", "/housekeeping-tasks", "/land", "/listings", "/night-audits", "/professional-appointments", "/rent-obligations", "/reservations", "/sales":
+		return true
+	}
+	return false
+}
+
+func pageQuery(q, v url.Values) error {
+	if len(q["limit"]) > 1 || len(q["cursor"]) > 1 || len(q.Get("cursor")) > 1024 || q.Has("cursor") && q.Get("cursor") == "" {
+		return apperrors.InvalidRequest("Choose a valid property record page.")
+	}
+	if raw := q.Get("limit"); q.Has("limit") {
+		n, err := pagination.Limit(raw, 100, 100)
+		if err != nil || fmt.Sprint(n) != raw {
+			return apperrors.InvalidRequest("Choose between 1 and 100 records.")
+		}
+		v.Set("limit", raw)
+	}
+	if cursor := q.Get("cursor"); cursor != "" {
+		v.Set("cursor", cursor)
+	}
+	return nil
+}
+
 func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
@@ -1141,7 +1398,16 @@ func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
 			domainkit.Fail(w, r, apperrors.PermissionDenied(md.NotLiveReason))
 			return
 		}
+		w.Header().Set("Cache-Control", "private, no-store")
 		v := url.Values{"limit": {"100"}}
+		if kind == "supply-handovers" && (q.Has("cursor") || q.Has("limit")) {
+			domainkit.Fail(w, r, apperrors.InvalidRequest("Supply handovers do not support paging."))
+			return
+		}
+		if err = pageQuery(q, v); err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
 		if kind == "sales" && q.Get("section") == "OFFERS" {
 			if !slices.Contains(md.Capabilities, "offers.manage") {
 				domainkit.Fail(w, r, apperrors.PermissionDenied("Offer review authority required."))
@@ -1171,15 +1437,15 @@ func (m *Module) sourceList(kind string, firmCap string) http.HandlerFunc {
 				v.Set(k, s)
 			}
 		}
-		var items []json.RawMessage
-		if err = m.rt.CallOwner(ctx, md.ManagerAccountID, http.MethodGet, "/managed/properties/"+md.PropertyID.String()+"/"+kind+"?"+v.Encode(), "", nil, &items); err != nil {
+		res, err := m.rt.OwnerPage(ctx, md.ManagerAccountID, "/managed/properties/"+md.PropertyID.String()+"/"+kind+"?"+v.Encode())
+		if err != nil {
 			domainkit.Fail(w, r, err)
 			return
 		}
-		if items == nil {
-			items = []json.RawMessage{}
+		if res.Data == nil {
+			res.Data = []json.RawMessage{}
 		}
-		domainkit.Data(w, http.StatusOK, map[string]any{"items": items, "mandate_source": "OWNER", "mandate_id": md.ID, "property_id": md.PropertyID, "source": "individual-owner-service"})
+		domainkit.Data(w, http.StatusOK, map[string]any{"items": res.Data, "page": res.Page, "mandate_source": "OWNER", "mandate_id": md.ID, "property_id": md.PropertyID, "source": "individual-owner-service"})
 	}
 }
 
@@ -1237,9 +1503,19 @@ func (m *Module) businessList(w http.ResponseWriter, r *http.Request, kind, firm
 		PropertyID   ids.ID            `json:"property_id"`
 		DelegationID ids.ID            `json:"delegation_id"`
 		Items        []json.RawMessage `json:"items"`
+		Page         pagination.Page   `json:"page"`
 		ReadAt       time.Time         `json:"read_at"`
 	}
 	v := url.Values{"account_id": {md.ManagerAccountID.String()}, "kind": {kind}}
+	if kind != "assignment-options" && kind != "physical-rooms" && kind != "supply-handovers" {
+		if err = pageQuery(r.URL.Query(), v); err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+	} else if r.URL.Query().Has("limit") || r.URL.Query().Has("cursor") {
+		domainkit.Fail(w, r, apperrors.InvalidRequest("This view does not support a cursor."))
+		return
+	}
 	if (kind == "assignment-options" && !slices.Contains(md.Capabilities, "pms:write")) || (kind == "physical-rooms" && !slices.Contains(md.Capabilities, "housekeeping:write")) {
 		domainkit.Fail(w, r, apperrors.PermissionDenied("Room access is not delegated to this manager."))
 		return
@@ -1258,7 +1534,7 @@ func (m *Module) businessList(w http.ResponseWriter, r *http.Request, kind, firm
 	if out.Items == nil {
 		out.Items = []json.RawMessage{}
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out.Items, "mandate_source": "BUSINESS", "mandate_id": md.ID, "property_id": md.PropertyID, "source": "business-operations-service", "read_at": out.ReadAt})
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out.Items, "page": out.Page, "mandate_source": "BUSINESS", "mandate_id": md.ID, "property_id": md.PropertyID, "source": "business-operations-service", "read_at": out.ReadAt})
 }
 
 func (m *Module) ownerAuthorization(w http.ResponseWriter, r *http.Request) {

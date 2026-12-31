@@ -19,3 +19,7 @@ The unified Flutter suite passed 58 existing tests. The legacy Next.js dependenc
 ### Coverage gaps at baseline
 
 The retained property readback is substantially ahead of the other integrated client workflows. Initial gaps include native session restoration, ordered account setup, signed-in settings, company invitations on the canonical account, owner portfolio mutations, listing and rental lifecycles, hospitality, evidence upload, professional services, procurement, money, approvals, reports, onboarding guides and web/mobile parity. Device accessibility and staging deployment have separate evidence requirements.
+
+Staging `93abd2e1` adds 89 declarations across Property Operations, Payments, Marketplace, Professional Services and Administration. The inventory now covers 4,960 distinct method and path pairs. The new owner-facing entries include tenant works permissions, property conversations and reviews, guest requests and statement access. Verified `holderSpeaks`, `mountHolderRelations`, `mountWorksPermissions` and grant resolution in the Property Operations service. The customer project surface remains independently authenticated.
+
+Follow-up after 60bd6c54. Production main.dart runs OwnestoApp and PasswordlessEntry. The original origin chooser, sign-in, staff and enrolment screens and HTTP requests used only by historical tests have moved to mobile/test/support/historical. Legacy regression tools now import the loopback-only adapter explicitly.

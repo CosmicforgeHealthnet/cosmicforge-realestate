@@ -46,9 +46,13 @@ func pmSignUp(t *testing.T, p *crossEnv, email, accountType, invitation string) 
 // replacement of a member by a successor, after which the removed member has
 // no firm access.
 func TestPMJ02FirmKYBStaffCatalogueReplacementRealProcess(t *testing.T) {
-	p := startCrossPlatform(t)
+	firmJourney(t, startCrossPlatform(t), "")
+}
+
+func firmJourney(t *testing.T, p *crossEnv, addr string) {
+	t.Helper()
 	const adminEmail = "ada@firm.cross"
-	admin, _ := pmSignUp(t, p, adminEmail, "COMPANY_REPRESENTATIVE", "")
+	admin, adminID := pmSignUp(t, p, adminEmail, "COMPANY_REPRESENTATIVE", "")
 	pm := func(tok, method, path string, body any) response {
 		return p.as(tok, method, "/api/v1/property-manager"+path, body)
 	}
@@ -98,6 +102,7 @@ func TestPMJ02FirmKYBStaffCatalogueReplacementRealProcess(t *testing.T) {
 
 	// Staff invitations emailed by the real notification-service.
 	p.platformEnv.managerStepUp(t, managedListing{mgrTok: admin, mgrEmail: adminEmail})
+	stepUpAfter := time.Now().Add(61 * time.Second)
 	tokenRE := regexp.MustCompile(`token=([A-Za-z0-9_\-]+)`)
 	join := func(email string) (string, string) {
 		t.Helper()
@@ -129,6 +134,15 @@ func TestPMJ02FirmKYBStaffCatalogueReplacementRealProcess(t *testing.T) {
 	prof := data(pm(admin, "GET", "/profile?firm_id="+fid, nil), 200)
 	if pub := data(pm(admin, "POST", "/profile/publish", map[string]any{"firm_id": fid, "consent": true, "version": prof["version"]}), 200); pub["state"] != "PUBLISHED" {
 		t.Fatalf("firm profile %v", pub)
+	}
+
+	if addr != "" {
+		env := p.platformEnv
+		m := env.managerListing(t, func() (string, ids.ID) { return admin, adminID })
+		m = env.appointPublishedManager(t, m, prof["id"].(string), book, false)
+		// The invitation and the new browser session share the account step-up cooldown.
+		time.Sleep(time.Until(stepUpAfter))
+		checkStaffVisit(t, p, addr, m, adminEmail, "ivy@staff.cross", ivyTok, fid)
 	}
 
 	// Replacement: a successor joins, the inspector is removed and loses access.

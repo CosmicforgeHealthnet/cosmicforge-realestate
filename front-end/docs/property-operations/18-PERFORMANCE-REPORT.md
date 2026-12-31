@@ -22,3 +22,19 @@ The personal tenancy fixture suite on Windows measured desktop Chromium launch 8
 Chromium fixtures on Windows during concurrent local builds, single observations in milliseconds. Desktop launch 713, sign-in 302, personal 219, open tools 88, switch workspace 298. Mobile browser launch 723, sign-in 279, personal 182, open tools 105, switch 238. These do not measure native or hosted performance.
 
 The web fixture suite printed desktop Chromium timings of 1,108 ms for launch, 520 ms for sign-in, 267 ms for personal selection, 172 ms for tools and 298 ms to switch. Pixel 7 emulation measured 963, 399, 211, 102 and 263 ms respectively. These are individual local fixture runs under shared build load. They do not measure production latency or native performance.
+
+Local Chromium fixtures in the 60-test run recorded launch, sign-in, Personal, tools and workspace switch in that order. Desktop 874 / 285 / 205 / 95 / 172 ms. Mobile viewport 840 / 380 / 225 / 107 / 508 ms. Single samples include automation overhead and exclude gateway latency.
+
+The delivered-report run measured desktop 689 / 264 / 202 / 74 / 172 ms and Pixel viewport 723 / 287 / 187 / 87 / 296 ms for launch / sign-in / Personal / tools / switch. Local single samples against the fixture gateway.
+
+The pre-calendar 70-case fixture run recorded desktop launch 731 ms, sign-in 292 ms, personal 180 ms, tools 78 ms and switch 163 ms. Mobile Chromium measured 696, 406, 207, 124 and 222 ms respectively. Single local samples only.
+
+The 74-case hierarchy fixture run measured desktop launch 740 ms, sign-in 274 ms, personal 195 ms, tools 71 ms and switch 190 ms. Pixel 7 Chromium measured 978, 293, 262, 99 and 202 ms respectively. Single local observations under concurrent load. These are fixture measurements only.
+
+Local Chromium sample with the isolated fixture and browser development server, one worker. Desktop launch 847 ms, sign-in 289 ms, personal 184 ms, tools 138 ms and switch 236 ms. Pixel 7 emulation 942, 385, 245, 152 and 395 ms respectively. These are single samples under concurrent host activity. See quality.spec.ts for start and end events. Production latency and native performance are still open.
+
+Two-worker Playwright development fixture sample for the project milestone in milliseconds. Desktop Chromium launch 3201, sign-in 462, personal workspace 425, tools 140, switch 389. Pixel 7 emulation 823, 578, 288, 106 and 213 respectively. Single local observations, no production or device inference.
+
+Project payment checkpoint, single local Playwright fixture sample in ms (launch, sign in, personal, tools, switch). Desktop Chromium 2382, 464, 337, 110, 215. Pixel 7 emulation 950, 326, 264, 103, 183. These timings do not establish device or production performance.
+
+Development sample on 5690e516 using local isolated data and two Chromium workers, in milliseconds. Desktop launch 2478, sign-in 475, personal selection 275, open tools 145, workspace switch 208. Pixel 7 emulation launch 1459, sign-in 592, personal selection 298, open tools 121, switch 265. This sample does not establish production latency or native-device performance.

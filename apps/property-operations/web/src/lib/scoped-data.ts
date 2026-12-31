@@ -1,4 +1,12 @@
 import { availability, availabilityChange, publications, prices, scenario, estimate } from "./listing-market";
+import { supplyData, supplyActions } from "./supply-data";
+import { projectData, projectActions } from "./project-data";
+import { passportData, passportActions } from "./passport-data";
+import { customerData,customerActions } from "./customer-data";
+import {rightsActions,rightsData} from "./rights-data";
+import {disputeActions,disputeData} from "./dispute-data";
+import {transferActions,transferData} from "./transfer-data";
+import {saleActions,saleData} from "./sale-data";
 import { claimData,claimActions } from "./claim-data";
 import { agreementActions, agreementData } from "./agreement-data";
 import { rentalActions, rentalData } from "./rental-data";
@@ -7,6 +15,7 @@ import { slotActions, slotData } from "./viewing-data";
 import { inquiryActions, inquiryData } from "./inquiry-data";
 import { photoActions, photoData } from "./photo-data";
 import { propertyActions, propertyData } from "./property-data";
+import { governance, governanceActions } from "./governance";
 import { staffActions, staffData } from "./staff-data";
 import { ownershipActions, ownershipData } from "./ownership-data";
 import { z } from "zod";
@@ -29,7 +38,7 @@ const loginProof = z.object({ access_token: z.string().min(1), organisation_id: 
 const companySource = z.object({ organisation_id: id, workspace_id: id.optional() });
 const cursor = z.string().max(512).optional();
 export const portfolioActions = new Set([
-  ...claimActions, "property-register", ...agreementActions, ...rentalActions, ...visitActions, ...slotActions, ...inquiryActions, ...photoActions, ...propertyActions, ...staffActions, ...ownershipActions, ...chargeActions,...utilityActions,...tenancyActions, ...professionalActions, ...operationsActions, ...reportActions,
+  ...rightsActions,...disputeActions,...transferActions,...saleActions,...supplyActions,...projectActions,...passportActions,...customerActions,...governanceActions, ...claimActions, "property-register", ...agreementActions, ...rentalActions, ...visitActions, ...slotActions, ...inquiryActions, ...photoActions, ...propertyActions, ...staffActions, ...ownershipActions, ...chargeActions,...utilityActions,...tenancyActions, ...professionalActions, ...operationsActions, ...reportActions,
   "dashboard-layout", "owner-dashboard", "owner-properties", "owner-property", "owner-create-property", "owner-listings",
   "business-dashboard", "owner-listing", "owner-create-listing", "owner-edit-listing",
   "listing-pricing", "listing-set-price", "listing-preview", "listing-transition",
@@ -41,6 +50,14 @@ export async function scopedData(action: string, payload: unknown, accountCall: 
   const request = z.object({ workspaceId: id }).parse(payload);
   const scope = checked(scoped, await accountCall(prefix + `/workspaces/${request.workspaceId}/switch`, "POST"));
   if (scope.workspace.id !== request.workspaceId) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
+  if(saleActions.has(action)){
+    if(scope.workspace.kind!=="INDIVIDUAL"||scope.workspace.role!=="OWNER")throw new GatewayError(403,"PERMISSION_DENIED");
+    return saleData(action,payload,scope.access_token,async()=>checked(loginProof,await accountCall(prefix+"/auth/origin-access","POST",{origin:"OWNER"})).access_token);
+  }
+  if(supplyActions.has(action))return supplyData(action,payload,scope,accountCall);
+  if(projectActions.has(action))return projectData(action,payload,scope,accountCall);
+  if(passportActions.has(action))return passportData(action,payload,scope,accountCall);
+  if(customerActions.has(action))return customerData(action,payload,scope,accountCall);
   if(claimActions.has(action))return claimData(action,payload,scope.workspace,accountCall,token);
   if (action === "property-register") {
     const { propertyId } = z.strictObject({ workspaceId: id, propertyId: id }).parse(payload);
@@ -53,6 +70,7 @@ export async function scopedData(action: string, payload: unknown, accountCall: 
     if (source.id !== propertyId) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
     return { ...result, title: source.title };
   }
+  if (governanceActions.has(action)) return governance(action, payload, scope, accountCall);
   if (staffActions.has(action)) {
     if (scope.workspace.kind !== "BUSINESS" || scope.workspace.role !== "REPRESENTATIVE") {
       throw new GatewayError(403, "PERMISSION_DENIED");
@@ -93,6 +111,18 @@ export async function scopedData(action: string, payload: unknown, accountCall: 
   if (scope.workspace.kind !== "INDIVIDUAL") throw new GatewayError(403, "PERMISSION_DENIED");
   const { access_token } = checked(loginProof, await accountCall(prefix + "/auth/origin-access", "POST", { origin: "OWNER" }));
   const owner = "/api/v1/owner";
+  if(rightsActions.has(action)){
+    if(scope.workspace.role!=="OWNER")throw new GatewayError(403,"PERMISSION_DENIED");
+    return rightsData(action,payload,access_token);
+  }
+  if(disputeActions.has(action)){
+    if(scope.workspace.role!=="OWNER")throw new GatewayError(403,"PERMISSION_DENIED");
+    return disputeData(action,payload,access_token);
+  }
+  if(transferActions.has(action)){
+    if(scope.workspace.role!=="OWNER")throw new GatewayError(403,"PERMISSION_DENIED");
+    return transferData(action,payload,access_token);
+  }
   if (agreementActions.has(action)) return agreementData(action, payload, access_token);
   if (rentalActions.has(action)) return rentalData(action, payload, access_token);
   if (visitActions.has(action)) return visitData(action, payload, access_token);

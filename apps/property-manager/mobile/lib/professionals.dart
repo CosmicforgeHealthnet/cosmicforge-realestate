@@ -17,8 +17,11 @@ P220Body quoteInput(
   String region,
   String currency,
   String purpose,
-  String scope,
-) {
+  String scope, {
+  String outputs = '',
+  bool confidential = false,
+  DateTime? deadline,
+}) {
   if (live.accepting != true ||
       live.id == null ||
       live.id != shown.id ||
@@ -29,9 +32,22 @@ P220Body quoteInput(
       live.jurisdictions?.contains(region) != true) {
     throw const GatewayError(409, 'REVIEW_AGAIN');
   }
+  final deliverables = outputs
+      .split('\n')
+      .map((line) => line.trim())
+      .where((line) => line.isNotEmpty)
+      .toList();
+  if (deliverables.length > 30 ||
+      deliverables.any((line) => line.runes.length > 200) ||
+      purpose.trim().runes.length > 300 ||
+      scope.trim().runes.length > 5000 ||
+      name.trim().runes.length < 2 ||
+      name.trim().runes.length > 150) {
+    throw const GatewayError(422, 'INVALID_QUOTE');
+  }
   if (!RegExp('^[A-Z]{3}\$').hasMatch(currency) ||
-      purpose.trim().length < 5 ||
-      scope.trim().length < 10) {
+      purpose.trim().runes.length < 5 ||
+      scope.trim().runes.length < 10) {
     throw const GatewayError(422, 'INVALID_QUOTE');
   }
   return P220Body({
@@ -42,6 +58,10 @@ P220Body quoteInput(
     'currency': currency,
     'purpose': purpose.trim(),
     'scope': scope.trim(),
+    if (confidential) 'confidential': true,
+    if (deliverables.isNotEmpty) 'deliverables': deliverables,
+    if (deadline != null)
+      'deadline': deadline.toIso8601String().split('T').first,
   });
 }
 
@@ -159,15 +179,19 @@ class _ProfessionalState extends State<ProfessionalPanel> {
                 ? const Text('Check the assignment.')
                 : records(
                     d.items
-                        .where((x) => x['display_name'] is String)
+                        .where((x) => x.verified)
                         .map(
                           (x) => ListTile(
-                            title: Text(x['display_name']),
+                            title: Text(x.display_name),
                             subtitle: Text(
                               [
-                                if (x['profession'] is String)
-                                  title(x['profession']),
-                                if (x['verified'] == true) 'Verified',
+                                title(x.profession),
+                                'Verified',
+                                ...x.regions,
+                                ...?x.languages,
+                                if (x.fee_from_minor != null &&
+                                    x.fee_currency != null)
+                                  'From ${minorAmount(x.fee_from_minor!, x.fee_currency!)}',
                               ].join(' · '),
                             ),
                           ),
@@ -237,6 +261,7 @@ class _ProfessionalState extends State<ProfessionalPanel> {
                           }),
                         ),
                         reset,
+                        max: 500,
                       ),
                   ],
                 ),
@@ -298,6 +323,7 @@ class _ProfessionalState extends State<ProfessionalPanel> {
                                         body: P212Body({'answer': text}),
                                       ),
                                       reset,
+                                      max: 5000,
                                     ),
                                 ],
                               ),
@@ -312,6 +338,8 @@ class _ProfessionalState extends State<ProfessionalPanel> {
                             body: P211Body({'question': text}),
                           ),
                           reset,
+                          min: 5,
+                          max: 3000,
                         ),
                       ],
                     ),
@@ -453,7 +481,16 @@ class _ProfessionalState extends State<ProfessionalPanel> {
     ],
   );
   Widget offer(P287Result x) {
-    return _QuoteForm(x, (jurisdiction, currency, purpose, scope, key) async {
+    return _QuoteForm(x, (
+      jurisdiction,
+      currency,
+      purpose,
+      scope,
+      outputs,
+      confidential,
+      deadline,
+      key,
+    ) async {
       final current = await sdk.p287(path: P287Path(ref(x.id)));
       if (!mounted) throw const GatewayError(409, 'CHANGED');
       await sdk.p220(
@@ -467,6 +504,9 @@ class _ProfessionalState extends State<ProfessionalPanel> {
           currency,
           purpose,
           scope,
+          outputs: outputs,
+          confidential: confidential,
+          deadline: deadline,
         ),
       );
     }, () => reset('Requests'));
@@ -477,6 +517,9 @@ class _ProfessionalState extends State<ProfessionalPanel> {
     return Column(
       children: [
         Text(r.scope ?? ''),
+        if (r.confidential == true) const Text('Confidential request'),
+        _fact('Requested by', r.deadline?.split('T').first),
+        for (final t in r.deliverables ?? <String>[]) Text(t),
         if (r.id != null) _Conversation(sdk, path, r.id!, key: ValueKey(r.id)),
         if (r.conflict != null)
           Load(
@@ -485,6 +528,8 @@ class _ProfessionalState extends State<ProfessionalPanel> {
               children: [
                 Text('Conflicts · ${title(c.outcome ?? '')}'),
                 Text(c.statement ?? ''),
+                ...c.interests?.map((t) => _fact(title(t.code), t.detail)) ??
+                    [],
                 ...c.findings?.map((t) => Text(t.detail ?? '')) ?? [],
                 if (active &&
                     c.outcome == 'WAIVER_REQUIRED' &&
@@ -519,8 +564,11 @@ class _ProfessionalState extends State<ProfessionalPanel> {
                 title: Text(value(q.amount_minor, q.currency)),
                 subtitle: Text(title(q.state ?? '')),
               ),
-              Text(q.exclusions ?? ''),
-              Text(q.cancellation_terms ?? ''),
+              ProfessionalQuoteTerms(q),
+              if (active && q.state == 'ISSUED')
+                const Text(
+                  'The property principal must arrange any appointment and authorise costs separately. This quote does not engage the professional.',
+                ),
               if (active && q.state == 'ISSUED')
                 _Reason(
                   'Decline quote',
@@ -530,6 +578,7 @@ class _ProfessionalState extends State<ProfessionalPanel> {
                     body: P213Body({'reason': t}),
                   ),
                   reset,
+                  max: 500,
                 ),
             ],
           ),
@@ -547,6 +596,8 @@ class _ProfessionalState extends State<ProfessionalPanel> {
               body: P224Body({'body': text}),
             ),
             reset,
+            min: 2,
+            max: 3000,
           ),
           _Reason(
             'Withdraw request',
@@ -556,6 +607,7 @@ class _ProfessionalState extends State<ProfessionalPanel> {
               body: P225Body({'reason': text}),
             ),
             reset,
+            max: 500,
           ),
         ],
       ],
@@ -600,13 +652,54 @@ class _ProfessionalState extends State<ProfessionalPanel> {
             body: P218Body({'notes': text}),
           ),
           reset,
+          min: 5,
+          max: 3000,
         ),
     ],
   );
 }
 
+class ProfessionalQuoteTerms extends StatelessWidget {
+  const ProfessionalQuoteTerms(this.q, {super.key});
+  final P221ResultQuotesItem q;
+  String cost(int? n) => n == null || q.currency == null
+      ? 'Amount unavailable'
+      : minorAmount(n, q.currency!);
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      _fact('Valid until', q.valid_until == null ? null : when(q.valid_until!)),
+      _fact('Expenses up to', cost(q.expense_cap_minor)),
+      for (final l in q.lines ?? <P221ResultQuotesItemLinesItem>[])
+        _fact(l.description, cost(l.amount_minor)),
+      for (final t in q.deliverables ?? <String>[]) Text(t),
+      ExpansionTile(
+        title: const Text('Scope, expenses and cancellation'),
+        children: [
+          _fact('Starts', q.starts_on?.split('T').first),
+          _fact('Ends', q.ends_on?.split('T').first),
+          _fact('Assumptions', q.assumptions),
+          _fact('Reliance', q.reliance),
+          _fact('Exclusions', q.exclusions),
+          _fact('Expenses', q.expense_policy),
+          _fact('Cancellation', q.cancellation_terms),
+          if (q.no_show_fee_minor != null)
+            _fact('Missed appointment fee', cost(q.no_show_fee_minor)),
+        ],
+      ),
+    ],
+  );
+}
+
 class _Reason extends StatefulWidget {
-  const _Reason(this.name, this.send, this.done);
+  const _Reason(
+    this.name,
+    this.send,
+    this.done, {
+    this.min = 1,
+    this.max = 1000,
+  });
+  final int min, max;
   final String name;
   final Future<Object> Function(String, String) send;
   final VoidCallback done;
@@ -621,13 +714,20 @@ class _ReasonState extends State<_Reason> {
     title: Text(widget.name),
     children: [
       TextField(
-        maxLength: 1000,
+        maxLength: widget.max,
         maxLines: 3,
-        decoration: const InputDecoration(labelText: 'Details'),
+        decoration: InputDecoration(
+          labelText: 'Details',
+          helperText: widget.min > 1
+              ? 'At least ${widget.min} characters'
+              : null,
+        ),
         onChanged: (s) => text = s.trim(),
       ),
       NativeDecision(widget.name, (key) async {
-        if (text.isEmpty) throw const GatewayError(422, 'DETAILS_REQUIRED');
+        if (text.runes.length < widget.min || text.runes.length > widget.max) {
+          throw const GatewayError(422, 'DETAILS_REQUIRED');
+        }
         await widget.send(text, key);
       }, widget.done),
     ],
@@ -637,7 +737,17 @@ class _ReasonState extends State<_Reason> {
 class _QuoteForm extends StatefulWidget {
   const _QuoteForm(this.offer, this.send, this.done);
   final P287Result offer;
-  final Future<void> Function(String, String, String, String, String) send;
+  final Future<void> Function(
+    String,
+    String,
+    String,
+    String,
+    String,
+    bool,
+    DateTime?,
+    String,
+  )
+  send;
   final VoidCallback done;
   @override
   State<_QuoteForm> createState() => _QuoteFormState();
@@ -646,7 +756,9 @@ class _QuoteForm extends StatefulWidget {
 class _QuoteFormState extends State<_QuoteForm> {
   late String jurisdiction = widget.offer.jurisdictions?.firstOrNull ?? '',
       currency = widget.offer.currency ?? '';
-  String purpose = '', scope = '';
+  String purpose = '', scope = '', outputs = '';
+  DateTime? deadline;
+  bool confidential = false;
   @override
   Widget build(BuildContext context) {
     final x = widget.offer;
@@ -688,9 +800,60 @@ class _QuoteFormState extends State<_QuoteForm> {
             decoration: const InputDecoration(labelText: 'Scope of work'),
             onChanged: (s) => scope = s,
           ),
+          TextField(
+            maxLines: 3,
+            decoration: const InputDecoration(
+              labelText: 'Deliverables, one per line',
+              helperText: 'Up to 30, 200 characters each.',
+              helperMaxLines: 2,
+            ),
+            onChanged: (s) => outputs = s,
+          ),
+          ListTile(
+            title: const Text('Requested deadline'),
+            subtitle: Text(
+              deadline == null
+                  ? 'Optional'
+                  : MaterialLocalizations.of(
+                      context,
+                    ).formatMediumDate(deadline!),
+            ),
+            onTap: () async {
+              final now = DateTime.now();
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: deadline ?? now,
+                firstDate: now,
+                lastDate: DateTime(now.year + 100),
+              );
+              if (picked != null && mounted) setState(() => deadline = picked);
+            },
+            trailing: deadline == null
+                ? const Icon(Icons.calendar_today)
+                : IconButton(
+                    tooltip: 'Clear deadline',
+                    onPressed: () => setState(() => deadline = null),
+                    icon: const Icon(Icons.close),
+                  ),
+          ),
+          CheckboxListTile(
+            value: confidential,
+            title: const Text('Treat as confidential'),
+            onChanged: (v) => setState(() => confidential = v ?? false),
+          ),
+          const Text('This requests a quote only.'),
           NativeDecision(
             'Request a quote',
-            (key) => widget.send(jurisdiction, currency, purpose, scope, key),
+            (key) => widget.send(
+              jurisdiction,
+              currency,
+              purpose,
+              scope,
+              outputs,
+              confidential,
+              deadline,
+              key,
+            ),
             widget.done,
           ),
         ] else

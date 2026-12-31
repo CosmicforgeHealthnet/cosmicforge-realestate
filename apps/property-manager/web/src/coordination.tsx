@@ -197,6 +197,8 @@ export function Conversations({
   ctx: Context;
   x: Result<"P167">["items"][number];
 }) {
+  const [pages, setPages] = useState<string[]>([]),
+    cursor = pages.at(-1);
   const [show, toggle] = useState(false),
     [selected, select] = useState("");
   const query = {
@@ -395,20 +397,42 @@ export function Conversations({
               op="P046"
               ctx={ctx}
               title="Property conversations"
-              args={{ query }}
+              key={cursor ?? "start"}
+              args={{ query: { ...query, limit: 20, cursor } }}
             >
               {(d) => (
-                <Rows items={d.items.filter(matches)}>
-                  {(c) => (
-                    <Row
-                      key={c.id}
-                      title={c.title}
-                      sub={label(c.purpose)}
-                      state={c.state}
-                      open={() => select(c.id)}
-                    />
+                <>
+                  <Rows items={d.items.filter(matches)}>
+                    {(c) => (
+                      <Row
+                        key={c.id}
+                        title={c.title}
+                        sub={label(c.purpose)}
+                        state={c.state}
+                        open={() => select(c.id)}
+                      />
+                    )}
+                  </Rows>
+                  {(pages.length > 0 || d.next_cursor) && (
+                    <nav aria-label="Conversation pages" className="actions">
+                      <button
+                        disabled={!pages.length}
+                        onClick={() => setPages(pages.slice(0, -1))}
+                      >
+                        Newer conversations
+                      </button>
+                      <span>Page {pages.length + 1}</span>
+                      <button
+                        disabled={!d.next_cursor}
+                        onClick={() =>
+                          d.next_cursor && setPages([...pages, d.next_cursor])
+                        }
+                      >
+                        Older conversations
+                      </button>
+                    </nav>
                   )}
-                </Rows>
+                </>
               )}
             </Panel>
           )}

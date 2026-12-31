@@ -1,5 +1,11 @@
 "use client";
 
+import {ProfessionalQuality} from "./professional-quality";
+import {FileHandover} from "./file-handover";
+import {RoomDocuments} from "./room-documents";
+import {ProfessionalInvoices} from "./professional-invoices";
+import {MandateRegister,registers} from "./mandate-register";
+import type {DeskSection} from "@/lib/mandate-register";
 import {useState,useRef,type FormEvent} from "react";
 import {useQuery} from "@tanstack/react-query";
 import {v7} from "uuid";
@@ -14,6 +20,11 @@ type Review={row:Mandate;change?:Revision;accept?:boolean};
 const day=(v:string|null)=>v?.slice(0,10);
 export function ProfessionalMandates({workspace,back}:{workspace:Workspace;back:()=>void}){
  const ref={workspaceId:workspace.id};
+ const [feedback,quality]=useState(false);
+ const [handover,transfer]=useState(false);
+ const [room,documents]=useState(false);
+ const [billing,invoices]=useState(false);
+ const [register,show]=useState<DeskSection>();
  const [cursor,page]=useState<string>();
  const [mandateId,select]=useState<string>();
  const [review,open]=useState<Review>();
@@ -23,7 +34,7 @@ export function ProfessionalMandates({workspace,back}:{workspace:Workspace;back:
  const token=useRef({key:"",intent:""});
  const key=["mandates",workspace.id,workspace.membership_version];
  const list=useQuery({queryKey:[...key,cursor],enabled:!mandateId,queryFn:({signal})=>call<{items:MandateRow[];next_cursor:string|null}>("mandates",{...ref,cursor},signal)});
- const detail=useQuery({queryKey:[...key,"detail",mandateId],enabled:!!mandateId&&!review,queryFn:({signal})=>call<Mandate>("mandate",{...ref,mandateId},signal)});
+ const detail=useQuery({queryKey:[...key,"detail",mandateId],enabled:!!mandateId&&!review&&!register&&!billing&&!room&&!handover&&!feedback,queryFn:({signal})=>call<Mandate>("mandate",{...ref,mandateId},signal)});
  const current=mandateId?detail:list;
  const row=review?.row??detail.data;
  function choose(v?:Review){setError(undefined);tell("");open(v);}
@@ -41,6 +52,11 @@ export function ProfessionalMandates({workspace,back}:{workspace:Workspace;back:
    await detail.refetch();
   }catch(e){setError(e);}finally{sending(false);}
  }
+ if(feedback&&row)return <ProfessionalQuality workspace={workspace} mandate={row} back={()=>{quality(false);detail.refetch();}}/>;
+ if(handover&&row)return <FileHandover workspace={workspace} from={row} back={()=>{transfer(false);detail.refetch();}}/>;
+ if(room&&row)return <RoomDocuments workspace={workspace} mandate={row} back={()=>{documents(false);detail.refetch();}}/>;
+ if(billing&&row)return <ProfessionalInvoices workspace={workspace} mandate={row} back={()=>{invoices(false);detail.refetch();}}/>;
+ if(register&&row)return <MandateRegister key={row.id+register} workspace={workspace} mandate={row} section={register} back={()=>{show(undefined);detail.refetch();}}/>;
  return <section className="panel stack proposal-review">
    <div className="split"><h2>Professional mandates</h2>
     <Button variant="ghost" disabled={pending} onClick={()=>{choose();if(mandateId){select(undefined);list.refetch();}else back();}}>{mandateId?"All mandates":"Back to professionals"}</Button>
@@ -85,6 +101,13 @@ export function ProfessionalMandates({workspace,back}:{workspace:Workspace;back:
       <div className="cluster"><Button type="submit" disabled={pending}>{review.change?"Confirm change decision":"Confirm termination"}</Button>
        <Button variant="ghost" disabled={pending} onClick={()=>choose()}>Cancel</Button></div>
     </form>:<>
+     <nav className="cluster" aria-label="Mandate records">
+       {(Object.keys(registers) as DeskSection[]).map(name=><Button variant="secondary" key={name} onClick={()=>{tell("");show(name);}}>{registers[name]}</Button>)}
+       <Button variant="secondary" onClick={()=>{tell("");invoices(true);}}>Invoices</Button>
+       <Button variant="secondary" onClick={()=>{tell("");documents(true);}}>Documents</Button>
+       {row.provider_accepted_at&&<Button variant="secondary" onClick={()=>quality(true)}>Service feedback</Button>}
+       {row.provider_accepted_at&&["TERMINATED","COMPLETED","CLOSED","EXPIRED"].includes(row.state)&&<Button variant="secondary" onClick={()=>transfer(true)}>Hand over files</Button>}
+     </nav>
      <h3>Professional team</h3>
      {!row.members?.length&&<p>No members returned.</p>}
      {row.members?.map((t,i)=><div key={i}><strong>{words(t.discipline)} · {words(t.role)} · {t.active?"Active":"Ended"}</strong><p className="caption muted">{t.account_id}</p></div>)}

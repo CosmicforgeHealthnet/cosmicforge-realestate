@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/api"
 	"net/http"
 	"strings"
 	"time"
@@ -271,6 +272,7 @@ type SessionView struct {
 
 // DeviceView is one device.
 type DeviceView struct {
+	Current     bool       `json:"current"`
 	ID          ids.ID     `json:"id"`
 	Name        string     `json:"name"`
 	Platform    string     `json:"platform"`
@@ -282,31 +284,46 @@ type DeviceView struct {
 
 func (m *Module) listSessions(w http.ResponseWriter, r *http.Request) {
 	cur, _ := SessionFrom(r.Context())
-	rows, err := m.rt.Pool.Query(r.Context(), `SELECT s.id,s.created_at,s.last_seen_at,s.expires_at,d.id,d.name,d.platform,d.first_seen_at,d.last_seen_at
+	limit, before, lastID, err := api.BeforePage(r.URL.Query(), 100)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	rows, err := m.rt.Pool.Query(r.Context(), `SELECT s.id,s.created_at,s.last_seen_at,s.expires_at,d.id,d.name,d.platform,d.first_seen_at,d.last_seen_at,(SELECT device_id FROM auth_sessions WHERE id=$2 AND account_id=$1)
 		FROM auth_sessions s LEFT JOIN auth_devices d ON d.id=s.device_id
-		WHERE s.account_id=$1 AND s.revoked_at IS NULL AND s.expires_at>now() AND (d.id IS NULL OR d.revoked_at IS NULL) ORDER BY s.created_at DESC LIMIT 100`, domainkit.ActorID(r.Context()))
+		WHERE s.account_id=$1 AND s.revoked_at IS NULL AND s.expires_at>now() AND (d.id IS NULL OR d.revoked_at IS NULL) AND ($3::timestamptz IS NULL OR (s.created_at,s.id)<($3,$4::uuid)) ORDER BY s.created_at DESC,s.id DESC LIMIT $5`, domainkit.ActorID(r.Context()), cur.ID, before, lastID, limit+1)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
 	defer rows.Close()
 	out := []SessionView{}
+	var next *string
 	for rows.Next() {
+		if len(out) == limit {
+			item := out[len(out)-1]
+			next = api.BeforeCursor(item.CreatedAt, item.ID)
+			break
+		}
 		var v SessionView
-		var did *ids.ID
+		var did, currentDevice *ids.ID
 		var name, plat *string
 		var first, last *time.Time
-		if err = rows.Scan(&v.ID, &v.CreatedAt, &v.LastSeenAt, &v.ExpiresAt, &did, &name, &plat, &first, &last); err != nil {
+		if err = rows.Scan(&v.ID, &v.CreatedAt, &v.LastSeenAt, &v.ExpiresAt, &did, &name, &plat, &first, &last, &currentDevice); err != nil {
 			domainkit.Fail(w, r, err)
 			return
 		}
 		if did != nil {
-			v.Device = &DeviceView{ID: *did, Name: *name, Platform: *plat, FirstSeenAt: *first, LastSeenAt: *last}
+			v.Device = &DeviceView{Current: currentDevice != nil && *did == *currentDevice, ID: *did, Name: *name, Platform: *plat, FirstSeenAt: *first, LastSeenAt: *last}
 		}
 		v.Current = v.ID == cur.ID
 		out = append(out, v)
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+	if err = rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out, "next_cursor": next})
 }
 
 func (m *Module) revokeSession(w http.ResponseWriter, r *http.Request) {
@@ -332,22 +349,38 @@ func (m *Module) revokeSession(w http.ResponseWriter, r *http.Request) {
 }
 
 func (m *Module) listDevices(w http.ResponseWriter, r *http.Request) {
-	rows, err := m.rt.Pool.Query(r.Context(), `SELECT id,name,platform,user_agent,first_seen_at,last_seen_at,revoked_at FROM auth_devices WHERE account_id=$1 ORDER BY last_seen_at DESC LIMIT 100`, domainkit.ActorID(r.Context()))
+	cur, _ := SessionFrom(r.Context())
+	limit, before, lastID, err := api.BeforePage(r.URL.Query(), 100)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	rows, err := m.rt.Pool.Query(r.Context(), `SELECT id,name,platform,user_agent,first_seen_at,last_seen_at,revoked_at,EXISTS(SELECT FROM auth_sessions s WHERE s.id=$2 AND s.account_id=$1 AND s.device_id=d.id) FROM auth_devices d WHERE account_id=$1 AND ($3::timestamptz IS NULL OR (d.last_seen_at,d.id)<($3,$4::uuid)) ORDER BY d.last_seen_at DESC,id DESC LIMIT $5`, domainkit.ActorID(r.Context()), cur.ID, before, lastID, limit+1)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
 	defer rows.Close()
 	out := []DeviceView{}
+	var next *string
 	for rows.Next() {
+		if len(out) == limit {
+			item := out[len(out)-1]
+			next = api.BeforeCursor(item.LastSeenAt, item.ID)
+			break
+		}
 		var d DeviceView
-		if err = rows.Scan(&d.ID, &d.Name, &d.Platform, &d.UserAgent, &d.FirstSeenAt, &d.LastSeenAt, &d.RevokedAt); err != nil {
+		if err = rows.Scan(&d.ID, &d.Name, &d.Platform, &d.UserAgent, &d.FirstSeenAt, &d.LastSeenAt, &d.RevokedAt, &d.Current); err != nil {
 			domainkit.Fail(w, r, err)
 			return
 		}
 		out = append(out, d)
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+	if err = rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out, "next_cursor": next})
 }
 
 func (m *Module) revokeDevice(w http.ResponseWriter, r *http.Request) {

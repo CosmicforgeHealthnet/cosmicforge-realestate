@@ -57,3 +57,61 @@ J12 still requires device coverage, signed company cases, negative step-up and r
 Mandates still require signed company, expired extensions, negative authority and native populated-case testing. End and change decisions do not replace contractual handover, dispute, deliverable and financial workflows. Several local process suites have seen intermittent 503 errors when running concurrently. The root cause is unconfirmed.
 
 The signed browser mandate rerun succeeded for personal use. Business and populated native decisions, additional guides, independent step previews, and the remaining unconnected operations are outstanding.
+
+Customer project permissions, holder conversations and reviews, guest service requests and wallet statements have been inventoried. Delivery and gateway evidence remain open. Professional approval and safety mutations have fixture evidence only. Additional work includes linked evidence questions and all remaining coverage gaps.
+
+Billing still needs signed company and receipt scenarios, funded sandbox reconciliation, native device verification, an authoritative payment preview before checkout, and general approval queue coverage. Earlier registration and record 503 responses did not recur on the isolated reruns. Root cause remains open.
+
+Company approval verification still needs populated gateway cases, native checks and intermediate hierarchy and temporary authority handling. Pending and completed records must be tested separately. The service retains the final decision.
+
+Professional report attachment delivery still needs a successful signed file test and native device validation. The company-side report screens have browser fixture coverage. Large and unsupported private files, handover, aftercare, evidence correction and additional disciplines need further integration.
+
+Professional evidence still needs native signed exchange, successful downloads, other supported formats, larger file handling and cross-session resume. Pending approvals, payments and provider activations remain separate.
+
+Handover still needs signed evidence, company coverage and native runs.
+
+No client GET for the current review or challenge status was found under the professional mandate. The service controls eligibility for withdrawal, editing and objections. Device and signed company checks outstanding.
+
+No signed company visit, complaint or handover evidence. No native run for these changes. Timeline includes up to 200 recent mandates and 300 events by service design. Full service payment authorisation still requires the correct preview contract.
+
+Reporting-line moves need an independent privilege change approval. Inherited grants from intermediate scopes may be underrepresented by the direct grant snapshot. Lifecycle transitions, scoped staff permissions and native journeys require further signed coverage.
+
+Membership changes still need reactivation, grant replacement, time limits, reporting line and department/team assignment via privilege change approval. The service enforces representative continuity, recent MFA and succession authority. Additional staff role, company and native mutation checks remain outstanding.
+
+No new push registration or delivery claim. Firebase project configuration and app identifiers are pending. The locally cached Firebase SDK requires iOS 15 while this application supports iOS 14. Signed mutations, full security lifecycle and device parity remain open. Android with the extended regional journey stopped at certificate status on the first attempt and after registration on the second. The latter logged a fail-closed gateway rate limiter outage. This does not establish the cause of the earlier failure.
+
+Next device work includes populated professional records and all decisions, branch and sub-unit writes, restricted membership and staff changes. iOS simulator workflow and physical devices still need signed workflow coverage.
+
+Customer inbox follow-up · Signed company conversation, attachment and review actions, incoming call decisions, challenge moderation, tenant evidence download and all native inbox flows remain open. Direct grants and inherited company grants are covered by the UI. Branch and other indirect grants require a complete effective-permission contract. CF Meet scheduling here records requests only. Tenant works staff authority needs explicit policy. The register has a 200-row backend limit. Quiet hours need native and delivery-provider verification. The wider API and platform backlog remains in the matrix.
+
+Remaining passport evidence includes signed company scope, populated offers and signed content, case answer and appeal, populated commissioning-party consent decisions, legal review updates, and native device journeys. Identifiers for recipients and existing evidence require a trusted source. Approved content does not establish legal certainty.
+
+No project-authority collection is exposed in the canonical contract. Keep the returned authority reference for lookup. Pending broader company role coverage, signed schedule approval, native device testing and independent charge review. A 503 during isolated professional fixture account setup traced to gateway rate limiter unavailability. Fresh run passed, limiter and timeout unchanged. CI run 52841122358 web had 97 passes and one failed quiet-hours reload. New browser regression exercises simultaneous independent logins.
+
+No positive signed browser handover, aftercare, site photo, defect or certified development milestone acceptance yet. The negative signed result and service and fixture tests have different scope. Company authority and mobile device checks are still required. Signed run 1 returned a rate limiter 503 on repair-job-events after confirming the expected refusal to hand over an unscheduled project.
+
+J17/J18 need successful signed personal and company charges, payment sandbox approval and native lifecycle checks. Wallet and policy selection currently require verified references. Refund lookup requires a reference. No funds moved. The c99e52d0 simulator screenshot showed splash only. The new CI check requires visible sign-in fields and action.
+
+Orders and suppliers needs actual stocked vendor, approved artisan and equipment lifecycle signed testing, company grant/approval coverage and device tests. A supply invoice lacks a beneficiary identity for the required confirmation, so no client PAY or checkout is sent. No payment action is inferred from work approval. Tendering, replacement management visibility, site entry, report review and feedback remain separate workflows.
+
+Site entry, delegated manager changes and private review decisions still need signed positive and denial cases across accounts and native devices. Origin SQL suites and UI fixtures cannot certify these journeys.
+
+No personal quote history route was found. Keep the saved reference to reopen a request. Supplier workspace and product type identifiers must be available to the buyer. A catalogue vendor digest is not a workspace ID. Device and positive signed company publication, award and paid delivery evidence remain open.
+
+Business policy tests still need signed secondary scope changes, native device verification and all supported commercial workflows. Direct record references are required for scopes outside the company. Page offsets count underlying records before server permission filtering.
+
+Owner profiles currently accept an existing owned photo reference. A direct image chooser, native profile journey evidence and a populated signed account with expiring identity and closure dates remain outstanding.
+
+Sales register, creation, due diligence and end decisions are connected. Remaining sale work includes restricted files and grants, offer decisions, advancing stages, milestone evidence and sale-linked ownership change. Native signed device, company sales and a realistic positive closing remain outstanding.
+
+No native signed data room evidence yet. Offer decisions, closing milestones and sale transfers remain outstanding. Business sale controls require a separate permission review.
+
+No live provider or real payment. The signed seller case uses external settlement evidence with a signed Marketplace test actor. Counter-offers, other kinds of sale, native execution, recipient review and business transactions still need broader signed coverage.
+
+Recipient acceptance and evidence submission require signed testing with two eligible owners. Native signed transfer verification, co-owner controls and final review evidence remain open.
+
+No signed recipient invitation decision or successful multi-owner consent vote. Native co-ownership device checks and wider role coverage remain. Confirm authority evidence with a signed recipient fixture.
+
+Privacy request verification still needs a signed session outside the fresh proof window. Test final export delivery with an authorised fixture. Native device coverage and an approved privacy notice remain open.
+
+J23 still requires native device runs and an authorised operator fixture for the review, request-for-information and final resolution sequence. Direct target references outside the account and property picker need contextual selectors.

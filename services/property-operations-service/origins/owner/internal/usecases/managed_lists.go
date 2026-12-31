@@ -103,30 +103,175 @@ func (s *Service) ManagerListMaintenance(ctx context.Context, subj authz.Subject
 		return pagination.Response[MaintenanceView]{}, err
 	}
 	out := make([]MaintenanceView, 0, len(rows))
+	index := map[ids.ID]int{}
+	keys := make([]ids.ID, 0, len(rows))
 	for _, r := range rows {
+		index[r.ID] = len(out)
+		keys = append(keys, r.ID)
 		out = append(out, maintenanceBase(r))
+	}
+	// Match GetMaintenance's property permission. Include only the current
+	// job and the ten most recent entries. Never return payment credentials,
+	// offline payment attachments or the provider's external event keys.
+	if len(keys) > 0 {
+		records, err := s.dbq(ctx).Query(ctx, `SELECT r.id,r.version,
+ (SELECT jsonb_build_object('id',j.id,'quote_id',j.quote_id,'provider_ref',j.provider_ref,'status',j.status,
+ 'amount_minor',j.amount_minor,'invoiced_minor',j.invoiced_minor,'currency',j.currency,
+ 'payment_collection',j.payment_collection,'paid_minor',j.paid_minor,'payment_status',j.last_payment_status,
+ 'provider_acknowledged_payment',j.provider_payment_ack,'rework_count',j.rework_count,'accepted_at',j.accepted_at,
+ 'events',(SELECT coalesce(jsonb_agg(v),'[]') FROM (SELECT event_type,source,note,evidence_media_ids,amount_minor,occurred_at
+ FROM maintenance_job_events WHERE job_id=j.id ORDER BY occurred_at DESC,id DESC LIMIT 10) v))
+ FROM maintenance_jobs j WHERE j.request_id=r.id AND j.status<>'CANCELLED'),
+ (SELECT jsonb_build_object('starts_on',starts_on,'ends_on',ends_on,'status',status,'claim_request_id',claim_request_id)
+ FROM maintenance_warranties WHERE request_id=r.id ORDER BY created_at DESC,id DESC LIMIT 1)
+ FROM maintenance_requests r WHERE r.property_id=$1 AND r.id=ANY($2::uuid[])`, propertyID, keys)
+		if err != nil {
+			return pagination.Response[MaintenanceView]{}, err
+		}
+		defer records.Close()
+		for records.Next() {
+			var id ids.ID
+			var version int64
+			var job, warranty []byte
+			if err = records.Scan(&id, &version, &job, &warranty); err != nil {
+				return pagination.Response[MaintenanceView]{}, err
+			}
+			i, ok := index[id]
+			if !ok || version != out[i].Version {
+				return pagination.Response[MaintenanceView]{}, conflict("REPAIR_CHANGED", "Refresh maintenance to see the latest change.")
+			}
+			delete(index, id)
+			if job != nil {
+				if err = json.Unmarshal(job, &out[i].Job); err != nil {
+					return pagination.Response[MaintenanceView]{}, err
+				}
+			}
+			if warranty != nil {
+				if err = json.Unmarshal(warranty, &out[i].Warranty); err != nil {
+					return pagination.Response[MaintenanceView]{}, err
+				}
+			}
+		}
+		if err = records.Err(); err != nil {
+			return pagination.Response[MaintenanceView]{}, err
+		}
+		if len(index) != 0 {
+			return pagination.Response[MaintenanceView]{}, conflict("REPAIR_CHANGED", "Refresh maintenance to see the latest change.")
+		}
 	}
 	return pagination.Build(out, limit, func(v MaintenanceView) any { return timeCursor{At: v.CreatedAt, ID: v.ID} })
 }
 
+type ManagerNoticeOption struct {
+	ID      ids.ID `json:"id"`
+	Kind    string `json:"notice_type"`
+	Title   string `json:"title"`
+	Version int32  `json:"version"`
+	Days    int32  `json:"min_notice_days"`
+}
+type ManagedNotice struct {
+	TemplateID    *ids.ID `json:"template_id"`
+	CanIssue      bool    `json:"can_issue"`
+	ID            ids.ID  `json:"id"`
+	Kind          string  `json:"notice_type"`
+	Summary       string  `json:"summary"`
+	State         string  `json:"status"`
+	Version       int64   `json:"version"`
+	IssuedBy      string  `json:"issued_by"`
+	Channel       string  `json:"delivery_channel"`
+	EffectiveDate *string `json:"effective_date"`
+}
+type ManagedDeparture struct {
+	ID             ids.ID     `json:"id"`
+	Status         string     `json:"status"`
+	Version        int64      `json:"version"`
+	Date           string     `json:"move_out_date"`
+	KeysReturned   bool       `json:"keys_returned"`
+	InspectionAt   *time.Time `json:"inspection_at"`
+	ReturnToMarket *bool      `json:"return_to_market"`
+}
+type ManagedTenancyView struct {
+	TenancyView
+	Notices          []ManagedNotice       `json:"recent_notices"`
+	TemplateRequired []string              `json:"template_required"`
+	NoticeOptions    []ManagerNoticeOption `json:"notice_options"`
+	MoveOut          *ManagedDeparture     `json:"move_out"`
+}
+
 // ManagerListTenancies lists a property's tenancies (tenancy.manage).
-func (s *Service) ManagerListTenancies(ctx context.Context, subj authz.Subject, propertyID ids.ID, status, cursor string, limit int) (pagination.Response[TenancyView], error) {
+func (s *Service) ManagerListTenancies(ctx context.Context, subj authz.Subject, propertyID ids.ID, status, cursor string, limit int) (pagination.Response[ManagedTenancyView], error) {
 	if _, err := s.authorize(ctx, subj, authz.Do(authz.CapTenancyManage), propertyID); err != nil {
-		return pagination.Response[TenancyView]{}, err
+		return pagination.Response[ManagedTenancyView]{}, err
 	}
 	at, cid, err := decodeTimeCursor(cursor)
 	if err != nil {
-		return pagination.Response[TenancyView]{}, err
+		return pagination.Response[ManagedTenancyView]{}, err
 	}
 	rows, err := s.q.ListTenanciesByProperty(ctx, s.dbq(ctx), db.ListTenanciesByPropertyParams{PropertyID: propertyID, Status: strp(status), CursorAt: at, CursorID: cid, MaxRows: int32(limit + 1)})
 	if err != nil {
-		return pagination.Response[TenancyView]{}, err
+		return pagination.Response[ManagedTenancyView]{}, err
 	}
-	out := make([]TenancyView, 0, len(rows))
-	for _, r := range rows {
-		out = append(out, tenancyBase(r))
+	out := make([]ManagedTenancyView, 0, len(rows))
+	if len(rows) > 0 {
+		q := s.dbq(ctx)
+		_, noticeErr := s.authorize(ctx, subj, authz.Do(authz.CapNoticesIssue), propertyID)
+		var templates []ManagerNoticeOption
+		if noticeErr == nil {
+			addr, e := s.q.GetPropertyAddress(ctx, q, propertyID)
+			if e != nil {
+				return pagination.Response[ManagedTenancyView]{}, e
+			}
+			list, e := s.q.ListNoticeTemplates(ctx, q, db.ListNoticeTemplatesParams{Country: &addr.CountryCode})
+			if e != nil {
+				return pagination.Response[ManagedTenancyView]{}, e
+			}
+			for _, t := range list {
+				if t.Status == "ACTIVE" {
+					templates = append(templates, ManagerNoticeOption{ID: t.ID, Kind: t.NoticeType, Title: t.Title, Version: t.VersionNo, Days: t.MinNoticeDays})
+				}
+			}
+		}
+		indexes := map[ids.ID]int{}
+		keys := make([]ids.ID, 0, len(rows))
+		for _, r := range rows {
+			v := ManagedTenancyView{TenancyView: tenancyBase(r)}
+			if noticeErr == nil {
+				v.NoticeOptions = templates
+				v.TemplateRequired = s.Policy.Domain.NoticeTemplateRequired
+			}
+			indexes[r.ID] = len(out)
+			keys = append(keys, r.ID)
+			out = append(out, v)
+		}
+		// Fetch only the current page. Notice details require an additional grant.
+		extra, e := q.Query(ctx, `SELECT t.id,
+ (SELECT jsonb_build_object('id',id,'status',status,'version',version,'move_out_date',move_out_date,'keys_returned',keys_returned_at IS NOT NULL,'inspection_at',inspection_at,'return_to_market',return_to_market) FROM move_out_cases WHERE property_id=$1 AND tenancy_id=t.id),
+ (SELECT coalesce(jsonb_agg(jsonb_build_object('phase',phase,'status',status,'locked_at',locked_at) ORDER BY phase),'[]') FROM move_in_checklists WHERE property_id=$1 AND tenancy_id=t.id),
+ CASE WHEN $3::boolean THEN (SELECT jsonb_agg(v) FROM (SELECT id,notice_type,status,version,summary,effective_date,delivery_channel,issued_by,template_id,
+ (status='DRAFT' AND issued_by='OWNER' AND delivery_channel='PLATFORM' AND document_media_id IS NULL AND requested_effective_date IS NULL) AS can_issue FROM notices WHERE property_id=$1 AND tenancy_id=t.id ORDER BY created_at DESC,id LIMIT 20) v) END
+ FROM tenancies t WHERE t.property_id=$1 AND t.id=ANY($2::uuid[])`, propertyID, keys, noticeErr == nil)
+		if e != nil {
+			return pagination.Response[ManagedTenancyView]{}, e
+		}
+		defer extra.Close()
+		for extra.Next() {
+			var id ids.ID
+			var move *ManagedDeparture
+			var checks []ChecklistSummary
+			var notices []ManagedNotice
+			if e = extra.Scan(&id, &move, &checks, &notices); e != nil {
+				return pagination.Response[ManagedTenancyView]{}, e
+			}
+			v := &out[indexes[id]]
+			v.MoveOut = move
+			v.Checklists = checks
+			v.Notices = notices
+		}
+		if e = extra.Err(); e != nil {
+			return pagination.Response[ManagedTenancyView]{}, e
+		}
 	}
-	return pagination.Build(out, limit, func(v TenancyView) any { return timeCursor{At: v.CreatedAt, ID: v.ID} })
+	return pagination.Build(out, limit, func(v ManagedTenancyView) any { return timeCursor{At: v.CreatedAt, ID: v.ID} })
 }
 
 // ObligationView is a rent or deposit obligation as a delegated manager sees
@@ -221,36 +366,38 @@ var managedRecordKinds = map[string]struct {
 	sql string
 }{
 	"professional-appointments": {authz.CapProfessionals, `SELECT jsonb_build_object('id',a.id,'purpose',a.purpose,'scope',a.scope,'professional_label',a.professional_label,'status',a.status,
-        'quote_amount_minor',a.quote_amount_minor,'currency',a.currency,'due_by',a.due_by,'report_submitted_at',a.report_submitted_at,
-        'version',a.version,'created_at',a.created_at,'room_open',coalesce(d.status='OPEN',false),'access_granted',a.data_room_grant_id IS NOT NULL,
+        'quote_amount_minor',a.quote_amount_minor,'quote_valid_until',a.quote_valid_until,'currency',a.currency,'due_by',a.due_by,'report_submitted_at',a.report_submitted_at,
+        'version',a.version,'created_at',a.created_at,'room_open',coalesce(d.status='OPEN',false),'access_granted',g.id IS NOT NULL,
         'grant_expires_at',g.expires_at,'shared_categories',g.categories)
-        FROM professional_appointments a LEFT JOIN sale_transactions s ON a.sale_id=s.id
+        , a.created_at,a.id FROM professional_appointments a LEFT JOIN sale_transactions s ON a.sale_id=s.id
         LEFT JOIN data_rooms d ON d.sale_id=s.id AND d.property_id=$1
         LEFT JOIN data_room_grants g ON g.id=a.data_room_grant_id AND g.data_room_id=d.id AND g.revoked_at IS NULL
-        WHERE coalesce(a.property_id,s.property_id)=$1 ORDER BY a.created_at DESC,a.id LIMIT 100`},
+          AND d.status='OPEN' AND g.expires_at>now() AND g.grantee_domain='professional-services'
+          AND g.grantee_ref_id=a.professional_ref AND g.purpose='professional_appointment:'||a.id::text
+        WHERE coalesce(a.property_id,s.property_id)=$1`},
 	"service-charge-budgets": {authz.CapServiceCharges, `SELECT jsonb_build_object('record','SERVICE_CHARGE_BUDGET','id',id,'version',version,
         'period_start',period_start,'period_end',period_end,'categories',categories,'currency',currency,
-        'total_expected_minor',total_expected_minor,'status',status) FROM service_charge_budgets
-        WHERE property_id=$1 AND status='APPROVED' ORDER BY period_start DESC,id LIMIT 100`},
+        'total_expected_minor',total_expected_minor,'status',status) , period_start::timestamp AT TIME ZONE 'UTC',id FROM service_charge_budgets
+        WHERE property_id=$1 AND status='APPROVED'`},
 	"commercial": {authz.CapPropertyView, `SELECT jsonb_build_object('record','COMMERCIAL_TERMS','id',id,'unit_id',unit_id,'version_no',version_no,'permitted_uses',permitted_uses,'zoning_class',zoning_class,'terms',terms,'created_at',created_at)
-		FROM commercial_terms WHERE property_id=$1 UNION ALL
+		, created_at,id FROM commercial_terms WHERE property_id=$1 UNION ALL
 		SELECT jsonb_build_object('record','LETTER_OF_INTENT','id',id,'unit_id',unit_id,'listing_id',listing_id,'status',status,'current_round',current_round,'respond_by',respond_by,'created_at',created_at)
-		FROM commercial_lois WHERE property_id=$1 LIMIT 100`},
+		, created_at,id FROM commercial_lois WHERE property_id=$1`},
 	"land": {authz.CapPropertyView, `SELECT jsonb_build_object('id',id,'parcel_id',parcel_id,'version_no',version_no,'permitted_uses',permitted_uses,'terms',terms,'created_at',created_at)
-		FROM land_terms WHERE property_id=$1 ORDER BY created_at DESC,id LIMIT 100`},
+		, created_at,id FROM land_terms WHERE property_id=$1`},
 	// A stay can be actioned by ID and version. Do not copy customer, identity,
 	// access, pricing snapshots or payment references to the manager.
 	"reservations": {authz.CapShortletBookings, `SELECT jsonb_build_object('id',id,'listing_id',listing_id,'status',status,'version',version,
         'check_in',check_in,'check_out',check_out,'guests',guests)
-        FROM shortlet_bookings WHERE property_id=$1 ORDER BY check_in DESC,id DESC LIMIT 100`},
+        , check_in::timestamp AT TIME ZONE 'UTC',id FROM shortlet_bookings WHERE property_id=$1`},
 	"sale-offers": {authz.CapOffersManage, `SELECT jsonb_build_object('record','OFFER','id',o.id,'sale_id',s.id,'version',s.version,
         'offer_version',o.version,'status',o.status,'currency',o.currency,'amount_minor',o.amount_minor,
         'financing',o.financing,'condition_count',coalesce(cardinality(o.conditions),0),'expires_at',o.expires_at,'created_at',o.created_at)
-        FROM sale_offers o JOIN sale_transactions s ON o.sale_id=s.id WHERE s.property_id=$1 AND s.status='OFFERING'
-        AND o.status='SUBMITTED' AND o.made_by='BUYER' ORDER BY o.expires_at,o.id LIMIT 100`},
+        , o.expires_at,o.id FROM sale_offers o JOIN sale_transactions s ON o.sale_id=s.id WHERE s.property_id=$1 AND s.status='OFFERING'
+        AND o.status='SUBMITTED' AND o.made_by='BUYER'`},
 	"sales": {authz.CapPropertyView, `SELECT jsonb_build_object('record','SALE','id',id,'version',version,'unit_id' ,unit_id,'listing_id',listing_id,'sale_kind',sale_kind,'status',status,'currency',currency,
 		'asking_price_minor',asking_price_minor,'target_closing_date',target_closing_date,'completed_at',completed_at,'created_at',created_at)
-		FROM sale_transactions WHERE property_id=$1 ORDER BY created_at DESC,id LIMIT 100`},
+		, created_at,id FROM sale_transactions WHERE property_id=$1`},
 }
 
 // ManagedRecordKinds names the kinds ManagerListRecords serves.
@@ -261,15 +408,57 @@ func ManagedRecordKinds() []string {
 // ManagerListRecords lists one further kind of a property's records for a
 // delegated manager under the kind's capability (the owner's live policy
 // decides; sale authority itself stays owner-only).
-func (s *Service) ManagerListRecords(ctx context.Context, subj authz.Subject, propertyID ids.ID, kind string) ([]json.RawMessage, error) {
+func (s *Service) ManagerListRecords(ctx context.Context, subj authz.Subject, propertyID ids.ID, kind, cursor string, limit int) (pagination.Response[json.RawMessage], error) {
+	var page pagination.Response[json.RawMessage]
 	k, ok := managedRecordKinds[kind]
 	if !ok {
-		return nil, apperrors.NotFound("ROUTE_NOT_FOUND", "Unknown record kind.")
+		return page, apperrors.NotFound("ROUTE_NOT_FOUND", "Unknown record kind.")
 	}
 	if _, err := s.authorize(ctx, subj, authz.Do(k.cap), propertyID); err != nil {
-		return nil, err
+		return page, err
 	}
-	return s.managerRows(ctx, propertyID, k.sql)
+	return s.managedRecordPage(ctx, propertyID, kind, cursor, limit)
+}
+
+func (s *Service) managedRecordPage(ctx context.Context, propertyID ids.ID, kind, cursor string, limit int) (pagination.Response[json.RawMessage], error) {
+	var page pagination.Response[json.RawMessage]
+	k := managedRecordKinds[kind]
+	at, cid, err := decodeTimeCursor(cursor)
+	if err != nil {
+		return page, err
+	}
+	if limit < 1 || limit > 100 || at != nil && (at.IsZero() || cid == nil || *cid == ids.Nil) {
+		return page, apperrors.InvalidRequest("Choose a valid property record page.")
+	}
+	// Sort only on source keys. Offers are most urgent first. Calendar
+	// dates are compared at UTC midnight without a client timezone shift.
+	order := `WHERE $2::timestamptz IS NULL OR (sort_at,row_id)<($2,$3) ORDER BY sort_at DESC,row_id DESC`
+	if kind == "sale-offers" {
+		order = `WHERE $2::timestamptz IS NULL OR (sort_at,row_id)>($2,$3) ORDER BY sort_at,row_id`
+	}
+	rows, err := s.dbq(ctx).Query(ctx, `SELECT payload,sort_at,row_id FROM (`+k.sql+`) AS scoped(payload,sort_at,row_id) `+order+` LIMIT $4`, propertyID, at, cid, limit+1)
+	if err != nil {
+		return page, err
+	}
+	defer rows.Close()
+	page.Data = []json.RawMessage{}
+	var last timeCursor
+	for rows.Next() {
+		if len(page.Data) == limit {
+			next, err := pagination.Encode(last)
+			if err != nil {
+				return page, err
+			}
+			page.Page = pagination.Page{HasMore: true, NextCursor: &next}
+			break
+		}
+		var raw []byte
+		if err = rows.Scan(&raw, &last.At, &last.ID); err != nil {
+			return page, err
+		}
+		page.Data = append(page.Data, raw)
+	}
+	return page, rows.Err()
 }
 func (s *Service) managerRows(ctx context.Context, propertyID ids.ID, query string) ([]json.RawMessage, error) {
 	rows, err := s.Pool.Query(ctx, query, propertyID)

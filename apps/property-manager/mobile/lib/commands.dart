@@ -184,6 +184,16 @@ Json offerAdvice(Json r, String decision, String? counter, DateTime now) {
   };
 }
 
+Iterable<Json> hotelRows(dynamic entries) =>
+    entries is List ? entries.whereType<Json>() : const <Json>[];
+String folioRoom(Json record, Json folio) {
+  for (final stay in hotelRows(record['active_stays'])) {
+    if (stay['stay_id'] == folio['stay_id']) return stay['room'] as String;
+  }
+  final ref = folio['id'] as String;
+  return ref.length > 8 ? ref.substring(ref.length - 8) : ref;
+}
+
 class PropertyWork extends StatefulWidget {
   const PropertyWork(this.g, this.user, this.x, {super.key});
   final Gateway g;
@@ -199,9 +209,16 @@ class _PropertyWorkState extends State<PropertyWork> {
   P059Result? last;
   int refresh = 0;
   String section = '';
+  Json filters = {};
+  String occupation = '', region = '', language = '';
+  final positions = <String>[];
   bool get owner => widget.x.mandate_source == 'OWNER';
   Future<Json> read(String s) async {
-    final q = log.scope;
+    final q = {
+      ...log.scope,
+      if (s != 'Room status' && s != 'Supply handovers') 'limit': 25,
+      if (positions.isNotEmpty) 'cursor': positions.last,
+    };
     final result = switch (s) {
       'Listings' => (await sdk.p126(query: P126Query(q))).data,
       'Viewings' => (await sdk.p267(query: P267Query(q))).data,
@@ -243,7 +260,10 @@ class _PropertyWorkState extends State<PropertyWork> {
 
   void updated() {
     if (mounted) {
-      setState(() => refresh++);
+      setState(() {
+        positions.clear();
+        refresh++;
+      });
     }
   }
 
@@ -270,6 +290,8 @@ class _PropertyWorkState extends State<PropertyWork> {
             const Text(
               'Request recorded. The owner still needs to approve access.',
             ),
+          if (c.action == 'HOTEL_FOLIO_RECOMMEND')
+            const Text('Sent for organisation review. No charges changed.'),
           if (c.action == 'INSURANCE_INCIDENT')
             const Text(
               'Incident recorded. The owner must contact the insurer separately.',
@@ -355,6 +377,8 @@ class _PropertyWorkState extends State<PropertyWork> {
           Widget row(Json r) {
             final id = r['id'];
             final version = r['version'];
+            final criteria = applicationCriteria(r);
+            final options = applicationDecisions(r, owner);
             final next = saleNext[r['status']];
             final state = r['status'] ?? r['state'];
             return ExpansionTile(
@@ -371,6 +395,7 @@ class _PropertyWorkState extends State<PropertyWork> {
               subtitle: Text(title(state?.toString() ?? 'Record')),
               children: [
                 if (id is String) SelectableText(id),
+                if (owner && section == 'Listings') ListingSummary(r),
                 for (final k in [
                   'description',
                   'scope',
@@ -382,6 +407,8 @@ class _PropertyWorkState extends State<PropertyWork> {
                   'business_date',
                   'check_in',
                   'check_out',
+                  'date_from',
+                  'date_to',
                 ])
                   if (r[k] is String)
                     ListTile(title: Text(title(k)), subtitle: Text(r[k])),
@@ -391,6 +418,7 @@ class _PropertyWorkState extends State<PropertyWork> {
                   'paid_minor',
                   'refunded_minor',
                   'asking_price_minor',
+                  'quote_amount_minor',
                 ])
                   if (r[k] is int && r['currency'] is String)
                     ListTile(
@@ -440,33 +468,47 @@ class _PropertyWorkState extends State<PropertyWork> {
                     ),
                   ],
                   if (section == 'Applications') ...[
-                    action('APPLICATION_REVIEW', 'Start review', {
-                      'application_id': id,
-                    }),
-                    action(
-                      'APPLICATION_RECOMMEND',
-                      'Record a recommendation',
-                      {'application_id': id},
-                      fields: ['criterion'],
-                      picks: {
-                        'outcome': owner
-                            ? ['MET', 'NOT_MET']
-                            : ['MEETS', 'DOES_NOT_MEET'],
-                      },
-                    ),
+                    if (owner) ScreeningHistory(r),
+                    if (state == 'SUBMITTED' ||
+                        (owner && ['RECEIVED', 'APPEAL'].contains(state)))
+                      action('APPLICATION_REVIEW', 'Start review', {
+                        ...applicantTarget(r, owner),
+                      }),
+                    if (owner
+                        ? criteria.isNotEmpty &&
+                              ['UNDER_REVIEW', 'HUMAN_REVIEW'].contains(state)
+                        : state == 'SCREENING')
+                      action(
+                        'APPLICATION_RECOMMEND',
+                        'Record a recommendation',
+                        applicantTarget(r, owner),
+                        fields: [if (!owner) 'criterion'],
+                        picks: {
+                          if (owner) 'criterion': criteria.keys.toList(),
+                          'outcome': owner
+                              ? ['MET', 'NOT_MET', 'UNKNOWN', 'WAIVED']
+                              : ['MEETS', 'DOES_NOT_MEET'],
+                        },
+                      ),
+                    if (actions.containsKey('APPLICATION_DECIDE'))
+                      for (final decision in options)
+                        _Proposal(
+                          log,
+                          'APPLICATION_DECIDE',
+                          'Recommend · ${title(decision)}',
+                          (v) => applicationDecision(r, owner, decision, v),
+                          updated,
+                          fields: [
+                            if (decision == 'CONDITIONAL') 'condition',
+                            if (decision == 'DECLINED') 'explanation',
+                          ],
+                          picks: {
+                            if (decision == 'DECLINED')
+                              'reason': applicationReasons,
+                          },
+                          key: ValueKey('$id.$decision.$state'),
+                        ),
                   ],
-                  if (section == 'Applications' &&
-                      actions.containsKey('APPLICATION_DECIDE'))
-                    _Proposal(
-                      log,
-                      'APPLICATION_DECIDE',
-                      'Recommend a decision',
-                      (v) => {'application_id': id, 'decision': v['decision']},
-                      updated,
-                      picks: const {
-                        'decision': ['APPROVED', 'REJECTED'],
-                      },
-                    ),
                   if (section == 'Sales' || section == 'Buyer offers')
                     const Text(
                       'Only the owner can decide a buyer offer or change the sale stage. You can record a recommendation.',
@@ -536,39 +578,31 @@ class _PropertyWorkState extends State<PropertyWork> {
                           ],
                         },
                       ),
-                    if (actions.containsKey('TENANCY_NOTICE') &&
-                        (owner || version is int))
-                      _Proposal(
+                    if (!owner &&
+                        version is int &&
+                        ((state == 'ACTIVE' &&
+                                actions.containsKey('TENANCY_NOTICE')) ||
+                            (state == 'NOTICE_GIVEN' &&
+                                actions.containsKey('TENANCY_MOVE_OUT'))))
+                      _BusinessDeparture(
                         log,
-                        'TENANCY_NOTICE',
-                        'Prepare notice',
-                        (v) => {
-                          'tenancy_id': id,
-                          'notice_type': v['notice_type'],
-                          'summary': v['message'],
-                          if (owner)
-                            'delivery_channel': 'PLATFORM'
-                          else
-                            'version': version,
-                        },
+                        r,
                         updated,
-                        fields: const ['message'],
-                        picks: {
-                          'notice_type': owner
-                              ? [
-                                  'GENERAL',
-                                  'RENT_REMINDER',
-                                  'RENEWAL',
-                                  'ENTRY',
-                                  'BREACH',
-                                  'ARREARS',
-                                  'RENT_REVIEW',
-                                  'TERMINATION',
-                                ]
-                              : ['TERMINATION'],
-                        },
+                        (c) => setState(() => last = c),
+                        key: ValueKey('end.$id.$version'),
                       ),
-                    if (actions.containsKey('AGREEMENT_SIGN') &&
+                    if (owner &&
+                        actions.containsKey('TENANCY_NOTICE') &&
+                        version is int)
+                      _TenantNotices(
+                        log,
+                        r,
+                        updated,
+                        key: ValueKey('$id.$version'),
+                      ),
+                    if (!owner &&
+                        state == 'DRAFT' &&
+                        actions.containsKey('AGREEMENT_SIGN') &&
                         r['agreement_id'] is String &&
                         (owner || version is int))
                       _Proposal(
@@ -587,7 +621,9 @@ class _PropertyWorkState extends State<PropertyWork> {
                         updated,
                       ),
                     for (final code in ['TENANCY_RENEW', 'COMMERCIAL_RENEWAL'])
-                      if (actions.containsKey(code) && r['currency'] is String)
+                      if (state == 'ACTIVE' &&
+                          actions.containsKey(code) &&
+                          r['currency'] is String)
                         _Proposal(
                           log,
                           code,
@@ -619,6 +655,7 @@ class _PropertyWorkState extends State<PropertyWork> {
                     const Text(
                       'Open Work orders to compare and recommend vendor quotes.',
                     ),
+                  if (section == 'Repairs' && owner) RepairUpdates(r),
                   if ((section == 'Repairs' && owner) ||
                       section == 'Work orders') ...[
                     _QuoteComparison(sdk, log.scope, id, (q) {
@@ -630,7 +667,11 @@ class _PropertyWorkState extends State<PropertyWork> {
                             action(
                               "MAINTENANCE_QUOTE_RECOMMEND",
                               "Recommend quote",
-                              {"request_id": id, "quote_id": q.id},
+                              {
+                                "request_id": id,
+                                if (owner) "version": ?version,
+                                "quote_id": q.id,
+                              },
                               fields: ["note"],
                             ),
                           if (terms != null) ...[
@@ -649,6 +690,7 @@ class _PropertyWorkState extends State<PropertyWork> {
                                 {
                                   ...terms,
                                   "request_id": id,
+                                  if (owner) "version": ?version,
                                   if (code == "MAINTENANCE_ASSIGN")
                                     "provider_id": q.provider_ref
                                   else
@@ -663,6 +705,7 @@ class _PropertyWorkState extends State<PropertyWork> {
                     if (state == (owner ? 'TRIAGED' : 'DRAFT'))
                       action('MAINTENANCE_QUOTE_REQUEST', 'Request quotes', {
                         'request_id': id,
+                        if (owner) 'version': ?version,
                         if (owner) 'sourcing': 'PLATFORM',
                       }),
                     if (!owner && state == 'QUOTED')
@@ -675,7 +718,11 @@ class _PropertyWorkState extends State<PropertyWork> {
                       action(
                         'MAINTENANCE_CHANGE_ORDER',
                         "Propose additional cost · ${r['currency']}",
-                        {'request_id': id, 'currency': r['currency']},
+                        {
+                          'request_id': id,
+                          if (owner) 'version': ?version,
+                          'currency': r['currency'],
+                        },
                         fields: ['amount', 'reason'],
                         encode: (v) => {
                           'amount_minor': inputMinor(
@@ -689,18 +736,26 @@ class _PropertyWorkState extends State<PropertyWork> {
                       action(
                         'MAINTENANCE_REWORK',
                         'Request rework',
-                        {'request_id': id},
+                        {'request_id': id, if (owner) 'version': ?version},
                         fields: ['reason'],
                       ),
                       action(
                         'MAINTENANCE_COMPLETE',
                         'Accept work and request payment',
-                        {'request_id': id, 'decision': 'ACCEPT'},
+                        {
+                          'request_id': id,
+                          if (owner) 'version': ?version,
+                          'decision': 'ACCEPT',
+                        },
                       ),
                       action(
                         'MAINTENANCE_COMPLETE',
                         'Dispute completion',
-                        {'request_id': id, 'decision': 'DISPUTE'},
+                        {
+                          'request_id': id,
+                          if (owner) 'version': ?version,
+                          'decision': 'DISPUTE',
+                        },
                         fields: ['note'],
                       ),
                     ],
@@ -756,28 +811,36 @@ class _PropertyWorkState extends State<PropertyWork> {
                           'reason_code': 'VIEWINGS_FULL',
                         },
                       ),
-                    if (['DRAFT', 'PAUSED', 'READY'].contains(state) &&
-                        (owner || version != null))
+                    if ([
+                          'DRAFT',
+                          'PAUSED',
+                          'READY',
+                          'READY_FOR_REVIEW',
+                        ].contains(state) &&
+                        version is int &&
+                        (!owner || listingPriceId(r) != null))
                       action('LISTING_PUBLISH', 'Submit for publication', {
                         'listing_id': id,
-                        'version': ?version,
+                        'version': version,
+                        if (owner) 'pricing_version_id': listingPriceId(r),
                       }),
                     action(
                       'LISTING_AVAILABILITY_CONFIRM',
                       'Confirm availability',
-                      {'listing_id': id},
+                      {'listing_id': id, 'version': ?version},
                     ),
                   ],
                   if (section == 'Viewings') ...[
                     if (state == 'REQUESTED')
                       action('VIEWING_CONFIRM', 'Confirm viewing', {
                         'viewing_id': id,
+                        'version': ?version,
                       }),
                     if (['CONFIRMED', 'REQUESTED'].contains(state))
                       action(
                         'VIEWING_CANCEL',
                         'Cancel visit',
-                        {'viewing_id': id},
+                        {'viewing_id': id, 'version': ?version},
                         fields: [if (!owner) 'reason'],
                         picks: {
                           if (owner)
@@ -799,77 +862,197 @@ class _PropertyWorkState extends State<PropertyWork> {
                       action(
                         'VIEWING_RESCHEDULE',
                         'Reschedule one-hour visit',
-                        {'viewing_id': id},
+                        {'viewing_id': id, 'version': ?version},
                         schedule: true,
                         encode: (v) =>
                             viewingWindow(v, owner: owner, reschedule: true),
                       ),
                     if (state == 'CONFIRMED') ...[
-                      action('VIEWING_ATTEND', 'Check in visitor', {
-                        'viewing_id': id,
-                      }),
+                      if (r['access_code_issued'] != true)
+                        action('VIEWING_ATTEND', 'Check in visitor', {
+                          'viewing_id': id,
+                          'version': ?version,
+                        }),
                       if (owner)
                         action(
                           'VIEWING_ATTEND',
                           'Check in with a visitor code',
-                          {'viewing_id': id},
+                          {'viewing_id': id, 'version': ?version},
                           fields: ['access_code'],
                         ),
                     ],
                     if (['CHECKED_IN', 'ATTENDED'].contains(state))
                       action('VIEWING_COMPLETE', 'Record completed visit', {
                         'viewing_id': id,
+                        'version': ?version,
                         'outcome': 'COMPLETED',
                       }),
                   ],
-                  if (section == 'Night audits' &&
-                      state == 'VALIDATED' &&
-                      r['snapshot_digest'] is String &&
-                      r['business_date'] is String)
-                    action('HOTEL_NIGHT_AUDIT_ACTION', 'Close validated day', {
-                      'audit_id': id,
-                      'business_date': r['business_date'],
-                      'step': 'CLOSE',
-                      'snapshot_digest': r['snapshot_digest'],
-                    }),
-                  if (section == 'Tenancies' && owner) ...[
-                    action(
-                      'TENANCY_MOVE_OUT',
-                      'Start move-out',
-                      {'tenancy_id': id, 'action': 'START'},
-                      schedule: true,
-                      encode: (v) => {
-                        'move_out_date': DateFormat(
-                          'yyyy-MM-dd',
-                        ).format(DateTime.parse(v['scheduled_for']).toLocal()),
-                      },
-                    ),
-                    action(
-                      'TENANCY_MOVE_OUT',
-                      'Schedule move-out inspection',
-                      {'tenancy_id': id, 'action': 'SCHEDULE_INSPECTION'},
-                      schedule: true,
-                      encode: (v) => {'inspection_at': v['scheduled_for']},
-                    ),
-                    for (final step in [
-                      'COMPLETE_INSPECTION',
-                      'KEYS_RETURNED',
-                      'COMPLETE',
-                    ])
-                      action('TENANCY_MOVE_OUT', title(step), {
-                        'tenancy_id': id,
-                        'action': step,
-                      }),
+                  if (section == 'Night audits') ...[
+                    for (final problem in hotelRows(r['exceptions']))
+                      _fact(title(problem['code']), problem['quantity']),
+                    if (state == 'EXCEPTIONS')
+                      const Text(
+                        'The organisation must resolve these exceptions before closing the day.',
+                      ),
+                    if (state == 'READY' &&
+                        r['can_request_close'] == true &&
+                        r['snapshot_digest'] is String &&
+                        r['business_date'] is String &&
+                        actions.containsKey('HOTEL_NIGHT_AUDIT_ACTION'))
+                      _Proposal(
+                        log,
+                        'HOTEL_NIGHT_AUDIT_ACTION',
+                        "Request approval to close ${r['business_date']}",
+                        (_) => {
+                          'audit_id': id,
+                          'business_date': r['business_date'],
+                          'step': 'CLOSE',
+                          'snapshot_digest': r['snapshot_digest'],
+                        },
+                        updated,
+                      ),
                   ],
-                  if (section == 'Tenancies' && !owner && version is int)
-                    action('TENANCY_MOVE_OUT', 'End tenancy', {
-                      'tenancy_id': id,
-                      'version': version,
-                    }),
-                  if (section == 'Tenancies' && owner)
-                    action('TENANCY_MOVE_IN', 'Record move-in', {
-                      'tenancy_id': id,
-                    }),
+                  if (section == 'Guest requests') ...[
+                    if (version is int &&
+                        r['reservation_id'] is String &&
+                        ['OPEN', 'ACKNOWLEDGED'].contains(state))
+                      action(
+                        'HOTEL_GUEST_REQUEST',
+                        'Update guest request',
+                        {
+                          'reservation_id': r['reservation_id'],
+                          'guest_request_id': id,
+                          'version': version,
+                        },
+                        fields: ['work_note'],
+                        picks: {
+                          'state': [
+                            if (state == 'OPEN') 'ACKNOWLEDGED',
+                            'RESOLVED',
+                            'CANCELLED',
+                          ],
+                        },
+                        encode: (v) => {
+                          'request': v['work_note'],
+                          'state': v['state'],
+                        },
+                      ),
+                  ],
+                  if (section == 'Tenancies' && owner && version is int) ...[
+                    for (final check in tenancyItems(r['checklists']))
+                      _fact(
+                        "${title(check['phase'])} checklist",
+                        title(check['status']),
+                      ),
+                    if (state == 'PENDING_MOVE_IN')
+                      action('TENANCY_MOVE_IN', 'Record move-in', {
+                        'tenancy_id': id,
+                        'version': version,
+                      }),
+                    if (r['termination_effective_date'] is String)
+                      _fact(
+                        'Termination effective',
+                        r['termination_effective_date'],
+                      ),
+                    if (state == 'TERMINATION_PENDING' ||
+                        (state == 'ACTIVE' && r['end_date'] != null))
+                      action(
+                        'TENANCY_MOVE_OUT',
+                        'Start move-out',
+                        {
+                          'tenancy_id': id,
+                          'version': version,
+                          'action': 'START',
+                        },
+                        schedule: true,
+                        encode: (v) {
+                          final day = DateFormat('yyyy-MM-dd').format(
+                            DateTime.parse(v['scheduled_for']).toLocal(),
+                          );
+                          final floor =
+                              r['termination_effective_date'] ?? r['end_date'];
+                          if (floor is String && day.compareTo(floor) < 0) {
+                            throw const GatewayError(
+                              422,
+                              'DATE_BEFORE_TERM_END',
+                            );
+                          }
+                          return {'move_out_date': day};
+                        },
+                      ),
+                    if (r['move_out'] case final Json departure) ...[
+                      _fact('Move-out', title(departure['status'])),
+                      _fact('Agreed date', departure['move_out_date']),
+                      _fact(
+                        'Key return',
+                        departure['keys_returned'] == true
+                            ? 'Confirmed'
+                            : 'Waiting for confirmation',
+                      ),
+                      if (departure['return_to_market']
+                          case final bool available)
+                        _fact(
+                          'Owner decision',
+                          available ? 'Return to market' : 'Keep off market',
+                        ),
+                      for (final step in departureSteps(r))
+                        if (step == 'COMPLETE' &&
+                            actions.containsKey('TENANCY_MOVE_OUT'))
+                          _Proposal(
+                            log,
+                            'TENANCY_MOVE_OUT',
+                            'Complete move-out',
+                            (v) => {
+                              ...departureTarget(r, step),
+                              'return_to_market':
+                                  v['availability'] == 'RETURN_TO_MARKET',
+                            },
+                            updated,
+                            picks: const {
+                              'availability': [
+                                'KEEP_OFF_MARKET',
+                                'RETURN_TO_MARKET',
+                              ],
+                            },
+                            key: ValueKey('finish.$id.$version'),
+                          )
+                        else
+                          action(
+                            'TENANCY_MOVE_OUT',
+                            title(step),
+                            departureTarget(r, step),
+                            schedule: step == 'SCHEDULE_INSPECTION',
+                            encode: (v) => {
+                              if (step == 'SCHEDULE_INSPECTION')
+                                'inspection_at': v['scheduled_for'],
+                            },
+                          ),
+                      if (departureSteps(r).contains('SCHEDULE_INSPECTION') &&
+                          !departureSteps(r).contains('COMPLETE_INSPECTION'))
+                        const Text(
+                          'The owner must submit the move-out checklist before inspection can be completed.',
+                        ),
+                    ],
+                  ],
+                  if (section == 'Visits') ...[
+                    _fact('Type of work', title(r['purpose'] ?? '')),
+                    _fact('Due by', r['due_by']),
+                    if (r['quote_valid_until'] is String)
+                      _fact('Quote expiry', when(r['quote_valid_until'])),
+                    if (state == 'REQUESTED')
+                      const Text('Waiting for the professional to quote.'),
+                    if (state == 'QUOTING')
+                      const Text(
+                        'The owner must review the quote and appoint the professional.',
+                      ),
+                    if (r['report_submitted_at'] is String)
+                      _fact('Report submitted', when(r['report_submitted_at'])),
+                    if (state == 'REPORT_SUBMITTED')
+                      const Text('The owner must review the report.'),
+                    if (state == 'ACCEPTED')
+                      const Text('The owner accepted the report.'),
+                  ],
                   if (section == 'Visits' &&
                       version is int &&
                       r['room_open'] == true &&
@@ -961,18 +1144,19 @@ class _PropertyWorkState extends State<PropertyWork> {
                               d.items
                                   .where(
                                     (y) =>
-                                        roomAssignment(y, id, version) != null,
+                                        roomAssignment(y.data, id, version) !=
+                                        null,
                                   )
                                   .map(
                                     (y) => Column(
                                       children: [
                                         Text(
-                                          "${y['room_code']} · ${y['date_from']} – ${y['date_to']}",
+                                          "${y.room_code} · ${y.date_from} – ${y.date_to}",
                                         ),
                                         action(
                                           'HOTEL_ROOM_ASSIGN',
-                                          "Assign ${y['name']} · slot ${y['slot']}",
-                                          roomAssignment(y, id, version)!,
+                                          "Assign ${y.name} · slot ${y.slot}",
+                                          roomAssignment(y.data, id, version)!,
                                           fields: ['reason'],
                                         ),
                                       ],
@@ -1069,6 +1253,7 @@ class _PropertyWorkState extends State<PropertyWork> {
                           }
                           last = await log.perform('SHORTLET_TURNOVER', {
                             'booking_id': id,
+                            'version': version,
                             'job_type': values['job_type'],
                             'assignee_type': 'MANAGER',
                             'assignee_ref_id': widget.x.source_assignment_id,
@@ -1081,40 +1266,36 @@ class _PropertyWorkState extends State<PropertyWork> {
                         key: ValueKey('turnover.$id.$refresh'),
                       ),
                   ],
-                  if (section == 'Reservations' &&
-                      !owner &&
-                      r['room_id'] is String)
-                    action(
-                      'SHORTLET_TURNOVER',
-                      'Schedule room turnover',
-                      {'booking_id': id, 'room_id': r['room_id']},
-                      fields: ['title'],
-                    ),
-                  if (section == 'Reservations' &&
-                      !owner &&
-                      r['folio_id'] is String)
-                    action(
-                      'HOTEL_FOLIO_RECOMMEND',
-                      'Recommend a folio correction',
-                      {'folio_id': r['folio_id']},
-                      fields: ['recommendation'],
-                    ),
-                  if (section == 'Reservations' && !owner)
-                    action(
-                      'HOTEL_GUEST_REQUEST',
-                      'Record guest request',
-                      {'reservation_id': id},
-                      fields: ['request'],
-                      picks: {
-                        'kind': [
-                          'HOUSEKEEPING',
-                          'MAINTENANCE',
-                          'SERVICE',
-                          'ACCESSIBILITY',
-                          'OTHER',
-                        ],
-                      },
-                    ),
+                  if (section == 'Reservations' && !owner) ...[
+                    for (final stay in hotelRows(r['active_stays']))
+                      action(
+                        'HOTEL_GUEST_REQUEST',
+                        "Guest request · ${stay['room']}",
+                        {'reservation_id': id, 'stay_id': stay['stay_id']},
+                        fields: ['request'],
+                        picks: {
+                          'kind': [
+                            'HOUSEKEEPING',
+                            'MAINTENANCE',
+                            'SERVICE',
+                            'ACCESSIBILITY',
+                            'OTHER',
+                          ],
+                        },
+                      ),
+                    for (final folio in hotelRows(r['open_folios'])) ...[
+                      action(
+                        'HOTEL_FOLIO_RECOMMEND',
+                        "Recommend a folio correction · ${folioRoom(r, folio)}",
+                        {'folio_id': folio['id']},
+                        fields: ['recommendation'],
+                      ),
+                      if (actions.containsKey('HOTEL_FOLIO_RECOMMEND'))
+                        const Text(
+                          'The front desk decides whether to change the balance.',
+                        ),
+                    ],
+                  ],
                   if (section == 'Sales' &&
                       version is int &&
                       next != null &&
@@ -1150,65 +1331,139 @@ class _PropertyWorkState extends State<PropertyWork> {
                   updated,
                   key: ValueKey('approvals.$refresh'),
                 ),
-              if (owner)
-                action(
-                  'LISTING_CREATE',
-                  'Draft a listing',
-                  {'property_id': widget.x.property_id},
-                  fields: ['title', 'description'],
-                  picks: {
-                    'transaction_type': [
-                      'RENT_LONG_TERM',
-                      'SALE',
-                      'SHORT_LET',
-                      'COMMERCIAL_LEASE',
-                      'LAND_LEASE',
-                    ],
+              if (owner &&
+                  actions['LISTING_CREATE'] != null &&
+                  actions['LISTING_CREATE']!.approval != 'ALWAYS')
+                OwnerListingDraft(
+                  (values, key) async {
+                    last = await log.perform('LISTING_CREATE', {
+                      'property_id': widget.x.property_id,
+                      ...values,
+                    }, key);
                   },
-                  encode: (v) => listingCopy(v),
+                  updated,
+                  key: ValueKey('draft.${widget.x.mandate_id}.$refresh'),
                 ),
               if (owner && actions.containsKey('PROFESSIONAL_REQUEST'))
                 ExpansionTile(
                   title: const Text("Find a professional for a visit"),
                   children: [
+                    DropdownButtonFormField<String>(
+                      initialValue: occupation,
+                      decoration: const InputDecoration(
+                        labelText: 'Profession',
+                      ),
+                      items: [
+                        const DropdownMenuItem(
+                          value: '',
+                          child: Text('All professions'),
+                        ),
+                        for (final value in [
+                          'VALUER',
+                          'SURVEYOR',
+                          'LAWYER',
+                          'INSPECTOR',
+                          'ARCHITECT',
+                          'ENGINEER',
+                          'AUDITOR',
+                          'QUANTITY_SURVEYOR',
+                          'PRINCIPAL_CONTRACTOR',
+                        ])
+                          DropdownMenuItem(
+                            value: value,
+                            child: Text(title(value)),
+                          ),
+                      ],
+                      isExpanded: true,
+                      onChanged: (v) => occupation = v ?? '',
+                    ),
+                    TextField(
+                      decoration: const InputDecoration(
+                        labelText: 'Region',
+                        hintText: 'NG-LA',
+                      ),
+                      onChanged: (v) => region = v.trim().toUpperCase(),
+                    ),
+                    TextField(
+                      decoration: const InputDecoration(
+                        labelText: 'Language code',
+                        hintText: 'en',
+                      ),
+                      maxLength: 2,
+                      onChanged: (v) => language = v.trim().toLowerCase(),
+                    ),
+                    OutlinedButton(
+                      onPressed: () => setState(
+                        () => filters = {
+                          if (occupation.isNotEmpty) 'profession': occupation,
+                          if (region.isNotEmpty) 'region': region,
+                          if (language.isNotEmpty) 'language': language,
+                        },
+                      ),
+                      child: const Text('Search directory'),
+                    ),
+                    const Text(
+                      'Up to 20 verified professionals. Narrow your search by region or language.',
+                    ),
                     Load(
-                      () => sdk.p227(query: P227Query(log.scope)),
+                      () => sdk.p227(
+                        query: P227Query({...log.scope, ...filters}),
+                      ),
                       (result) => result.mandate_id != widget.x.mandate_id
                           ? const Text('Check this mandate.')
                           : records(
                               result.items
-                                  .where(
-                                    (item) =>
-                                        item['account_id'] is String &&
-                                        item['display_name'] is String,
-                                  )
+                                  .where((item) => item.verified)
                                   .map(
-                                    (item) => action(
-                                      'PROFESSIONAL_REQUEST',
-                                      "Request a visit · ${item['display_name']}",
-                                      {
-                                        'professional_ref': item['account_id'],
-                                        'professional_label':
-                                            item['display_name'],
-                                        if (item['fee_currency'] is String)
-                                          'currency': item['fee_currency'],
-                                      },
-                                      fields: ['scope'],
-                                      picks: {
-                                        'purpose': [
-                                          'VALUATION',
-                                          'SURVEY',
-                                          'LEGAL_DUE_DILIGENCE',
-                                          'TITLE_SEARCH',
-                                          'INSPECTION',
-                                          'TAX_ADVICE',
-                                          'CONVEYANCING',
-                                          'OTHER',
-                                        ],
-                                      },
+                                    (item) => Column(
+                                      key: ValueKey(item.account_id),
+                                      children: [
+                                        ListTile(
+                                          title: Text(item.display_name),
+                                          subtitle: Text(
+                                            '${title(item.profession)} · Verified · ${item.completed_appointments} completed appointments',
+                                          ),
+                                        ),
+                                        Text(
+                                          [
+                                            ...item.regions,
+                                            ...?item.languages,
+                                          ].join(', '),
+                                        ),
+                                        if (item.fee_currency != null &&
+                                            item.fee_from_minor != null)
+                                          Text(
+                                            'From ${minorAmount(item.fee_from_minor!, item.fee_currency!)}. Confirm the full quote with the owner.',
+                                          ),
+                                        action(
+                                          'PROFESSIONAL_REQUEST',
+                                          'Request a visit · ${item.display_name}',
+                                          {
+                                            'professional_ref': item.account_id,
+                                            'professional_label':
+                                                item.display_name,
+                                            if (item.fee_currency != null)
+                                              'currency': item.fee_currency,
+                                          },
+                                          fields: ['scope'],
+                                          picks: {
+                                            'purpose': [
+                                              'VALUATION',
+                                              'SURVEY',
+                                              'LEGAL_DUE_DILIGENCE',
+                                              'TITLE_SEARCH',
+                                              'INSPECTION',
+                                              'TAX_ADVICE',
+                                              'CONVEYANCING',
+                                              'OTHER',
+                                            ],
+                                          },
+                                        ),
+                                      ],
                                     ),
                                   ),
                             ),
+                      key: ValueKey(filters),
                     ),
                   ],
                 ),
@@ -1304,8 +1559,10 @@ class _PropertyWorkState extends State<PropertyWork> {
                       ChoiceChip(
                         label: Text(s.key),
                         selected: section == s.key,
-                        onSelected: (enabled) =>
-                            setState(() => section = enabled ? s.key : ''),
+                        onSelected: (enabled) => setState(() {
+                          positions.clear();
+                          section = enabled ? s.key : '';
+                        }),
                       ),
                 ],
               ),
@@ -1343,8 +1600,42 @@ class _PropertyWorkState extends State<PropertyWork> {
               if (has(sections[section] ?? '!'))
                 Load(
                   () => read(section),
-                  (d) => records((d['items'] as List).cast<Json>().map(row)),
-                  key: ValueKey('$section.$refresh'),
+                  (d) {
+                    final page = d['page'] as Json?;
+                    final next = page?['has_more'] == true
+                        ? (page?['next_cursor'] as String?)
+                        : null;
+                    return Column(
+                      children: [
+                        if (positions.isNotEmpty || next != null)
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              TextButton(
+                                onPressed: positions.isEmpty
+                                    ? null
+                                    : () => setState(() {
+                                        positions.removeLast();
+                                      }),
+                                child: const Text('Previous page'),
+                              ),
+                              Semantics(
+                                liveRegion: true,
+                                child: Text('Page ${positions.length + 1}'),
+                              ),
+                              TextButton(
+                                onPressed: next == null
+                                    ? null
+                                    : () => setState(() => positions.add(next)),
+                                child: const Text('Next page'),
+                              ),
+                            ],
+                          ),
+                        records((d['items'] as List).cast<Json>().map(row)),
+                      ],
+                    );
+                  },
+                  key: ValueKey('$section.$refresh.${positions.length}'),
                 ),
               ExpansionTile(
                 title: const Text('Request history'),
@@ -1413,6 +1704,7 @@ class _CommandFormState extends State<_CommandForm> {
                 : null,
             helperMaxLines: 2,
           ),
+          keyboardType: k == 'access_code' ? TextInputType.number : null,
           obscureText: k == 'access_code',
           enableSuggestions: k != 'access_code',
           autocorrect: k != 'access_code',
@@ -1449,6 +1741,10 @@ class _CommandFormState extends State<_CommandForm> {
             widget.choices.entries.any(
               (e) => !e.value.contains(values[e.key]),
             )) {
+          throw const GatewayError(422, 'MISSING_FIELDS');
+        }
+        if (widget.fields.contains('access_code') &&
+            !RegExp(r'^[0-9]{6}$').hasMatch(values['access_code'] ?? '')) {
           throw const GatewayError(422, 'MISSING_FIELDS');
         }
         if (widget.scheduled && scheduled == null) {
@@ -1498,7 +1794,7 @@ Json listingCopy(Json values) {
     'description': values['description'],
     if (values.containsKey('transaction_type')) ...{
       'transaction_type': values['transaction_type'],
-      'details': <String, dynamic>{},
+      'details': ownerDraftDetails(values),
     },
   };
 }
@@ -1551,4 +1847,508 @@ Json? roomAssignment(Json room, String reservation, int version) {
     ])
       k: room[k],
   };
+}
+
+/// Check the original command without creating a replacement command key.
+class ReceiptHistory extends StatefulWidget {
+  const ReceiptHistory(
+    this.sdk,
+    this.actor,
+    this.firm,
+    this.pending, {
+    super.key,
+  });
+  final ManagerClient sdk;
+  final String actor;
+  final String? firm;
+  final bool pending;
+  @override
+  State<ReceiptHistory> createState() => _ReceiptHistoryState();
+}
+
+class _ReceiptHistoryState extends State<ReceiptHistory> {
+  int page = 0;
+  late String choice = widget.pending ? 'UNCERTAIN' : '';
+  final checks = <String, P060Result>{};
+  String? reading, problem;
+  Future<void> check(P058ResultItemsItem item) async {
+    if (reading != null) return;
+    setState(() {
+      reading = item.id;
+      problem = null;
+    });
+    try {
+      final result = await widget.sdk.p060(
+        path: P060Path({'command_id': item.id}),
+      );
+      if (!mounted) return;
+      if (result.id != item.id ||
+          result.actor_account_id != widget.actor ||
+          result.firm_id != widget.firm ||
+          result.mandate_source != item.mandate_source ||
+          result.mandate_id != item.mandate_id ||
+          result.property_id != item.property_id ||
+          result.command_key != item.command_key ||
+          result.action != item.action) {
+        throw const GatewayError(403, 'WRONG_RECEIPT');
+      }
+      checks[item.id] = result;
+    } catch (e) {
+      if (mounted) problem = describe(e);
+    } finally {
+      if (mounted) setState(() => reading = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      DropdownButtonFormField<String>(
+        initialValue: choice,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'Action status'),
+        items:
+            const {
+                  '': 'All outcomes',
+                  'UNCERTAIN': 'Awaiting confirmation',
+                  'COMMITTED': 'Confirmed',
+                  'DENIED': 'Denied',
+                  'CONFLICT': 'Conflicts',
+                }.entries
+                .map(
+                  (e) => DropdownMenuItem(value: e.key, child: Text(e.value)),
+                )
+                .toList(),
+        onChanged: reading != null
+            ? null
+            : (v) => setState(() {
+                page = 0;
+                choice = v ?? '';
+                problem = null;
+              }),
+      ),
+      if (problem != null) Semantics(liveRegion: true, child: Text(problem!)),
+      Load(
+        () => widget.sdk.p058(
+          query: P058Query({
+            if (widget.firm == null)
+              'workspace': 'PERSONAL'
+            else
+              'firm_id': widget.firm,
+            'limit': 25,
+            'offset': 25 * page,
+            'view': 'SUMMARY',
+            if (choice != '') 'outcome': choice,
+          }),
+        ),
+        (p) => Column(
+          children: [
+            records(
+              p.items
+                  .where(
+                    (item) =>
+                        item.actor_account_id == widget.actor &&
+                        item.firm_id == widget.firm &&
+                        (choice.isEmpty ||
+                            (choice == 'UNCERTAIN'
+                                ? !commandFinal(item.state)
+                                : choice == item.state)),
+                  )
+                  .map((item) {
+                    final latest = checks[item.id];
+                    final state = latest?.state ?? item.state;
+                    return ExpansionTile(
+                      key: ValueKey(item.id),
+                      title: Text(title(item.action)),
+                      subtitle: Text(
+                        commandFinal(state)
+                            ? title(state)
+                            : 'Awaiting confirmation',
+                      ),
+                      children: [
+                        _fact('Action reference', item.id),
+                        _fact('Requested', when(item.created_at)),
+                        if (!commandFinal(state)) const Text(commandPending),
+                        if (latest?.details_withheld == true)
+                          const Text(
+                            'Only the outcome is available. You need current property access to see further details.',
+                          ),
+                        if (latest?.message != null) Text(latest!.message!),
+                        if (reading == item.id) const LinearProgressIndicator(),
+                        OutlinedButton(
+                          onPressed: reading == null ? () => check(item) : null,
+                          child: const Text('Check original request'),
+                        ),
+                      ],
+                    );
+                  }),
+            ),
+            if (page > 0 || p.has_more)
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TextButton(
+                    onPressed: page > 0 && reading == null
+                        ? () => setState(() => page--)
+                        : null,
+                    child: const Text('Newer actions'),
+                  ),
+                  Text('Page ${page + 1}'),
+                  TextButton(
+                    onPressed: p.has_more && reading == null
+                        ? () => setState(() => page++)
+                        : null,
+                    child: const Text('Older actions'),
+                  ),
+                ],
+              ),
+          ],
+        ),
+        key: ValueKey('$choice.$page'),
+      ),
+    ],
+  );
+}
+
+const _leaseKinds = {'RENT_LONG_TERM', 'COMMERCIAL_LEASE', 'LAND_LEASE'};
+const _furnishing = ['UNFURNISHED', 'SEMI_FURNISHED', 'FURNISHED'];
+Json ownerDraftDetails(Json fields) {
+  const invalid = GatewayError(422, 'INVALID_LISTING_TERMS');
+  String requiredText(String k, int length) {
+    final text = (fields[k] as String? ?? '').trim();
+    if (text.isEmpty || text.length > length) {
+      throw invalid;
+    }
+    return text;
+  }
+
+  int units(String name, int max) {
+    final value = int.tryParse(requiredText(name, 4));
+    if (value == null || value < 1 || value > max) {
+      throw invalid;
+    }
+    return value;
+  }
+
+  String clock(String k) {
+    final raw = requiredText(k, 5);
+    if (!RegExp(r'^([01][0-9]|2[0-3]):[0-5][0-9]$').hasMatch(raw)) {
+      throw invalid;
+    }
+    return raw;
+  }
+
+  final offer = fields['transaction_type'];
+  final highlights = (fields['highlights'] as String? ?? '')
+      .split('\n')
+      .map((v) => v.trim())
+      .where((v) => v.isNotEmpty)
+      .toList();
+  if (highlights.length > 10) {
+    throw invalid;
+  }
+  final details = <String, dynamic>{
+    if (highlights.isNotEmpty) 'highlights': highlights,
+  };
+  if (_leaseKinds.contains(offer)) {
+    details['min_term_months'] = units('min_term_months', 600);
+    if (offer == 'RENT_LONG_TERM') {
+      if (!_furnishing.contains(fields['furnishing'])) {
+        throw invalid;
+      }
+      details['furnishing'] = fields['furnishing'];
+    } else {
+      details['permitted_use'] = requiredText('permitted_use', 200);
+    }
+  } else if (offer == 'SALE') {
+    final code = requiredText(
+      'title_document_type',
+      40,
+    ).toUpperCase().replaceAll(RegExp(r'\s+'), '_');
+    if (!RegExp(r'^[A-Z][A-Z0-9_]{1,39}$').hasMatch(code)) {
+      throw invalid;
+    }
+    details['title_document_type'] = code;
+  } else if (offer == 'SHORT_LET') {
+    details.addAll({
+      'max_guests': units('max_guests', 100),
+      'min_nights': units('min_nights', 365),
+      'check_in_time': clock('check_in_time'),
+      'check_out_time': clock('check_out_time'),
+    });
+  } else {
+    throw invalid;
+  }
+  return details;
+}
+
+class OwnerListingDraft extends StatefulWidget {
+  const OwnerListingDraft(this.submit, this.done, {super.key});
+  final Future<void> Function(Json, String) submit;
+  final VoidCallback done;
+  @override
+  State<OwnerListingDraft> createState() => _OwnerListingDraftState();
+}
+
+class _OwnerListingDraftState extends State<OwnerListingDraft> {
+  final form = GlobalKey<FormState>();
+  final data = <String, dynamic>{};
+  String? offer;
+  Widget area(
+    String field,
+    String label,
+    int max, {
+    int? bound,
+    int min = 1,
+    int lines = 1,
+  }) => TextFormField(
+    key: ValueKey(field),
+    decoration: InputDecoration(labelText: label),
+    maxLength: max,
+    maxLines: lines,
+    keyboardType: bound == null ? null : TextInputType.number,
+    onSaved: (v) => data[field] = v?.trim(),
+    validator: (value) {
+      final v = value?.trim() ?? '';
+      if (v.length < min) {
+        return 'Enter at least $min characters.';
+      }
+      if (field == 'highlights' &&
+          v.split('\n').where((x) => x.trim().isNotEmpty).length > 10) {
+        return 'Use up to ten lines.';
+      }
+      if (bound != null) {
+        final n = int.tryParse(v);
+        if (n == null || n < 1 || n > bound) {
+          return 'Choose a value from 1 to $bound.';
+        }
+      }
+      return null;
+    },
+  );
+  Widget time(String field, String name) => ListTile(
+    title: Text(name),
+    subtitle: Text(data[field] ?? 'Choose a local time'),
+    trailing: const Icon(Icons.access_time),
+    onTap: () async {
+      final t = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay(
+          hour: field == 'check_in_time' ? 15 : 11,
+          minute: 0,
+        ),
+      );
+      if (t != null && mounted) {
+        setState(
+          () => data[field] =
+              "${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}",
+        );
+      }
+    },
+  );
+  @override
+  Widget build(BuildContext context) => ExpansionTile(
+    title: const Text("Draft a listing"),
+    maintainState: true,
+    children: [
+      Form(
+        key: form,
+        child: Column(
+          children: [
+            area('title', 'Listing title', 160, min: 5),
+            area('description', 'Property description', 2000, min: 5, lines: 4),
+            DropdownButtonFormField<String>(
+              decoration: const InputDecoration(labelText: 'Offer'),
+              isExpanded: true,
+              items: [
+                for (final k in [..._leaseKinds, 'SALE', 'SHORT_LET'])
+                  DropdownMenuItem(value: k, child: Text(title(k))),
+              ],
+              validator: (v) => v == null ? 'Choose an offer.' : null,
+              onChanged: (v) => setState(() {
+                offer = v;
+                data.clear();
+                data['transaction_type'] = v;
+              }),
+            ),
+            if (offer == 'RENT_LONG_TERM')
+              DropdownButtonFormField<String>(
+                decoration: const InputDecoration(labelText: 'Furnishing'),
+                isExpanded: true,
+                items: [
+                  for (final k in _furnishing)
+                    DropdownMenuItem(value: k, child: Text(title(k))),
+                ],
+                onChanged: (v) => data['furnishing'] = v,
+                validator: (v) => v == null ? 'Choose the furnishing.' : null,
+              ),
+            if (_leaseKinds.contains(offer))
+              area('min_term_months', 'Minimum term in months', 3, bound: 600),
+            if (offer == 'LAND_LEASE' || offer == 'COMMERCIAL_LEASE')
+              area('permitted_use', 'Permitted use', 200),
+            if (offer == 'SALE')
+              area('title_document_type', 'Title document', 40, min: 2),
+            if (offer == 'SHORT_LET') ...[
+              area('max_guests', 'Maximum guests', 3, bound: 100),
+              area('min_nights', 'Minimum nights', 3, bound: 365),
+              time('check_in_time', 'Check-in time'),
+              time('check_out_time', 'Check-out time'),
+            ],
+            area(
+              'highlights',
+              'Highlights, up to 10 lines',
+              500,
+              min: 0,
+              lines: 3,
+            ),
+            const Text(
+              'The owner must select ready photos and confirm the price before publication.',
+            ),
+            NativeDecision('Save listing draft', (key) async {
+              if (!form.currentState!.validate()) {
+                throw const GatewayError(422, 'MISSING_FIELDS');
+              }
+              form.currentState!.save();
+              await widget.submit(listingCopy(data), key);
+            }, widget.done),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+String? listingPriceId(Json row) {
+  final pricing = row['pricing'];
+  if (pricing is! Json ||
+      pricing['pricing_version_id'] is! String ||
+      pricing['base_amount_minor'] is! int ||
+      pricing['currency'] is! String ||
+      !RegExp(r'^[A-Z]{3}$').hasMatch(pricing['currency'])) {
+    return null;
+  }
+  final id = pricing['pricing_version_id'] as String;
+  return id.isEmpty ? null : id;
+}
+
+class ListingSummary extends StatelessWidget {
+  const ListingSummary(this.row, {super.key});
+  final Json row;
+  @override
+  Widget build(BuildContext context) {
+    final p = listingPriceId(row) == null ? null : row['pricing'] as Json;
+    final facts = row['details'],
+        media = row['media'],
+        availability = row['availability'];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (row['transaction_type'] is String)
+              Text(
+                title(row['transaction_type']),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            if (p == null)
+              const Text('Awaiting owner pricing')
+            else ...[
+              _fact(
+                "Base price · ${title(p['base_period'] ?? '')}",
+                minorAmount(p['base_amount_minor'], p['currency']),
+              ),
+              if (p['deposit_amount_minor'] is int)
+                _fact(
+                  "Deposit",
+                  minorAmount(p['deposit_amount_minor'], p['currency']),
+                ),
+              if (p['payment_cycle'] is String)
+                _fact('Payment cycle', title(p['payment_cycle'])),
+              for (final f in (p['fees'] as List? ?? []).whereType<Json>())
+                _fact(
+                  "${f['label'] ?? title(f['category'] ?? 'Fee')} · ${f['mandatory'] == true ? 'Required' : 'Optional'} · ${title(f['frequency'] ?? '')}",
+                  f['calculation'] == 'FIXED' && f['amount_minor'] is int
+                      ? minorAmount(f['amount_minor'], p['currency'])
+                      : f['calculation'] == 'PERCENT_OF_BASE' &&
+                            f['rate_bps'] is int
+                      ? "${f['rate_bps'] / 100}% of base price"
+                      : 'Check charge with owner',
+                ),
+            ],
+            if (availability is Json && availability['status'] is String)
+              _fact('Availability', title(availability['status'])),
+            if (media is List)
+              _fact(
+                'Ready media',
+                media
+                    .whereType<Json>()
+                    .where((e) => e['media_status'] == 'READY')
+                    .length,
+              ),
+            if (facts is Json && facts['min_term_months'] is int)
+              _fact("Minimum term", "${facts['min_term_months']} months"),
+            if (facts is Json && facts['furnishing'] is String)
+              _fact('Furnishing', title(facts['furnishing'])),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class RepairUpdates extends StatelessWidget {
+  const RepairUpdates(this.r, {super.key});
+  final Json r;
+  @override
+  Widget build(BuildContext context) {
+    final job = r['job'], warranty = r['warranty'];
+    return Column(
+      children: [
+        if (r['priority'] is String) _fact('Priority', title(r['priority'])),
+        if (r['responsibility'] is String)
+          _fact('Responsibility', title(r['responsibility'])),
+        if (job is Json) ...[
+          _fact('Assigned work', title(job['status'])),
+          _fact(
+            title(job['payment_collection']),
+            minorAmount(job['amount_minor'], job['currency']),
+          ),
+          _fact('Rework requests', job['rework_count'].toString()),
+          if (job['payment_status'] is String)
+            _fact(
+              'Payment · ${title(job['payment_status'])}',
+              minorAmount(job['paid_minor'], job['currency']),
+            )
+          else
+            const Text('Payment has not been confirmed.'),
+          if (job['events'] is List && (job['events'] as List).isNotEmpty)
+            ExpansionTile(
+              title: const Text('Recent work updates'),
+              initiallyExpanded: r['status'] == 'COMPLETION_REVIEW',
+              children: [
+                for (final e in (job['events'] as List).whereType<Json>())
+                  ListTile(
+                    title: Text(title(e['event_type'])),
+                    subtitle: Text(
+                      [
+                        '${title(e['source'])} · ${when(e['occurred_at'])}',
+                        if (e['note'] != null) e['note'],
+                        if ((e['evidence_media_ids'] as List).isNotEmpty)
+                          'Evidence files · ${(e['evidence_media_ids'] as List).length}',
+                      ].join('\n'),
+                    ),
+                  ),
+              ],
+            ),
+        ],
+        if (warranty is Json)
+          _fact(
+            'Workmanship warranty',
+            '${title(warranty['status'])} · ${warranty['starts_on']} – ${warranty['ends_on']}',
+          ),
+      ],
+    );
+  }
 }

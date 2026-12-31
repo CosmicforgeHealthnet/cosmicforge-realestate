@@ -5,11 +5,21 @@ export PM_TEST_EMULATOR="${1:?simulator UDID}"
 export PM_REVIEW_DIR="$PWD/build/ios"
 cd ../../..
 export HOMEBREW_NO_AUTO_UPDATE=1
-for formula in postgresql@18 redis; do
-  brew list --versions "$formula" >/dev/null 2>&1 || brew install "$formula"
-done
+# Keep Xcode and the services on the same host. Never fall back to an
+# unbounded source build when a runner image changes.
+if [[ "$PM_TEST_EMULATOR" == prepare ]]; then
+  [[ "$(uname -m)" == arm64 ]] || { echo "Use a native Apple Silicon runner"; exit 1; }
+  for formula in postgresql@18 redis; do
+    if ! brew list --versions "$formula" >/dev/null 2>&1; then
+      brew install --force-bottle "$formula"
+    fi
+  done
+  "$(brew --prefix postgresql@18)/bin/postgres" --version
+  "$(brew --prefix redis)/bin/redis-server" --version
+  exit 0
+fi
 export PATH="$(brew --prefix postgresql@18)/bin:$(brew --prefix redis)/bin:$PATH"
-dir=$(mktemp -d)
+dir=$(mktemp -d /tmp/pm-native.XXXXXXXX)
 cleanup() {
   if [[ -n "${redis_pid:-}" ]]; then kill "$redis_pid" || true; fi
   pg_ctl -D "$dir/db" -m fast stop || true
@@ -24,3 +34,4 @@ export CF_TEST_REDIS_ADDR=127.0.0.1:56527
 export CF_E2E_PROPERTY_OPERATIONS=1 CF_REQUIRE_INTEGRATION=1 CF_E2E_DB_MAX_CONNS=3
 go test -race -tags pmdevice -count=1 -timeout 35m -v ./tests/e2e -run '^TestPropertyManagerNativeJourney$'
 test -s "$PM_REVIEW_DIR/pm-ios-dashboard.png"
+test -s "$PM_REVIEW_DIR/pm-ios-listing.png"

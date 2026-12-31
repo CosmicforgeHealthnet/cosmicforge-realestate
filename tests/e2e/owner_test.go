@@ -60,6 +60,11 @@ func startOwnerPlatformOpts(t *testing.T, overrides map[string]string, withProdu
 
 func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, withProducers, withDomains, withPayment, originalRefund bool) *platformEnv {
 	t.Helper()
+	return startOwnerWithBrowser(t, overrides, withProducers, withDomains, withPayment, originalRefund, "")
+}
+
+func startOwnerWithBrowser(t *testing.T, overrides map[string]string, withProducers, withDomains, withPayment, originalRefund bool, browserOrigin string) *platformEnv {
+	t.Helper()
 	consolidated := consolidatePropertyOperations()
 	withProducers = withProducers || withDomains || withPayment || consolidated
 	testkit.PostgresAdminURL(t)
@@ -224,8 +229,9 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 	if withProducers {
 		s3 := s3mem.New()
 		_ = s3.CreateBucket("cf-media")
-		s3srv := httptest.NewServer(gofakes3.New(s3).Server())
+		s3srv := httptest.NewServer(allowBrowserUpload(gofakes3.New(s3).Server(), browserOrigin))
 		t.Cleanup(s3srv.Close)
+		p.mediaOrigin = s3srv.URL
 		launch(platform.MediaDocumentService, "STORAGE_ENDPOINT", s3srv.URL, "STORAGE_REGION", "us-east-1", "STORAGE_BUCKET", "cf-media",
 			"STORAGE_PATH_STYLE", "true", "STORAGE_ACCESS_KEY_ID", "e2e-access", "STORAGE_SECRET_ACCESS_KEY", "e2e-secret",
 			"MEDIA_SCANNER", "dev", "SCAN_POLL_INTERVAL", "100ms")
@@ -271,6 +277,7 @@ func startOwnerPlatformWithRefunds(t *testing.T, overrides map[string]string, wi
 				}
 			}
 			if s == platform.PropertyManagerService {
+				extra = append(extra, "PM_VISITOR_KEYS", security.RandomToken(32))
 				// Passwordless sign-in codes go through the real notification-service;
 				// delegated commands go to the real owner service.
 				extra = append(extra, "NOTIFICATION_SERVICE_URL", p.internal[platform.NotificationService],

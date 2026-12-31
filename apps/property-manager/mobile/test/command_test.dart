@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -8,6 +9,147 @@ import 'package:property_manager/gateway.dart';
 import 'package:property_manager/generated.dart';
 
 void main() {
+  testWidgets('review recent repair evidence without implying payment', (
+    tester,
+  ) async {
+    final repair = <String, dynamic>{
+      'status': 'COMPLETION_REVIEW',
+      'job': {
+        'status': 'COMPLETION_SUBMITTED',
+        'payment_collection': 'PLATFORM',
+        'amount_minor': 1500000,
+        'currency': 'NGN',
+        'rework_count': 1,
+        'events': [
+          {
+            'event_type': 'COMPLETION_SUBMITTED',
+            'source': 'ARTISAN_SERVICE',
+            'occurred_at': '2026-03-15T10:00:00Z',
+            'note': 'Replaced joint',
+            'evidence_media_ids': ['private-id'],
+          },
+        ],
+      },
+    };
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(child: RepairUpdates(repair)),
+        ),
+      ),
+    );
+    expect(find.text('Payment has not been confirmed.'), findsOneWidget);
+    expect(find.textContaining('Replaced joint'), findsOneWidget);
+    expect(find.textContaining('Evidence files · 1'), findsOneWidget);
+    expect(find.textContaining('private-id'), findsNothing);
+    expect(find.text('Workmanship warranty'), findsNothing);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RepairUpdates({
+            ...repair,
+            'status': 'COMPLETED',
+            'warranty': {
+              'status': 'ACTIVE',
+              'starts_on': '2026-03-15',
+              'ends_on': '2026-06-13',
+            },
+          }),
+        ),
+      ),
+    );
+    expect(find.text('Workmanship warranty'), findsOneWidget);
+    expect(find.textContaining('2026-06-13'), findsOneWidget);
+  });
+
+  testWidgets(
+    'review owner pricing, mandatory fees and term before submission',
+    (tester) async {
+      final data = <String, dynamic>{
+        'details': {'min_term_months': 12},
+        'pricing': {
+          'pricing_version_id': 'current',
+          'base_amount_minor': 360000000,
+          'currency': 'NGN',
+          'base_period': 'YEAR',
+          'fees': [
+            {
+              'calculation': 'FIXED',
+              'label': 'Service',
+              'mandatory': true,
+              'amount_minor': 6200,
+              'frequency': 'PER_CYCLE',
+            },
+          ],
+        },
+      };
+      expect(listingPriceId(data), 'current');
+      expect(
+        listingPriceId({
+          'pricing': {'currency': 'NGN'},
+        }),
+        isNull,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: ListView(children: [ListingSummary(data)])),
+        ),
+      );
+      expect(find.text('NGN 3,600,000.00'), findsOneWidget);
+      expect(find.text('NGN 62.00'), findsOneWidget);
+      expect(find.textContaining('Service · Required'), findsOneWidget);
+      expect(find.text('12 months'), findsOneWidget);
+    },
+  );
+  test('owner listing drafts bind only the terms for the selected offer', () {
+    final details = ownerDraftDetails({
+      'transaction_type': 'RENT_LONG_TERM',
+      'min_term_months': '12',
+      'furnishing': 'SEMI_FURNISHED',
+      'title_document_type': 'unused',
+      'highlights': ' Balcony  \n Study ',
+    });
+    expect(details, {
+      'min_term_months': 12,
+      'furnishing': 'SEMI_FURNISHED',
+      'highlights': ['Balcony', 'Study'],
+    });
+    for (final offer in ['LAND_LEASE', 'COMMERCIAL_LEASE']) {
+      expect(
+        ownerDraftDetails({
+          'transaction_type': offer,
+          'min_term_months': '60',
+          'permitted_use': 'Retail',
+        }),
+        {'min_term_months': 60, 'permitted_use': 'Retail'},
+      );
+    }
+    expect(
+      ownerDraftDetails({
+        'transaction_type': 'SALE',
+        'title_document_type': 'Certificate of occupancy',
+      }),
+      {'title_document_type': 'CERTIFICATE_OF_OCCUPANCY'},
+    );
+    final stay = {
+      'transaction_type': 'SHORT_LET',
+      'min_nights': '2',
+      'max_guests': '3',
+      'check_in_time': '15:00',
+      'check_out_time': '11:30',
+    };
+    expect(ownerDraftDetails(stay)['max_guests'], 3);
+    for (final invalid in [
+      {'check_in_time': '25:00'},
+      {'min_nights': '0'},
+      {'max_guests': '150'},
+    ]) {
+      expect(
+        () => ownerDraftDetails({...stay, ...invalid}),
+        throwsA(isA<GatewayError>()),
+      );
+    }
+  });
   test(
     'a sale recommendation preserves the source versions and expires with the offer',
     () {
@@ -363,6 +505,170 @@ void main() {
 
   http.Response send(Json data) =>
       http.Response(jsonEncode({'data': data}), 200);
+  testWidgets('record cursor is scoped to the current property and tab', (
+    tester,
+  ) async {
+    final seen = <String?>[];
+    final client = MockClient((request) async {
+      final q = request.url.queryParameters;
+      if (request.url.path.endsWith('/delegated-actions')) {
+        return send({
+          'items': [
+            {
+              'action': 'MAINTENANCE_CREATE',
+              'category': 'MAINTENANCE',
+              'approval': 'NONE',
+              'mfa': false,
+            },
+          ],
+        });
+      }
+      if (request.url.path.endsWith('/maintenance')) {
+        expect(q['mandate_id'], 'abc');
+        expect(q['mandate_source'], 'OWNER');
+        expect(q['limit'], '25');
+        seen.add(q['cursor']);
+        return send({
+          'mandate_id': 'abc',
+          'mandate_source': 'OWNER',
+          'property_id': 'apt',
+          'items': [],
+          'page': {
+            'has_more': q['cursor'] == null,
+            'next_cursor': q['cursor'] == null ? 'next_25' : null,
+          },
+        });
+      }
+      return send({'items': []});
+    });
+    final log = await journal(client);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(child: PropertyWork(log.g, log.user, x)),
+        ),
+      ),
+    );
+    Future<void> tap(String name) async {
+      final control = find.text(name);
+      await tester.ensureVisible(control);
+      await tester.tap(control);
+      await tester.pumpAndSettle();
+    }
+
+    await tap('Manage this property');
+    await tap('Repairs');
+    await tap('Next page');
+    expect(find.text('Page 2'), findsOneWidget);
+    await tap('Previous page');
+    await tap('Next page');
+    await tap('Repairs');
+    await tap('Repairs');
+    expect(seen, [null, 'next_25', null, 'next_25', null]);
+  });
+  testWidgets(
+    'hotel service binds each folio to its room and prevents duplicate guest updates',
+    (tester) async {
+      const assignment = P167ResultItemsItem({
+        'mandate_id': 'abc',
+        'mandate_source': 'BUSINESS',
+        'property_id': 'apt',
+      });
+      final log = await journal(
+        MockClient((request) async {
+          if (request.url.path.endsWith('/delegated-actions')) {
+            return send({
+              'items': [
+                for (final a in [
+                  'HOTEL_GUEST_REQUEST',
+                  'HOTEL_FOLIO_RECOMMEND',
+                  'HOTEL_NIGHT_AUDIT_ACTION',
+                ])
+                  {
+                    'action': a,
+                    'category': 'HOTEL',
+                    'approval': 'NONE',
+                    'mfa': false,
+                  },
+              ],
+            });
+          }
+          final rows = switch (request.url.path.split('/').last) {
+            'reservations' => [
+              {
+                'id': 'one',
+                'state': 'CHECKED_IN',
+                'version': 2,
+                'active_stays': [
+                  {'room': 'Suite 3', 'stay_id': 'three'},
+                  {'room': 'Suite 4', 'stay_id': 'four'},
+                ],
+                'open_folios': [
+                  {'id': 'f', 'stay_id': 'four', 'currency': 'NGN'},
+                ],
+              },
+            ],
+            'guest-requests' => [
+              for (final state in ['OPEN', 'RESOLVED'])
+                {
+                  'id': state,
+                  'state': state,
+                  'kind': 'SERVICE',
+                  'request': 'Extra towels',
+                  'reservation_id': 'one',
+                  'version': 2,
+                },
+            ],
+            'night-audits' => [
+              for (final current in [true, false])
+                {
+                  'id': current.toString(),
+                  'state': 'READY',
+                  'business_date': '2026-02-01',
+                  'snapshot_digest': 'audit',
+                  'can_request_close': current,
+                },
+            ],
+            _ => [],
+          };
+          return send({...assignment.data, 'items': rows});
+        }),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: PropertyWork(log.g, log.user, assignment),
+            ),
+          ),
+        ),
+      );
+      Future<void> tap(String name, {int index = 0}) async {
+        final control = find.text(name).at(index);
+        await tester.ensureVisible(control);
+        await tester.tap(control);
+        await tester.pumpAndSettle();
+      }
+
+      await tap('Manage this property');
+      await tap('Reservations');
+      await tap('Reservations', index: 1);
+      expect(find.text('Guest request · Suite 3'), findsOneWidget);
+      expect(
+        find.text('Recommend a folio correction · Suite 4'),
+        findsOneWidget,
+      );
+      expect(find.text('Recommend a folio correction · Suite 3'), findsNothing);
+      await tap('Guest requests');
+      await tap('SERVICE');
+      await tap('SERVICE', index: 1);
+      expect(find.text('Update guest request'), findsOneWidget);
+      await tap('Night audits');
+      await tap('Night audits', index: 1);
+      await tap('Night audits', index: 2);
+      expect(find.text('Request approval to close 2026-02-01'), findsOneWidget);
+    },
+  );
   test(
     'lost command response recovers the original key across restarts without a second write',
     () async {
@@ -472,7 +778,11 @@ void main() {
     'approved purchase checks exact amount, source version and deadline',
     () {
       final now = DateTime.utc(2027);
-      final m = P167ResultItemsItem({...x.data, 'source_version': 8});
+      final m = P167ResultItemsItem({
+        ...x.data,
+        'source_version': 3,
+        'supply_version': 8,
+      });
       final p = <String, dynamic>{
         'listing_version': 3,
         'listing_id': 'part',
@@ -497,6 +807,7 @@ void main() {
         {'amount_minor': 176324},
         {'currency': 'EUR'},
         {'source_version': 9},
+        {'source_version': 3},
         {'deadline': '2027-01-01T00:00:00Z'},
       ]) {
         expect(

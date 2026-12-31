@@ -43,9 +43,8 @@ export function focusLesson(step: string) {
   el.focus({ preventScroll: true });
   el.scrollIntoView({
     block: "center",
-    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? "instant"
-      : "smooth",
+    // Keep the next control stationary when the user returns to the guide.
+    behavior: "instant",
   });
   return true;
 }
@@ -109,6 +108,7 @@ export async function verifyVisit(
     if (
       page.items.some(
         (t) =>
+          (t.firm_id || "") === firm &&
           t.assignee_id === actor &&
           (inspection
             ? t.kind === "INSPECTION" && !!t.completed_at
