@@ -349,7 +349,7 @@ func (m *Module) requestService(w http.ResponseWriter, r *http.Request) {
 			}
 			return domainkit.Change{}, err
 		}
-		if in.ExpectedVersionID != nil && (in.ExpectedVersionID.String() != version || in.Currency != currency) {
+		if in.Currency != currency || (in.ExpectedVersionID != nil && in.ExpectedVersionID.String() != version) {
 			return domainkit.Change{}, apperrors.Conflict("VERSION_CONFLICT", "The active agreement or quoted currency changed. Review the current terms.")
 		}
 		if in.AmountMinor <= 0 || !validCurrency(in.Currency) || len(strings.TrimSpace(in.Description)) < 3 {

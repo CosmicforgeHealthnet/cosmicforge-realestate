@@ -336,6 +336,14 @@ func TestPriceOnlyAmendment(t *testing.T) {
 	propose := func(key string) domaintest.Response {
 		return k.Actor(mgr, "POST", path+"/amendment-request", key, map[string]any{"effective_on": time.Now().UTC().Format("2006-01-02"), "reason": "Use published price"})
 	}
+	history := k.Actor(mgr, "GET", "/agreements/"+agID+"/versions", "", nil)
+	statuses := map[string]int{}
+	for _, v := range history.Items() {
+		statuses[v.(map[string]any)["status"].(string)]++
+	}
+	if statuses["CURRENT"] != 1 || statuses["REJECTED"] != 1 || statuses["SUPERSEDED"] < 1 {
+		t.Fatalf("agreement history %d %v", history.Status, statuses)
+	}
 	revise := k.Actor(mgr, "POST", "/price-books/"+book+"/versions", "new-rule", map[string]any{"rule": map[string]any{"model": "FIXED_PER_UNIT", "currency": "NGN", "interval": "MONTHLY", "unit_amount_minor": 9_000_000}})
 	if revise.Status != 201 {
 		t.Fatalf("revision %d %s", revise.Status, revise.Raw)

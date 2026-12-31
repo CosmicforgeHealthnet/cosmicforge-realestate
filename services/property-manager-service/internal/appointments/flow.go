@@ -817,6 +817,7 @@ func (m *Module) listVersionsManager(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	type version struct {
+		Status    string          `json:"status"`
 		ID        ids.ID          `json:"id"`
 		Number    int             `json:"number"`
 		QuoteID   ids.ID          `json:"quote_id"`
@@ -824,7 +825,14 @@ func (m *Module) listVersionsManager(w http.ResponseWriter, r *http.Request) {
 		Terms     json.RawMessage `json:"terms"`
 		CreatedAt time.Time       `json:"created_at"`
 	}
-	rows, err := m.rt.Pool.Query(r.Context(), `SELECT id,number,quote_id,digest,terms,created_at FROM agreement_versions WHERE agreement_id=$1 ORDER BY number`, id)
+	rows, err := m.rt.Pool.Query(r.Context(), `SELECT v.id,v.number,v.quote_id,v.digest,v.terms,v.created_at,
+ CASE WHEN v.id=g.current_version_id THEN 'CURRENT'
+ WHEN x.state IS NULL OR x.state='EFFECTIVE' THEN 'SUPERSEDED'
+ WHEN x.state IN ('DRAFT','QUOTED','ACCEPTED_BY_PARTIES','PENDING_SOURCE') AND x.expires_at<=now() THEN 'EXPIRED'
+ ELSE x.state END
+ FROM agreement_versions v JOIN management_agreements g ON g.id=v.agreement_id
+ LEFT JOIN agreement_amendments x ON x.proposed_version_id=v.id AND x.agreement_id=v.agreement_id
+ WHERE v.agreement_id=$1 ORDER BY v.number`, id)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
@@ -833,11 +841,15 @@ func (m *Module) listVersionsManager(w http.ResponseWriter, r *http.Request) {
 	out := []version{}
 	for rows.Next() {
 		var v version
-		if err = rows.Scan(&v.ID, &v.Number, &v.QuoteID, &v.Digest, &v.Terms, &v.CreatedAt); err != nil {
+		if err = rows.Scan(&v.ID, &v.Number, &v.QuoteID, &v.Digest, &v.Terms, &v.CreatedAt, &v.Status); err != nil {
 			domainkit.Fail(w, r, err)
 			return
 		}
 		out = append(out, v)
+	}
+	if err = rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
 	}
 	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
 }

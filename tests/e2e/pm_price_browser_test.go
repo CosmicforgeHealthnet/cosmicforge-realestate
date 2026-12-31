@@ -29,6 +29,15 @@ func TestPropertyManagerPriceBrowserRealProcess(t *testing.T) {
 			}
 			return time.Now().UTC().Format("2006-01-02")
 		}},
+		{"reject", func() string {
+			if g := agreement(); g["digest"] != original["digest"] || g["open_amendment_id"] != nil {
+				t.Fatal("rejection changed the agreement")
+			}
+			if amendment := firstItem(t, m.pm("GET", path+"/amendments", nil)); amendment == nil || amendment["state"] != "REJECTED" {
+				t.Fatal("missing rejected proposal")
+			}
+			return ""
+		}},
 		{"sign", func() string {
 			g := agreement()
 			if g["digest"] != original["digest"] || g["open_amendment_id"] == nil {
@@ -57,6 +66,41 @@ func TestPropertyManagerPriceBrowserRealProcess(t *testing.T) {
 				t.Fatal("new price was not effective with original term")
 			}
 			return ""
+		}},
+		{"extra", func() string {
+			g := agreement()
+			var found int
+			for _, row := range dataMap(t, m.pm("GET", "/fees", nil), 200)["items"].([]any) {
+				ob := row.(map[string]any)
+				if ob["charge_type"] != "ADDITIONAL_SERVICE" {
+					continue
+				}
+				found++
+				if ob["agreement_id"] != m.agreementID || ob["agreement_version_id"] != g["current_version_id"] || ob["amount_minor"] != float64(250050) || ob["currency"] != "NGN" || ob["state"] != "AWAITING_APPROVAL" {
+					t.Fatal("unapproved service fee diverged")
+				}
+			}
+			if found != 1 {
+				t.Fatalf("expected one additional fee, got %d", found)
+			}
+			return ""
+		}},
+		{"retire", func() string {
+			g := agreement()
+			if g["state"] != "ACTIVE" || g["version_number"] != float64(3) || g["terms"].(map[string]any)["price"].(map[string]any)["total_minor"] != float64(5200000) {
+				t.Fatal("retiring published charges changed signed terms")
+			}
+			if pkg := firstItem(t, m.pm("GET", "/packages", nil)); pkg == nil || pkg["state"] != "RETIRED" {
+				t.Fatal("package was not retired")
+			}
+			return ""
+		}},
+		{"notice", func() string {
+			g := agreement()
+			if g["state"] != "ACTIVE" || g["termination_requested_by"] != "MANAGER" || g["termination_effective_on"] != time.Now().UTC().AddDate(0, 0, 30).Format("2006-01-02") {
+				t.Fatal("notice should leave access subject to the source during the notice period")
+			}
+			return g["termination_effective_on"].(string)
 		}},
 	})
 }

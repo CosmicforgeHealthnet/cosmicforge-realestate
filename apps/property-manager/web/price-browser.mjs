@@ -86,6 +86,22 @@ try {
   await expect(calculation).toContainText(/50,000\.00/);
   await page.getByText("Propose a price or term change").click();
   await page.locator("details[open] input[name=day]:visible").fill(day);
+  const withdrawn = "Check scope before changing the monthly rate";
+  await page
+    .locator("details[open] textarea[name=reason]:visible")
+    .fill(withdrawn);
+  await submit("P005", "Request amendment", true);
+  await page.getByText(withdrawn, { exact: true }).first().click();
+  await page
+    .getByLabel("Reason", { exact: true })
+    .fill("Do not change these signed terms yet.");
+  await submit("P009", "Reject amendment", true);
+  await page.getByText("Rejected", { exact: true }).first().waitFor();
+  await expect(button("Accept amendment")).toHaveCount(0);
+  await review("reject");
+  await click("Current terms");
+  await page.getByText("Propose a price or term change").click();
+  await page.locator("details[open] input[name=day]:visible").fill(day);
   const reason = "Apply the revised monthly rate";
   await page
     .locator("details[open] textarea[name=reason]:visible")
@@ -106,21 +122,80 @@ try {
     });
   await consent.check();
   await submit("P008", "Accept amendment", true);
-  await page.getByText("Amendment 1", { exact: true }).waitFor();
+  await page.getByText("Amendment 2", { exact: true }).waitFor();
   await expect(button("Accept amendment")).toHaveCount(0);
   await review("sign");
   step = "check effective version and history";
   await click("Current terms");
   await page.reload();
-  await page.getByText("Version 2", { exact: true }).waitFor();
+  await page.getByText("Version 3", { exact: true }).waitFor();
   await expect(calculation).toContainText(/52,000\.00/);
+  await expect(
+    page.locator("summary").filter({ hasText: /Version 2 · Rejected/ }),
+  ).toBeVisible();
+  await expect(
+    page.locator("summary").filter({ hasText: /Version 3 · Current/ }),
+  ).toBeVisible();
   await page
     .locator("summary")
-    .filter({ hasText: /Version 1 ·/ })
+    .filter({ hasText: /Version 1 · Superseded/ })
     .click();
   await expect(
     page.locator("details[open]").filter({ hasText: "Version 1" }).first(),
   ).toContainText(/50,000\.00/);
+  step = "separate fee";
+  await click("Finance");
+  await page
+    .getByText("Request an additional service fee", { exact: true })
+    .click();
+  await page
+    .locator("section[data-guide=P002] summary")
+    .filter({ hasText: "Long-let management" })
+    .click();
+  const work = "After-hours inspection and report";
+  await page.getByLabel("Work provided").fill(work);
+  await page.getByLabel("Amount in NGN").fill("2500.50");
+  await submit("P071", "Request fee", true);
+  await page.getByText("Fee details", { exact: true }).waitFor();
+  await page.getByText(work, { exact: true }).first().waitFor();
+  await page.getByText("Awaiting approval", { exact: true }).first().waitFor();
+  await expect(page.locator("section[data-guide=P072]")).toContainText(
+    /2,500\.50/,
+  );
+  if (process.env.PM_REVIEW_DIR)
+    await page.screenshot({
+      path: process.env.PM_REVIEW_DIR + "/pm-extra-fee.png",
+      fullPage: true,
+    });
+  await review("extra");
+  step = "retire future prices";
+  await click("Practice");
+  await submit("P176", "Retire price book", true);
+  await page.getByText("Retired", { exact: true }).first().waitFor();
+  await submit("P160", "Retire package", true);
+  await expect(button("Retire package")).toHaveCount(0);
+  await review("retire");
+  await click("Appointments");
+  await page
+    .locator("section[data-guide=P002]")
+    .getByRole("button", { name: /Owner · .*Active/i })
+    .first()
+    .click();
+  await page.getByText("Version 3", { exact: true }).waitFor();
+  await expect(calculation).toContainText(/52,000\.00/);
+  await page
+    .locator("summary")
+    .filter({ hasText: "Give termination notice" })
+    .click();
+  await page
+    .locator("details[open] textarea[name=reason]:visible")
+    .fill("Concluding the agreed period of management.");
+  await submit("P010", "Give termination notice", true);
+  const effective = await review("notice");
+  await page
+    .getByText("Termination on " + effective, { exact: true })
+    .waitFor();
+  await expect(button("Give termination notice")).toHaveCount(0);
   await click("Sign out");
   await page.getByText("Welcome back").waitFor();
   console.log(JSON.stringify(seen));

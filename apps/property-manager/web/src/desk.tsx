@@ -2530,7 +2530,8 @@ function Agreement({
                   {(v) => (
                     <details key={v.id}>
                       <summary>
-                        Version {v.number} · {date(v.created_at)}
+                        Version {v.number} · {label(v.status)} ·{" "}
+                        {date(v.created_at)}
                       </summary>
                       <ReviewTerms terms={v.terms} />
                       <p>{v.digest}</p>

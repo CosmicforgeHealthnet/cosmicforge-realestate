@@ -490,7 +490,7 @@ class _ContractsState extends State<ContractsPanel> {
                   list.items.map(
                     (v) => ExpansionTile(
                       title: Text(
-                        "Version ${v.number} · ${when(v.created_at)}",
+                        "Version ${v.number} · ${title(v.status)} · ${when(v.created_at)}",
                       ),
                       children: [
                         _terms(v.terms.data),

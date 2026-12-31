@@ -4886,6 +4886,7 @@ class P011ResultItemsItem {
   String get id => data['id'] as String;
   int get number => data['number'] as int;
   String get quote_id => data['quote_id'] as String;
+  String get status => data['status'] as String;
   P011ResultItemsItemTerms get terms => P011ResultItemsItemTerms(data['terms'] as Json);
 }
 class P011Result {

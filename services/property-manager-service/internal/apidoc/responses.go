@@ -583,7 +583,7 @@ func success(rt api.Route) schema {
 	case "/account/closure":
 		return obj(schema{"id": id, "state": str, "blockers": nullable(array(str)), "retention": str})
 	case "/agreements/{agreement_id}/versions":
-		return obj(schema{"items": array(obj(schema{"id": id, "number": n, "quote_id": id, "digest": str, "terms": agreementTerms(), "created_at": timestamp}))})
+		return obj(schema{"items": array(obj(schema{"id": id, "number": n, "quote_id": id, "digest": str, "terms": agreementTerms(), "created_at": timestamp, "status": api.Enum("CURRENT", "SUPERSEDED", "DRAFT", "QUOTED", "ACCEPTED_BY_PARTIES", "PENDING_SOURCE", "REJECTED", "EXPIRED", "CANCELLED")}))})
 	case "/consents":
 		return obj(schema{"items": array(obj(schema{"purpose": str, "granted": boolean, "source": nullable(str), "recorded_at": nullable(timestamp)}))})
 	case "/directory/{profile_id}/availability":

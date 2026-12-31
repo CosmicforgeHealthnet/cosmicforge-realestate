@@ -11074,6 +11074,20 @@
                                 "format": "uuid",
                                 "type": "string"
                               },
+                              "status": {
+                                "enum": [
+                                  "CURRENT",
+                                  "SUPERSEDED",
+                                  "DRAFT",
+                                  "QUOTED",
+                                  "ACCEPTED_BY_PARTIES",
+                                  "PENDING_SOURCE",
+                                  "REJECTED",
+                                  "EXPIRED",
+                                  "CANCELLED"
+                                ],
+                                "type": "string"
+                              },
                               "terms": {
                                 "properties": {
                                   "amendment": {
@@ -11667,6 +11681,7 @@
                               "id",
                               "number",
                               "quote_id",
+                              "status",
                               "terms"
                             ],
                             "type": "object"
