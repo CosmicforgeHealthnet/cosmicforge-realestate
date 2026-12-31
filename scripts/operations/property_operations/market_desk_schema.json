@@ -341,9 +341,11 @@
     },
     "functions": {
       "market_customer_actions_fixed()": "35891b2dfaef7a5318a3a351ba09d3cf286bcc025db0b7f7351e0f8afaa6a539",
-      "market_customer_records(text)": "514bb644fd77058418a680c986bf6d5295191cb43e8d594386b459e78f92eb3b"
+      "market_customer_records(text)": "514bb644fd77058418a680c986bf6d5295191cb43e8d594386b459e78f92eb3b",
+      "market_payables(uuid)": "d264022e886df3c5e676c299bc0a41ef16d12dc07551d114f49c0fd5dbf65bea"
     },
     "new": {
+      "customer_collections": "030065cb392a2aa22a79e7091ec7af319ef213e614a37f02a1ca3c6c3e4ee5c6",
       "market_customer_actions": "230a4032d7ce11834d0bb928cf559f4763d7c70fd3495a5c6027a33cfbd2f788",
       "market_offer_checks": "e0ae0b9187db38bca62fc66417375bd4526f7aef0e944723820d82f9635bb711",
       "market_offers": "f62a1addca74c0747e91d4781a3e681ac67980aa59020d28a934e4bb1b1992c3",
@@ -497,7 +499,22 @@
         }
       }
     },
-    "functions": {},
-    "new": {}
+    "functions": {
+      "guard_ended_collection()": "cc7eeacd950780c60caa3d68417468634260ec56beef56b7ffd6990dbc0c260e"
+    },
+    "new": {
+      "customer_collections": "504ed333e8d5a044312717488674f90a031894681755b488207b23dce686c06e",
+      "ended_collections": "02bb6bf33765d5107aa54f553b31428756218b7a26c41892afe353fbb30abec5"
+    },
+    "replaced": {
+      "guard_core_business_binding()": [
+        "4b3f4e98592317f3f2753b9b285201bc2f4c9d4c524a01d5fb1210392510fe99",
+        "42146149789ea294065d1c7cd47d17ac19a154e2437298061234d9f22665eabd"
+      ],
+      "guard_financial_core_collection()": [
+        "34e4aef7fae354c761aee243d0f3387d709379b05aba26647cde37de5dbfeed0",
+        "29b8f1b98a9900ff03fa35157fd964969a7564c7150e8dcc99f396f32b1a4331"
+      ]
+    }
   }
 }

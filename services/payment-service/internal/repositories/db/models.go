@@ -61,6 +61,14 @@ type BeneficiaryAuthority struct {
 	CreatedAt     time.Time
 }
 
+type CollectionCheck struct {
+	IntentID      ids.ID
+	Checks        int32
+	LastErrorCode pgtype.Text
+	NextAt        time.Time
+	UpdatedAt     time.Time
+}
+
 type CollectionReceipt struct {
 	ReceiptID         ids.ID
 	ProviderAccountID ids.ID

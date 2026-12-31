@@ -2411,6 +2411,12 @@
     },
     {
       "service": "payment-service",
+      "name": "opened-payment-pages",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "payment-service",
       "name": "payment-intents",
       "module": "payments",
       "permission": "payments.read"
@@ -2735,6 +2741,12 @@
     },
     {
       "service": "property-operations-service",
+      "name": "company-customer-payments",
+      "module": "payments",
+      "permission": "payments.read"
+    },
+    {
+      "service": "property-operations-service",
       "name": "company-disputes",
       "module": "disputes",
       "permission": "disputes.read"
@@ -2882,6 +2894,12 @@
       "name": "owner-audit-events",
       "module": "audit",
       "permission": "audit.read"
+    },
+    {
+      "service": "property-operations-service",
+      "name": "owner-customer-payments",
+      "module": "payments",
+      "permission": "payments.read"
     },
     {
       "service": "property-operations-service",

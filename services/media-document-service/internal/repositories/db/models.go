@@ -102,6 +102,15 @@ type MediaCaseHold struct {
 	ReleasedAt    *time.Time
 }
 
+type MediaCopy struct {
+	StorageKey string
+	MediaID    ids.ID
+	Size       string
+	Marked     bool
+	ExpiresAt  *time.Time
+	CreatedAt  time.Time
+}
+
 type MediaObject struct {
 	MediaID              ids.ID
 	OwnerDomain          string

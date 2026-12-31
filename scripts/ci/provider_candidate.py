@@ -24,7 +24,7 @@ GATEWAY = "api-gateway"
 IMAGES = {GATEWAY, *OWNERS}
 DIGESTS = {name.upper().replace("-", "_") + "_DIGEST" for name in IMAGES}
 MODULES = {"shared/go", "gateway/api-gateway", *("services/" + name for name in OWNERS)}
-SUITES = ("ownesto", "platform", "professional", "provider")
+SUITES = ("manager", "ownesto", "platform", "professional", "provider")
 CARRIER_PACKAGE = "services/vendor-artisan-service/internal/usecases"
 CARRIER_TEST = "TestCarrierFixtureIsolation"
 LOGS = {f"backend-tests-{index}" for index in range(12)} | {"backend-tests-e2e-" + s for s in SUITES}
@@ -42,6 +42,8 @@ def suite_of(test):
         return "ownesto"
     if re.match(r"^Test(Vendor|Provider|CombinedCheckout)", test):
         return "provider"
+    if re.match(r"^Test(PropertyManager|PMJ|PMGateway)", test):
+        return "manager"
     return "professional" if test.startswith("TestProfessional") else "platform"
 
 
@@ -82,7 +84,7 @@ def layout(root):
     for wf, job in (("backend", "lint"), ("security", "govulncheck")):
         checks = matrix(wf, job, "module")
         require(len(checks) == 13 and set(checks) == MODULES | {"tests/e2e"}, "Incomplete module checks")
-    require(sorted(matrix("backend", "processes", "suite")) == list(SUITES), "Expected all four process suites")
+    require(sorted(matrix("backend", "processes", "suite")) == list(SUITES), "Expected all five process suites")
     processes = yaml.safe_load((root / ".github/workflows/backend.yml").read_text(encoding="utf-8"))["jobs"]["processes"]
     switch = "CF_E2E_PROPERTY_OPERATIONS"
     require(processes.get("env", {}).get(switch) == "1" and all(

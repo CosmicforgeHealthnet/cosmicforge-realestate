@@ -31,11 +31,11 @@ ADDED = {
     "BUSINESS": {"business_accounts": {"person_id": "IS NULL"}, "organisations": {"platform_hold": "=''"},
                  "listings": {"platform_hold": "=false"}},
 }
-# PostgreSQL 18 catalogue delta for owner 45 and business 61–62, reviewed against
+# PostgreSQL 18 catalogue delta for owner 45–46 and business 61–63, reviewed against
 # the origin migrations on a fresh isolated database. Keep this independent
 # of the upgraded database, including index predicates and validation flags.
 MARKET = json.loads((HERE / "market_desk_schema.json").read_text(encoding="utf-8"))
-NEW = {"OWNER": {"account_recoveries"}, "BUSINESS": {"platform_decisions", *MARKET["BUSINESS"]["new"]}}
+NEW = {"OWNER": {"account_recoveries", *MARKET["OWNER"]["new"]}, "BUSINESS": {"platform_decisions", *MARKET["BUSINESS"]["new"]}}
 
 
 def check_market_tables(before, after, changes):
@@ -66,7 +66,13 @@ def structure(origin, before, after):
         body = functions.pop(name, "")
         if digest(body.replace("\r\n", "\n")) != fingerprint:
             raise ValueError(f"{origin}: unexpected market function definition for {name}")
-    if functions != before["function"]:
+    expected = dict(before["function"])
+    for name, versions in market.get("replaced", {}).items():
+        # Both the text that was replaced and the text that replaced it are reviewed.
+        found = [digest(side.pop(name, "").replace("\r\n", "\n")) for side in (expected, functions)]
+        if found != versions:
+            raise ValueError(f"{origin}: unexpected replacement of {name}")
+    if functions != expected:
         raise ValueError(f"{origin}: unexpected function change")
     for kind in ("type", "extension"):
         if before[kind] != after[kind]:

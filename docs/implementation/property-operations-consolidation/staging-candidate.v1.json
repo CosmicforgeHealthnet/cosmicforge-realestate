@@ -57,6 +57,7 @@
       "backend-tests-7": "services/marketplace-service",
       "backend-tests-8": "services/property-manager-service",
       "backend-tests-9": "services/vendor-artisan-service",
+      "backend-tests-e2e-manager": "manager",
       "backend-tests-e2e-ownesto": "ownesto",
       "backend-tests-e2e-platform": "platform",
       "backend-tests-e2e-professional": "professional",

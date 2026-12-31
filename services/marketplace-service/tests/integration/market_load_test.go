@@ -82,7 +82,7 @@ SELECT overlay(gen_random_uuid()::text placing '7' from 15 for 1)::uuid,source,g
 	for _, q := range queries {
 		start := time.Now()
 		m.get(accounts[0], "/properties/search?"+q, 200)
-		t.Log(fmt.Sprintf("one at a time %-90s %s", q, time.Since(start).Round(time.Millisecond)))
+		t.Logf("one at a time %-90s %s", q, time.Since(start).Round(time.Millisecond))
 	}
 	run("search", 800*time.Millisecond, func(n int) string { return "/properties/search?" + queries[n%len(queries)] })
 	run("dashboard", 1500*time.Millisecond, func(int) string { return "/home" })

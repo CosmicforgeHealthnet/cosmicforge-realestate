@@ -48,6 +48,14 @@ OWNER_CONTRACT = r'''	var spec struct {
 			candidate[name] = 0
 		}
 	}
+	// Reads for the appointed manager. The Owner extension test
+	// (origins/owner/internal/apidoc) compares both with their own contract.
+	for _, name := range []string{
+		"GET /internal/v1/owner/managed/properties/{property_id}/controls",
+		"GET /internal/v1/owner/managed/properties/{property_id}/reservations",
+	} {
+		candidate[name] = 0
+	}
 	var legacy []testkit.Route
 	for _, r := range routes {
 		name := r.Method + " " + strings.TrimSuffix(r.Path, "/")
@@ -65,6 +73,26 @@ OWNER_CONTRACT = r'''	var spec struct {
 	return legacy'''
 
 
+# Whoever screened an application no longer decides it, even with the approval
+# of the organisation. The archived test let one manager do both. Now the same
+# person is refused and a colleague, whom the signed command names, decides.
+SAME_MANAGER = '''	if st, raw := send("APPLICATION_DECIDE", decide, &approvalID); st != 201 || state() != "APPROVED" {
+'''
+DISTINCT_MANAGER = '''	if st, raw := send("APPLICATION_DECIDE", decide, &approvalID); st != 403 || state() != "SCREENING" {
+		t.Fatalf("the reviewer decided %d %s", st, raw)
+	}
+	reviewer := send
+	send = func(action string, payload map[string]any, approval *ids.ID) (int, []byte) {
+		if approval == nil {
+			return reviewer(action, payload, approval)
+		}
+		return c.rootCall("/internal/v1/business-supply/delegated-commands", map[string]any{"command_id": ids.New(), "account_id": mgr, "performed_by": ids.New(),
+			"assignment_id": a.ID, "property_id": c.property.ID, "action": action, "capability": "residential:write", "payload": payload,
+			"digest": commandDigest(action, a.ID, payload), "approval_request_id": *approval}, auth)
+	}
+''' + SAME_MANAGER
+
+
 def adapt(origin, name, original):
     text = port.adapt(origin, name, original, None)
     text = passwordless.adapt(origin, name, text)
@@ -78,6 +106,10 @@ def adapt(origin, name, original):
     else:
         if name in {"commercial_catalogue_test.go", "partner_webhooks_test.go", "reservation_database_security_test.go"}:
             text = replace(text, '"../../../..', '"../../../../../..')
+        if name == "delegated_commands_test.go":
+            text = replace(text, SAME_MANAGER, DISTINCT_MANAGER)
+        if name == "annex_d_upgrade_test.go":
+            text = replace(text, "len(domains) != 72 { // 71 + viewing (00046)", "len(domains) != 73 { // 71 + viewing (00046) + market_offers (00061)")
         # These restricted roles share the handler's private fixture. Translate
         # only its two grants. Keep the specific REVOKEs and the standalone
         # public-schema migration and deployment ACL fixtures intact.

@@ -243,7 +243,7 @@ def workflow_plan():
         modules = matrix(workflow, job, "module")
         require(set(modules) == set(checks) | {"tests/e2e"} and len(modules) == len(checks) + 1,
                 "lint or security scope mismatch")
-    require(sorted(suites) == ["ownesto", "platform", "professional", "provider"], "real-process inventory changed")
+    require(sorted(suites) == ["manager", "ownesto", "platform", "professional", "provider"], "real-process inventory changed")
     projected = checks
     return {"source_images": sorted(current), "mixed_release_allowed": False,
             "projected_image_sources": [d for d in images if d["component"] in FINAL_IMAGES],

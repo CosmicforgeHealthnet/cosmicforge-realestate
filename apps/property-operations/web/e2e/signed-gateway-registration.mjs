@@ -188,15 +188,17 @@ try {
   await button("Save property draft").click();
   await wait(heading("Ownesto Browser Test Apartment"));
   const throughGateway = async (label, action) => {
+    // Read the body as soon as it arrives. The browser may drop it afterwards.
     const [response] = await Promise.all([
-      page.waitForResponse(r => new URL(r.url()).pathname === "/api/ownesto/" + action),
+      page.waitForResponse(r => new URL(r.url()).pathname === "/api/ownesto/" + action)
+        .then(async r => ({ status: r.status(), body: r.ok() ? await r.json() : null })),
       button(label).click(),
     ]).catch(error => {
       // Only include the static action key. Browser traces can contain private fields.
       throw new Error(action + " did not complete (" + error.name + ")");
     });
-    assert.equal(response.status(), 200, action + " did not return a confirmed result");
-    return response.json();
+    assert.equal(response.status, 200, action + " did not return a confirmed result");
+    return response.body;
   };
   await button("Edit property").click();
   await page.getByLabel("Year built").fill("2019");

@@ -212,7 +212,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [provider, professional, platform, ownesto]
+        suite: [provider, professional, platform, manager, ownesto]
     services:
       postgres:
         image: postgres:16-alpine
@@ -243,11 +243,11 @@ jobs:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: bash "$GITHUB_WORKSPACE/scripts/ci/postgres-clients.sh"
       - uses: actions/setup-node@v4
-        if: matrix.suite == 'ownesto' || matrix.suite == 'platform'
+        if: matrix.suite == 'ownesto' || matrix.suite == 'manager'
         with:
           node-version: '24'
-      - name: Prepare the manager browser harness required by the platform suite
-        if: matrix.suite == 'platform'
+      - name: Prepare the manager browser harness
+        if: matrix.suite == 'manager'
         working-directory: apps/property-manager/web
         run: |
           npm ci
@@ -255,7 +255,7 @@ jobs:
           npx playwright install --with-deps chromium
           echo "CF_E2E_PM_BROWSER=1" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
-        if: matrix.suite == 'ownesto' || matrix.suite == 'platform'
+        if: matrix.suite == 'ownesto' || matrix.suite == 'manager'
         with:
           distribution: temurin
           java-version: '21'
@@ -268,7 +268,7 @@ jobs:
           npx playwright install --with-deps chromium
           echo "CF_E2E_OWNESTO_BROWSER=1" >> "$GITHUB_ENV"
       - name: Prepare a disposable Android device for this suite
-        if: matrix.suite == 'ownesto' || matrix.suite == 'platform'
+        if: matrix.suite == 'ownesto' || matrix.suite == 'manager'
         env:
           SUITE: ${{ matrix.suite }}
         run: |
@@ -280,7 +280,7 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           export ANDROID_AVD_HOME="$RUNNER_TEMP/ownesto-avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          if [[ "$SUITE" == 'platform' ]]; then
+          if [[ "$SUITE" == 'manager' ]]; then
             avd=ownesto_pm_test
             app=property-manager
             gateway=PM_GATEWAY=http://127.0.0.1:45872
@@ -326,19 +326,21 @@ jobs:
           set -o pipefail
           if [[ "${{ matrix.suite }}" == "ownesto" ]]; then
             adb -s "$OWNESTO_ANDROID_TEST_SERIAL" get-state | grep -Fx device
-          elif [[ "${{ matrix.suite }}" == "platform" ]]; then
+          elif [[ "${{ matrix.suite }}" == "manager" ]]; then
             adb -s "$PM_TEST_EMULATOR" get-state | grep -Fx device
           fi
           # Enumerate before selection. Listing alone needs no service binaries.
           CF_TEST_POSTGRES_URL="" go test -race -list '^(Test|Example|Fuzz)' -json ./... > test-inventory.jsonl
           suite="${{ matrix.suite }}"
           provider='Vendor|Provider|CombinedCheckout'
+          manager='PropertyManager|PMJ|PMGateway'
           timeout=60m
           case "$suite" in
             provider) pattern="^Test($provider)"; selector="-run=$pattern"; timeout=90m ;;
             professional) pattern='^TestProfessional'; selector="-run=$pattern" ;;
             ownesto) pattern='^TestOwnesto'; selector="-run=$pattern" ;;
-            platform) pattern="^Test($provider|Professional|Ownesto)"; selector="-skip=$pattern" ;;
+            manager) pattern="^Test($manager)"; selector="-run=$pattern"; timeout=90m ;;
+            platform) pattern="^Test($provider|$manager|Professional|Ownesto)"; selector="-skip=$pattern" ;;
           esac
           go test -race -count=1 -timeout="$timeout" -v -json "$selector" ./... | tee test-results.jsonl
           python3 ../../scripts/ci/check-process-tests.py "$suite" "$pattern"
