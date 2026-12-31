@@ -66,6 +66,7 @@ class _ToolSheetState extends State<ToolSheet> {
     WorkspaceTool.reports => Icons.analytics_outlined,
     WorkspaceTool.professionals => Icons.work_outline,
     WorkspaceTool.settings => Icons.settings_outlined,
+    WorkspaceTool.disputes => Icons.gavel_outlined,
     WorkspaceTool.rights => Icons.people_outline,
     WorkspaceTool.transfers => Icons.swap_horiz_outlined,
     WorkspaceTool.sales => Icons.sell_outlined,

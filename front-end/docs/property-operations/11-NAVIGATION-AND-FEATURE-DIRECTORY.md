@@ -71,3 +71,5 @@ Sales is in the personal All tools directory on both clients and the personal we
 Ownership transfers is a personal tool reachable directly from web navigation and the searchable All tools directory in both clients. Filter pending or active properties and move between server pages.
 
 The personal All tools directory includes Co-ownership and consent on both platforms. Web users can also open it in workspace navigation.
+
+Disputes is in the personal navigation and All tools directory. Search terms include safety, case, evidence and fraud.

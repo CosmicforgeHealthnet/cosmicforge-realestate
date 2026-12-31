@@ -19,6 +19,7 @@ part 'sale_room.dart';
 part 'closing.dart';
 part 'transfers.dart';
 part 'rights.dart';
+part 'disputes.dart';
 part 'utility_ledger.dart';
 part 'service_charges.dart';
 part 'repair_controls.dart';

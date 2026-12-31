@@ -2176,3 +2176,32 @@ test("owner privacy separates notice decisions and verified data requests",async
  await button("Close privacy details").click();
  await expect(page.getByText(/Requester confirmed/)).toHaveCount(0);
 });
+
+test("dispute evidence and withdrawal remain bound to the selected personal case",async({page},run)=>{
+ const button=(name:string)=>page.getByRole("button",{name,exact:true});
+ const check=()=>page.getByLabel("I confirm this case action").check();
+ await enter(page);await confirm(page);
+ await page.getByRole("button",{name:/^Personal Personal/}).click();
+ await button("Maybe later").click();
+ await button("Disputes").click();
+ await expect(page.getByText("No disputes match this view.")).toBeVisible();
+ await button("New dispute").click();
+ await page.getByRole("combobox",{name:"Property",exact:true}).selectOption({index:1});
+ await page.getByRole("combobox",{name:"Issue category"}).selectOption("SAFETY");
+ await page.getByLabel("What happened?").fill("A damaged stair rail was reported.");
+ await check();await button("Confirm open dispute").click();
+ await expect(page.getByText("Priority review",{exact:true})).toBeVisible();
+ await button("Add information").click();
+ await check();await button("Confirm add information").click();
+ await expect(page.getByText("Add a note or a document.")).toBeVisible();
+ await page.getByLabel("Additional information").fill("The affected area is now closed.");
+ await button("Confirm add information").click();
+ await expect(page.getByText("The affected area is now closed.")).toBeVisible();
+ await capture(page,run.project.name+"-dispute");
+ await button("Withdraw dispute").click();await check();await button("Confirm withdraw dispute").click();
+ await expect(page.getByRole("heading",{name:"Safety · Withdrawn"})).toBeVisible();
+ await expect(button("Add information")).toHaveCount(0);
+ await button("All disputes").click();
+ await page.getByRole("combobox",{name:"Case status"}).selectOption("OPEN");
+ await expect(page.getByText("No disputes match this view.")).toBeVisible();
+});

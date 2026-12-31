@@ -64,6 +64,7 @@ part 'claims_gateway.dart';
 part 'sale_gateway.dart';
 part 'title_gateway.dart';
 part 'rights_gateway.dart';
+part 'dispute_gateway.dart';
 part 'tenancy_gateway.dart';
 part 'deposit.dart';
 part 'tenancy_notice.dart';

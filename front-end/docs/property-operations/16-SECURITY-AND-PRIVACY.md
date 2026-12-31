@@ -91,3 +91,5 @@ Opening can suspend related activity. Check the recipient email twice. The trans
 Parties and votes are checked against the current owner record or addressed pending list before mutation. The primary owner cannot be removed. Co-owner and beneficial owner changes may require re-verification. Users confirm the party, property, authority and decision before submission.
 
 Privacy choices are separate from message delivery preferences. Compare the latest consent before writing. Retain the original notice version for withdrawals. Recheck the request ID, linked report, report type and personal scope before displaying a private export. The data request does not itself close an account.
+
+Dispute evidence is append-only. Check clean media completion and reject duplicate references. Refresh the case before changing it, reject stale versions or closed states, and use idempotency keys for retries. The origin update contract does not offer an atomic If-Match precondition. Reviewer decisions remain service-controlled.

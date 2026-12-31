@@ -113,3 +113,5 @@ Recipient acceptance and evidence submission require signed testing with two eli
 No signed recipient invitation decision or successful multi-owner consent vote. Native co-ownership device checks and wider role coverage remain. Confirm authority evidence with a signed recipient fixture.
 
 Privacy request verification still needs a signed session outside the fresh proof window. Test final export delivery with an authorised fixture. Native device coverage and an approved privacy notice remain open.
+
+J23 still requires native device runs and an authorised operator fixture for the review, request-for-information and final resolution sequence. Direct target references outside the account and property picker need contextual selectors.

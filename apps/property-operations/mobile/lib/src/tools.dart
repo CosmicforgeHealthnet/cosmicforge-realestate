@@ -42,6 +42,12 @@ enum WorkspaceTool {
     "co-owner coownership invitations property consent representatives executor beneficial rights",
     "personal",
   ),
+  disputes(
+    "Disputes",
+    "Raise a concern and track case evidence and decisions",
+    "fraud case evidence safety disputes",
+    "personal",
+  ),
   transfers(
     "Ownership transfers",
     "Open a case, accept an invitation or submit evidence",

@@ -97,3 +97,5 @@ Transfer list and acceptance rely on the current personal account and verified e
 The 30 representative capabilities are generated directly from DelegableCapabilities in the owner's authz/property_rules.go. Run `python scripts/operations/property_operations/frontend_grants.py --check` to detect drift. Owner-only authority, transfer, payout, manager assignment, property archive and sale capabilities cannot be selected. Party changes require owner.sensitive_grant and property ownership management. The backend evaluates co-owner thresholds.
 
 Privacy uses the signed-in personal owner's origin access. ActPrivacyRequest covers records and preferences. ActPrivacyVerify requires step-up. Case decisions belong to operators.
+
+Disputes require personal OWNER context. The service verifies ActAccountDispute and record ownership for existing cases. Creating a property case requires CapDisputesManage on its resolved property. Only personal account and payout targets use ActAccountDispute on creation.

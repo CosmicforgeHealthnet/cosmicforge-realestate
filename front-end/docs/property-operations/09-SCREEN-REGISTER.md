@@ -151,3 +151,5 @@ Personal → Ownership transfers. Received invitations, active property selectio
 Personal → Co-ownership and consent. Verified email role invitations, decisions, paged property list, parties, mandate and authority documents, share and delegation selection, removal, consent history, request and immutable decisions.
 
 Settings → Privacy on both clients shows personal owner consents, expiry, a versioned notice, withdrawal, request list, submission, review, requester verification and linked export status.
+
+Personal → Disputes on both clients includes status filtering, new cases across 15 supported target types, reviewer questions, private evidence history, additional information, withdrawal and decision details. Property selection is paged. Other record types use exact source references, and the account target is resolved on the server.

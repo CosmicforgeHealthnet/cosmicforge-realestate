@@ -49,6 +49,13 @@
     "scope": "personal"
   },
   {
+    "key": "disputes",
+    "title": "Disputes",
+    "detail": "Raise a concern and track case evidence and decisions",
+    "keywords": "fraud case evidence safety disputes",
+    "scope": "personal"
+  },
+  {
     "key": "transfers",
     "title": "Ownership transfers",
     "detail": "Open a case, accept an invitation or submit evidence",

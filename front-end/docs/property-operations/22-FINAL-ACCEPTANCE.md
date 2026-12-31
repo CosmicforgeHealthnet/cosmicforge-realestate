@@ -136,3 +136,5 @@ INTERNAL_BLOCKER_REMAINS. Personal ownership changes checkpoint has 570 web and 
 INTERNAL_BLOCKER_REMAINS. Personal rights checkpoint has 579 web and 580 Flutter mappings, 1,359 unmapped and 359 with some gateway evidence, including refusals.
 
 Six privacy operations connected on both clients, five exercised through the local signed browser workflow. INTERNAL_BLOCKER_REMAINS.
+
+J23 adds four personal operations with signed browser evidence. Also reconciled 34 duplicate application routes using the service route inventory, dispatch tests and professional_work.go. The separate origin scope variants for approval creation and policy evaluation remain open. INTERNAL_BLOCKER_REMAINS.

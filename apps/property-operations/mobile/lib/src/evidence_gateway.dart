@@ -342,7 +342,7 @@ extension EvidenceGateway on Gateway {
                   kind == 'SERVICE_CHARGE' ||
                   kind == 'UTILITY_BILL' ||
                   kind == 'CONVERSATION' ||
-                  kind == 'SALE_EVIDENCE' ||
+                  kind == 'DISPUTE_EVIDENCE' || kind == 'SALE_EVIDENCE' ||
                   kind == 'AGREEMENT' ||
                   kind == 'TENANCY' ||
                   kind == 'PROPERTY_CLAIM')

@@ -1679,6 +1679,42 @@ try {
     assert.equal((await answer.json()).error.code,"NO_CONSENT_REQUIRED");
     await wait(page.getByText(/There are no other principals/));
   }
+  {
+    const current=(await throughGateway("Disputes","case-list")).data;
+    assert.deepEqual(current,[]);
+    const check=()=>page.getByLabel("I confirm this case action").check();
+    await throughGateway("New dispute","owner-properties");
+    await page.getByRole("combobox",{name:"Property",exact:true}).selectOption({index:1});
+    await page.getByRole("combobox",{name:"Issue category"}).selectOption("SERVICE_QUALITY");
+    await page.getByLabel("What happened?").fill("Test only. Check the synthetic handover record.");
+    await check();
+    const opened=(await throughGateway("Confirm open dispute","case-open")).data;
+    assert.equal(opened.status,"OPEN");
+    await wait(button("Add information"));
+    await button("Add information").click();
+    await page.getByLabel("Additional information").fill("Attaching the test handover.");
+    await button("Attach evidence").click();
+    await page.getByLabel("Case document 1").setInputFiles({
+      name:"case-test.pdf",mimeType:"application/pdf",
+      buffer:Buffer.from("%PDF-1.7\n"+("Synthetic case test only ").repeat(120))
+    });
+    for(let i=0;i<30&&await button("Confirm add information").isDisabled();i++){
+      if(await button("Check document status").isVisible())await button("Check document status").click();
+      await delay(500);
+    }
+    await check();
+    const added=(await throughGateway("Confirm add information","case-update")).data;
+    assert.equal(added.id,opened.id);
+    assert.ok(added.evidence.some(e=>e.media_id)&&added.evidence.some(e=>e.note==="Attaching the test handover."));
+    await wait(button("Withdraw dispute"));
+    const refreshed=(await throughGateway("Refresh case","case-read")).data;
+    assert.equal(refreshed.version,added.version);
+    await button("Withdraw dispute").click();await check();
+    const closed=(await throughGateway("Confirm withdraw dispute","case-update")).data;
+    assert.equal(closed.status,"WITHDRAWN");
+    await wait(page.getByRole("heading",{name:/Withdrawn/}));
+    assert.equal(await button("Add information").count(),0);
+  }
   await button("Switch workspace").click();
   await wait(heading("Your workspaces"));
   await button("Create a company").click();

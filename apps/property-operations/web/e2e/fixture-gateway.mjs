@@ -911,6 +911,31 @@ export const fixture=createServer(async (req, res) => {
       res.end(JSON.stringify({data:rows,page:{has_more:false,next_cursor:null}}));
     };
     const propertyPath="/api/v1/owner/properties/"+draft.id;
+    const caseRoot="/api/v1/owner/disputes";
+    if(path===caseRoot||path.startsWith(caseRoot+"/")){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      const created_at="2026-03-01T10:00:00Z";
+      if(req.method!=="GET")assert.ok(req.headers["idempotency-key"]);
+      if(path===caseRoot){
+        if(req.method==="GET"){
+          const status=url.searchParams.get("status");
+          return collection(state.dispute&&(!status||status===state.dispute.status)?[state.dispute]:[]);
+        }
+        assert.equal(input.target_id,draft.id);
+        assert.equal(input.category,"SAFETY");
+        state.dispute={...input,created_at,id:uuid(9343),property_id:draft.id,urgent:true,status:"OPEN",version:1,evidence:[]};
+        return output(201,state.dispute);
+      }
+      const row=state.dispute;
+      assert.ok(row);
+      if(req.method==="GET"){assert.equal(path,caseRoot+"/"+row.id);return output(200,row);}
+      assert.equal(path,caseRoot+"/"+row.id+"/updates");
+      assert.notEqual(row.status,"WITHDRAWN");
+      row.version++;
+      if(input.action==="WITHDRAW"){assert.deepEqual(input,{action:"WITHDRAW"});row.status="WITHDRAWN";row.resolved_at=created_at;}
+      else {assert.equal(input.action,"ADD_INFORMATION");row.evidence.push({note:input.note,created_at,submitted_by:"OWNER"});}
+      return output(200,row);
+    }
     const roleRoot="/api/v1/owner/co-owner-invitations",consentRoot="/api/v1/owner/consents";
     if(path.startsWith(roleRoot)||path.startsWith(consentRoot)||path.startsWith(propertyPath+"/co-owners")||path===propertyPath+"/ownership"||path===propertyPath+"/consents"){
       assert.equal(auth,"Bearer fixture-owner-token");
