@@ -204,21 +204,31 @@ func checkManagerRent(t *testing.T, p *platformEnv, m managedListing, tenancy st
 		lease["rent_minor"] != rent || lease["currency"] != "NGN" || lease["status"] != "PENDING_MOVE_IN" {
 		t.Fatal("Manager did not receive the exact pending annual tenancy")
 	}
-	var source map[string]any
-	testkit.Eventually(t, 30*time.Second, func() bool {
+	owned := func() map[string]any {
+		t.Helper()
 		r := p.asUser(m.tok, "GET", "/api/v1/owner/tenancies/"+tenancy+"/rent-obligations", nil, "")
 		obligations := dataOf[[]map[string]any](t, mustStatus(t, r, 200))
 		if len(obligations) != 1 {
 			t.Fatalf("expected one annual rent obligation, got %d", len(obligations))
 		}
-		source = obligations[0]
-		return source["status"] == "DUE" || source["status"] == "OVERDUE"
+		return obligations[0]
+	}
+	// The rent falls due on the day the property counts. From 23:00 UTC that is
+	// tomorrow in Lagos, and the worker goes on from DUE to OVERDUE at once: the
+	// Manager is compared with an Owner record that did not move meanwhile.
+	var source, delegated map[string]any
+	testkit.Eventually(t, 30*time.Second, func() bool {
+		source = owned()
+		if source["status"] != "DUE" && source["status"] != "OVERDUE" {
+			return false
+		}
+		delegated = live("rent-obligations")
+		return owned()["status"] == source["status"]
 	}, "Owner worker never opened the first unpaid rent obligation")
 	if source["tenancy_id"] != tenancy || source["kind"] != "RENT" || source["amount_minor"] != rent ||
 		source["currency"] != "NGN" || source["paid_minor"] != 0.0 || source["due_date"] != lease["start_date"] {
 		t.Fatal("Owner obligation did not match the unpaid lease terms")
 	}
-	delegated := live("rent-obligations")
 	for _, field := range []string{"id", "tenancy_id", "kind", "amount_minor", "currency", "due_date", "status", "refunded_minor"} {
 		if delegated[field] != source[field] {
 			t.Fatalf("Manager rent %s differed from Owner", field)
