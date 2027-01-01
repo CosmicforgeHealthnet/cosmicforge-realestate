@@ -178,7 +178,16 @@ func TestPS16FinancialLifecycleAndIsolation(t *testing.T) {
 	in["instalments"] = []any{map[string]any{"label": "Deposit", "amount_minor": 1000000, "due_on": soon(w, 1)}, map[string]any{"label": "Balance", "amount_minor": 3999999, "due_on": soon(w, 30)}}
 	law.refused(422, "INSTALMENTS_MISMATCH", "POST", "/mandates/"+mandate+"/invoices", in)
 	in["instalments"].([]any)[1].(map[string]any)["amount_minor"] = 4000000
-	id := law.ok("POST", "/mandates/"+mandate+"/invoices", in)["id"].(string)
+	// A line without tax says so; the applications read the field on every line.
+	delete(in, "tax_code")
+	draft := law.ok("POST", "/mandates/"+mandate+"/invoices", in)
+	if code, there := draft["lines"].([]any)[0].(map[string]any)["tax_code"]; !there || code != "" {
+		t.Fatalf("untaxed line %v", draft["lines"])
+	}
+	in["tax_code"] = "VAT"
+	id := draft["id"].(string)
+	in["version"] = draft["version"]
+	law.ok("PUT", "/invoices/"+id, in)
 	buyer.refused(404, "INVOICE_NOT_FOUND", "GET", "/invoices/"+id, nil)
 	d := law.ok("POST", "/invoices/"+id+"/issue", nil)
 	if d["number"] != "INV-000001" || d["tax_minor"].(float64) != 348837 || d["total_minor"].(float64) != 5000000 {

@@ -17,7 +17,7 @@ from render_provider_operations import routes  # noqa: E402
 # or an authorized, read-only scoped lookup.
 OPTIONAL_KEYS = {
     "POST /auth/email-change", "POST /auth/email-change/verify",
-    "POST /auth/register", "POST /auth/login", "POST /auth/logout-all",
+    "POST /auth/register", "POST /auth/login", "POST /auth/logout", "POST /auth/logout-all",
     "POST /auth/contact", "POST /auth/contact/verify",
     "POST /auth/otp/request", "POST /auth/otp/verify",
     "POST /auth/recovery", "POST /auth/recovery/verify",

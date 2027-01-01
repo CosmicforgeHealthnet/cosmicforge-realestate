@@ -20,12 +20,14 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/verification"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/workspace"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 )
 
 type schema = map[string]any
@@ -186,12 +188,16 @@ func parameterSchema(name, path string) schema {
 // Read only at documentation generation time. The owning service is the source
 // for both sides of the proxy. The PM gateway always wraps the result as 200.
 func professionalSchemas() schema {
+	return pathsOf("contracts/internal/openapi/professional-services-service-domain.yaml")
+}
+
+func pathsOf(contract string) schema {
 	dir, err := os.Getwd()
 	if err != nil {
 		panic(err)
 	}
 	for {
-		raw, err := os.ReadFile(filepath.Join(dir, "contracts/internal/openapi/professional-services-service-domain.yaml"))
+		raw, err := os.ReadFile(filepath.Join(dir, contract))
 		if err == nil {
 			var doc struct{ Paths schema }
 			if err = json.Unmarshal(raw, &doc); err != nil {
@@ -223,10 +229,67 @@ func normalize(v any) {
 	}
 }
 
+var enteredByProfessionals = sync.OnceValue(func() map[string]any {
+	return entered(pathsOf("contracts/public/openapi/professional-services.yaml"))
+})
+
+// entered finds the fields that somebody must fill in, by the names of all
+// fields of the object they belong to.
+func entered(paths schema) map[string]any {
+	out := map[string]any{}
+	var read func(v any, request bool)
+	read = func(v any, request bool) {
+		switch x := v.(type) {
+		case []any:
+			for _, s := range x {
+				read(s, request)
+			}
+		case schema:
+			if fields, ok := x["properties"].(schema); ok && request {
+				if names, ok := x["required"].([]any); ok {
+					out[namesOf(fields)] = names
+				}
+			}
+			for k, s := range x {
+				read(s, request || k == "requestBody")
+			}
+		}
+	}
+	read(paths, false)
+	return out
+}
+
+func namesOf(fields schema) string {
+	return strings.Join(slices.Sorted(maps.Keys(fields)), " ")
+}
+
+// onlyEntered promises of a professional's record no more than that the entered
+// fields are there. The source now names every field it always writes, but the
+// manager's application is built for fields that may be missing.
+func onlyEntered(v any, must map[string]any) {
+	switch x := v.(type) {
+	case []any:
+		for _, s := range x {
+			onlyEntered(s, must)
+		}
+	case schema:
+		if fields, ok := x["properties"].(schema); ok && fields["data"] == nil {
+			delete(x, "required")
+			if names, ok := must[namesOf(fields)]; ok && fields["items"] == nil {
+				x["required"] = names
+			}
+		}
+		for _, s := range x {
+			onlyEntered(s, must)
+		}
+	}
+}
+
 func professional(rt api.Route, op, upstream schema) {
 	path := "/internal/v1/professionals" + strings.TrimPrefix(rt.Path, "/professional-services/{mandate_source}/{mandate_id}")
 	src := upstream[path].(schema)[strings.ToLower(rt.Method)].(schema)
 	normalize(src)
+	onlyEntered(src["responses"], enteredByProfessionals())
 	if b, ok := src["requestBody"].(schema); ok {
 		if path == "/internal/v1/professionals/bookings/{id}/answer" {
 			s := b["content"].(schema)["application/json"].(schema)["schema"].(schema)

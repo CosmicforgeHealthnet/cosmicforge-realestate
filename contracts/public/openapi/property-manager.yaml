@@ -59858,7 +59858,7 @@
                                 "type": "integer"
                               },
                               "tax_code": {
-                                "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                                "pattern": "^[A-Z][A-Z0-9_]{1,59}$|^$",
                                 "type": "string"
                               },
                               "tax_minor": {
@@ -61610,7 +61610,7 @@
                                       "type": "integer"
                                     },
                                     "tax_code": {
-                                      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                                      "pattern": "^[A-Z][A-Z0-9_]{1,59}$|^$",
                                       "type": "string"
                                     },
                                     "tax_minor": {
@@ -64844,11 +64844,11 @@
                                       "type": "string"
                                     },
                                     "due_on": {
-                                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$|^$",
                                       "type": "string"
                                     },
                                     "hours": {
-                                      "pattern": "^-?[0-9]{1,15}(\\.[0-9]{1,6})?$",
+                                      "pattern": "^-?[0-9]{1,15}(\\.[0-9]{1,6})?$|^$",
                                       "type": "string"
                                     },
                                     "rate_minor": {

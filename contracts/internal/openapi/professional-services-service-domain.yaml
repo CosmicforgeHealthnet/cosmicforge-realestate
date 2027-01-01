@@ -8338,7 +8338,7 @@
                                 "type": "integer"
                               },
                               "tax_code": {
-                                "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                                "pattern": "^[A-Z][A-Z0-9_]{1,59}$|^$",
                                 "type": "string"
                               },
                               "tax_minor": {
@@ -8351,6 +8351,7 @@
                               "component",
                               "amount_minor",
                               "entry_id",
+                              "tax_code",
                               "tax_bps",
                               "tax_minor"
                             ],
@@ -11685,7 +11686,7 @@
                                       "type": "integer"
                                     },
                                     "tax_code": {
-                                      "pattern": "^[A-Z][A-Z0-9_]{1,59}$",
+                                      "pattern": "^[A-Z][A-Z0-9_]{1,59}$|^$",
                                       "type": "string"
                                     },
                                     "tax_minor": {
@@ -11698,6 +11699,7 @@
                                     "component",
                                     "amount_minor",
                                     "entry_id",
+                                    "tax_code",
                                     "tax_bps",
                                     "tax_minor"
                                   ],

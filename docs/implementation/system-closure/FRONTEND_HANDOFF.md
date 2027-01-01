@@ -16,7 +16,7 @@ One address for everything: the API gateway. Paths begin with `/api/v1/`.
 | Property managers | `/property-manager` | `property-manager.yaml` | 290 |
 | Vendors and artisans | `/vendor-artisan` (`/artisan` is the same) | `artisan.yaml` | 1,104, each path counted twice |
 | Professionals and institutions | `/professional-services` | `professional-services.yaml` | 681 |
-| Customers: buyers, tenants, guests | `/marketplace` | `marketplace.yaml` | 543, see the [Marketplace handoff](../ownesto-marketplace/25-FRONTEND-HANDOFF.md) |
+| Customers: buyers, tenants, guests | `/marketplace` | `marketplace.yaml` | 551, see the [Marketplace handoff](../ownesto-marketplace/25-FRONTEND-HANDOFF.md) |
 | Platform staff | `/admin` | `admin.yaml` | 257 |
 | Everybody, with their own token | `/media`, `/notifications`, `/payments`, `/verification` | the file of that name | 5, 5, 29, 2 |
 
