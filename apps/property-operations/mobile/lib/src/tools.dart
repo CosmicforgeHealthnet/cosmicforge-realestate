@@ -12,6 +12,12 @@ enum WorkspaceTool {
     "sale lease rental history availability market media cost",
     "personal",
   ),
+  inventory(
+    "Company inventory",
+    "Organise portfolios, sites, buildings and rooms",
+    "property developments phases land parcels units facilities floors blocks assets common areas room types branches",
+    "business",
+  ),
   offers(
     "Company offers",
     "Review and publish property, land and off-plan offers",

@@ -162,3 +162,5 @@ Company advice checkpoint · INTERNAL_BLOCKER_REMAINS. All 5,017 declarations cl
 J12/J21 checkpoint · INTERNAL_BLOCKER_REMAINS. 459 rows have gateway evidence including property approval evaluation, request and decision. The 1,213 unmapped rows, signed client parity and final acceptance remain open.
 
 Company offers checkpoint · INTERNAL_BLOCKER_REMAINS. All 231 required property-operations.v1 operations have both client mappings and 146 carry signed evidence. Across the 5,017 declarations, 1,899 are required, 696 have both client mappings, 1,203 remain unmapped and 469 have gateway evidence including the two inventory selectors. 968 of the 1,203 unmapped operations are in business-operations.
+
+Company inventory checkpoint remains INTERNAL_BLOCKER_REMAINS. 5,017 classified, 1,899 required, 760 mapped per client, 534 with signed gateway evidence. 1,139 unmapped. Mobile device and full acceptance remain open.

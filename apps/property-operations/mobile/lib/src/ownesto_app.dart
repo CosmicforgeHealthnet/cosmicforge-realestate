@@ -9,6 +9,7 @@ import 'account_settings.dart';
 import 'canonical_models.dart';
 import 'company_review.dart';
 import 'team.dart';
+import 'company_inventory.dart';
 import 'company_offers.dart';
 import 'my_authority.dart';
 import 'customer_inbox.dart';
@@ -67,6 +68,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
   bool _projects = false;
   bool _passports = false;
   bool _inbox = false;
+  bool _inventory = false;
   bool _offers = false;
   bool _authority = false;
   bool _professionals = false;
@@ -106,6 +108,10 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
     }
     if (_inbox) {
       setState(() => _inbox = false);
+      return;
+    }
+    if (_inventory) {
+      setState(() => _inventory = false);
       return;
     }
     if (_offers) {
@@ -220,6 +226,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
       _projects = false;
       _passports = false;
       _inbox = false;
+      _inventory = false;
       _offers = false;
       _authority = false;
       _professionals = false;
@@ -408,6 +415,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
             _projects ||
             _passports ||
             _inbox ||
+            _inventory ||
             _offers ||
             _authority ||
             _professionals ||
@@ -451,6 +459,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                     !_projects &&
                     !_passports &&
                     !_inbox &&
+                    !_inventory &&
                     !_offers &&
                     !_authority &&
                     !_professionals &&
@@ -660,6 +669,14 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                       workspace: current,
                                       picking: (v) => _picking = v,
                                     )
+                                  : _inventory &&
+                                        current.kind == WorkspaceKind.business
+                                  ? CompanyInventory(
+                                      key: ValueKey(_session.scope),
+                                      session: _session,
+                                      api: widget.gateway,
+                                      workspace: current,
+                                    )
                                   : _offers &&
                                         current.kind == WorkspaceKind.business
                                   ? CompanyOffers(
@@ -702,6 +719,8 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                           setState(() => _passports = true),
                                       inbox: () =>
                                           setState(() => _inbox = true),
+                                      inventory: () =>
+                                          setState(() => _inventory = true),
                                       offers: () =>
                                           setState(() => _offers = true),
                                       authority: () =>

@@ -21,6 +21,7 @@ import { OwnerPortfolio } from "./owner-portfolio";
 import { Dashboard } from "./dashboard";
 import { Reports } from "./reports";
 import { PropertyOperations } from "./property-operations";
+import {CompanyInventory} from "./company-inventory";
 import {CompanyOffers} from "./company-offers";
 import { Professionals } from "./professionals";
 import { PropertyClaims } from "./property-claims";
@@ -36,7 +37,7 @@ import {ProfessionalGuide} from "./professional-guide";
 import { WorkspaceGuide } from "./workspace-guide";
 
 const logoutMarker = "ownesto:logout-pending";
-type Section = "offers" | "managers" | "disputes" | "rights" | "transfers" | "sales" | "supply" | "projects" | "passports" | "inbox" | "authority" | "claims" | "agreements" | "applications" | "viewings" | "inquiries" | "home" | "portfolio" | "listings" | "tenancies" | "professionals" | "maintenance" | "stays" | "reports" | "help" | "team";
+type Section = "inventory" | "offers" | "managers" | "disputes" | "rights" | "transfers" | "sales" | "supply" | "projects" | "passports" | "inbox" | "authority" | "claims" | "agreements" | "applications" | "viewings" | "inquiries" | "home" | "portfolio" | "listings" | "tenancies" | "professionals" | "maintenance" | "stays" | "reports" | "help" | "team";
 import { Brand, Button, Problem } from "./ui";
 
 type Account = { id: string; state: string };
@@ -242,7 +243,7 @@ function Application() {
         </nav>}
         <main className="workspace-content stack" id="main">
           <h1>{settings ? "Settings" : !workspace ? "Your workspaces" : {
-            offers:"Company offers",rights:"Co-ownership and consent",disputes:"Disputes",managers:"Property managers",transfers:"Ownership transfers",sales:"Sales",supply:"Orders and suppliers",projects:"Construction projects",passports:"Property passports",inbox:"Customer inbox",authority:"My authority", claims:"Property claims", inquiries:"Enquiries", viewings:"Viewings", applications:"Applications", agreements:"Agreements", team:"Team and access", home: "Overview", portfolio: "Portfolio", listings: "Listings", tenancies: "Tenancies", professionals: "Professionals", maintenance: "Maintenance", stays: "Short lets", reports: "Reports", help: "Help",
+            inventory:"Company inventory",offers:"Company offers",rights:"Co-ownership and consent",disputes:"Disputes",managers:"Property managers",transfers:"Ownership transfers",sales:"Sales",supply:"Orders and suppliers",projects:"Construction projects",passports:"Property passports",inbox:"Customer inbox",authority:"My authority", claims:"Property claims", inquiries:"Enquiries", viewings:"Viewings", applications:"Applications", agreements:"Agreements", team:"Team and access", home: "Overview", portfolio: "Portfolio", listings: "Listings", tenancies: "Tenancies", professionals: "Professionals", maintenance: "Maintenance", stays: "Short lets", reports: "Reports", help: "Help",
           }[section]}</h1>
           {workspace && !settings && <WorkspaceGuide
             key={"guide:" + account.id + ":" + workspace.id} scope={account.id + ":" + workspace.id}
@@ -261,6 +262,7 @@ function Application() {
             : section === "projects" ? <Projects key={workspace.id} workspace={workspace} />
             : section === "passports" ? <Passports key={workspace.id} workspace={workspace} />
             : section === "inbox" ? <CustomerInbox key={workspace.id} workspace={workspace} />
+            : section === "inventory" ? workspace.kind==="BUSINESS" && <CompanyInventory key={workspace.id} workspace={workspace} />
             : section === "offers" ? workspace.kind==="BUSINESS" && <CompanyOffers key={workspace.id} workspace={workspace} />
             : section === "authority" ? workspace.kind==="BUSINESS" && <MyAuthority key={workspace.id} workspace={workspace} />
             : section === "team" ? workspace.kind==="BUSINESS" && workspace.role==="REPRESENTATIVE" &&

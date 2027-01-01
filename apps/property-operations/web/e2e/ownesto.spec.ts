@@ -2573,6 +2573,34 @@ test("registered personal records preserve property, history and meter scope",as
  await expect(page.getByText("Ownership evidence verified")).toBeVisible();
 });
 
+test("inventory links drafts to the selected property and preserves specifications on edit",async({page},run)=>{
+ const click=(name:string)=>page.getByRole("button",{name,exact:true}).click();
+ await enter(page,"approver@example.test");await confirm(page);
+ await page.getByRole("button",{name:/^Iroko Estates Company/}).click();
+ await click("All tools");
+ await page.getByRole("dialog",{name:"All tools"}).getByRole("searchbox").fill("Company inventory");
+ await page.keyboard.press("Enter");
+ await page.getByLabel("Name or code").fill("Marina");
+ await click("Search inventory");
+ await page.getByRole("button",{name:/Marina Tower.*MARINA/}).click();
+ await click("View units");
+ await click("Add unit");
+ await page.getByLabel("Record name").fill("Harbour suite");
+ await page.getByLabel("Inventory code").fill("HS-03");
+ await page.getByText("Location and specifications").click();
+ await page.getByLabel("Beds",{exact:true}).fill("2");
+ await click("Save inventory draft");
+ await expect(page.getByRole("heading",{name:"Harbour suite"})).toBeVisible();
+ await click("Edit name and code");
+ await page.getByLabel("Record name").fill("Lagoon suite");
+ await page.getByLabel("Reason for change").fill("Correct unit name");
+ await click("Save changes");
+ await expect(page.getByRole("heading",{name:"Lagoon suite"})).toBeVisible();
+ await expect(page.locator("dd").filter({hasText:/^2$/})).toBeVisible();
+ await page.getByText("Change history",{exact:true}).click();
+ await expect(page.getByText(/Staff account /)).toBeVisible();
+ await capture(page,run.project.name+"-inventory");
+});
 test("company offers keep property, parcel and development reviews separate",async({page},run)=>{
  const click=(name:string)=>page.getByRole("button",{name,exact:true}).click();
  await enter(page,"approver@example.test");await confirm(page);

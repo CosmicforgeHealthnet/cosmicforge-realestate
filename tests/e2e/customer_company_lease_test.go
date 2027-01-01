@@ -29,6 +29,7 @@ func TestCustomerCompanyLeaseRealProcess(t *testing.T) {
 	const rent = 2400000
 	photo := p.upload(b.owner.access, "DOCUMENT", "plan.pdf", "application/pdf", pdf("floor plan"), fields{"document_type": "FLOOR_PLAN"})
 	checkUnifiedOffers(t, b, development, photo)
+	checkInventoryDrafts(t, b)
 	offer := b.opsCreate(b.owner, "/market-offers", fields{"scope_id": b.property, "subject_id": b.unit, "kind": "COMMERCIAL_LEASE", "title": "Showroom on the marina", "amount_minor": rent, "currency": "NGN",
 		"attributes": fields{"description": "A bright showroom on the ground floor, with parking and a loading bay behind.", "property_type": "SHOWROOM", "city": "Lagos", "state_region": "Lagos", "country_code": "NG",
 			"media": []ids.ID{photo}, "terms": fields{"frequency": "ANNUAL", "term_months": 24, "permitted_use": []string{"RETAIL"}}}})
@@ -206,6 +207,80 @@ func checkUnifiedOffers(t *testing.T, b *bizEnv, development, photo ids.ID) {
 		actor.refused(403, "", "POST", path, fields{"version": reviewed["version"], "action": "PUBLISH", "reason": "Cannot publish own submission"})
 		if visit("POST", path, fields{"version": reviewed["version"], "action": "WITHDRAW", "reason": "Keep these plans private"}, 200)["state"] != "WITHDRAWN" {
 			t.Fatal("withdrawal failed")
+		}
+	}
+}
+
+// checkInventoryDrafts keeps structural edits away from the property being leased.
+func checkInventoryDrafts(t *testing.T, b *bizEnv) {
+	t.Helper()
+	get := func(path string) fields { t.Helper(); return dataOf[fields](t, b.must(b.owner, "GET", path, nil, 200)) }
+	branch := get("/properties/" + b.property.String())["branch_id"]
+	refs := map[string]string{}
+	for _, c := range []struct{ collection, parent, alias string }{
+		{"portfolios", "", ""}, {"developments", "", ""}, {"development-phases", "developments", ""},
+		{"parcels", "development-phases", ""}, {"properties", "parcels", ""}, {"buildings", "properties", ""},
+		{"blocks", "buildings", ""}, {"floors", "blocks", ""}, {"units", "floors", ""}, {"room-types", "properties", ""},
+		{"rooms", "units", ""}, {"facilities", "floors", ""}, {"common-areas", "buildings", ""}, {"assets", "common-areas", ""},
+		{"development-phases", "developments", "phases"}, {"units", "properties", "units"}, {"room-types", "properties", "room-types"},
+		{"rooms", "properties", "rooms"}, {"facilities", "properties", "facilities"},
+	} {
+		path := "/" + c.collection
+		if c.alias != "" {
+			path = "/" + c.parent + "/" + refs[c.parent] + "/" + c.alias
+		}
+		code := "QA-" + c.collection
+		if c.alias != "" {
+			code += "-nested"
+		}
+		t.Log("Company inventory", code)
+		body := fields{"code": code, "name": "New " + code, "attributes": fields{"classification": "RESIDENTIAL"}}
+		if c.parent == "" {
+			body["branch_id"] = branch
+		} else {
+			body["parent_id"] = refs[c.parent]
+		}
+		if c.collection == "developments" {
+			body["portfolio_ids"] = []string{refs["portfolios"]}
+		}
+		if c.collection == "rooms" {
+			body["room_type_id"] = refs["room-types"]
+		}
+		b.stepUp(b.owner)
+		draft := dataOf[fields](t, mustStatus(t, b.call(b.owner, "POST", path, body), 201))
+		key := idIn(draft)
+		if c.alias == "" {
+			refs[c.collection] = key
+		}
+		if draft["state"] != "DRAFT" || draft["branch_id"] != branch || draft["organisation_id"] != b.owner.org.String() {
+			t.Fatal("wrong draft context")
+		}
+		detail := "/" + c.collection + "/" + key
+		n := get(detail)
+		if idIn(n) != key || n["kind"] != draft["kind"] || n["code"] != code || n["version"] != draft["version"] {
+			t.Fatal("draft not readable")
+		}
+		edit := fields{"version": n["version"], "reason": "Review draft label", "name": "Edited " + code, "code": code}
+		changed := dataOf[fields](t, mustStatus(t, b.call(b.owner, "PATCH", detail, edit), 200))
+		if idIn(changed) != key || changed["version"] == n["version"] || changed["name"] != edit["name"] || changed["attributes"].(fields)["classification"] != "RESIDENTIAL" {
+			t.Fatal("inventory edit lost structure")
+		}
+		if c.collection == "assets" {
+			mustStatus(t, b.call(b.owner, "PATCH", detail, edit), 409)
+			history := get("/inventory-nodes/" + key + "/history?limit=20&offset=0")
+			if len(list(history)) < 2 || list(history)[0].(fields)["operation"] != "UPDATED" {
+				t.Fatal("missing history")
+			}
+		}
+		page := get(path + "?limit=20&offset=0&state=DRAFT&q=" + code)
+		found := false
+		for _, item := range list(page) {
+			if idIn(item.(fields)) == key {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatal("inventory missing from " + path)
 		}
 	}
 }

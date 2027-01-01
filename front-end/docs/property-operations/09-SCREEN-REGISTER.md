@@ -181,3 +181,5 @@ J12/J21 · Company advice → Appointment → Document access → Grant document
 ### Company offers · web and Flutter
 
 Open All tools → Company offers. Choose Properties, Land parcels or Developments, then select an authorised site. Search company parcel or development inventory by name or code. Page through offers and filter by state. New offer captures the purpose, unit where applicable, currency and charges, public description, country, region, type, area, media references and terms. Review shows price, frequency, references, public information, status and history. Submit for review allows changes to presentation fields. Publication is independent and requires step-up. Return, pause, resume, withdrawal and completion depend on the current state and authority.
+
+Company inventory → Sites and spaces provides company-scoped search by name or code, state filter, paging, record detail, parent references, history, branch selection, draft placement and versioned name/code edits. Both platforms share 14 group definitions generated from the business portfolio model. Property checks on child records describe the associated property only.

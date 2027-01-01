@@ -310,6 +310,30 @@ export const fixture=createServer(async (req, res) => {
       assert.equal(auth,"Bearer scope-"+companyA);
       return output(200,{id:propertyA,state:"DRAFT",version:1});
     }
+    const stock="/api/v1/business/properties",flats="/api/v1/business/units",stockId=uuid(4300),flatId=uuid(4301);
+    const tower={id:stockId,kind:"PROPERTY",name:"Marina Tower",code:"MARINA",organisation_id:uuid(101),property_id:stockId,branch_id:uuid(491),currency:"NGN",timezone:"Africa/Lagos",state:"ACTIVE",version:2,tree_version:3,verification:{status:"VERIFIED"},attributes:{city:"Lagos"},parents:[]};
+    if([stock,stock+"/"+stockId,stock+"/"+stockId+"/units",flats,flats+"/"+flatId,"/api/v1/business/inventory-nodes/"+flatId+"/history"].includes(path)){
+     assert.equal(auth,"Bearer fixture-company-token");
+     if(path===stock+"/"+stockId)return output(200,tower);
+     if(path===flats+"/"+flatId){
+      if(req.method==="PATCH"){
+       assert(req.headers["idempotency-key"]);
+       assert.equal(input.version,state.flat.version);
+       assert.equal(input.attributes,undefined);
+       state.flat={...state.flat,name:input.name,code:input.code,version:input.version+1};
+      }
+      return output(200,state.flat);
+     }
+     if(req.method==="POST"){
+      assert.equal(input.parent_id,stockId);assert(req.headers["idempotency-key"]);
+      state.flat={...tower,...input,id:flatId,kind:"UNIT",state:"DRAFT",version:1,parents:[{edge_id:uuid(4302),parent_id:stockId,relation:"CONTAINS"}]};
+      return output(201,state.flat);
+     }
+     const offset=Number(url.searchParams.get("offset"));
+     const rows=path.endsWith("history")?[{id:uuid(4303),actor_id:uuid(380),created_at:"2026-03-01T10:00:00Z",operation:"UPDATED"}]:
+      [path===stock?tower:state.flat].filter(n=>n&&(!url.searchParams.get("state")||url.searchParams.get("state")===n.state)&&n.name.includes(url.searchParams.get("q")||""));
+     return output(200,{items:offset?[]:rows,limit:20,offset});
+    }
     if(path==="/api/v1/business/parcels"||path==="/api/v1/business/developments"){
      assert.equal(auth,"Bearer fixture-company-token");
      const land=path.endsWith("parcels"),offset=Number(url.searchParams.get("offset"));
@@ -979,6 +1003,7 @@ export const fixture=createServer(async (req, res) => {
         return output(200,{items:offset===0?[]:[region],offset,limit:20,next_offset:offset===0?20:21});
       }
       if(path===structure+"/"+region.id)return output(200,region);
+      if(path===branch&&req.method==="GET")return output(200,{items:[west],limit:20,offset:0,next_offset:1});
       if(path===branch){
         assert(req.headers["idempotency-key"]);
         assert.deepEqual(input,{name:"Ikeja",region_id:region.id,timezone:"Africa/Lagos",currency:"NGN"});
@@ -995,7 +1020,7 @@ export const fixture=createServer(async (req, res) => {
       if(auth==="Bearer fixture-lagoon")return output(200,{account_id:uuid(390),role_name:"Guest services",status:"ACTIVE",grants:[]});
       assert.equal(auth,"Bearer fixture-company-token");
       return output(200,{staff_id:uuid(37),account_id:uuid(380),role_name:"Company representative",status:"ACTIVE",grants:
-        ["property:read","pms:read","pms:write","maintenance:read","maintenance:write","finance:read","finance:write","professional:read","policies:read",...(state.approver?["policies:write","content:read","content:write","publication:approve","parcel:read","development:read","professional:write","data_room:grant","sales:read","sales:write"]:[]),"approvals:read","approvals:decide","approvals:create","finance:approve","hierarchy:read","hierarchy:write","staff:read","staff:write"].map(capability=>({
+        ["property:read","pms:read","pms:write","maintenance:read","maintenance:write","finance:read","finance:write","professional:read","policies:read",...(state.approver?["policies:write","structure:read","structure:write","property:write","content:read","content:write","publication:approve","parcel:read","development:read","professional:write","data_room:grant","sales:read","sales:write"]:[]),"approvals:read","approvals:decide","approvals:create","finance:approve","hierarchy:read","hierarchy:write","staff:read","staff:write"].map(capability=>({
           capability,scope_id:uuid(101),scope_kind:"COMPANY",inherit:true,deny:false,require_mfa:true,effective_at:"2025-01-01T00:00:00Z",
           ...(capability==="finance:approve"&&!state.approver?{amount_limit_minor:5000000,currency:"NGN"}:{})
         }))});

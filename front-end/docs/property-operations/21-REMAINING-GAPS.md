@@ -139,3 +139,5 @@ Company advice still needs signed client coverage, initiating approval from the 
 Access approval initiation is now connected on web and Flutter. Follow up signed client tests, attachment selection, parcel scope and iOS runner diagnosis.
 
 Company offers still need integrated file upload and unit lookup within the draft, full optional presentation and commercial terms, richer inventory grant inheritance and signed native/browser coverage. Input currently uses unit and media references. The directory entry is business-scoped, with access checked again when opening the module. Native UI, performance, accessibility and provider acceptance are open.
+
+Company inventory still needs activation, move, membership changes after creation, mapping, evidence, advanced geometry and asset dates, signed UI tests and native review. Restricted inherited grants, scale, and downstream impact need further coverage.

@@ -15,6 +15,13 @@ export const tools = [
     "scope": "personal"
   },
   {
+    "key": "inventory",
+    "title": "Company inventory",
+    "detail": "Organise portfolios, sites, buildings and rooms",
+    "keywords": "property developments phases land parcels units facilities floors blocks assets common areas room types branches",
+    "scope": "business"
+  },
+  {
     "key": "offers",
     "title": "Company offers",
     "detail": "Review and publish property, land and off-plan offers",

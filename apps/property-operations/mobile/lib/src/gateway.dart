@@ -1,6 +1,7 @@
 import 'dart:convert' show utf8, jsonDecode;
 import 'owner_grants.dart';
 import 'company_rules.dart';
+import 'inventory_types.dart';
 import 'dart:math';
 import 'dart:typed_data' show BytesBuilder;
 
@@ -47,6 +48,7 @@ part 'professional_gateway.dart';
 part 'property_advice_gateway.dart';
 part 'company_work_gateway.dart';
 part 'company_offers_gateway.dart';
+part 'company_inventory_gateway.dart';
 part 'company_approval_terms.dart';
 part 'delivered_gateway.dart';
 part 'room_gateway.dart';

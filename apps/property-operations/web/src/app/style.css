@@ -262,3 +262,12 @@ code { overflow-wrap: anywhere; }
 .advice-decision { border-block-start:1px solid var(--line); padding-block-start:18px; }
 .advice-decision h3 { font-weight:700; font-size:20px; }
 .advice-decision label:not(.field) { display:flex; align-items:center; gap:10px; min-height:44px; }
+
+.stock-list { display:grid; border-block:1px solid var(--line); }
+.stock-entry { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:16px; text-align:start; align-items:center; padding:16px 10px; overflow-wrap:anywhere; }
+.stock-entry + .stock-entry { border-top:1px solid var(--line); }
+.stock-entry small,.stock-facts dt { display:block; font-size:14px; color:var(--oe-muted); }
+.stock-entry:hover,.stock-entry:focus-visible { background:color-mix(in srgb,var(--oe-accent) 9%,transparent); }
+.stock-entry svg { color:var(--oe-accent); }
+.stock-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr)); gap:16px; overflow-wrap:anywhere; }
+.stock-facts dd { font-weight:600; }
