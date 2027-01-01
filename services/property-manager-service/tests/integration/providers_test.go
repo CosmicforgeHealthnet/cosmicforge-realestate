@@ -66,6 +66,9 @@ func TestProviderDiscoveryMatchingAndQuoteComparison(t *testing.T) {
 		t.Fatal("professional search without the capability must stop before upstream")
 	}
 	second, other := ids.New(), ids.New()
+	k.Owner.Reply = func(c domaintest.Call) (int, any) {
+		return 200, map[string]any{"assignment_id": second, "state": "ACTIVE", "allowed": true, "expires_at": ends, "permission_version": 1}
+	}
 	payload := assignmentPayload(second, other, mgr, "ACTIVE", 1, ends)
 	payload["capabilities"] = []string{"property.view", "professionals.appoint"}
 	if err := k.Deliver(delegationConsumer(), delegationHandler(k.Kit), ownerEvent(t, "manager.assignment.created.v1", second, payload)); err != nil {

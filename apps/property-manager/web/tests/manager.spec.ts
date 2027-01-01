@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createServer, type Server } from "node:http";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 let prefs = {
   revision: 0,
@@ -243,6 +243,7 @@ const enquiry = randomUUID(),
   mediaId = randomUUID();
 let attached = false,
   scanned = false,
+  uploadDigest = "",
   uploadSize = 0;
 
 let professionalBody: Record<string, unknown> | undefined;
@@ -294,7 +295,10 @@ test.beforeAll(async () => {
       .url!.split("?")[0]
       .replace("/api/v1/property-manager/", "");
     let body = "";
-    for await (const chunk of req) body += chunk;
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const bytes = Buffer.concat(chunks);
+    body = bytes.toString("utf8");
     function send(data: unknown, status = 200) {
       res.writeHead(status, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ data }));
@@ -303,7 +307,10 @@ test.beforeAll(async () => {
       res.setHeader("Access-Control-Allow-Origin", "*");
       res.setHeader("Access-Control-Allow-Methods", "PUT,OPTIONS");
       res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-      if (req.method === "PUT") uploadSize = body.length;
+      if (req.method === "PUT") {
+        uploadSize = bytes.length;
+        uploadDigest = createHash("sha256").update(bytes).digest("hex");
+      }
       return send({});
     }
     if (path.startsWith("auth/identity-recovery")) {
@@ -406,7 +413,17 @@ test.beforeAll(async () => {
     }
     if (path === ps + "evidence/" + evidence + "/file") {
       attached = scanned && JSON.parse(body).media_id === mediaId;
-      return send({ id: evidence }, attached ? 200 : 409);
+      return send(
+        {
+          id: evidence,
+          mandate_id: engagement,
+          media_id: mediaId,
+          state: attached ? "PROVIDED" : "REQUESTED",
+          sha256: uploadDigest,
+          size_bytes: uploadSize,
+        },
+        attached ? 200 : 409,
+      );
     }
     if (path === ps + "evidence/" + evidence + "/download")
       return send({

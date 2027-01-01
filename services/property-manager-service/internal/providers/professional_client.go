@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 
@@ -52,20 +53,53 @@ func (m *Module) underMandate(r *http.Request) (commands.Mandate, error) {
 		return commands.Mandate{}, apperrors.InvalidRequest("mandate_source (OWNER or BUSINESS) and a canonical mandate_id are required.")
 	}
 	md, err := m.mandate(r.Context(), source, id)
-	if err == nil && !slices.Contains(md.Capabilities, appointCapability) {
-		err = apperrors.PermissionDenied("This mandate does not let you work with professionals.")
+	if err == nil {
+		err = m.confirmAppointmentPower(r, md)
 	}
 	return md, err
 }
 
+// A fresh projection can still precede a revocation event. Ask the source on
+// every request, including downloads, upload completion and conversation reads.
+func (m *Module) confirmAppointmentPower(r *http.Request, md commands.Mandate) error {
+	denied := apperrors.PermissionDenied("This mandate does not let you work with professionals.")
+	if !slices.Contains(md.Capabilities, appointCapability) {
+		return denied
+	}
+	var decision struct {
+		Assignment ids.ID    `json:"assignment_id"`
+		Allowed    bool      `json:"allowed"`
+		State      string    `json:"state"`
+		Expires    time.Time `json:"expires_at"`
+		Version    int64     `json:"permission_version"`
+	}
+	path := "/manager-authorizations/" + md.AssignmentID.String() + "?property_id=" + md.PropertyID.String() + "&capability=" + appointCapability
+	var err error
+	switch {
+	case md.Source == "OWNER" && md.PermissionVersion != nil:
+		err = m.rt.CallOwner(r.Context(), md.ManagerAccountID, http.MethodGet, path, "", nil, &decision)
+	case md.Source == "BUSINESS" && md.OrganisationID != nil:
+		err = m.rt.CallBusiness(r.Context(), *md.OrganisationID, http.MethodGet, path, "", nil, &decision)
+	default:
+		return denied
+	}
+	if err != nil {
+		return err
+	}
+	if !decision.Allowed || decision.Assignment != md.AssignmentID || !decision.Expires.After(m.rt.Now()) ||
+		(decision.State != "ACTIVE" && decision.State != "EXPIRING") {
+		return denied
+	}
+	if md.Source == "OWNER" && decision.Version != *md.PermissionVersion {
+		return apperrors.Conflict("MANDATE_STALE", "The owner changed your permissions. Refresh your mandate.")
+	}
+	return nil
+}
+
 // bind ties a request to the property of the mandate, whatever the body says.
-func (m *Module) bind(r *http.Request, o professionalclient.Operation, body []byte) ([]byte, error) {
+func bind(md commands.Mandate, o professionalclient.Operation, body []byte) ([]byte, error) {
 	if o.Method != http.MethodPost || o.Path != "/requests" {
 		return body, nil
-	}
-	md, err := m.underMandate(r)
-	if err != nil {
-		return nil, err
 	}
 	in := map[string]any{}
 	if json.Unmarshal(body, &in) != nil || in == nil {
@@ -89,21 +123,13 @@ func (m *Module) bind(r *http.Request, o professionalclient.Operation, body []by
 	return json.Marshal(in)
 }
 
-func (m *Module) gateway() professionalclient.Gateway {
-	return professionalclient.Gateway{Professionals: m.professionals, Bind: m.bind,
-		Authorize: func(r *http.Request, _ professionalclient.Kind) (professionalclient.Party, error) {
-			md, err := m.underMandate(r)
-			return professionalclient.Party{Domain: platform.DomainPropertyManager, Account: domainkit.ActorID(r.Context()), Organization: md.ID}, err
-		}}
-}
-
 const waiveConflict = "/requests/{id}/conflict/waive"
 
-// Bind the timeline to the same property as the mandate, including on reads.
-func (m *Module) scopedHandler(g professionalclient.Gateway, o professionalclient.Operation) http.HandlerFunc {
-	next := g.Handler(o)
-	if o.Path == waiveConflict {
-		return func(w http.ResponseWriter, r *http.Request) {
+// Use one source decision per HTTP request. The gateway gets its actor,
+// organisation and request facts from the same verified mandate.
+func (m *Module) scopedHandler(o professionalclient.Operation) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if o.Path == waiveConflict {
 			if m.stepUp == nil {
 				domainkit.Fail(w, r, apperrors.PermissionDenied("Confirm your identity before waiving a conflict."))
 				return
@@ -112,49 +138,41 @@ func (m *Module) scopedHandler(g professionalclient.Gateway, o professionalclien
 				domainkit.Fail(w, r, err)
 				return
 			}
-			next(w, r)
 		}
-	}
-	// Shared discovery normally skips party authorisation. Only managers with
-	// a live engagement capability may use the manager offering picker.
-	if o.Kind == professionalclient.Discover {
-		return func(w http.ResponseWriter, r *http.Request) {
-			if _, err := m.underMandate(r); err != nil {
-				domainkit.Fail(w, r, err)
-				return
-			}
-			next(w, r)
-		}
-	}
-	if o.Path != "/timeline" {
-		return next
-	}
-	return func(w http.ResponseWriter, r *http.Request) {
 		md, err := m.underMandate(r)
 		if err != nil {
 			domainkit.Fail(w, r, err)
 			return
 		}
-		q := r.URL.Query()
-		if q.Has("project_ref") || (q.Has("property_ref") && q.Get("property_ref") != md.PropertyID.String()) {
-			domainkit.Fail(w, r, apperrors.PermissionDenied("This mandate is for another property."))
-			return
+		if o.Path == "/timeline" {
+			q := r.URL.Query()
+			if q.Has("project_ref") || (q.Has("property_ref") && (len(q["property_ref"]) != 1 || q.Get("property_ref") != md.PropertyID.String())) {
+				domainkit.Fail(w, r, apperrors.PermissionDenied("This mandate is for another property."))
+				return
+			}
+			r.URL.RawQuery = "property_ref=" + md.PropertyID.String()
 		}
-		r.URL.RawQuery = "property_ref=" + md.PropertyID.String()
-		next(w, r)
+		g := professionalclient.Gateway{Professionals: m.professionals,
+			Bind: func(_ *http.Request, op professionalclient.Operation, body []byte) ([]byte, error) {
+				return bind(md, op, body)
+			},
+			Authorize: func(r *http.Request, _ professionalclient.Kind) (professionalclient.Party, error) {
+				return professionalclient.Party{Domain: platform.DomainPropertyManager, Account: domainkit.ActorID(r.Context()), Organization: md.ID}, nil
+			},
+		}
+		g.Handler(o)(w, r)
 	}
 }
 
 // ClientRoutes let a manager ask for quotes, arrange visits and read reports.
 func (m *Module) ClientRoutes() []api.Route {
-	g := m.gateway()
 	var out []api.Route
 	for _, o := range professionalclient.Operations {
 		if offered(o) {
 			if o.Path == waiveConflict {
 				o.Summary += " after step-up on this session"
 			}
-			out = append(out, api.Route{Method: o.Method, Path: clientPath + o.Path, Audience: api.Actor, Tag: "09 Professional services", Status: http.StatusOK, Handler: m.scopedHandler(g, o),
+			out = append(out, api.Route{Method: o.Method, Path: clientPath + o.Path, Audience: api.Actor, Tag: "09 Professional services", Status: http.StatusOK, Handler: m.scopedHandler(o),
 				Summary: o.Summary + ". Only under a live mandate with professionals.appoint; the request and response are those of /internal/v1/professionals" + o.Path + " in the Professional Services contract."})
 		}
 	}

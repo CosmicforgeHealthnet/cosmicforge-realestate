@@ -59,6 +59,13 @@ func TestManagerWorksWithProfessionalsUnderMandate(t *testing.T) {
 		return k.scalar(`SELECT id::text FROM owner_mandates WHERE owner_assignment_id=$1`, assignment).(string)
 	}
 	assignment, property := ids.New(), ids.New()
+	decision := map[string]any{"allowed": true, "state": "ACTIVE", "assignment_id": assignment, "expires_at": ends, "permission_version": 1}
+	k.Owner.Reply = func(c domaintest.Call) (int, any) {
+		if c.Method != "GET" || !strings.HasSuffix(c.Path, "/manager-authorizations/"+assignment.String()) || !strings.Contains(c.Query, "property_id="+property.String()) || !strings.Contains(c.Query, "capability=professionals.appoint") {
+			return 403, map[string]any{"code": "WRONG_SCOPE", "message": "Unexpected decision scope"}
+		}
+		return 200, decision
+	}
 	mandate := give("ACTIVE", 1, assignment, property, "professionals.appoint")
 	bare := give("ACTIVE", 1, ids.New(), ids.New(), "maintenance.coordinate")
 	at := func(m string) string { return "/professional-services/OWNER/" + m }
@@ -101,6 +108,25 @@ func TestManagerWorksWithProfessionalsUnderMandate(t *testing.T) {
 	status("capability not delegated", k.Actor(mgr, "GET", at(bare)+"/reports", "", nil), 403)
 	for _, step := range []string{"/quotes/{id}/accept", "/charges/{id}/answer", "/charges/{id}/pay", "/tenders/{id}/award"} {
 		status(step, k.Actor(mgr, "POST", at(mandate)+strings.Replace(step, "{id}", ids.New().String(), 1), "m1", map[string]any{}), 404)
+	}
+	status("duplicate property", k.Actor(mgr, "GET", at(mandate)+"/timeline?property_ref="+property.String()+"&property_ref="+ids.New().String(), "", nil), 403)
+	decision["allowed"] = false
+	for _, suffix := range []string{"files/" + ids.New().String() + "/complete", "evidence/" + ids.New().String() + "/download", "reports/" + ids.New().String() + "/files/" + ids.New().String() + "/download"} {
+		status("revoked at source before event", k.Actor(mgr, "POST", at(mandate)+"/"+suffix, ids.New().String(), map[string]any{}), 403)
+	}
+	status("directory revoked at source", k.Actor(mgr, "GET", "/professionals?mandate_source=OWNER&mandate_id="+mandate, "", nil), 403)
+	decision["allowed"] = true
+	for _, x := range []struct {
+		field string
+		value any
+		want  int
+	}{
+		{"assignment_id", ids.New(), 403}, {"expires_at", time.Now().UTC().Add(-time.Hour), 403}, {"state", "SUSPENDED", 403}, {"permission_version", 2, 409},
+	} {
+		old := decision[x.field]
+		decision[x.field] = x.value
+		status("live mismatch "+x.field, k.Actor(mgr, "GET", at(mandate)+"/reports", "", nil), x.want)
+		decision[x.field] = old
 	}
 	if _, err := k.RT.Pool.Exec(t.Context(), `UPDATE owner_mandates SET updated_at=now()-interval '2 days',last_verified_at=NULL WHERE id=$1`, mandate); err != nil {
 		t.Fatal(err)

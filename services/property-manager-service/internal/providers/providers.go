@@ -209,8 +209,8 @@ func (m *Module) searchProfessionals(w http.ResponseWriter, r *http.Request) {
 	md, err := m.liveMandate(r.Context(), r)
 	var items []map[string]any
 	if err == nil {
-		if !slices.Contains(md.Capabilities, appointCapability) {
-			domainkit.Fail(w, r, apperrors.PermissionDenied("This mandate does not let you work with professionals."))
+		if err = m.confirmAppointmentPower(r, md); err != nil {
+			domainkit.Fail(w, r, err)
 			return
 		}
 		items, err = m.search(r.Context(), m.professionals, "/internal/v1/professionals/search", filters(r.URL.Query(), "profession", "region", "language"))

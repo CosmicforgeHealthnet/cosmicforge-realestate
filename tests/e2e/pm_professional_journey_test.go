@@ -3,7 +3,6 @@ package e2e
 import (
 	"os"
 	"testing"
-	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 )
@@ -60,8 +59,8 @@ func TestPropertyManagerProfessionalBrowserRealProcess(t *testing.T) {
 		t.Fatal("quote was not declined")
 	}
 	mustStatus(t, p.asUser(m.tok, "POST", "/api/v1/owner/manager-assignments/"+m.assignmentID+"/revoke", fields{"reason_code": "OWNER_DECISION"}, ids.New().String()), 200)
-	eventually(t, 60*time.Second, "revocation closes professional access", func() bool {
-		status := manager.do("GET", "/requests/"+asked, nil).status
-		return status == 403
-	})
+	// A delayed projection must never leave a window for private file access.
+	manager.refused(403, "", "GET", "/requests/"+asked, nil)
+	manager.refused(403, "", "POST", "/evidence/"+ids.New().String()+"/download", fields{})
+	manager.refused(403, "", "POST", "/files/"+ids.New().String()+"/complete", fields{})
 }
