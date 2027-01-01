@@ -5,6 +5,8 @@ on:
     paths:
       - 'apps/property-operations/**'
       - 'scripts/ci/ownesto-ios-ready.swift'
+      - 'scripts/ci/ownesto-flutter-sdk.sh'
+      - 'scripts/ci/ownesto-dependencies.sh'
       - 'apps/individual-owner/mobile/**'
       - 'front-end/**'
       - 'contracts/public/openapi/**'
@@ -15,6 +17,8 @@ on:
     paths:
       - 'apps/property-operations/**'
       - 'scripts/ci/ownesto-ios-ready.swift'
+      - 'scripts/ci/ownesto-flutter-sdk.sh'
+      - 'scripts/ci/ownesto-dependencies.sh'
       - 'apps/individual-owner/mobile/**'
       - 'front-end/**'
       - 'contracts/public/openapi/**'
@@ -72,9 +76,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Install Flutter
-        run: |
-          git clone --quiet --depth 1 --branch "$FLUTTER_RELEASE" https://github.com/flutter/flutter.git "$RUNNER_TEMP/ownesto-flutter"
-          echo "$RUNNER_TEMP/ownesto-flutter/bin" >> "$GITHUB_PATH"
+        run: bash ../../../scripts/ci/ownesto-flutter-sdk.sh
       - uses: actions/cache@v4
         with:
           path: |
@@ -97,9 +99,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Flutter
-        run: |
-          git clone --quiet --depth 1 --branch "$FLUTTER_RELEASE" https://github.com/flutter/flutter.git "$RUNNER_TEMP/ownesto-flutter"
-          echo "$RUNNER_TEMP/ownesto-flutter/bin" >> "$GITHUB_PATH"
+        run: bash ../../../scripts/ci/ownesto-flutter-sdk.sh
       - uses: actions/cache@v4
         with:
           path: |

@@ -351,3 +351,7 @@ Parent 2ae375c612b017cff48ad2144cf96b7b8398633d. Resolve this checkpoint with `g
 ### Milestone 7 · Published manager offers and appointment consent
 
 Parent 702c71f62ba37d483755e03e16685b7ee2054f74. Resolve commit with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/components/manager-directory.tsx`. Eleven new routes on web and Flutter, signed browser passed through cancellation in 229.08 s, four Chromium fixture checks and three Flutter tests passed. Analysis, web lint, build and inventory checks passed. 5,017 classified, 1,920 required, 613 web, 614 Flutter, 1,306 unmapped, 389 with gateway evidence. Next complete management agreement review, exact-version acceptance, amendments and termination. Continue reporting, fees, native verification, other workflows and CI.
+
+### Native CI · SDK transfer recovery
+
+Parent a47a9e57367b93d95d13d877b974bf2eff66bc19. Resolve this commit via `git log --diff-filter=A -1 --format=%H -- scripts/ci/ownesto-flutter-sdk.sh`. Earlier 9df62a4b frontend workflow green. iOS runner on a47a9e57 lost its Git connection before dependency setup. Added bounded initial SDK transfer retries, verified locally with three simulated outcomes. Hosted verification pending. Continue J11 acceptance, amendments, termination and the remaining matrix.
