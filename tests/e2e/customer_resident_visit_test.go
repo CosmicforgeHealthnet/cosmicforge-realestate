@@ -54,7 +54,7 @@ func TestVendorResidentVisitRealProcess(t *testing.T) {
 	const orders = "/supply/orders"
 	unit := ids.MustParse(idIn(flat))
 	draft := dataOf[domainkit.SupplyOrder](t, buyer.post(orders, domainkit.SupplyInput{Action: domainkit.ManagedService, Property: buyer.property, Terms: domainkit.ManagedTerms{SourceVersion: buyer.version, UnitID: &unit, Listing: ids.MustParse(j.followUp), Revision: 1, Currency: "NGN",
-		Deadline: time.Now().UTC().Add(30 * time.Minute), Amount: 150000, Scope: "Repair damaged pipe on site", PropertyType: "RESIDENTIAL", Region: "NG-LA"}}, 201))
+		Deadline: time.Now().UTC().Add(12 * time.Hour), Amount: 150000, Scope: "Repair damaged pipe on site", PropertyType: "RESIDENTIAL", Region: "NG-LA"}}, 201))
 	path := orders + "/" + draft.ID.String()
 	approve := func(o domainkit.SupplyOrder, action, digest string) {
 		t.Helper()

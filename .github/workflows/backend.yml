@@ -372,6 +372,8 @@ jobs:
           pattern: backend-tests-e2e-*
           path: evidence
       - run: pip install pyyaml==6.0.2 jsonschema==4.23.0
+      - name: The check itself notices every kind of gap
+        run: python -W ignore scripts/closure/test_exercised.py
       - name: Hold every recorded call against the contract
         run: python scripts/closure/exercised.py --check evidence/*/calls.jsonl --results evidence/*/test-results.jsonl
       - name: Write the evidence of this commit

@@ -1,6 +1,10 @@
 package e2e
 
 import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -16,7 +20,7 @@ type aftercare struct {
 	*providerJourney
 	shop, next              solarCompany
 	buyer, friend, stranger string
-	friendID                ids.ID
+	friendID, buyerID       ids.ID
 }
 
 // TestVendorAftercareRealProcess is what happens around goods that were
@@ -26,7 +30,7 @@ type aftercare struct {
 func TestVendorAftercareRealProcess(t *testing.T) {
 	j := startProviderTest(t, []string{"VENDOR", "ARTISAN"}, "MIXED_GOODS_SERVICES", "VENDOR_GOODS")
 	a := aftercare{providerJourney: j}
-	a.buyer, _ = j.domainUser(platform.DomainMarketplace, "aftercare-buyer@example.test")
+	a.buyer, a.buyerID = j.domainUser(platform.DomainMarketplace, "aftercare-buyer@example.test")
 	a.friend, a.friendID = j.domainUser(platform.DomainMarketplace, "aftercare-friend@example.test")
 	a.stranger, _ = j.domainUser(platform.DomainMarketplace, "aftercare-stranger@example.test")
 	goods := j.solarRules("VENDOR")
@@ -38,6 +42,7 @@ func TestVendorAftercareRealProcess(t *testing.T) {
 
 	mine := a.purchase()
 	a.preference(mine)
+	a.callsAgreed(mine)
 	given := a.collectedByFriend(mine)
 	kept := a.purchase()
 	keptWarranty := a.collected(kept, "ababababcdcdcdcd")
@@ -407,4 +412,89 @@ func (a aftercare) takenOver(c *solarPurchase, kept, given, invitation string) {
 	a.request(a.buyer, "POST", record+"/handover", yes, 404)
 	a.request(a.friend, "POST", record+"/handover", yes, 200)
 	a.request(a.friend, "POST", record+"/handover", yes, 404)
+}
+
+// callsAgreed is how a buyer and a seller permit calls about one order. CF Meet
+// is a labelled double that holds to its published contract; everything else is real.
+// Both must agree, either can take it back, also while CF Meet is away.
+func (a aftercare) callsAgreed(c *solarPurchase) {
+	t := a.t
+	t.Helper()
+	conversation, acting := ids.New().String(), ids.New()
+	var away atomic.Bool
+	meet := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if away.Load() {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		if r.Header.Get("Authorization") != "Bearer test-meet" || r.Header.Get("CF-Acting-Principal") != acting.String() {
+			t.Errorf("unsigned CF Meet request %s %s", r.Method, r.URL.Path)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch r.Method + " " + r.URL.Path {
+		case "POST /v1/conversations", "GET /v1/conversations/" + conversation:
+			_ = json.NewEncoder(w).Encode(map[string]any{"conversationId": conversation, "lifecycleState": "ACTIVE"})
+		case "POST /v1/conversations/" + conversation + "/members":
+			var member struct {
+				Principal string `json:"principalId"`
+			}
+			_ = json.NewDecoder(r.Body).Decode(&member)
+			_ = json.NewEncoder(w).Encode(map[string]any{"principalId": member.Principal, "state": "ACTIVE"})
+		default:
+			w.WriteHeader(http.StatusNoContent)
+		}
+	}))
+	t.Cleanup(meet.Close)
+	db, err := pgx.Connect(t.Context(), a.dbs[platform.ArtisanService])
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close(t.Context())
+	var seller ids.ID
+	if err = db.QueryRow(t.Context(), "SELECT created_by FROM provider_workspaces WHERE id=$1", a.workspace).Scan(&seller); err != nil {
+		t.Fatal(err)
+	}
+	principals, _ := json.Marshal(map[string]ids.ID{"marketplace:" + a.buyerID.String(): ids.New(), "artisan:" + seller.String(): ids.New()})
+	for _, env := range []map[string]string{a.env[platform.ArtisanService], a.apiEnv[platform.ArtisanService]} {
+		env["PROVIDER_CFMEET_API_BASE_URL"] = meet.URL
+		env["PROVIDER_CFMEET_API_CREDENTIAL"] = "test-meet"
+		env["PROVIDER_CFMEET_ACTING_PRINCIPAL_ID"] = acting.String()
+		env["PROVIDER_CFMEET_PRINCIPALS"] = string(principals)
+	}
+	a.restartWorker(platform.ArtisanService)
+	a.startAPI(platform.ArtisanService)
+
+	const buyer, vendor = buyerPrefix + "/communications/contexts", providerPrefix + "/communications/contexts"
+	about := map[string]any{"resource_type": "ORDER", "resource_id": c.orders[a.shop.sku]}
+	a.request(a.stranger, "POST", buyer, about, 404)
+	mine := a.request(a.buyer, "POST", buyer, about, 202)
+	theirs := a.request(a.owner, "POST", vendor, about, 202)
+	path := "/" + mine["id"].(string)
+	agree := func(version int, yes bool) map[string]any {
+		return map[string]any{"grant_id": mine["grant_id"], "peer_grant_id": theirs["grant_id"], "consent_version": version, "voice": yes, "video": false, "direct_exchange": false}
+	}
+	voice := func(want bool) {
+		t.Helper()
+		v := a.request(a.buyer, "GET", buyer+path, nil, 200)
+		if v["voice_permitted"] != want || v["video_permitted"] != false || v["contact_mode"] != "MASKED" {
+			t.Fatal("calls that were not agreed by both", v)
+		}
+	}
+	eventually(t, 90*time.Second, "both sides admitted to the conversation", func() bool {
+		v := a.request(a.buyer, "GET", buyer+path, nil, 200)
+		return v["state"] == "ACTIVE" && v["peer_grant_id"] == theirs["grant_id"]
+	})
+	a.request(a.stranger, "POST", buyer+path+"/consent", agree(0, true), 404)
+	if v := a.request(a.buyer, "POST", buyer+path+"/consent", agree(0, true), 202); v["consent_version"] != 1.0 {
+		t.Fatal("consent", v)
+	}
+	a.request(a.buyer, "POST", buyer+path+"/consent", agree(0, true), 409)
+	voice(false) // one yes is not enough
+	a.request(a.owner, "POST", vendor+path+"/consent", map[string]any{"grant_id": theirs["grant_id"], "peer_grant_id": mine["grant_id"], "consent_version": 0, "voice": true, "video": true, "direct_exchange": false}, 202)
+	voice(true)
+	away.Store(true)
+	a.request(a.buyer, "POST", buyer+path+"/consent", agree(1, true), 503)
+	a.request(a.buyer, "POST", buyer+path+"/consent", agree(1, false), 202)
+	away.Store(false)
+	voice(false)
 }

@@ -415,6 +415,8 @@ func TestCustomerConstructionRealProcess(t *testing.T) {
 	}
 	ada.claims(plot, path)
 	ada.readsEverything()
+	ada.underLoad([]string{"/properties/search?journey=LAND&limit=20", "/saved-searches", "/catalogue/products?limit=20", "/home", "/me", "/alerts", "/account-links", "/transactions", "/payments/statement"},
+		[]string{path, path + "/budget", path + "/charges?works_id=" + idIn(works), path + "/orders?works_id=" + idIn(works), returned, "/acquisitions/" + purchase, "/acquisitions/" + purchase + "/history"})
 }
 
 // act2 is a call with another method than POST.
@@ -538,9 +540,11 @@ func (s *shopper) pays(path string, works fields, company solarCompany, amount i
 	if stranger != nil {
 		return s.takesBack(at, query, ref, amount, stranger)
 	}
+	// What came back of an earlier payment is not counted as paid.
+	before := s.call(200, "GET", path+"/budget", nil)
 	s.call(200, "POST", at+"/release", named)
-	if b := s.call(200, "GET", path+"/budget", nil); b["paid_minor"] != terms["amount_minor"] {
-		t.Fatalf("budget %v after %v", b, terms)
+	if b := s.call(200, "GET", path+"/budget", nil); b["paid_minor"] != float64(10000+amount) {
+		t.Fatalf("budget %v before and %v after %v", before, b, terms)
 	}
 	return ""
 }

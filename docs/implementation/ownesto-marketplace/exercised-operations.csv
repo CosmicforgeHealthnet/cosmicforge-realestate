@@ -1,38 +1,38 @@
 operation,disposition,answered_in,answered_by_service_alone_in,refused_in,statuses
-GET /api/v1/marketplace/access,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/access/{id},verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
-POST /api/v1/marketplace/access/{id}/code,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerRentalRealProcess,200 404 409
-POST /api/v1/marketplace/access/{id}/steps,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerRentalRealProcess,200 400 404
-POST /api/v1/marketplace/account-appeals,NOT VERIFIED,,,,
-DELETE /api/v1/marketplace/account-closure-requests,NOT VERIFIED,,,,
-GET /api/v1/marketplace/account-closure-requests,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-POST /api/v1/marketplace/account-closure-requests,NOT VERIFIED,,,TestCustomerRentalRealProcess,409
-GET /api/v1/marketplace/account-links,verified through the gateway,TestAccountLinksAcrossServices TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/account-links/history,verified through the gateway,TestAccountLinksAcrossServices TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/account-links/notices,verified through the gateway,TestAccountLinksAcrossServices TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/access,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/access/{id},verified through the gateway,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+POST /api/v1/marketplace/access/{id}/code,verified through the gateway,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404 409
+POST /api/v1/marketplace/access/{id}/steps,verified through the gateway,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 400 404
+POST /api/v1/marketplace/account-appeals,verified through the gateway,TestCustomerDailyLifeRealProcess,,,202
+DELETE /api/v1/marketplace/account-closure-requests,verified through the gateway,TestCustomerDailyLifeRealProcess,,,200
+GET /api/v1/marketplace/account-closure-requests,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+POST /api/v1/marketplace/account-closure-requests,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,202 403 409
+GET /api/v1/marketplace/account-links,verified through the gateway,TestAccountLinksAcrossServices TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/account-links/history,verified through the gateway,TestAccountLinksAcrossServices TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/account-links/notices,verified through the gateway,TestAccountLinksAcrossServices TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/account-links/{id}/report,verified through the gateway,TestAccountLinksAcrossServices,,,200
-POST /api/v1/marketplace/account-links/{id}/restore,NOT VERIFIED,,,TestAccountLinksAcrossServices,409
-POST /api/v1/marketplace/account-links/{id}/revoke,NOT VERIFIED,,,TestAccountLinksAcrossServices,404
-GET /api/v1/marketplace/acquisitions,verified through the gateway,TestCustomerBuyersRealProcess TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/acquisitions/{id},verified through the gateway,TestCustomerBuyersRealProcess TestCustomerConstructionRealProcess,,TestCustomerBuyersRealProcess TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
+POST /api/v1/marketplace/account-links/{id}/restore,verified through the gateway,TestAccountLinksAcrossServices,,TestAccountLinksAcrossServices,200 409
+POST /api/v1/marketplace/account-links/{id}/revoke,verified through the gateway,TestAccountLinksAcrossServices,,TestAccountLinksAcrossServices,200 404
+GET /api/v1/marketplace/acquisitions,verified through the gateway,TestCustomerBuyersRealProcess TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/acquisitions/{id},verified through the gateway,TestCustomerBuyersRealProcess TestCustomerConstructionRealProcess,,TestCustomerBuyersRealProcess TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/acquisitions/{id}/answer,verified through the gateway,TestCustomerBuyersRealProcess,,,200
 POST /api/v1/marketplace/acquisitions/{id}/buyers,verified through the gateway,TestCustomerBuyersRealProcess,,TestCustomerBuyersRealProcess,200 400
 POST /api/v1/marketplace/acquisitions/{id}/disputes,verified through the gateway,TestCustomerBuyersRealProcess,,TestCustomerBuyersRealProcess,200 404 409
-GET /api/v1/marketplace/acquisitions/{id}/history,verified through the gateway,TestCustomerBuyersRealProcess,,TestCustomerBuyersRealProcess TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/acquisitions/{id}/history,verified through the gateway,TestCustomerBuyersRealProcess,,TestCustomerBuyersRealProcess TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/acquisitions/{id}/reviews,verified through the gateway,TestCustomerBuyersRealProcess TestCustomerConstructionRealProcess,,,200
 DELETE /api/v1/marketplace/acquisitions/{id}/sharing-consents,verified through the gateway,TestCustomerBuyersRealProcess,,TestCustomerBuyersRealProcess,200 404
 POST /api/v1/marketplace/acquisitions/{id}/sharing-consents,verified through the gateway,TestCustomerBuyersRealProcess TestCustomerConstructionRealProcess,,,200
-GET /api/v1/marketplace/activity,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/activity,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 GET /api/v1/marketplace/alerts,verified through the gateway,TestCrossServiceCertificationFlows TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/alerts/read,verified through the gateway,TestCustomerDailyLifeRealProcess,,,200
-GET /api/v1/marketplace/applications,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/applications,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/applications,verified through the gateway,TestCustomerDailyLifeRealProcess TestCustomerProtectionRealProcess TestCustomerRentalRealProcess,,,201
 DELETE /api/v1/marketplace/applications/{id},verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerDailyLifeRealProcess,200 404
 GET /api/v1/marketplace/applications/{id},verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 PATCH /api/v1/marketplace/applications/{id},verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerDailyLifeRealProcess,200 404 409
 POST /api/v1/marketplace/applications/{id}/submit,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerProtectionRealProcess,200 404
-GET /api/v1/marketplace/areas/indicators,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/artisans,verified through the gateway,TestCustomerConstructionRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerRentalRealProcess,200 503
+GET /api/v1/marketplace/areas/indicators,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/artisans,verified through the gateway,TestCustomerConstructionRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
 POST /api/v1/marketplace/auth/contact,verified through the gateway,TestAccountLinksAcrossServices,,,202
 POST /api/v1/marketplace/auth/contact/verify,verified through the gateway,TestAccountLinksAcrossServices,,,204
 POST /api/v1/marketplace/auth/identity-recovery,verified through the gateway,TestAccountRecoveryAcrossServices,,,202
@@ -43,114 +43,114 @@ POST /api/v1/marketplace/auth/identity-recovery/status,verified through the gate
 POST /api/v1/marketplace/auth/identity-recovery/submit,verified through the gateway,TestAccountRecoveryAcrossServices,,TestAccountRecoveryAcrossServices,202 409
 POST /api/v1/marketplace/auth/identity-recovery/verify,verified through the gateway,TestAccountRecoveryAcrossServices,,,200
 POST /api/v1/marketplace/auth/login,verified through the gateway,TestAccountRecoveryAcrossServices,,TestProductionConfigurationStarts,202 400
-POST /api/v1/marketplace/auth/logout,NOT VERIFIED,,,,
-POST /api/v1/marketplace/auth/otp/verify,verified through the gateway,TestAccountLinksAcrossServices TestAccountRecoveryAcrossServices TestAdministrationAcrossServices TestCombinedCheckoutRealProcess TestCrossServiceCertificationFlows TestCrossServiceTenantIsolationAndConcurrentInventory,,,200
-POST /api/v1/marketplace/auth/refresh,NOT VERIFIED,,,,
+POST /api/v1/marketplace/auth/logout,NOT VERIFIED,,,,204
+POST /api/v1/marketplace/auth/otp/verify,verified through the gateway,TestAccountLinksAcrossServices TestAccountRecoveryAcrossServices TestAdministrationAcrossServices TestCombinedCheckoutRealProcess TestCrossServiceCertificationFlows TestCrossServiceTenantIsolationAndConcurrentInventory,,TestCustomerDailyLifeRealProcess,200 400
+POST /api/v1/marketplace/auth/refresh,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerDailyLifeRealProcess,200 401
 POST /api/v1/marketplace/auth/register,verified through the gateway,TestAccountLinksAcrossServices TestAccountRecoveryAcrossServices TestAdministrationAcrossServices TestCombinedCheckoutRealProcess TestCrossServiceCertificationFlows TestCrossServiceTenantIsolationAndConcurrentInventory,,,202
-POST /api/v1/marketplace/auth/step-up,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestCustomerStayRealProcess TestProfessionalClientTenderRealProcess,,,204
-POST /api/v1/marketplace/auth/step-up/challenge,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestCustomerStayRealProcess TestProfessionalClientTenderRealProcess,,,202
-GET /api/v1/marketplace/calendar,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+POST /api/v1/marketplace/auth/step-up,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestCustomerStayRealProcess TestProfessionalClientTenderRealProcess,,,204
+POST /api/v1/marketplace/auth/step-up/challenge,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestCustomerStayRealProcess TestProfessionalClientTenderRealProcess,,,202
+GET /api/v1/marketplace/calendar,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 GET /api/v1/marketplace/cases,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/cases/{id},verified through the gateway,TestCustomerDailyLifeRealProcess TestCustomerProtectionRealProcess,,TestCustomerConstructionRealProcess TestCustomerProtectionRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/cases/{id},verified through the gateway,TestCustomerDailyLifeRealProcess TestCustomerProtectionRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerProtectionRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/cases/{id}/actions,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerDailyLifeRealProcess,200 404 409
-GET /api/v1/marketplace/catalogue/artisans/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 503
-GET /api/v1/marketplace/catalogue/categories,verified through the gateway,TestCustomerConstructionRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerRentalRealProcess,200 503
-GET /api/v1/marketplace/catalogue/products,verified through the gateway,TestCustomerConstructionRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 400 503
-GET /api/v1/marketplace/catalogue/products/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility TestVendorRentalAndVerifiedReviewRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility TestVendorRentalAndVerifiedReviewRealProcess,200 404 503
-GET /api/v1/marketplace/catalogue/products/{id}/image,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 400 404 503
-GET /api/v1/marketplace/catalogue/products/{id}/related,verified through the gateway,TestVendorAftercareRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorAftercareRealProcess,200 404 503
-GET /api/v1/marketplace/catalogue/products/{id}/reviews,verified through the gateway,TestCustomerConstructionRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestCustomerRentalRealProcess,200 503
-GET /api/v1/marketplace/catalogue/rentals,verified through the gateway,TestCustomerConstructionRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestCustomerRentalRealProcess,200 503
-GET /api/v1/marketplace/catalogue/services,verified through the gateway,TestCustomerConstructionRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerRentalRealProcess,200 503
-GET /api/v1/marketplace/catalogue/services/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility TestVendorCleaningAgencyRealProcess TestVendorEmergencyAndRecurringRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility TestVendorCleaningAgencyRealProcess,200 404 503
-GET /api/v1/marketplace/catalogue/services/{id}/reviews,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerRentalRealProcess,200 503
-GET /api/v1/marketplace/catalogue/services/{id}/slots,verified through the gateway,TestCustomerConstructionRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerRentalRealProcess,200 503
-GET /api/v1/marketplace/catalogue/storefronts,verified through the gateway,TestCustomerConstructionRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerRentalRealProcess,200 503
-GET /api/v1/marketplace/catalogue/storefronts/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 503
-GET /api/v1/marketplace/catalogue/storefronts/{id}/image,NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,400 503
-GET /api/v1/marketplace/catalogue/vendors/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 503
-GET /api/v1/marketplace/checkouts,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/checkouts/{id},verified through the gateway,TestCrossServiceCertificationFlows TestCrossServiceTenantIsolationAndConcurrentInventory TestPMJ14BusinessHotelOperationsRealProcess,,TestCrossServiceTenantIsolationAndConcurrentInventory TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
-POST /api/v1/marketplace/checkouts/{id}/cancel,NOT VERIFIED,,,,
-POST /api/v1/marketplace/checkouts/{id}/hold,verified through the gateway,TestCrossServiceCertificationFlows TestCrossServiceTenantIsolationAndConcurrentInventory TestPMJ14BusinessHotelOperationsRealProcess,,TestCrossServiceTenantIsolationAndConcurrentInventory,200 409
+GET /api/v1/marketplace/catalogue/artisans/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 503
+GET /api/v1/marketplace/catalogue/categories,verified through the gateway,TestCustomerConstructionRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
+GET /api/v1/marketplace/catalogue/products,verified through the gateway,TestCustomerConstructionRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 400 503
+GET /api/v1/marketplace/catalogue/products/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility TestVendorRentalAndVerifiedReviewRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 503
+GET /api/v1/marketplace/catalogue/products/{id}/image,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 400 404 503
+GET /api/v1/marketplace/catalogue/products/{id}/related,verified through the gateway,TestVendorAftercareRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorAftercareRealProcess,200 404 503
+GET /api/v1/marketplace/catalogue/products/{id}/reviews,verified through the gateway,TestCustomerConstructionRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
+GET /api/v1/marketplace/catalogue/rentals,verified through the gateway,TestCustomerConstructionRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
+GET /api/v1/marketplace/catalogue/services,verified through the gateway,TestCustomerConstructionRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
+GET /api/v1/marketplace/catalogue/services/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility TestVendorCleaningAgencyRealProcess TestVendorEmergencyAndRecurringRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 503
+GET /api/v1/marketplace/catalogue/services/{id}/reviews,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
+GET /api/v1/marketplace/catalogue/services/{id}/slots,verified through the gateway,TestCustomerConstructionRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
+GET /api/v1/marketplace/catalogue/storefronts,verified through the gateway,TestCustomerConstructionRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
+GET /api/v1/marketplace/catalogue/storefronts/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 503
+GET /api/v1/marketplace/catalogue/storefronts/{id}/image,verified through the gateway,TestVendorAftercareRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorAftercareRealProcess,200 400 404 503
+GET /api/v1/marketplace/catalogue/vendors/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 503
+GET /api/v1/marketplace/checkouts,verified through the gateway,TestCrossServiceCertificationFlows TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/checkouts/{id},verified through the gateway,TestCrossServiceCertificationFlows TestCrossServiceTenantIsolationAndConcurrentInventory TestPMJ14BusinessHotelOperationsRealProcess,,TestCrossServiceTenantIsolationAndConcurrentInventory TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+POST /api/v1/marketplace/checkouts/{id}/cancel,verified through the gateway,TestCrossServiceCertificationFlows,,TestCrossServiceCertificationFlows,200 404 409
+POST /api/v1/marketplace/checkouts/{id}/hold,verified through the gateway,TestCrossServiceCertificationFlows TestCrossServiceTenantIsolationAndConcurrentInventory TestPMJ14BusinessHotelOperationsRealProcess,,TestCrossServiceCertificationFlows TestCrossServiceTenantIsolationAndConcurrentInventory,200 409
 POST /api/v1/marketplace/checkouts/{id}/pay,verified through the gateway,TestCrossServiceCertificationFlows TestPMJ14BusinessHotelOperationsRealProcess,,,202
 POST /api/v1/marketplace/checkouts/{id}/review,verified through the gateway,TestCrossServiceCertificationFlows,,TestCrossServiceCertificationFlows,201 409
 POST /api/v1/marketplace/combined/cancel,verified through the gateway,TestCombinedCheckoutRealProcess,,,200
 POST /api/v1/marketplace/combined/confirm,verified through the gateway,TestCombinedCheckoutRealProcess,,,200
 POST /api/v1/marketplace/combined/holds,verified through the gateway,TestCombinedCheckoutRealProcess,,TestCombinedCheckoutRealProcess,200 409
-GET /api/v1/marketplace/combined/packages,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerRentalRealProcess,200 503
+GET /api/v1/marketplace/combined/packages,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
 POST /api/v1/marketplace/combined/quotes,verified through the gateway,TestCombinedCheckoutRealProcess,,,201
-GET /api/v1/marketplace/combined/transactions/{id},verified through the gateway,TestCombinedCheckoutRealProcess,,TestCombinedCheckoutRealProcess TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404 503
+GET /api/v1/marketplace/combined/transactions/{id},verified through the gateway,TestCombinedCheckoutRealProcess,,TestCombinedCheckoutRealProcess TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404 503
 POST /api/v1/marketplace/combined/transactions/{id}/installation-review,NOT VERIFIED,,,,
 POST /api/v1/marketplace/combined/transactions/{id}/release,verified through the gateway,TestCombinedCheckoutRealProcess,,TestCombinedCheckoutRealProcess,200 404 409
-GET /api/v1/marketplace/commerce-carts,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,,,200
-POST /api/v1/marketplace/commerce-carts,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,TestVendorArtisanPublicRouteCompatibility,201 400 409
-DELETE /api/v1/marketplace/commerce-carts/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestVendorArtisanPublicRouteCompatibility,200 404
+GET /api/v1/marketplace/commerce-carts,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,,,200
+POST /api/v1/marketplace/commerce-carts,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorAftercareRealProcess TestVendorArtisanPublicRouteCompatibility,,TestVendorAftercareRealProcess TestVendorArtisanPublicRouteCompatibility,201 400 409
+DELETE /api/v1/marketplace/commerce-carts/{id},verified through the gateway,TestVendorAftercareRealProcess TestVendorArtisanPublicRouteCompatibility,,TestVendorArtisanPublicRouteCompatibility,200 404
 PATCH /api/v1/marketplace/commerce-carts/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,,200
-GET /api/v1/marketplace/commerce-checkouts,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,,,200
-POST /api/v1/marketplace/commerce-checkouts,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,,201
-GET /api/v1/marketplace/commerce-checkouts/{id},verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404
-POST /api/v1/marketplace/commerce-checkouts/{id}/accept,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,,200
-GET /api/v1/marketplace/commerce-checkouts/{id}/aftercare-preference,NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,404
-POST /api/v1/marketplace/commerce-checkouts/{id}/aftercare-preference,NOT VERIFIED,,,,
+GET /api/v1/marketplace/commerce-checkouts,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,,,200
+POST /api/v1/marketplace/commerce-checkouts,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorAftercareRealProcess TestVendorArtisanPublicRouteCompatibility,,,201
+GET /api/v1/marketplace/commerce-checkouts/{id},verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404
+POST /api/v1/marketplace/commerce-checkouts/{id}/accept,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorAftercareRealProcess TestVendorArtisanPublicRouteCompatibility,,,200
+GET /api/v1/marketplace/commerce-checkouts/{id}/aftercare-preference,verified through the gateway,TestVendorAftercareRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorAftercareRealProcess,200 404
+POST /api/v1/marketplace/commerce-checkouts/{id}/aftercare-preference,verified through the gateway,TestVendorAftercareRealProcess,,TestVendorAftercareRealProcess,200 404 409
 POST /api/v1/marketplace/commerce-checkouts/{id}/cancel,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,TestVendorArtisanPublicRouteCompatibility,200 404 409
 POST /api/v1/marketplace/commerce-checkouts/{id}/claims,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 409
-POST /api/v1/marketplace/commerce-checkouts/{id}/delegate,NOT VERIFIED,,,,
+POST /api/v1/marketplace/commerce-checkouts/{id}/delegate,verified through the gateway,TestVendorAftercareRealProcess,,TestVendorAftercareRealProcess,200 404 409
 POST /api/v1/marketplace/commerce-checkouts/{id}/delivery,verified through the gateway,TestCombinedCheckoutRealProcess,,TestCombinedCheckoutRealProcess,201 404 409 503
-POST /api/v1/marketplace/commerce-checkouts/{id}/hold,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 409
+POST /api/v1/marketplace/commerce-checkouts/{id}/hold,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorAftercareRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 409
 POST /api/v1/marketplace/commerce-checkouts/{id}/inspection,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 409
 POST /api/v1/marketplace/commerce-checkouts/{id}/line-cancellations,NOT VERIFIED,,,,
 POST /api/v1/marketplace/commerce-checkouts/{id}/order-disputes,verified through the gateway,TestCombinedCheckoutRealProcess,,TestCombinedCheckoutRealProcess,200 404 409
-GET /api/v1/marketplace/commerce-checkouts/{id}/orders,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404
-POST /api/v1/marketplace/commerce-checkouts/{id}/orders,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,,200
-POST /api/v1/marketplace/commerce-checkouts/{id}/pay,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,200 400
-GET /api/v1/marketplace/commerce-checkouts/{id}/payment,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404
-GET /api/v1/marketplace/commerce-checkouts/{id}/pickup,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 409
-POST /api/v1/marketplace/commerce-checkouts/{id}/pickup,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,,200
+GET /api/v1/marketplace/commerce-checkouts/{id}/orders,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorAftercareRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404
+POST /api/v1/marketplace/commerce-checkouts/{id}/orders,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorAftercareRealProcess TestVendorArtisanPublicRouteCompatibility,,,200
+POST /api/v1/marketplace/commerce-checkouts/{id}/pay,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorAftercareRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCombinedCheckoutRealProcess TestVendorAftercareRealProcess TestVendorArtisanPublicRouteCompatibility,200 400
+GET /api/v1/marketplace/commerce-checkouts/{id}/payment,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorAftercareRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404
+GET /api/v1/marketplace/commerce-checkouts/{id}/pickup,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 409
+POST /api/v1/marketplace/commerce-checkouts/{id}/pickup,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorAftercareRealProcess TestVendorArtisanPublicRouteCompatibility,,,200
 POST /api/v1/marketplace/commerce-checkouts/{id}/prepare-payment,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 409
-POST /api/v1/marketplace/commerce-checkouts/{id}/quote,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,,200
-GET /api/v1/marketplace/commerce-checkouts/{id}/receipt,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404
+POST /api/v1/marketplace/commerce-checkouts/{id}/quote,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorAftercareRealProcess TestVendorArtisanPublicRouteCompatibility,,,200
+GET /api/v1/marketplace/commerce-checkouts/{id}/receipt,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404
 POST /api/v1/marketplace/commerce-checkouts/{id}/release,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestVendorArtisanPublicRouteCompatibility,200 404 409
 POST /api/v1/marketplace/commerce-checkouts/{id}/replacements,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 409
 POST /api/v1/marketplace/commerce-checkouts/{id}/returns,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 409
-POST /api/v1/marketplace/commerce-checkouts/{id}/revoke-delegate,NOT VERIFIED,,,,
-GET /api/v1/marketplace/commerce-checkouts/{id}/terms,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
+POST /api/v1/marketplace/commerce-checkouts/{id}/revoke-delegate,verified through the gateway,TestVendorAftercareRealProcess,,TestVendorAftercareRealProcess,200 404
+GET /api/v1/marketplace/commerce-checkouts/{id}/terms,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorAftercareRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/commerce-checkouts/{id}/warranty-extensions,NOT VERIFIED,,,,
 POST /api/v1/marketplace/commerce-checkouts/{id}/warranty-handover,NOT VERIFIED,,,,
 POST /api/v1/marketplace/commerce-checkouts/{id}/warranty-invitations,NOT VERIFIED,,,,
-GET /api/v1/marketplace/communications/contexts,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerRentalRealProcess,200 503
+GET /api/v1/marketplace/communications/contexts,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
 POST /api/v1/marketplace/communications/contexts,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestVendorEmergencyAndRecurringRealProcess,202 404
-GET /api/v1/marketplace/communications/contexts/{id},verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorEmergencyAndRecurringRealProcess,200 404 503
+GET /api/v1/marketplace/communications/contexts/{id},verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorEmergencyAndRecurringRealProcess,200 404 503
 POST /api/v1/marketplace/communications/contexts/{id}/consent,NOT VERIFIED,,,,
 POST /api/v1/marketplace/communications/contexts/{id}/participants/revoke,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestVendorEmergencyAndRecurringRealProcess,202 404
-GET /api/v1/marketplace/comparisons,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,,,200
+GET /api/v1/marketplace/comparisons,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,,,200
 POST /api/v1/marketplace/comparisons,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestVendorArtisanPublicRouteCompatibility,201 409
 DELETE /api/v1/marketplace/comparisons/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestVendorArtisanPublicRouteCompatibility,200 404
 PATCH /api/v1/marketplace/comparisons/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,,200
-GET /api/v1/marketplace/complaints,verified through the gateway,TestCustomerConstructionRealProcess TestVendorEmergencyAndRecurringRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestCustomerRentalRealProcess,200 503
+GET /api/v1/marketplace/complaints,verified through the gateway,TestCustomerConstructionRealProcess TestVendorEmergencyAndRecurringRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
 POST /api/v1/marketplace/complaints,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestVendorRentalAndVerifiedReviewRealProcess,202 409
-GET /api/v1/marketplace/conversations,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/conversations,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/conversations,verified through the gateway,TestCustomerRentalRealProcess,,,201
-GET /api/v1/marketplace/conversations/{id},verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/conversations/{id},verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/conversations/{id}/calls,verified through the gateway,TestCustomerRentalRealProcess,,,200
-POST /api/v1/marketplace/conversations/{id}/calls/{call_id}/answer,NOT VERIFIED,,,TestCustomerRentalRealProcess,409
+POST /api/v1/marketplace/conversations/{id}/calls/{call_id}/answer,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerRentalRealProcess,200 404 409
 POST /api/v1/marketplace/conversations/{id}/contact,verified through the gateway,TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/conversations/{id}/messages,verified through the gateway,TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/conversations/{id}/messages/{message_id}/files/{position}/link,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 400 404
+GET /api/v1/marketplace/conversations/{id}/messages/{message_id}/files/{position}/link,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 400 404
 POST /api/v1/marketplace/conversations/{id}/read,verified through the gateway,TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/custom-orders,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerRentalRealProcess,200 503
+GET /api/v1/marketplace/custom-orders,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
 POST /api/v1/marketplace/custom-orders,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,,201
-GET /api/v1/marketplace/custom-orders/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 503
+GET /api/v1/marketplace/custom-orders/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 503
 POST /api/v1/marketplace/custom-orders/{id}/accept,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestVendorArtisanPublicRouteCompatibility,200 409
 POST /api/v1/marketplace/custom-orders/{id}/approve-design,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,,200
-GET /api/v1/marketplace/custom-orders/{id}/balance,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404 503
+GET /api/v1/marketplace/custom-orders/{id}/balance,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404 503
 POST /api/v1/marketplace/custom-orders/{id}/balance,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestVendorArtisanPublicRouteCompatibility,200 409
 POST /api/v1/marketplace/custom-orders/{id}/balance/status,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,,200
 POST /api/v1/marketplace/custom-orders/{id}/cancel,NOT VERIFIED,,,,
 POST /api/v1/marketplace/custom-orders/{id}/claim,NOT VERIFIED,,,,
 POST /api/v1/marketplace/custom-orders/{id}/decide-variation,NOT VERIFIED,,,,
 POST /api/v1/marketplace/custom-orders/{id}/defects,NOT VERIFIED,,,,
-GET /api/v1/marketplace/custom-orders/{id}/deposit,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404 503
+GET /api/v1/marketplace/custom-orders/{id}/deposit,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404 503
 POST /api/v1/marketplace/custom-orders/{id}/deposit,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestVendorArtisanPublicRouteCompatibility,200 409
 POST /api/v1/marketplace/custom-orders/{id}/deposit/status,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,,200
 POST /api/v1/marketplace/custom-orders/{id}/dispute,NOT VERIFIED,,,,
@@ -159,21 +159,21 @@ POST /api/v1/marketplace/custom-orders/{id}/installation,verified through the ga
 POST /api/v1/marketplace/custom-orders/{id}/receive,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestVendorArtisanPublicRouteCompatibility,200 409
 POST /api/v1/marketplace/custom-orders/{id}/resolve,NOT VERIFIED,,,,
 POST /api/v1/marketplace/custom-orders/{id}/return,NOT VERIFIED,,,,
-GET /api/v1/marketplace/documents,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/documents/{media_id}/link,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
-GET /api/v1/marketplace/equipment,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerRentalRealProcess,200 503
-GET /api/v1/marketplace/finance/products,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/goods-schedules,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/documents,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/documents/{media_id}/link,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/equipment,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
+GET /api/v1/marketplace/finance/products,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/goods-schedules,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/goods-schedules,NOT VERIFIED,,,,
-GET /api/v1/marketplace/goods-schedules/{id},NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,409
+GET /api/v1/marketplace/goods-schedules/{id},NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,409
 POST /api/v1/marketplace/goods-schedules/{id}/actions,NOT VERIFIED,,,,
 POST /api/v1/marketplace/group-invitations/answer,verified through the gateway,TestCustomerBuyersRealProcess TestCustomerDailyLifeRealProcess,,,200
 POST /api/v1/marketplace/group-invitations/preview,verified through the gateway,TestCustomerDailyLifeRealProcess,,,200
-GET /api/v1/marketplace/groups,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/groups,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/groups,verified through the gateway,TestCustomerBuyersRealProcess TestCustomerDailyLifeRealProcess,,,201
 DELETE /api/v1/marketplace/groups/{id},verified through the gateway,TestCustomerBuyersRealProcess,,,200
 GET /api/v1/marketplace/groups/{id},verified through the gateway,TestCustomerBuyersRealProcess TestCustomerDailyLifeRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
-GET /api/v1/marketplace/groups/{id}/expenses,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/groups/{id}/expenses,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/groups/{id}/expenses,verified through the gateway,TestCustomerDailyLifeRealProcess,,,201
 POST /api/v1/marketplace/groups/{id}/expenses/{expense_id}/settlements,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerDailyLifeRealProcess,200 404 409
 GET /api/v1/marketplace/groups/{id}/handovers,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
@@ -185,18 +185,18 @@ GET /api/v1/marketplace/groups/{id}/messages,verified through the gateway,TestCu
 POST /api/v1/marketplace/groups/{id}/messages,verified through the gateway,TestCustomerDailyLifeRealProcess,,,201
 POST /api/v1/marketplace/groups/{id}/records,verified through the gateway,TestCustomerDailyLifeRealProcess,,,200
 POST /api/v1/marketplace/help-requests,verified through the gateway,TestCustomerDailyLifeRealProcess,,,201
-GET /api/v1/marketplace/home,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-POST /api/v1/marketplace/incidents,verified through the gateway,TestVendorRentalAndVerifiedReviewRealProcess,,TestVendorRentalAndVerifiedReviewRealProcess,202 404
+GET /api/v1/marketplace/home,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+POST /api/v1/marketplace/incidents,verified through the gateway,TestVendorHireRecoveryRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestVendorRentalAndVerifiedReviewRealProcess,202 404
 POST /api/v1/marketplace/inquiries,verified through the gateway,TestCustomerRentalRealProcess,,,201
-POST /api/v1/marketplace/insurance/claims,verified through the gateway,TestVendorRentalAndVerifiedReviewRealProcess,,TestVendorRentalAndVerifiedReviewRealProcess,202 404
-GET /api/v1/marketplace/insurance/claims/{id},verified through the gateway,TestVendorRentalAndVerifiedReviewRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorRentalAndVerifiedReviewRealProcess,200 404 503
+POST /api/v1/marketplace/insurance/claims,verified through the gateway,TestVendorHireRecoveryRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestVendorRentalAndVerifiedReviewRealProcess,202 404
+GET /api/v1/marketplace/insurance/claims/{id},verified through the gateway,TestVendorHireRecoveryRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorRentalAndVerifiedReviewRealProcess,200 404 503
 POST /api/v1/marketplace/insurance/claims/{id}/evidence,verified through the gateway,TestVendorRentalAndVerifiedReviewRealProcess,,,202
-POST /api/v1/marketplace/insurance/claims/{id}/record-outcome,NOT VERIFIED,,,TestVendorRentalAndVerifiedReviewRealProcess,400
-POST /api/v1/marketplace/insurance/claims/{id}/refer,verified through the gateway,TestVendorRentalAndVerifiedReviewRealProcess,,TestVendorRentalAndVerifiedReviewRealProcess,202 409
-POST /api/v1/marketplace/insurance/claims/{id}/work-response,NOT VERIFIED,,,,
-GET /api/v1/marketplace/insurance/products,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+POST /api/v1/marketplace/insurance/claims/{id}/record-outcome,verified through the gateway,TestVendorHireRecoveryRealProcess,,TestVendorHireRecoveryRealProcess TestVendorRentalAndVerifiedReviewRealProcess,202 400 404
+POST /api/v1/marketplace/insurance/claims/{id}/refer,verified through the gateway,TestVendorHireRecoveryRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestVendorRentalAndVerifiedReviewRealProcess,202 409
+POST /api/v1/marketplace/insurance/claims/{id}/work-response,verified through the gateway,TestVendorHireRecoveryRealProcess,,TestVendorHireRecoveryRealProcess,202 404 409
+GET /api/v1/marketplace/insurance/products,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/letters-of-intent,verified through the gateway,TestCustomerCompanyLeaseRealProcess,,,201
-GET /api/v1/marketplace/link-requests,verified through the gateway,TestAccountLinksAcrossServices TestCustomerBuyersRealProcess TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/link-requests,verified through the gateway,TestAccountLinksAcrossServices TestCustomerBuyersRealProcess TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/link-requests,verified through the gateway,TestAccountLinksAcrossServices,,TestAccountLinksAcrossServices,202 403
 POST /api/v1/marketplace/link-requests/contact-codes,verified through the gateway,TestAccountLinksAcrossServices,,,202
 POST /api/v1/marketplace/link-requests/contact-codes/verify,verified through the gateway,TestAccountLinksAcrossServices,,,200
@@ -204,63 +204,63 @@ POST /api/v1/marketplace/link-requests/{id}/approve,verified through the gateway
 POST /api/v1/marketplace/link-requests/{id}/cancel,verified through the gateway,TestAccountLinksAcrossServices,,,200
 POST /api/v1/marketplace/link-requests/{id}/reject,verified through the gateway,TestAccountLinksAcrossServices,,,200
 POST /api/v1/marketplace/link-requests/{id}/report,verified through the gateway,TestAccountLinksAcrossServices,,,200
-GET /api/v1/marketplace/listings,verified through the gateway,TestAdministrationAcrossServices TestCrossServiceCertificationFlows TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestOwnerConsumedFamiliesLiveAcrossRealProducers TestPMJ14BusinessHotelOperationsRealProcess,,,200
-GET /api/v1/marketplace/listings/{id},verified through the gateway,TestCrossServiceCertificationFlows TestOwnerConsumedFamiliesLiveAcrossRealProducers TestPMJ14BusinessHotelOperationsRealProcess TestPublicationNeedsProvenAuthorityRealProcess,,TestCrossServiceCertificationFlows TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestOwnerConsumedFamiliesLiveAcrossRealProducers,200 404
-GET /api/v1/marketplace/listings/{id}/passport,NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,404
+GET /api/v1/marketplace/listings,verified through the gateway,TestAdministrationAcrossServices TestCrossServiceCertificationFlows TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestOwnerConsumedFamiliesLiveAcrossRealProducers,,,200
+GET /api/v1/marketplace/listings/{id},verified through the gateway,TestCrossServiceCertificationFlows TestOwnerConsumedFamiliesLiveAcrossRealProducers TestPMJ14BusinessHotelOperationsRealProcess TestPublicationNeedsProvenAuthorityRealProcess,,TestCrossServiceCertificationFlows TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/listings/{id}/passport,verified through the gateway,TestCrossServiceCertificationFlows,,TestCrossServiceCertificationFlows TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/listings/{id}/reports,verified through the gateway,TestOwnerConsumedFamiliesLiveAcrossRealProducers,,,200 201
-POST /api/v1/marketplace/listings/{id}/views,NOT VERIFIED,,,,
-GET /api/v1/marketplace/managers,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestPMJ01RegistrationVerificationPublicationAndSearchRealProcess,,,200
-GET /api/v1/marketplace/managers/{id},NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,404
-GET /api/v1/marketplace/me,verified through the gateway,TestAccountRecoveryAcrossServices TestAdministrationAcrossServices TestCrossServiceCertificationFlows TestCustomerBuyersRealProcess TestCustomerCompanyLeaseRealProcess TestCustomerConstructionRealProcess,,TestAccountRecoveryAcrossServices TestAdministrationAcrossServices TestCrossServiceTenantIsolationAndConcurrentInventory TestPMGatewayForgedTokensAndMassAssignmentRealProcess,200 401 403
+POST /api/v1/marketplace/listings/{id}/views,verified through the gateway,TestCrossServiceCertificationFlows,,TestCrossServiceCertificationFlows,202 400
+GET /api/v1/marketplace/managers,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestPMJ01RegistrationVerificationPublicationAndSearchRealProcess,,,200
+GET /api/v1/marketplace/managers/{id},verified through the gateway,TestPMJ01RegistrationVerificationPublicationAndSearchRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestPMJ01RegistrationVerificationPublicationAndSearchRealProcess,200 404
+GET /api/v1/marketplace/me,verified through the gateway,TestAccountRecoveryAcrossServices TestAdministrationAcrossServices TestCrossServiceCertificationFlows TestCustomerBuyersRealProcess TestCustomerCompanyLeaseRealProcess TestCustomerConstructionRealProcess,,TestAccountRecoveryAcrossServices TestAdministrationAcrossServices TestCrossServiceTenantIsolationAndConcurrentInventory TestCustomerDailyLifeRealProcess,200 401 403
 GET /api/v1/marketplace/me/ownesto-id,verified through the gateway,TestAccountLinksAcrossServices TestCustomerBuyersRealProcess TestCustomerCompanyLeaseRealProcess TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerProtectionRealProcess,,,200
 POST /api/v1/marketplace/occurrences/{id}/decline-reschedule,NOT VERIFIED,,,,
 POST /api/v1/marketplace/occurrences/{id}/report-missed,NOT VERIFIED,,,,
 POST /api/v1/marketplace/occurrences/{id}/reschedule,NOT VERIFIED,,,,
 POST /api/v1/marketplace/partner-products/illustrations,verified through the gateway,TestCustomerDailyLifeRealProcess,,,200
-GET /api/v1/marketplace/partner-requests,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/partner-requests,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/partner-requests,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerDailyLifeRealProcess,201 400
 GET /api/v1/marketplace/partner-requests/{id},verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/partner-requests/{id}/actions,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerDailyLifeRealProcess,200 404
-GET /api/v1/marketplace/passports/{grant_id},verified through the gateway,TestProfessionalSourcesRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestProfessionalSourcesRealProcess,200 404
-GET /api/v1/marketplace/passports/{grant_id}/components/{component_id}/report,verified through the gateway,TestProfessionalSourcesRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
-GET /api/v1/marketplace/payments/statement,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/passports/{grant_id},verified through the gateway,TestProfessionalSourcesRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestProfessionalSourcesRealProcess,200 404
+GET /api/v1/marketplace/passports/{grant_id}/components/{component_id}/report,verified through the gateway,TestProfessionalSourcesRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/payments/statement,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/personal/shortlets/bookings,verified through the gateway,TestCustomerStayRealProcess TestOwnerShortletPaymentRefundRealProcess,,TestCustomerStayRealProcess TestOwnerShortletPaymentRefundRealProcess,201 404 409
-GET /api/v1/marketplace/personal/shortlets/bookings/{id},verified through the gateway,TestOwnerShortletPaymentRefundRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestOwnerShortletPaymentRefundRealProcess,200 404
+GET /api/v1/marketplace/personal/shortlets/bookings/{id},verified through the gateway,TestOwnerShortletPaymentRefundRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestOwnerShortletPaymentRefundRealProcess,200 404
 POST /api/v1/marketplace/personal/shortlets/bookings/{id}/cancel,verified through the gateway,TestOwnerShortletPaymentRefundRealProcess,,TestOwnerShortletPaymentRefundRealProcess,200 404
 POST /api/v1/marketplace/personal/shortlets/quote,verified through the gateway,TestCustomerStayRealProcess TestOwnerShortletPaymentRefundRealProcess,,,201
-POST /api/v1/marketplace/pickup-permits/{id}/inspection,NOT VERIFIED,,,,
-GET /api/v1/marketplace/place-reviews,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+POST /api/v1/marketplace/pickup-permits/{id}/inspection,verified through the gateway,TestVendorAftercareRealProcess,,TestVendorAftercareRealProcess,200 404
+GET /api/v1/marketplace/place-reviews,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/place-reviews,verified through the gateway,TestCustomerStayRealProcess,,TestCustomerStayRealProcess,201 404 409
 POST /api/v1/marketplace/place-reviews/{id}/appeal,verified through the gateway,TestCustomerStayRealProcess,,TestCustomerStayRealProcess,200 404
-GET /api/v1/marketplace/pos-charges/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 503
+GET /api/v1/marketplace/pos-charges/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 503
 POST /api/v1/marketplace/pos-charges/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestVendorArtisanPublicRouteCompatibility,200 409
 POST /api/v1/marketplace/pos-charges/{id}/release,NOT VERIFIED,,,TestVendorArtisanPublicRouteCompatibility,409
 POST /api/v1/marketplace/pos-charges/{id}/status,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,,200
 POST /api/v1/marketplace/privacy-requests,verified through the gateway,TestCustomerRentalRealProcess,,,201
 GET /api/v1/marketplace/privacy/consents,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 DELETE /api/v1/marketplace/privacy/consents/{id},verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerDailyLifeRealProcess,200 404
-GET /api/v1/marketplace/privacy/export,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/privacy/notices,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/product-recalls,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/product-warranties/{id},NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,404 503
+GET /api/v1/marketplace/privacy/export,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/privacy/notices,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/product-recalls,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/product-warranties/{id},NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,404 503
 POST /api/v1/marketplace/product-warranties/{id}/claims,NOT VERIFIED,,,,
 POST /api/v1/marketplace/product-warranties/{id}/handover,NOT VERIFIED,,,,
 POST /api/v1/marketplace/product-warranties/{id}/transfer,NOT VERIFIED,,,,
 POST /api/v1/marketplace/product-warranties/{id}/visits,NOT VERIFIED,,,,
-POST /api/v1/marketplace/professional-services/client/approvals/{id}/decide,NOT VERIFIED,,,,
+POST /api/v1/marketplace/professional-services/client/approvals/{id}/decide,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404 409
 POST /api/v1/marketplace/professional-services/client/bids/{id}/score,verified through the gateway,TestProfessionalClientTenderRealProcess,,TestProfessionalClientTenderRealProcess,200 404 409
-GET /api/v1/marketplace/professional-services/client/bookings,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/professional-services/client/bookings,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/professional-services/client/bookings/{id}/answer,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404 409
-GET /api/v1/marketplace/professional-services/client/charges/{id},NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,404
+GET /api/v1/marketplace/professional-services/client/charges/{id},verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestProfessionalClientMattersRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/charges/{id}/answer,verified through the gateway,TestProfessionalClientMattersRealProcess TestProfessionalCustomerJourneyRealProcess,,TestProfessionalCustomerJourneyRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/charges/{id}/dispute,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/charges/{id}/pay,verified through the gateway,TestProfessionalCustomerJourneyRealProcess,,TestProfessionalClientMattersRealProcess TestProfessionalCustomerJourneyRealProcess,200 404 409 503
 POST /api/v1/marketplace/professional-services/client/charges/{id}/sync-payment,verified through the gateway,TestProfessionalCustomerJourneyRealProcess,,,200
-GET /api/v1/marketplace/professional-services/client/complaints,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestProfessionalClientMattersRealProcess,,,200
+GET /api/v1/marketplace/professional-services/client/complaints,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestProfessionalClientMattersRealProcess,,,200
 POST /api/v1/marketplace/professional-services/client/complaints/{id}/appeal,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404 409
 POST /api/v1/marketplace/professional-services/client/complaints/{id}/settle,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404 409
 POST /api/v1/marketplace/professional-services/client/conversations,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404
-GET /api/v1/marketplace/professional-services/client/conversations/{id},NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,404
+GET /api/v1/marketplace/professional-services/client/conversations/{id},verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestProfessionalClientMattersRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/conversations/{id}/consent,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/conversations/{id}/leave,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/escalations/{id}/acknowledge,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404
@@ -268,52 +268,52 @@ POST /api/v1/marketplace/professional-services/client/evidence/{id}/download,ver
 POST /api/v1/marketplace/professional-services/client/evidence/{id}/file,verified through the gateway,TestProfessionalCustomerJourneyRealProcess,,TestProfessionalCustomerJourneyRealProcess,200 422
 POST /api/v1/marketplace/professional-services/client/external-payments/{id}/confirm,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404 409
 POST /api/v1/marketplace/professional-services/client/files,verified through the gateway,TestProfessionalCustomerJourneyRealProcess,,,200
-GET /api/v1/marketplace/professional-services/client/files/{media_id},verified through the gateway,TestProfessionalCustomerJourneyRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestProfessionalCustomerJourneyRealProcess,200 404
+GET /api/v1/marketplace/professional-services/client/files/{media_id},verified through the gateway,TestProfessionalCustomerJourneyRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestProfessionalCustomerJourneyRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/files/{media_id}/complete,verified through the gateway,TestProfessionalCustomerJourneyRealProcess,,TestProfessionalCustomerJourneyRealProcess,200 409
-GET /api/v1/marketplace/professional-services/client/files/{media_id}/parts,verified through the gateway,TestProfessionalCustomerJourneyRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
-GET /api/v1/marketplace/professional-services/client/invoices/{id},NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,404
-GET /api/v1/marketplace/professional-services/client/mandates,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/professional-services/client/mandates/{id},verified through the gateway,TestProfessionalClientMattersRealProcess TestProfessionalCustomerJourneyRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestProfessionalCustomerJourneyRealProcess,200 403 404
-GET /api/v1/marketplace/professional-services/client/mandates/{id}/ai-consent,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/professional-services/client/files/{media_id}/parts,verified through the gateway,TestProfessionalCustomerJourneyRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/professional-services/client/invoices/{id},verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestProfessionalClientMattersRealProcess,200 404
+GET /api/v1/marketplace/professional-services/client/mandates,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/professional-services/client/mandates/{id},verified through the gateway,TestProfessionalClientMattersRealProcess TestProfessionalCustomerJourneyRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestProfessionalCustomerJourneyRealProcess,200 403 404
+GET /api/v1/marketplace/professional-services/client/mandates/{id}/ai-consent,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/mandates/{id}/ai-consent,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404
-GET /api/v1/marketplace/professional-services/client/mandates/{id}/approvals,NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,404
+GET /api/v1/marketplace/professional-services/client/mandates/{id}/approvals,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestProfessionalClientMattersRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/mandates/{id}/changes/{change_id}/answer,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404 409
 POST /api/v1/marketplace/professional-services/client/mandates/{id}/complaints,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404 409
-GET /api/v1/marketplace/professional-services/client/mandates/{id}/escalations,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
-GET /api/v1/marketplace/professional-services/client/mandates/{id}/evidence,NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,404
+GET /api/v1/marketplace/professional-services/client/mandates/{id}/escalations,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/professional-services/client/mandates/{id}/evidence,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestProfessionalClientMattersRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/mandates/{id}/handover,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404
-GET /api/v1/marketplace/professional-services/client/mandates/{id}/invoices,NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,404
-GET /api/v1/marketplace/professional-services/client/mandates/{id}/questions,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/professional-services/client/mandates/{id}/invoices,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestProfessionalClientMattersRealProcess,200 404
+GET /api/v1/marketplace/professional-services/client/mandates/{id}/questions,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/mandates/{id}/questions,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/mandates/{id}/questions/{question_id}/answer,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/mandates/{id}/review,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/mandates/{id}/review/object,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/mandates/{id}/review/withdraw,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/mandates/{id}/terminate,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404 409
-GET /api/v1/marketplace/professional-services/client/my-data/{section},verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestProfessionalClientMattersRealProcess,200 400 404
-GET /api/v1/marketplace/professional-services/client/passport-consents,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestProfessionalClientMattersRealProcess,,,200
+GET /api/v1/marketplace/professional-services/client/my-data/{section},verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestProfessionalClientMattersRealProcess,200 400 404
+GET /api/v1/marketplace/professional-services/client/passport-consents,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestProfessionalClientMattersRealProcess,,,200
 POST /api/v1/marketplace/professional-services/client/passport-consents/{id},verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404
-GET /api/v1/marketplace/professional-services/client/portfolio-requests/{id},verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/professional-services/client/portfolio-requests/{id},verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/portfolio-requests/{id}/answer,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/quotes/{id}/accept,verified through the gateway,TestProfessionalClientMattersRealProcess TestProfessionalCustomerJourneyRealProcess,,TestProfessionalClientMattersRealProcess TestProfessionalCustomerJourneyRealProcess,200 404 409
 POST /api/v1/marketplace/professional-services/client/quotes/{id}/decline,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404
-GET /api/v1/marketplace/professional-services/client/reports,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/professional-services/client/reports/{id},verified through the gateway,TestProfessionalCustomerJourneyRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestProfessionalCustomerJourneyRealProcess,200 404
+GET /api/v1/marketplace/professional-services/client/reports,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/professional-services/client/reports/{id},verified through the gateway,TestProfessionalCustomerJourneyRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestProfessionalCustomerJourneyRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/reports/{id}/acknowledge,verified through the gateway,TestProfessionalCustomerJourneyRealProcess,,,200
 POST /api/v1/marketplace/professional-services/client/reports/{id}/files/{evidence_id}/download,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/reports/{id}/query,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404
-GET /api/v1/marketplace/professional-services/client/requests,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestProfessionalClientTenderRealProcess,,,200
-POST /api/v1/marketplace/professional-services/client/requests,verified through the gateway,TestProfessionalClientMattersRealProcess TestProfessionalCustomerJourneyRealProcess,,,200
-GET /api/v1/marketplace/professional-services/client/requests/{id},verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestProfessionalCustomerJourneyRealProcess,200 404
-GET /api/v1/marketplace/professional-services/client/requests/{id}/conflict,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/professional-services/client/requests,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestProfessionalClientTenderRealProcess,,,200
+POST /api/v1/marketplace/professional-services/client/requests,verified through the gateway,TestProfessionalClientMattersRealProcess TestProfessionalCustomerJourneyRealProcess,,TestProfessionalClientMattersRealProcess,200 403
+GET /api/v1/marketplace/professional-services/client/requests/{id},verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestProfessionalCustomerJourneyRealProcess,200 404
+GET /api/v1/marketplace/professional-services/client/requests/{id}/conflict,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/requests/{id}/conflict/waive,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/requests/{id}/messages,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/requests/{id}/withdraw,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestProfessionalClientMattersRealProcess,200 404 409
-GET /api/v1/marketplace/professional-services/client/tenders,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/professional-services/client/tenders,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/professional-services/client/tenders,verified through the gateway,TestProfessionalClientTenderRealProcess,,TestProfessionalClientTenderRealProcess,200 422
-GET /api/v1/marketplace/professional-services/client/tenders/{id},verified through the gateway,TestProfessionalClientTenderRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/professional-services/client/tenders/{id},verified through the gateway,TestProfessionalClientTenderRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/tenders/{id}/award,verified through the gateway,TestProfessionalClientTenderRealProcess,,TestProfessionalClientTenderRealProcess,200 403
-GET /api/v1/marketplace/professional-services/client/tenders/{id}/bids,verified through the gateway,TestProfessionalClientTenderRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/professional-services/client/tenders/{id}/bids,verified through the gateway,TestProfessionalClientTenderRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/tenders/{id}/cancel,verified through the gateway,TestProfessionalClientTenderRealProcess,,TestProfessionalClientTenderRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/tenders/{id}/open,verified through the gateway,TestProfessionalClientTenderRealProcess,,TestProfessionalClientTenderRealProcess,200 404 409
 POST /api/v1/marketplace/professional-services/client/tenders/{id}/prices,verified through the gateway,TestProfessionalClientTenderRealProcess,,TestProfessionalClientTenderRealProcess,200 404 409
@@ -321,78 +321,78 @@ POST /api/v1/marketplace/professional-services/client/tenders/{id}/publish,verif
 POST /api/v1/marketplace/professional-services/client/tenders/{id}/repeat,verified through the gateway,TestProfessionalClientTenderRealProcess,,TestProfessionalClientTenderRealProcess,200 404 409
 POST /api/v1/marketplace/professional-services/client/tenders/{id}/reply,verified through the gateway,TestProfessionalClientTenderRealProcess,,TestProfessionalClientTenderRealProcess,200 404
 POST /api/v1/marketplace/professional-services/client/tenders/{id}/terms,verified through the gateway,TestProfessionalClientTenderRealProcess,,TestProfessionalClientTenderRealProcess,200 404 422
-GET /api/v1/marketplace/professional-services/client/timeline,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/professional-services/client/{id}/eligibility,NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,404
-GET /api/v1/marketplace/professional-services/offerings,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestProfessionalCustomerJourneyRealProcess,,,200
-GET /api/v1/marketplace/professional-services/offerings/{id},NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,404
-GET /api/v1/marketplace/professional-services/practices/{id}/reviews,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestProfessionalClientMattersRealProcess,,,200
-GET /api/v1/marketplace/projects,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/professional-services/client/timeline,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/professional-services/client/{id}/eligibility,verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/professional-services/offerings,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestProfessionalCustomerJourneyRealProcess,,,200
+GET /api/v1/marketplace/professional-services/offerings/{id},verified through the gateway,TestProfessionalClientMattersRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestProfessionalClientMattersRealProcess,200 404
+GET /api/v1/marketplace/professional-services/practices/{id}/reviews,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestProfessionalClientMattersRealProcess,,,200
+GET /api/v1/marketplace/projects,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/projects,verified through the gateway,TestCustomerBuyersRealProcess TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess,201 404
-GET /api/v1/marketplace/projects/{id},verified through the gateway,TestCustomerBuyersRealProcess TestCustomerConstructionRealProcess,,TestCustomerBuyersRealProcess TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
-GET /api/v1/marketplace/projects/{id}/aftercare,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/projects/{id},verified through the gateway,TestCustomerBuyersRealProcess TestCustomerConstructionRealProcess,,TestCustomerBuyersRealProcess TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/projects/{id}/aftercare,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/projects/{id}/aftercare,verified through the gateway,TestCustomerConstructionRealProcess,,,200
 POST /api/v1/marketplace/projects/{id}/aftercare/{task_id}/done,verified through the gateway,TestCustomerConstructionRealProcess,,,200
 PATCH /api/v1/marketplace/projects/{id}/brief,verified through the gateway,TestCustomerBuyersRealProcess,,TestCustomerBuyersRealProcess,200 404 409
-GET /api/v1/marketplace/projects/{id}/budget,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/projects/{id}/budget,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/projects/{id}/cancel,verified through the gateway,TestCustomerBuyersRealProcess,,TestCustomerBuyersRealProcess,200 403
-GET /api/v1/marketplace/projects/{id}/changes,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/projects/{id}/changes,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/projects/{id}/changes,verified through the gateway,TestCustomerConstructionRealProcess,,,200
 POST /api/v1/marketplace/projects/{id}/changes/{change_id}/answer,verified through the gateway,TestCustomerConstructionRealProcess,,,200
-GET /api/v1/marketplace/projects/{id}/charges,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 400
+GET /api/v1/marketplace/projects/{id}/charges,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 400
 POST /api/v1/marketplace/projects/{id}/charges,verified through the gateway,TestCustomerConstructionRealProcess,,,201
 POST /api/v1/marketplace/projects/{id}/charges/terms,verified through the gateway,TestCustomerConstructionRealProcess,,,200
-GET /api/v1/marketplace/projects/{id}/charges/{charge_id},verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 400
+GET /api/v1/marketplace/projects/{id}/charges/{charge_id},verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 400
 POST /api/v1/marketplace/projects/{id}/charges/{charge_id}/checkout,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess,200 409
-GET /api/v1/marketplace/projects/{id}/charges/{charge_id}/refunds/{refund_id},NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,400
+GET /api/v1/marketplace/projects/{id}/charges/{charge_id}/refunds/{refund_id},verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 400 404
 POST /api/v1/marketplace/projects/{id}/charges/{charge_id}/release,verified through the gateway,TestCustomerConstructionRealProcess,,,200
 POST /api/v1/marketplace/projects/{id}/charges/{charge_id}/set-aside,verified through the gateway,TestCustomerConstructionRealProcess,,,200
 POST /api/v1/marketplace/projects/{id}/complete,verified through the gateway,TestCustomerConstructionRealProcess,,,200
 POST /api/v1/marketplace/projects/{id}/consents,verified through the gateway,TestCustomerBuyersRealProcess,,,200
-GET /api/v1/marketplace/projects/{id}/defects,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 400
+GET /api/v1/marketplace/projects/{id}/defects,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 400
 POST /api/v1/marketplace/projects/{id}/defects,verified through the gateway,TestCustomerConstructionRealProcess,,,201
-GET /api/v1/marketplace/projects/{id}/files,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/projects/{id}/files,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/projects/{id}/files,verified through the gateway,TestCustomerConstructionRealProcess,,,200
-GET /api/v1/marketplace/projects/{id}/files/{file_id}/link,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
-GET /api/v1/marketplace/projects/{id}/handover,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 400
+GET /api/v1/marketplace/projects/{id}/files/{file_id}/link,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/projects/{id}/handover,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 400
 POST /api/v1/marketplace/projects/{id}/handover,verified through the gateway,TestCustomerConstructionRealProcess,,,200
 POST /api/v1/marketplace/projects/{id}/handover/photo,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess,200 404
-GET /api/v1/marketplace/projects/{id}/inspections,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
-GET /api/v1/marketplace/projects/{id}/milestones,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/projects/{id}/inspections,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/projects/{id}/milestones,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 PUT /api/v1/marketplace/projects/{id}/milestones,verified through the gateway,TestCustomerConstructionRealProcess,,,200
 POST /api/v1/marketplace/projects/{id}/milestones/{milestone_id}/decision,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess,200 409
-GET /api/v1/marketplace/projects/{id}/orders,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 400
+GET /api/v1/marketplace/projects/{id}/orders,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 400
 POST /api/v1/marketplace/projects/{id}/people,verified through the gateway,TestCustomerBuyersRealProcess,,,200
 POST /api/v1/marketplace/projects/{id}/people/answer,verified through the gateway,TestCustomerBuyersRealProcess,,,200
 DELETE /api/v1/marketplace/projects/{id}/people/{person_id},verified through the gateway,TestCustomerBuyersRealProcess,,,200
 POST /api/v1/marketplace/projects/{id}/start,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerBuyersRealProcess TestCustomerConstructionRealProcess,200 409
 POST /api/v1/marketplace/projects/{id}/units,verified through the gateway,TestCustomerConstructionRealProcess,,,200
 POST /api/v1/marketplace/projects/{id}/units/record,verified through the gateway,TestCustomerConstructionRealProcess,,,200
-GET /api/v1/marketplace/projects/{id}/works,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/projects/{id}/works,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/projects/{id}/works,verified through the gateway,TestCustomerConstructionRealProcess,,,200
 POST /api/v1/marketplace/projects/{id}/works/{works_id}/approve,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess,200 403
-GET /api/v1/marketplace/projects/{id}/works/{works_id}/quantities,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 403 404
+GET /api/v1/marketplace/projects/{id}/works/{works_id}/quantities,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 403 404
 POST /api/v1/marketplace/projects/{id}/works/{works_id}/quantities,verified through the gateway,TestCustomerConstructionRealProcess,,,200
 POST /api/v1/marketplace/projects/{id}/works/{works_id}/revoke,verified through the gateway,TestCustomerConstructionRealProcess,,,200
-GET /api/v1/marketplace/properties/categories,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/properties/categories,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 DELETE /api/v1/marketplace/properties/recent,verified through the gateway,TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/properties/recent,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/properties/recommended,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/properties/recent,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/properties/recommended,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 GET /api/v1/marketplace/properties/search,verified through the gateway,TestCrossServiceCertificationFlows TestCustomerBuyersRealProcess TestCustomerCompanyLeaseRealProcess TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerProtectionRealProcess,,,200
-GET /api/v1/marketplace/properties/{id},verified through the gateway,TestCustomerBuyersRealProcess TestCustomerCompanyLeaseRealProcess TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerProtectionRealProcess TestCustomerRentalRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
-GET /api/v1/marketplace/properties/{id}/area,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
-GET /api/v1/marketplace/properties/{id}/cost,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/properties/{id},verified through the gateway,TestCustomerBuyersRealProcess TestCustomerCompanyLeaseRealProcess TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerProtectionRealProcess TestCustomerRentalRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/properties/{id}/area,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/properties/{id}/cost,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/properties/{id}/media/{media_id}/link,verified through the gateway,TestCustomerCompanyLeaseRealProcess TestCustomerRentalRealProcess,,TestCustomerCompanyLeaseRealProcess TestCustomerRentalRealProcess,200 404
-GET /api/v1/marketplace/properties/{id}/passport,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
-GET /api/v1/marketplace/properties/{id}/price-history,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
-GET /api/v1/marketplace/properties/{id}/reviews,verified through the gateway,TestCustomerStayRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
-GET /api/v1/marketplace/properties/{id}/similar,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
-GET /api/v1/marketplace/properties/{id}/viewing-slots,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
-GET /api/v1/marketplace/property-comparisons,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/properties/{id}/passport,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/properties/{id}/price-history,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/properties/{id}/reviews,verified through the gateway,TestCustomerStayRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/properties/{id}/similar,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/properties/{id}/viewing-slots,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/property-comparisons,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/property-comparisons,verified through the gateway,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,201
 POST /api/v1/marketplace/property-comparisons/shared,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerDailyLifeRealProcess,200 404
 POST /api/v1/marketplace/property-comparisons/shared/notes,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerDailyLifeRealProcess,201 404
 DELETE /api/v1/marketplace/property-comparisons/{id},verified through the gateway,TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/property-comparisons/{id},verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/property-comparisons/{id},verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 PATCH /api/v1/marketplace/property-comparisons/{id},verified through the gateway,TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/property-comparisons/{id}/notes,verified through the gateway,TestCustomerRentalRealProcess,,,201
 POST /api/v1/marketplace/property-comparisons/{id}/shares,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerDailyLifeRealProcess,201 404
@@ -404,122 +404,122 @@ POST /api/v1/marketplace/purchase-offers,verified through the gateway,TestCustom
 POST /api/v1/marketplace/quotes,verified through the gateway,TestCrossServiceCertificationFlows TestCrossServiceTenantIsolationAndConcurrentInventory TestPMJ14BusinessHotelOperationsRealProcess,,TestCrossServiceTenantIsolationAndConcurrentInventory,201 409
 POST /api/v1/marketplace/references/answer,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerDailyLifeRealProcess,200 404
 POST /api/v1/marketplace/references/open,verified through the gateway,TestCustomerDailyLifeRealProcess,,,200
-GET /api/v1/marketplace/remedies,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-POST /api/v1/marketplace/remedies,NOT VERIFIED,,,,
-GET /api/v1/marketplace/rentals,verified through the gateway,TestCustomerConstructionRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestCustomerRentalRealProcess,200 503
-POST /api/v1/marketplace/rentals/quote,verified through the gateway,TestVendorRentalAndVerifiedReviewRealProcess,,TestVendorRentalAndVerifiedReviewRealProcess,200 409
+GET /api/v1/marketplace/remedies,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+POST /api/v1/marketplace/remedies,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerRentalRealProcess,201 404 409
+GET /api/v1/marketplace/rentals,verified through the gateway,TestCustomerConstructionRealProcess TestVendorHireRecoveryRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
+POST /api/v1/marketplace/rentals/quote,verified through the gateway,TestVendorHireRecoveryRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestVendorRentalAndVerifiedReviewRealProcess,200 409
 POST /api/v1/marketplace/rentals/{id}/accept-damage,verified through the gateway,TestVendorRentalAndVerifiedReviewRealProcess,,,200
-POST /api/v1/marketplace/rentals/{id}/accept-replacement,NOT VERIFIED,,,,
+POST /api/v1/marketplace/rentals/{id}/accept-replacement,verified through the gateway,TestVendorHireRecoveryRealProcess,,TestVendorHireRecoveryRealProcess,200 404 409
 POST /api/v1/marketplace/rentals/{id}/approve-extension,verified through the gateway,TestVendorRentalAndVerifiedReviewRealProcess,,TestVendorRentalAndVerifiedReviewRealProcess,200 409
-POST /api/v1/marketplace/rentals/{id}/breakdown,NOT VERIFIED,,,,
+POST /api/v1/marketplace/rentals/{id}/breakdown,verified through the gateway,TestVendorHireRecoveryRealProcess,,TestVendorHireRecoveryRealProcess,200 404 409
 POST /api/v1/marketplace/rentals/{id}/cancel,verified through the gateway,TestVendorRentalAndVerifiedReviewRealProcess,,,200
-POST /api/v1/marketplace/rentals/{id}/confirm,verified through the gateway,TestVendorRentalAndVerifiedReviewRealProcess,,TestVendorRentalAndVerifiedReviewRealProcess,200 409
+POST /api/v1/marketplace/rentals/{id}/confirm,verified through the gateway,TestVendorHireRecoveryRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestVendorRentalAndVerifiedReviewRealProcess,200 409
 POST /api/v1/marketplace/rentals/{id}/dispute,verified through the gateway,TestVendorRentalAndVerifiedReviewRealProcess,,,200
-POST /api/v1/marketplace/rentals/{id}/pay,verified through the gateway,TestVendorRentalAndVerifiedReviewRealProcess,,TestVendorRentalAndVerifiedReviewRealProcess,200 409
-GET /api/v1/marketplace/rentals/{id}/payment-terms,verified through the gateway,TestVendorRentalAndVerifiedReviewRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404 503
-POST /api/v1/marketplace/rentals/{id}/receive,NOT VERIFIED,,,,
+POST /api/v1/marketplace/rentals/{id}/pay,verified through the gateway,TestVendorHireRecoveryRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestVendorRentalAndVerifiedReviewRealProcess,200 409
+GET /api/v1/marketplace/rentals/{id}/payment-terms,verified through the gateway,TestVendorHireRecoveryRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404 503
+POST /api/v1/marketplace/rentals/{id}/receive,verified through the gateway,TestVendorHireRecoveryRealProcess,,TestVendorHireRecoveryRealProcess,200 404 409
 POST /api/v1/marketplace/rentals/{id}/remedy,verified through the gateway,TestVendorRentalAndVerifiedReviewRealProcess,,,200
 POST /api/v1/marketplace/rentals/{id}/request-early-return,verified through the gateway,TestVendorRentalAndVerifiedReviewRealProcess,,TestVendorRentalAndVerifiedReviewRealProcess,200 404 409
-POST /api/v1/marketplace/rentals/{id}/reserve,verified through the gateway,,,TestVendorRentalAndVerifiedReviewRealProcess,200 404 409
-POST /api/v1/marketplace/rentals/{id}/sync-payment,verified through the gateway,TestVendorRentalAndVerifiedReviewRealProcess,,,200
+POST /api/v1/marketplace/rentals/{id}/reserve,verified through the gateway,TestVendorHireRecoveryRealProcess,,TestVendorRentalAndVerifiedReviewRealProcess,200 404 409
+POST /api/v1/marketplace/rentals/{id}/sync-payment,verified through the gateway,TestVendorHireRecoveryRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,,200
 POST /api/v1/marketplace/reservations,verified through the gateway,TestCustomerCompanyLeaseRealProcess,,TestCustomerCompanyLeaseRealProcess,201 409
-POST /api/v1/marketplace/resident-issues/{id},NOT VERIFIED,,,,
-GET /api/v1/marketplace/resident-issues/{id}/cost-share,NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,404
-POST /api/v1/marketplace/resident-issues/{id}/cost-share,NOT VERIFIED,,,,
-GET /api/v1/marketplace/resident-visits/{id},NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,400
-POST /api/v1/marketplace/resident-visits/{id},NOT VERIFIED,,,,
-GET /api/v1/marketplace/reviews,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerRentalRealProcess,200 503
+POST /api/v1/marketplace/resident-issues/{id},verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerRentalRealProcess,202 404
+GET /api/v1/marketplace/resident-issues/{id}/cost-share,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+POST /api/v1/marketplace/resident-issues/{id}/cost-share,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerRentalRealProcess,200 404 409
+GET /api/v1/marketplace/resident-visits/{id},verified through the gateway,TestVendorResidentVisitRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorResidentVisitRealProcess,200 400 404
+POST /api/v1/marketplace/resident-visits/{id},verified through the gateway,TestVendorResidentVisitRealProcess,,TestVendorResidentVisitRealProcess,202 404 409
+GET /api/v1/marketplace/reviews,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
 POST /api/v1/marketplace/reviews,verified through the gateway,TestVendorRentalAndVerifiedReviewRealProcess,,TestVendorRentalAndVerifiedReviewRealProcess,202 404 409
 POST /api/v1/marketplace/reviews/{id}/challenge,NOT VERIFIED,,,,
-GET /api/v1/marketplace/rewards,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-POST /api/v1/marketplace/rewards/referral-code,verified through the gateway,TestCustomerRentalRealProcess,,,200
-POST /api/v1/marketplace/rewards/referrals,verified through the gateway,TestCustomerRentalRealProcess,,,201
-POST /api/v1/marketplace/rewards/uses,NOT VERIFIED,,,,
-GET /api/v1/marketplace/rfqs,verified through the gateway,TestCustomerConstructionRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerRentalRealProcess,200 503
+GET /api/v1/marketplace/rewards,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+POST /api/v1/marketplace/rewards/referral-code,verified through the gateway,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+POST /api/v1/marketplace/rewards/referrals,verified through the gateway,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,TestCustomerDailyLifeRealProcess,201 409
+POST /api/v1/marketplace/rewards/uses,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerRentalRealProcess,201 409
+GET /api/v1/marketplace/rfqs,verified through the gateway,TestCustomerConstructionRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
 POST /api/v1/marketplace/rfqs,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,,201
-GET /api/v1/marketplace/rfqs/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 503
+GET /api/v1/marketplace/rfqs/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 503
 POST /api/v1/marketplace/rfqs/{id}/cancel,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,,200
-GET /api/v1/marketplace/risk/alerts,verified through the gateway,TestCustomerConstructionRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestCustomerRentalRealProcess,200 503
+GET /api/v1/marketplace/risk/alerts,verified through the gateway,TestCustomerConstructionRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
 POST /api/v1/marketplace/risk/report,NOT VERIFIED,,,,
-GET /api/v1/marketplace/safety-shares,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/safety-shares,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/safety-shares,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerDailyLifeRealProcess,200 404
 POST /api/v1/marketplace/safety-shares/open,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerDailyLifeRealProcess,200 404
 POST /api/v1/marketplace/safety-shares/{id}/state,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerDailyLifeRealProcess,200 404
-GET /api/v1/marketplace/saved-items,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,,,200
+GET /api/v1/marketplace/saved-items,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,,,200
 POST /api/v1/marketplace/saved-items,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestVendorArtisanPublicRouteCompatibility,201 409
 DELETE /api/v1/marketplace/saved-items/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestVendorArtisanPublicRouteCompatibility,200 404
 PATCH /api/v1/marketplace/saved-items/{id},verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,,200
 GET /api/v1/marketplace/saved-properties,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 DELETE /api/v1/marketplace/saved-properties/{id},verified through the gateway,TestCustomerDailyLifeRealProcess,,,200
 PUT /api/v1/marketplace/saved-properties/{id},verified through the gateway,TestCustomerDailyLifeRealProcess,,,200
-GET /api/v1/marketplace/saved-searches,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/saved-searches,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/saved-searches,verified through the gateway,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,201
 DELETE /api/v1/marketplace/saved-searches/{id},verified through the gateway,TestCustomerRentalRealProcess,,,200
 PATCH /api/v1/marketplace/saved-searches/{id},verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerDailyLifeRealProcess,200 404 409
-GET /api/v1/marketplace/service-booking-alerts,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/service-bookings,verified through the gateway,TestCombinedCheckoutRealProcess TestCustomerConstructionRealProcess TestVendorArtisanPublicRouteCompatibility TestVendorEmergencyAndRecurringRealProcess,,TestCustomerRentalRealProcess,200 503
+GET /api/v1/marketplace/service-booking-alerts,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/service-bookings,verified through the gateway,TestCombinedCheckoutRealProcess TestCustomerConstructionRealProcess TestVendorArtisanPublicRouteCompatibility TestVendorEmergencyAndRecurringRealProcess,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
 POST /api/v1/marketplace/service-bookings/hold,verified through the gateway,TestVendorArtisanPublicRouteCompatibility TestVendorCleaningAgencyRealProcess TestVendorEmergencyAndRecurringRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestVendorArtisanPublicRouteCompatibility TestVendorCleaningAgencyRealProcess TestVendorEmergencyAndRecurringRealProcess,200 409
 POST /api/v1/marketplace/service-bookings/{id}/accept,verified through the gateway,TestVendorArtisanPublicRouteCompatibility TestVendorCleaningAgencyRealProcess TestVendorEmergencyAndRecurringRealProcess TestVendorRentalAndVerifiedReviewRealProcess,,TestVendorArtisanPublicRouteCompatibility,200 404 409
 POST /api/v1/marketplace/service-bookings/{id}/cancel,verified through the gateway,TestVendorArtisanPublicRouteCompatibility TestVendorEmergencyAndRecurringRealProcess,,TestVendorRentalAndVerifiedReviewRealProcess,200 409
 POST /api/v1/marketplace/service-bookings/{id}/claims,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCombinedCheckoutRealProcess,200 404
 POST /api/v1/marketplace/service-bookings/{id}/evidence,verified through the gateway,TestVendorArtisanPublicRouteCompatibility TestVendorEmergencyAndRecurringRealProcess,,TestVendorArtisanPublicRouteCompatibility TestVendorEmergencyAndRecurringRealProcess,200 404
-GET /api/v1/marketplace/service-bookings/{id}/payment,verified through the gateway,TestVendorArtisanPublicRouteCompatibility TestVendorEmergencyAndRecurringRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 503
+GET /api/v1/marketplace/service-bookings/{id}/payment,verified through the gateway,TestVendorArtisanPublicRouteCompatibility TestVendorEmergencyAndRecurringRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorArtisanPublicRouteCompatibility,200 404 503
 POST /api/v1/marketplace/service-bookings/{id}/payment,verified through the gateway,TestVendorArtisanPublicRouteCompatibility TestVendorEmergencyAndRecurringRealProcess,,TestVendorArtisanPublicRouteCompatibility,200 409
 POST /api/v1/marketplace/service-bookings/{id}/payment/release,verified through the gateway,TestVendorArtisanPublicRouteCompatibility TestVendorEmergencyAndRecurringRealProcess,,,200
-POST /api/v1/marketplace/service-bookings/{id}/payment/schedule,NOT VERIFIED,,,,
+POST /api/v1/marketplace/service-bookings/{id}/payment/schedule,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestVendorEmergencyAndRecurringRealProcess,200 403 404 409
 POST /api/v1/marketplace/service-bookings/{id}/payment/status,verified through the gateway,TestVendorArtisanPublicRouteCompatibility TestVendorEmergencyAndRecurringRealProcess,,,200
 POST /api/v1/marketplace/service-bookings/{id}/visit/accept,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility TestVendorEmergencyAndRecurringRealProcess,,TestVendorArtisanPublicRouteCompatibility TestVendorEmergencyAndRecurringRealProcess,200 409
 POST /api/v1/marketplace/service-bookings/{id}/visit/accept-return,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestVendorEmergencyAndRecurringRealProcess,200 409
 POST /api/v1/marketplace/service-bookings/{id}/visit/approve-change,verified through the gateway,TestVendorArtisanPublicRouteCompatibility TestVendorEmergencyAndRecurringRealProcess,,,200
 POST /api/v1/marketplace/service-bookings/{id}/visit/authorize,verified through the gateway,TestCombinedCheckoutRealProcess TestVendorArtisanPublicRouteCompatibility TestVendorEmergencyAndRecurringRealProcess,,,200
-POST /api/v1/marketplace/service-bookings/{id}/visit/decline-change,NOT VERIFIED,,,,
+POST /api/v1/marketplace/service-bookings/{id}/visit/decline-change,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestVendorEmergencyAndRecurringRealProcess,200 404
 POST /api/v1/marketplace/service-bookings/{id}/visit/decline-return,NOT VERIFIED,,,,
 POST /api/v1/marketplace/service-bookings/{id}/visit/no-show,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,,200
-POST /api/v1/marketplace/service-bookings/{id}/visit/raise-cap,NOT VERIFIED,,,,
-POST /api/v1/marketplace/service-bookings/{id}/visit/revoke,NOT VERIFIED,,,,
+POST /api/v1/marketplace/service-bookings/{id}/visit/raise-cap,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestVendorEmergencyAndRecurringRealProcess,200 404 409
+POST /api/v1/marketplace/service-bookings/{id}/visit/revoke,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestVendorEmergencyAndRecurringRealProcess,200 404
 POST /api/v1/marketplace/service-bookings/{id}/visit/rework,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,,200
-GET /api/v1/marketplace/service-contracts,verified through the gateway,TestCustomerConstructionRealProcess,,TestCustomerRentalRealProcess,200 503
+GET /api/v1/marketplace/service-contracts,verified through the gateway,TestCustomerConstructionRealProcess TestVendorEmergencyAndRecurringRealProcess,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
 POST /api/v1/marketplace/service-contracts/{id}/accept,NOT VERIFIED,,,,
-GET /api/v1/marketplace/service-contracts/{id}/occurrences,verified through the gateway,TestVendorCleaningAgencyRealProcess TestVendorEmergencyAndRecurringRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorCleaningAgencyRealProcess TestVendorEmergencyAndRecurringRealProcess,200 404 503
+GET /api/v1/marketplace/service-contracts/{id}/occurrences,verified through the gateway,TestVendorCleaningAgencyRealProcess TestVendorEmergencyAndRecurringRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorCleaningAgencyRealProcess,200 404 503
 POST /api/v1/marketplace/service-contracts/{id}/pause,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,,200
-GET /api/v1/marketplace/service-contracts/{id}/quote,NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,404 503
+GET /api/v1/marketplace/service-contracts/{id}/quote,NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,404 503
 POST /api/v1/marketplace/service-contracts/{id}/renew,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestVendorEmergencyAndRecurringRealProcess,200 409
 POST /api/v1/marketplace/service-contracts/{id}/resume,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestVendorEmergencyAndRecurringRealProcess,200 409
 POST /api/v1/marketplace/service-contracts/{id}/terminate,NOT VERIFIED,,,,
-GET /api/v1/marketplace/service-period-payments/{id},NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,404
-POST /api/v1/marketplace/service-period-payments/{id}/cancel,NOT VERIFIED,,,,
-GET /api/v1/marketplace/service-requests,verified through the gateway,TestCustomerConstructionRealProcess TestVendorArtisanPublicRouteCompatibility TestVendorEmergencyAndRecurringRealProcess,,TestCustomerRentalRealProcess,200 503
+GET /api/v1/marketplace/service-period-payments/{id},verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorEmergencyAndRecurringRealProcess,200 404
+POST /api/v1/marketplace/service-period-payments/{id}/cancel,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestVendorEmergencyAndRecurringRealProcess,200 404
+GET /api/v1/marketplace/service-requests,verified through the gateway,TestCustomerConstructionRealProcess TestVendorArtisanPublicRouteCompatibility TestVendorEmergencyAndRecurringRealProcess,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
 POST /api/v1/marketplace/service-requests,verified through the gateway,TestVendorArtisanPublicRouteCompatibility TestVendorCleaningAgencyRealProcess TestVendorEmergencyAndRecurringRealProcess,,TestVendorCleaningAgencyRealProcess TestVendorEmergencyAndRecurringRealProcess,200 404 409 422
 POST /api/v1/marketplace/service-requests/safety-check,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestVendorEmergencyAndRecurringRealProcess,200 400
 POST /api/v1/marketplace/service-requests/triage-uploads,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,,201
-GET /api/v1/marketplace/service-requests/triage-uploads/{id},verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorEmergencyAndRecurringRealProcess,200 404 422
+GET /api/v1/marketplace/service-requests/triage-uploads/{id},verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorEmergencyAndRecurringRealProcess,200 404 422
 POST /api/v1/marketplace/service-requests/triage-uploads/{id}/complete,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,,200
 POST /api/v1/marketplace/service-requests/{id}/accept,verified through the gateway,TestVendorArtisanPublicRouteCompatibility TestVendorEmergencyAndRecurringRealProcess,,TestVendorArtisanPublicRouteCompatibility TestVendorEmergencyAndRecurringRealProcess,200 404
-POST /api/v1/marketplace/service-requests/{id}/cancel,NOT VERIFIED,,,,
-GET /api/v1/marketplace/service-requests/{id}/clarifications,NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorEmergencyAndRecurringRealProcess,404 503
-POST /api/v1/marketplace/service-requests/{id}/clarify,NOT VERIFIED,,,TestVendorEmergencyAndRecurringRealProcess,400 404
-GET /api/v1/marketplace/service-warranties,verified through the gateway,TestCustomerConstructionRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerRentalRealProcess,200 503
+POST /api/v1/marketplace/service-requests/{id}/cancel,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestVendorEmergencyAndRecurringRealProcess,200 404
+GET /api/v1/marketplace/service-requests/{id}/clarifications,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorEmergencyAndRecurringRealProcess,200 404 503
+POST /api/v1/marketplace/service-requests/{id}/clarify,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestVendorEmergencyAndRecurringRealProcess,200 400 404 409
+GET /api/v1/marketplace/service-warranties,verified through the gateway,TestCustomerConstructionRealProcess TestVendorArtisanPublicRouteCompatibility,,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 503
 POST /api/v1/marketplace/service-warranties/{id}/actions,verified through the gateway,TestVendorArtisanPublicRouteCompatibility,,TestVendorArtisanPublicRouteCompatibility,200 409
-GET /api/v1/marketplace/services/{id}/price-preview,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorEmergencyAndRecurringRealProcess,200 400 409
+GET /api/v1/marketplace/services/{id}/price-preview,verified through the gateway,TestVendorEmergencyAndRecurringRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorEmergencyAndRecurringRealProcess,200 400 409
 GET /api/v1/marketplace/settings,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 PUT /api/v1/marketplace/settings,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerDailyLifeRealProcess,200 409
-GET /api/v1/marketplace/settings/messages,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/settings/messages,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 PUT /api/v1/marketplace/settings/messages,verified through the gateway,TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/stays,verified through the gateway,TestCrossServiceCertificationFlows TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-GET /api/v1/marketplace/stays/{id},verified through the gateway,TestCrossServiceCertificationFlows,,TestCrossServiceCertificationFlows TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/stays,verified through the gateway,TestCrossServiceCertificationFlows TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/stays/{id},verified through the gateway,TestCrossServiceCertificationFlows,,TestCrossServiceCertificationFlows TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/stays/{id}/requests,verified through the gateway,TestCrossServiceCertificationFlows,,TestCrossServiceCertificationFlows,201 404
 POST /api/v1/marketplace/stays/{id}/requests/{request_id}/withdraw,verified through the gateway,TestCrossServiceCertificationFlows,,,200
-GET /api/v1/marketplace/tasks,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/tasks,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 GET /api/v1/marketplace/transactions,verified through the gateway,TestCustomerBuyersRealProcess TestCustomerCompanyLeaseRealProcess TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestCustomerStayRealProcess,,,200
 GET /api/v1/marketplace/transactions/{id},verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerCompanyLeaseRealProcess TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
-GET /api/v1/marketplace/transactions/{id}/access,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
-POST /api/v1/marketplace/transactions/{id}/actions,verified through the gateway,TestCustomerBuyersRealProcess TestCustomerCompanyLeaseRealProcess TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestCustomerStayRealProcess,,,200
-GET /api/v1/marketplace/transactions/{id}/files/{file_id}/link,NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,404
-GET /api/v1/marketplace/transactions/{id}/payment,verified through the gateway,TestCustomerCompanyLeaseRealProcess TestCustomerRentalRealProcess TestCustomerStayRealProcess,,TestCustomerCompanyLeaseRealProcess TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestCustomerStayRealProcess,200 404
+GET /api/v1/marketplace/transactions/{id}/access,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+POST /api/v1/marketplace/transactions/{id}/actions,verified through the gateway,TestCustomerBuyersRealProcess TestCustomerCompanyLeaseRealProcess TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestCustomerStayRealProcess TestVendorResidentVisitRealProcess,,,200
+GET /api/v1/marketplace/transactions/{id}/files/{file_id}/link,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/transactions/{id}/payment,verified through the gateway,TestCustomerCompanyLeaseRealProcess TestCustomerRentalRealProcess TestCustomerStayRealProcess,,TestCustomerCompanyLeaseRealProcess TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/transactions/{id}/payment,verified through the gateway,TestCustomerCompanyLeaseRealProcess TestCustomerRentalRealProcess TestCustomerStayRealProcess,,TestCustomerCompanyLeaseRealProcess TestCustomerRentalRealProcess TestCustomerStayRealProcess,200 404 409
-GET /api/v1/marketplace/transactions/{id}/progress,verified through the gateway,TestCustomerCompanyLeaseRealProcess,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,200 404
-GET /api/v1/marketplace/trust-passport,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
-POST /api/v1/marketplace/trust-passport/checks,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,202
+GET /api/v1/marketplace/transactions/{id}/progress,verified through the gateway,TestCustomerCompanyLeaseRealProcess TestCustomerRentalRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+GET /api/v1/marketplace/trust-passport,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess TestVendorEmergencyAndRecurringRealProcess,,,200
+POST /api/v1/marketplace/trust-passport/checks,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess TestVendorEmergencyAndRecurringRealProcess,,,202
 POST /api/v1/marketplace/trust-passport/items,verified through the gateway,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,201
 DELETE /api/v1/marketplace/trust-passport/items/{id},verified through the gateway,TestCustomerRentalRealProcess,,,200
 PATCH /api/v1/marketplace/trust-passport/items/{id},verified through the gateway,TestCustomerRentalRealProcess,,,200
@@ -530,15 +530,15 @@ DELETE /api/v1/marketplace/trust-passport/shares/{share_id},verified through the
 GET /api/v1/marketplace/trust-passport/shares/{share_id}/reads,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/trust-shares/document,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerRentalRealProcess,200 404
 POST /api/v1/marketplace/trust-shares/open,verified through the gateway,TestCustomerDailyLifeRealProcess,,TestCustomerDailyLifeRealProcess,200 404
-GET /api/v1/marketplace/utilities,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/utilities,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/utilities,verified through the gateway,TestCustomerRentalRealProcess,,,201
 DELETE /api/v1/marketplace/utilities/{id},verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerRentalRealProcess,200 404
-GET /api/v1/marketplace/utilities/{id},NOT VERIFIED,,,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,404
-POST /api/v1/marketplace/utilities/{id}/bills,NOT VERIFIED,,,,
-POST /api/v1/marketplace/utilities/{id}/readings,NOT VERIFIED,,,,
-POST /api/v1/marketplace/utility-bills/{id}/dispute,NOT VERIFIED,,,,
-POST /api/v1/marketplace/utility-bills/{id}/payments,NOT VERIFIED,,,,
+GET /api/v1/marketplace/utilities/{id},verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,200 404
+POST /api/v1/marketplace/utilities/{id}/bills,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerRentalRealProcess,201 404 409
+POST /api/v1/marketplace/utilities/{id}/readings,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerRentalRealProcess,201 404 422
+POST /api/v1/marketplace/utility-bills/{id}/dispute,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerRentalRealProcess,201 404
+POST /api/v1/marketplace/utility-bills/{id}/payments,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerRentalRealProcess,200 404 409
 POST /api/v1/marketplace/viewings,verified through the gateway,TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,201
-GET /api/v1/marketplace/works-permissions,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerRentalRealProcess,,,200
+GET /api/v1/marketplace/works-permissions,verified through the gateway,TestCustomerConstructionRealProcess TestCustomerDailyLifeRealProcess TestCustomerRentalRealProcess,,,200
 POST /api/v1/marketplace/works-permissions,verified through the gateway,TestCustomerRentalRealProcess,,TestCustomerRentalRealProcess,201 404
 POST /api/v1/marketplace/works-permissions/{id}/withdraw,verified through the gateway,TestCustomerRentalRealProcess,,,200

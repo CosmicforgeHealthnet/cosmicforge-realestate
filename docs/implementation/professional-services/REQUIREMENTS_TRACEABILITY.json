@@ -8677,7 +8677,7 @@
      "name": "TestCustomersReachProfessionals",
      "result": "pass",
      "at": [
-      "services/marketplace-service/tests/integration/professional_services_test.go:20"
+      "services/marketplace-service/tests/integration/professional_services_test.go:21"
      ]
     },
     {
@@ -10505,7 +10505,7 @@
      "name": "TestCustomersReachProfessionals",
      "result": "pass",
      "at": [
-      "services/marketplace-service/tests/integration/professional_services_test.go:20"
+      "services/marketplace-service/tests/integration/professional_services_test.go:21"
      ]
     },
     {
@@ -13004,7 +13004,7 @@
      "name": "TestCustomersReachProfessionals",
      "result": "pass",
      "at": [
-      "services/marketplace-service/tests/integration/professional_services_test.go:20"
+      "services/marketplace-service/tests/integration/professional_services_test.go:21"
      ]
     }
    ]
@@ -14557,7 +14557,7 @@
      "name": "TestCustomersReadPassports",
      "result": "pass",
      "at": [
-      "services/marketplace-service/tests/integration/professional_services_test.go:86"
+      "services/marketplace-service/tests/integration/professional_services_test.go:106"
      ]
     }
    ]
@@ -15599,7 +15599,7 @@
      "name": "TestCustomersReachProfessionals",
      "result": "pass",
      "at": [
-      "services/marketplace-service/tests/integration/professional_services_test.go:20"
+      "services/marketplace-service/tests/integration/professional_services_test.go:21"
      ]
     },
     {
@@ -17549,7 +17549,7 @@
      "name": "TestCustomersReachProfessionals",
      "result": "pass",
      "at": [
-      "services/marketplace-service/tests/integration/professional_services_test.go:20"
+      "services/marketplace-service/tests/integration/professional_services_test.go:21"
      ]
     },
     {
@@ -20005,7 +20005,7 @@
      "name": "TestPayAndFinishOnce",
      "result": "pass",
      "at": [
-      "shared/go/domainkit/professionalclient/client_test.go:166"
+      "shared/go/domainkit/professionalclient/client_test.go:171"
      ]
     },
     {
@@ -20781,7 +20781,7 @@
      "name": "TestCustomersReadPassports",
      "result": "pass",
      "at": [
-      "services/marketplace-service/tests/integration/professional_services_test.go:86"
+      "services/marketplace-service/tests/integration/professional_services_test.go:106"
      ]
     }
    ]
@@ -21828,7 +21828,7 @@
      "name": "TestCrossPlatformBootsEveryOwningService",
      "result": "pass",
      "at": [
-      "tests/e2e/cross_platform_test.go:553"
+      "tests/e2e/cross_platform_test.go:555"
      ]
     },
     {
@@ -22533,7 +22533,7 @@
      "name": "TestCustomersReachProfessionals",
      "result": "pass",
      "at": [
-      "services/marketplace-service/tests/integration/professional_services_test.go:20"
+      "services/marketplace-service/tests/integration/professional_services_test.go:21"
      ]
     },
     {
@@ -26804,7 +26804,7 @@
      "name": "TestCustomersReadPassports",
      "result": "pass",
      "at": [
-      "services/marketplace-service/tests/integration/professional_services_test.go:86"
+      "services/marketplace-service/tests/integration/professional_services_test.go:106"
      ]
     }
    ]
@@ -26876,7 +26876,7 @@
      "name": "TestCustomersReadPassports",
      "result": "pass",
      "at": [
-      "services/marketplace-service/tests/integration/professional_services_test.go:86"
+      "services/marketplace-service/tests/integration/professional_services_test.go:106"
      ]
     }
    ]

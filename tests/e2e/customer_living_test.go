@@ -208,7 +208,7 @@ func (s *shopper) runsTheHome(home managedListing, owner personalAlias, tenancy,
 	}
 
 	// The owner shares a paper of this lease and sees that it was read.
-	plan := p.upload(owner.access, "DOCUMENT", "plan.pdf", "application/pdf", pdf("floor plan"), fields{"document_type": "FLOOR_PLAN"})
+	plan := p.platformEnv.upload(t, home.tok, "DOCUMENT", "application/pdf", "FLOOR_PLAN", pdf("floor plan"))
 	file := holder(201, "POST", "/customer-files", fields{"kind": "tenancy", "record_id": source, "property_id": owner.property, "media_id": plan, "category": "SPECIFICATION", "title": "Floor plan", "expires_at": time.Now().UTC().AddDate(0, 1, 0)})
 	matter := "/transactions/" + tenancy
 	stranger.call(404, "GET", matter+"/progress", nil)

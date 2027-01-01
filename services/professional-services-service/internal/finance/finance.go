@@ -74,7 +74,7 @@ type Line struct {
 	Component   string  `json:"component" schema:"required,enum=RETAINER|APPOINTMENT|MILESTONE|REPORT|VISIT|EXPENSE"`
 	AmountMinor int64   `json:"amount_minor" schema:"min=0,max=1000000000000000"`
 	EntryID     *ids.ID `json:"entry_id"`
-	TaxCode     string  `json:"tax_code" schema:"format=code"`
+	TaxCode     string  `json:"tax_code,omitempty" schema:"format=code"`
 	TaxBPS      int64   `json:"tax_bps" schema:"min=0,max=5000"`
 	TaxMinor    int64   `json:"tax_minor" schema:"min=0"`
 }

@@ -251,7 +251,14 @@ func (c *solarPurchase) buy(companies ...solarCompany) {
 		start = start.Add(2 * time.Hour)
 	}
 	for _, v := range companies {
-		id := v.request(v.owner, "POST", providerPrefix+"/vendor/pickup-windows", map[string]any{"warehouse_id": v.warehouse, "public_point": "Solar counter", "starts_at": start, "ends_at": start.Add(time.Hour), "capacity": 1}, 201)["id"].(string)
+		// A shop has one calendar: after an earlier sale the next free hour is used.
+		var id string
+		for at := start; id == ""; at = at.Add(time.Hour) {
+			r := send(t, "POST", v.gateway+providerPrefix+"/vendor/pickup-windows", v.owner, "", map[string]any{"warehouse_id": v.warehouse, "public_point": "Solar counter", "starts_at": at, "ends_at": at.Add(time.Hour), "capacity": 1}, ids.New().String())
+			if r.status != 409 || !strings.Contains(string(r.body), "PICKUP_OVERLAP") || at.Sub(start) > 12*time.Hour {
+				id = v.checked(r, 201)["id"].(string)
+			}
+		}
 		windows = append(windows, id)
 		c.windows[v.sku] = id
 	}

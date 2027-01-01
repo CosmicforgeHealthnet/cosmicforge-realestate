@@ -26,7 +26,10 @@ SALE_ADVICE = "13647c87bc386ff623fe8ffff61b62c7a2763175"
 CONTROLS = "258536a9ca415e581235c206fbcc71350894389d"
 BUDGETS = "16dc1cbfb9f5309f4f2612f981f16f3261d7183f"
 PROFESSIONAL_PRINCIPAL = "1299d6b2021814cd25c03e4d802a05337d3a53d5"
+ENDED_TERM = "177fcbc99c8af4ce0b53ad3ee2a0d4f89605c5ea"
 CHANGES = {
+    # Nobody signs an agreement whose term is over.
+    "internal/usecases/manager_agreements.go": (ENDED_TERM,),
     "internal/http/professional_client.go": (PROFESSIONAL_PRINCIPAL,),
     "internal/usecases/professional_client.go": (PROFESSIONAL_PRINCIPAL,),
     # CapShortletBookings, seven projected fields and a 100-row maximum.
