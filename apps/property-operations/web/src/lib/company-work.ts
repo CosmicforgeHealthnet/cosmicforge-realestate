@@ -6,7 +6,7 @@ import {governance,type Authority} from "./governance";
 import {permits} from "./customer-data";
 import {professionalOffering} from "./professional-contracts";
 
-export const caseActions=new Set(["case-places","case-list","case-read","case-create","case-move"]);
+export const caseActions=new Set(["company-advice-places","company-advice-list","company-advice-read","company-advice-create","company-advice-move","company-advice-policy","company-advice-request"]);
 export type Family=keyof typeof companyRules;
 export type Move={frm:readonly string[];to:string;reference:boolean;evidence:boolean;distinct:boolean;mfa:boolean};
 const family=z.enum(Object.keys(companyRules) as [Family,...Family[]]);
@@ -16,6 +16,13 @@ const selection=context.extend({place:id,source:id,family,parent:id.optional()})
 const detail=selection.extend({record:id});
 const command={reason:z.string().trim().min(3).max(2000),intent:id,confirmed:z.literal(true),evidence:z.array(id).max(20).default([])};
 const create=selection.extend({...command,title:z.string().trim().min(3).max(200),kind:z.string(),purpose:z.string().trim().min(5).max(300).optional(),subject:id.optional(),ends:stamp.optional(),approval:id.optional(),person:id.optional(),offering:id.optional()});
+const digest=z.string().regex(/^[a-f0-9]{64}$/);
+const policyBinding=z.strictObject({id,version,digest});
+const grantRequest=create.extend({family:z.literal("data_room_grant"),parent:id,subject:id,ends:stamp,purpose:z.string().trim().min(5).max(300),preview:policyBinding.optional()});
+const policy=z.object({id,version,organisation_id:id,action:z.literal("PROFESSIONAL_DATA_ROOM_GRANT"),risk:z.literal("HIGH"),
+ distinct_across_levels:z.literal(true),separation_of_duties:z.literal(true),
+ levels:z.array(z.object({capability:z.string().min(1),count:version.max(20),require_mfa:z.literal(true)})).min(1).max(10)});
+export type GrantReview=z.infer<typeof policyBinding>&{levels:z.infer<typeof policy>["levels"];room:string;request?:string;deadline?:string};
 const change=detail.extend({...command,version,action:z.string(),reference:z.string().trim().min(3).max(300).optional()});
 const row=z.object({id,scope_id:id,property_id:id,scope_kind:z.literal("PROPERTY"),parent_id:id.nullish(),subject_id:id.nullish(),version,
  title:z.string(),kind:z.string(),state:z.string(),created_at:stamp,ends_at:stamp.nullish(),last_actor_id:id.nullish(),assigned_to:id.nullish(),
@@ -23,7 +30,7 @@ const row=z.object({id,scope_id:id,property_id:id,scope_kind:z.literal("PROPERTY
 const event=z.object({entity_id:id,entity_type:z.string(),action:z.string(),to_state:z.string(),created_at:stamp});
 export type CompanyItem=z.infer<typeof row>;
 export type CompanyDetail={record:CompanyItem;history:z.infer<typeof event>[];moves:string[];separated:boolean};
-export type CompanyPlaces={items:{id:string;source:string;name:string;read:Family[];write:Family[]}[];next?:string};
+export type CompanyPlaces={items:{id:string;source:string;name:string;request:boolean;read:Family[];write:Family[]}[];next?:string};
 const deny=()=>new GatewayError(403,"PERMISSION_DENIED"),changed=()=>new GatewayError(409,"VERSION_CONFLICT");
 const valid=(v:readonly string[],s:string)=>v.includes(s);
 const ruleAt=(key:Family,move:string)=>Object.entries(companyRules[key].moves).find(([name])=>name===move)?.[1] as Move|undefined;
@@ -31,7 +38,7 @@ const ruleAt=(key:Family,move:string)=>Object.entries(companyRules[key].moves).f
 export async function companyCase(action:string,value:unknown,scope:{workspace:Workspace;access_token:string},account:(path:string,method:string,data?:unknown)=>Promise<unknown>){
  const w=scope.workspace,t=scope.access_token;
  const member=await governance("my-authority",{workspaceId:w.id},scope,account) as Authority;
- if(action==="case-places"){
+ if(action==="company-advice-places"){
   const {after}=context.extend({after:id.optional()}).parse(value);
   const keys=Object.keys(companyRules) as Family[];
   if(!keys.some(k=>permits(member,companyRules[k].read)))throw deny();
@@ -41,7 +48,7 @@ export async function companyCase(action:string,value:unknown,scope:{workspace:W
   return {next:result.next_cursor,items:result.items.flatMap(r=>{
    const source=r.source_property_id,read=keys.filter(k=>permits(member,companyRules[k].read,source));
    if(!r.property_id||!read.length)return [];
-   return [{id:r.property_id,source,name:w.role!=="STAFF"&&r.name?r.name:"Property · "+source.slice(-8),read,write:read.filter(k=>permits(member,companyRules[k].write,source))}];
+   return [{id:r.property_id,source,request:permits(member,"approvals:create",source),name:w.role!=="STAFF"&&r.name?r.name:"Property · "+source.slice(-8),read,write:read.filter(k=>permits(member,companyRules[k].write,source))}];
   })};
  }
  const q=selection.loose().parse(value),rule=companyRules[q.family];
@@ -53,7 +60,7 @@ export async function companyCase(action:string,value:unknown,scope:{workspace:W
  const get=async(key:Family,suffix:string,record:string,parent?:string)=>checked(z.object({
   record:check(key,parent).refine(v=>v.id===record),history:z.array(event.refine(e=>e.entity_id===record&&e.entity_type===key)).max(500),
  }),await gateway(suffix+"/"+record,"GET",undefined,t,options));
- if(action==="case-list"){
+ if(action==="company-advice-list"){
   const {offset,state}=selection.extend({offset:z.int().min(0).max(100000).multipleOf(20),state:z.string().optional()}).parse(value);
   if(state&&!valid(rule.states,state))throw changed();
   const page=checked(z.object({items:z.array(exact).max(20),offset:z.literal(offset),limit:z.literal(20)})
@@ -62,7 +69,31 @@ export async function companyCase(action:string,value:unknown,scope:{workspace:W
   return {items:page.items};
  }
  const write=permits(member,rule.write,q.source);
- if(action==="case-create"){
+ if(action==="company-advice-policy"||action==="company-advice-request"){
+  if(!write||!permits(member,"approvals:create",q.source))throw deny();
+  const c=grantRequest.parse(value),send=action==="company-advice-request",end=new Date(c.ends);
+  if(send!==!!c.preview||c.approval||!valid(rule.kinds,c.kind)||end.getMilliseconds()||end.valueOf()<=Date.now()||end.valueOf()>Date.now()+90*86400000)throw changed();
+  const visit=await get("professional_appointment",root+"/professional-appointments",c.parent);
+  if(!valid(["ACCEPTED","IN_PROGRESS","REPORT_SUBMITTED"],visit.record.state))throw changed();
+  const room=await get("data_room",root+"/data-rooms",c.subject);
+  if(room.record.state!=="OPEN")throw changed();
+  // Only the envelope uses the canonical property. The origin binds the
+  // nested operation against its own property ID and Go RFC3339 timestamp.
+  const operation={domain:c.family,action:"CREATE",scope_id:q.source,parent_id:c.parent,subject_id:c.subject,ends_at:end.toISOString().replace(".000Z","Z"),kind:c.kind};
+  const body={action:"PROFESSIONAL_DATA_ROOM_GRANT",scope_kind:"PROPERTY",scope_id:q.place,operation,risk:"HIGH",reason:c.reason};
+  const target=z.object({kind:z.literal("PROPERTY"),id:z.literal(q.source),organisation_id:z.literal(member.org)});
+  const local=policy.refine(p=>p.organisation_id===member.org);
+  const check=checked(z.object({required:z.literal(true),policy:local,operation_digest:digest,scope:target}),
+   await gateway(root+"/approval-policies/evaluate","POST",body,t,{...options,idempotencyKey:c.intent+"-evaluate"}));
+  const result:GrantReview={id:check.policy.id,version:check.policy.version,digest:check.operation_digest,levels:check.policy.levels,room:room.record.title};
+  if(!c.preview)return result;
+  if(c.preview.id!==result.id||c.preview.version!==result.version||c.preview.digest!==result.digest)throw changed();
+  const receipt=checked(z.object({version,operation_digest:z.literal(result.digest),approval:z.object({id,state:z.literal("PENDING"),deadline:stamp,
+   requester_id:z.literal(member.account_id),scope:target,policy:local.refine(p=>p.id===result.id&&p.version===result.version)})}),
+   await gateway(root+"/approvals","POST",body,t,{...options,idempotencyKey:c.intent}));
+  return {...result,request:receipt.approval.id,deadline:receipt.approval.deadline};
+ }
+ if(action==="company-advice-create"){
   if(!write)throw deny();
   const c=create.parse(value);
   if(!valid(rule.kinds,c.kind))throw changed();
@@ -101,7 +132,7 @@ export async function companyCase(action:string,value:unknown,scope:{workspace:W
   const move=ruleAt(q.family,name)!;
   return write&&move.frm.includes(r.state)&&!(move.distinct&&separated);
  });
- if(action==="case-read")return {...view,moves,separated:write&&separated&&Object.values(rule.moves).some((m:Move)=>m.distinct&&m.frm.includes(r.state))};
+ if(action==="company-advice-read")return {...view,moves,separated:write&&separated&&Object.values(rule.moves).some((m:Move)=>m.distinct&&m.frm.includes(r.state))};
  const c=change.parse(value),move=ruleAt(q.family,c.action);
  if(r.version!==c.version)throw changed();
  if(!move||!moves.includes(c.action))throw deny();

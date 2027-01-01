@@ -175,3 +175,5 @@ Professionals → Property and sale advice lists recent personal appointments an
 ### Company advice and diligence
 
 On web and Flutter, open Professionals, choose Company advice and diligence and select a registered company property. The appointment record opens its access grants and findings. Data rooms and transaction conditions have separate status filters and pages. Start a request from a directory service with a current practitioner.
+
+J12/J21 · Company advice → Appointment → Document access → Grant document access → Request a new approval. Select the access level, room and expiry. Check the current policy and confirm a second time to send. Pending requests show the reference and decision deadline. Granting access still requires independent approval and step-up.

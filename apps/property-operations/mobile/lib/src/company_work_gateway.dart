@@ -86,6 +86,93 @@ class CompanyRecord {
 }
 
 extension CompanyWorkGateway on Gateway {
+  Future<({CompanyApprovalTerms terms, String room})> roomApproval(
+    Session s,
+    CompanyWork work, {
+    required String roomId,
+    required String kind,
+    required DateTime ends,
+    required String reason,
+    required String key,
+    CompanyApprovalTerms? preview,
+  }) async {
+    work.check(s);
+    if (!work.write ||
+        work.family != 'data_room_grant' ||
+        !work.access.permits('approvals:create', work.place.source)) {
+      throw Problem.denied;
+    }
+    if (!uuidV7.hasMatch(roomId) ||
+        !work.rule['kinds'].contains(kind) ||
+        key.isEmpty ||
+        reason.trim().length < 3 ||
+        utf8.encode(reason.trim()).length > 2000 ||
+        ends.millisecond != 0 ||
+        ends.microsecond != 0 ||
+        !ends.isAfter(DateTime.now()) ||
+        ends.isAfter(DateTime.now().add(const Duration(days: 90)))) {
+      throw Problem.invalid;
+    }
+    final visit = (await caseRead(
+      s,
+      CompanyWork(work.access, work.place, 'professional_appointment'),
+      work.parent!,
+    )).record;
+    if (![
+      'ACCEPTED',
+      'IN_PROGRESS',
+      'REPORT_SUBMITTED',
+    ].contains(visit.state)) {
+      throw Problem.conflict;
+    }
+    final room = (await caseRead(
+      s,
+      CompanyWork(work.access, work.place, 'data_room'),
+      roomId,
+    )).record;
+    if (room.state != 'OPEN') throw Problem.conflict;
+    final payload = {
+      'action': 'PROFESSIONAL_DATA_ROOM_GRANT',
+      'scope_kind': 'PROPERTY',
+      'scope_id': work.place.canonical,
+      'risk': 'HIGH',
+      'reason': reason.trim(),
+      'operation': {
+        'domain': work.family,
+        'action': 'CREATE',
+        'scope_id': work.place.source,
+        'parent_id': work.parent,
+        'subject_id': roomId,
+        'kind': kind,
+        'ends_at': ends.toUtc().toIso8601String().replaceFirst('.000Z', 'Z'),
+      },
+    };
+    Future<CompanyApprovalTerms> send(bool receipt) async {
+      final path = receipt ? 'approvals' : 'approval-policies/evaluate';
+      return CompanyApprovalTerms(
+        await _request(
+          '${Gateway._po}/business/$path',
+          bearer: s.accessToken,
+          canonicalProperty: work.place.canonical,
+          requireCanonicalHeader: true,
+          key: receipt ? key : '$key-evaluate',
+          body: payload,
+          requiredStatus: receipt ? 201 : 200,
+        ),
+        work.access.member!,
+        grantProperty: work.place.source,
+        receipt: receipt,
+      );
+    }
+
+    final current = await send(false);
+    if (preview == null) return (terms: current, room: room.title);
+    if (!current.matches(preview)) throw Problem.conflict;
+    final result = await send(true);
+    if (!result.matches(preview)) throw Problem.conflict;
+    return (terms: result, room: room.title);
+  }
+
   Future<InboxPage> casePlaces(
     Session session,
     InboxAccess access, {

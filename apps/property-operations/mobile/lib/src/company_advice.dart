@@ -37,6 +37,15 @@ class _CompanyAdviceState extends State<_CompanyAdvice> {
   String? status, action, kind, notice, error, previous, key;
   bool busy = false, checked = false, proof = false;
   int offset = 0;
+  bool requesting = false;
+  CompanyApprovalTerms? policy;
+  String? roomName;
+  void edited() {
+    checked = false;
+    policy = null;
+    roomName = null;
+  }
+
   DateTime? ends;
   Practitioner? person;
   Map<String, dynamic> get rule => companyRules[family]!;
@@ -86,7 +95,8 @@ class _CompanyAdviceState extends State<_CompanyAdvice> {
     for (final c in [title, purpose, reason, ref, approval, evidence]) {
       c.clear();
     }
-    proof = checked = false;
+    requesting = proof = false;
+    edited();
     person = null;
     ends = null;
     action = kind = notice = error = null;
@@ -306,7 +316,7 @@ class _CompanyAdviceState extends State<_CompanyAdvice> {
     );
     if (clock != null && mounted) {
       setState(() {
-        checked = false;
+        edited();
         ends = DateTime(day.year, day.month, day.day, clock.hour, clock.minute);
       });
     }
@@ -347,12 +357,73 @@ class _CompanyAdviceState extends State<_CompanyAdvice> {
         controller: controller,
         maxLength: length,
         maxLines: length > 300 ? 3 : 1,
-        onChanged: (_) => setState(() => checked = false),
+        onChanged: (_) => setState(edited),
         decoration: InputDecoration(labelText: label),
       );
+  Future<void> checkApproval() async {
+    if (!checked ||
+        !requesting ||
+        ends == null ||
+        kind == null ||
+        !uuidV7.hasMatch(ref.text.trim()) ||
+        title.text.trim().length < 3 ||
+        purpose.text.trim().length < 5 ||
+        reason.text.trim().length < 3) {
+      setState(
+        () => error =
+            'Check the room, purpose, access level, expiry, title and audit reason.',
+      );
+      return;
+    }
+    final signature = jsonEncode([
+      w.id,
+      place!.source,
+      parent!.id,
+      kind,
+      ref.text,
+      ends!.toIso8601String(),
+      reason.text,
+    ]);
+    if (previous != signature) {
+      previous = signature;
+      key = api.newRequestReference();
+    }
+    await run(() async {
+      final result = requiredResult(
+        await session.scopedRequest(
+          w,
+          (s) => api.roomApproval(
+            s,
+            work,
+            roomId: ref.text.trim(),
+            kind: kind!,
+            ends: ends!,
+            reason: reason.text,
+            key: key!,
+            preview: policy,
+          ),
+          write: policy != null,
+        ),
+      );
+      policy = result.terms;
+      roomName = result.room;
+      checked = false;
+      if (policy!.request != null) {
+        approval.text = policy!.request!;
+        proof = true;
+        requesting = false;
+        previous = null;
+      }
+    });
+  }
+
   List<Widget> editForm() => [
     Text(
-      creating ? labels[family]! : displayWords(action!),
+      requesting
+          ? 'Request access approval'
+          : creating
+          ? labels[family]!
+          : displayWords(action!),
       style: Theme.of(context).textTheme.titleLarge,
     ),
     if (record != null)
@@ -399,7 +470,7 @@ class _CompanyAdviceState extends State<_CompanyAdvice> {
           ],
           onChanged: (v) => setState(() {
             kind = v;
-            checked = false;
+            edited();
           }),
         ),
       field('Record title', title, 200),
@@ -418,7 +489,19 @@ class _CompanyAdviceState extends State<_CompanyAdvice> {
             ends == null ? 'Choose expiry (local time)' : 'Expires $ends',
           ),
         ),
-        field('Company approval reference', approval, 36),
+        if (member!.permits('approvals:create', place!.source))
+          OutlinedButton(
+            onPressed: () => setState(() {
+              requesting = !requesting;
+              proof = !requesting;
+              approval.clear();
+              edited();
+            }),
+            child: Text(
+              requesting ? 'Use existing approval' : 'Request a new approval',
+            ),
+          ),
+        if (!requesting) field('Company approval reference', approval, 36),
       ],
     ],
     if (move?['reference'] == true)
@@ -433,6 +516,24 @@ class _CompanyAdviceState extends State<_CompanyAdvice> {
         creating && family == 'professional_finding')
       field('Media evidence references, separated by commas', evidence, 800),
     field('Reason for the audit record', reason, 2000),
+    if (policy != null) ...[
+      Text(
+        '$roomName · Policy revision ${policy!.version}',
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+      for (final entry in policy!.levels.indexed)
+        Text(
+          'Level ${entry.$1 + 1} · ${entry.$2['count']} × ${entry.$2['capability']} · MFA required',
+        ),
+      if (policy!.request == null)
+        const Text(
+          'A colleague must approve this request before you can grant access.',
+        )
+      else
+        SelectableText(
+          'Pending approval · ${policy!.request} · Decision due ${policy!.deadline!.toLocal()}. Access remains closed. After independent approval, confirm your identity and grant access separately.',
+        ),
+    ],
     if (proof)
       SecurityProof(session: session, api: api, busy: busy, confirm: security),
     CheckboxListTile(
@@ -441,9 +542,13 @@ class _CompanyAdviceState extends State<_CompanyAdvice> {
       onChanged: (v) => setState(() => checked = v!),
     ),
     FilledButton(
-      onPressed: checked && !proof ? save : null,
+      onPressed: checked && !proof ? (requesting ? checkApproval : save) : null,
       child: Text(
-        creating
+        requesting
+            ? (policy == null
+                  ? 'Check approval policy'
+                  : 'Send approval request')
+            : creating
             ? labels[family]!
             : 'Confirm ${displayWords(action!).toLowerCase()}',
       ),

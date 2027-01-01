@@ -120,7 +120,7 @@ Map<String, String> supplyChoices(InboxRow o) {
 }
 
 class _SupplyState extends State<Supply> with WidgetsBindingObserver {
-  ExpenseTerms? expense;
+  CompanyApprovalTerms? expense;
   bool expenseConsent = false;
   _QuoteDesk? quotes;
   bool visiting = false;

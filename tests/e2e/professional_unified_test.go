@@ -464,7 +464,20 @@ func checkCompanyAdvice(t *testing.T, ada, ben, outsider *unified, b *bizEnv, pr
 	end := time.Now().UTC().Truncate(time.Second).Add(24 * time.Hour)
 	kind := "VIEW_ONLY"
 	operation := fields{"domain": "data_room_grant", "action": "CREATE", "scope_id": b.property, "parent_id": visit, "subject_id": roomID, "ends_at": end, "kind": kind}
-	approval := b.approval("PROFESSIONAL_DATA_ROOM_GRANT", "approvals:decide", "", nil, "", operation, "PROPERTY", b.property)
+	const permission = "PROFESSIONAL_DATA_ROOM_GRANT"
+	ada.confirms()
+	ada.ok("POST", "/approval-policies", fields{"action": permission, "risk": "HIGH", "scope_kind": "COMPANY", "levels": []fields{{"capability": "approvals:decide", "count": 1, "require_mfa": true}}})
+	request := fields{"action": permission, "risk": "HIGH", "scope_kind": "PROPERTY", "scope_id": property, "operation": operation, "reason": "Independent design review"}
+	evaluation := ada.ok("POST", "/approval-policies/evaluate", request)
+	receipt := ada.ok("POST", "/approvals", request)
+	if evaluation["required"] != true || evaluation["operation_digest"] == nil || receipt["operation_digest"] != evaluation["operation_digest"] || evaluation["scope"].(fields)["id"] != b.property.String() || receipt["approval"].(fields)["state"] != "PENDING" {
+		t.Fatal("data room request missing approval or property binding")
+	}
+	approval := idIn(receipt["approval"].(fields))
+	decision := fields{"version": 1, "level": 0, "outcome": "APPROVED", "reason": "Independent scope and expiry check"}
+	ada.refused(403, "", "POST", "/approvals/"+approval+"/decision", decision)
+	ben.confirms()
+	ben.ok("POST", "/approvals/"+approval+"/decision", decision)
 	ada.confirms()
 	grants := root + "/data-room-grants"
 	access := ada.ok("POST", grants, fields{"subject_id": roomID, "kind": kind, "title": "Review access", "ends_at": end, "approval_id": approval, "attributes": fields{"purpose": "Review design documents"}, "reason": "Independent approval"})

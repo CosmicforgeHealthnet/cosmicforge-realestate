@@ -965,7 +965,7 @@ export const fixture=createServer(async (req, res) => {
       if(auth==="Bearer fixture-lagoon")return output(200,{account_id:uuid(390),role_name:"Guest services",status:"ACTIVE",grants:[]});
       assert.equal(auth,"Bearer fixture-company-token");
       return output(200,{staff_id:uuid(37),account_id:uuid(380),role_name:"Company representative",status:"ACTIVE",grants:
-        ["property:read","pms:read","pms:write","maintenance:read","maintenance:write","finance:read","finance:write","professional:read","professional:write","data_room:grant","sales:read","sales:write","policies:read",...(state.approver?["policies:write"]:[]),"approvals:read","approvals:decide","approvals:create","finance:approve","hierarchy:read","hierarchy:write","staff:read","staff:write"].map(capability=>({
+        ["property:read","pms:read","pms:write","maintenance:read","maintenance:write","finance:read","finance:write","professional:read","policies:read",...(state.approver?["policies:write","professional:write","data_room:grant","sales:read","sales:write"]:[]),"approvals:read","approvals:decide","approvals:create","finance:approve","hierarchy:read","hierarchy:write","staff:read","staff:write"].map(capability=>({
           capability,scope_id:uuid(101),scope_kind:"COMPANY",inherit:true,deny:false,require_mfa:true,effective_at:"2025-01-01T00:00:00Z",
           ...(capability==="finance:approve"&&!state.approver?{amount_limit_minor:5000000,currency:"NGN"}:{})
         }))});
@@ -1470,6 +1470,20 @@ export const fixture=createServer(async (req, res) => {
       return output(200,proposal);
     }
     const policyRoot=root+"/business/approval-policies";
+    if((path===policyRoot+"/evaluate"||path===root+"/business/approvals")&&input.action==="PROFESSIONAL_DATA_ROOM_GRANT"){
+      assert.equal(auth,"Bearer scope-"+companyA);
+      assert.equal(input.scope_id,propertyA);
+      assert.equal(input.scope_kind,"PROPERTY");
+      assert.ok(req.headers["idempotency-key"]);
+      assert.deepEqual(input.operation,{domain:"data_room_grant",action:"CREATE",scope_id:uuid(981),parent_id:uuid(942),subject_id:uuid(945),kind:"VIEW_ONLY",ends_at:input.operation.ends_at});
+      assert.ok(input.operation.ends_at.endsWith(":00Z"));
+      res.setHeader("X-Canonical-Property-ID",propertyA);
+      const policy={action:input.action,organisation_id:uuid(101),id:uuid(951),version:2,risk:"HIGH",separation_of_duties:true,distinct_across_levels:true,
+        levels:[{capability:"approvals:decide",count:1,require_mfa:true}]};
+      const scope={organisation_id:uuid(101),kind:"PROPERTY",id:uuid(981)},operation_digest="a".repeat(64);
+      if(path===policyRoot+"/evaluate")return output(200,{required:true,policy,scope,operation_digest});
+      return output(201,{approval:{id:uuid(952),requester_id:uuid(380),policy,scope,deadline:"2035-09-10T00:00:00Z",state:"PENDING"},version:1,operation_digest});
+    }
     if(path===policyRoot+"/evaluate"||path===root+"/business/approvals"&&input.operation?.supply_rfq_id||path===root+"/business/approvals"&&input.operation?.supply_order_id){
       assert.equal(auth,"Bearer scope-"+companyA);
       assert.ok(state.approver);

@@ -395,3 +395,7 @@ Parent 1a3b6ba9. Resolve delivery with `git log --diff-filter=A -1 --format=%H -
 ### Company advice and diligence · J12
 
 Parent a731ca957dfe32bb7c926bf9ec0d7ad34d48b464. Resolve delivery with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/lib/company-work.ts`. Added 20 web and Flutter integrations with scoped lifecycle controls and CI drift detection. See 19 for evidence. 5,017 classified, 1,899 required, 686 mapped per client, 1,213 unmapped, 456 gateway evidence rows. Next connect approval initiation, verify company market and development offer dispatch, then address remaining origin workflows. Check CI, device parity, performance and accessibility before acceptance.
+
+### Document room policy and dispute isolation
+
+Parent 84377b076a115fa8a16791adb214c646a2b4546b. Resolve delivery with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/mobile/lib/src/company_approval_terms.dart`. Connected request, policy preview and independent decision through the gateway. Fixed personal dispute routing and read-only coverage. See 19 for regression results. Register has 5,017 classified, 1,899 required, 686 linked on each client, 1,213 unmapped and 459 with gateway evidence. Inspect CI and simulator timeout, address canonical company market and development offers next, then remaining origin workflows. Full parity, staging and device certification pending.

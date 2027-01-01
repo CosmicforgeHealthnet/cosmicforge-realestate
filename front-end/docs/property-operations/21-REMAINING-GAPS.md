@@ -135,3 +135,5 @@ Customer inbox guest requests have client fixture tests and separate service cov
 Personal property advice still needs signed client and device acceptance including report decisions, grant lifecycle and finding linkage. The owner query ListAppointmentsForAccount limits each status to 200 rows and its handler ignores cursor. The UI discloses the limit. Report references are visible. Secure inline preview needs an authorised read contract for these report files.
 
 Company advice still needs signed client coverage, initiating approval from the room grant form, file selection for findings and non-property condition scopes. The four business origin due diligence operations remain required for parcels. Investigate canonical market and development offer dispatch before exposing them.
+
+Access approval initiation is now connected on web and Flutter. Follow up signed client tests, attachment selection, parcel scope and iOS runner diagnosis.

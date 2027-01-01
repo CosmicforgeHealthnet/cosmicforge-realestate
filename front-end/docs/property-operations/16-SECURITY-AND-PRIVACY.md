@@ -109,3 +109,5 @@ Opening a construction document requires current visibility in the property pass
 The guest queue and answer routes were present in the OpenAPI contract and route table but absent from canonical dispatch. TestStayDeskCanonicalBindings failed for both templates before the fix. An exact route match and organisation-bound record lookup now enforce canonical permissions. Client checks cover the property header, source, reservation, version, state and reply identity.
 
 Company advice checks the canonical response property and the origin IDs for the record, parent and history. Decisions re-read the version, compare last actor and assignment for independent review and carry a retry key. Grant creation checks room availability, appointment state, approval reference and expiry within 90 days.
+
+Grant policy checks use the canonical property on the outer request and bind the actual business source ID, room, appointment, kind and exact UTC expiry inside the operation. Clients check policy identity and version, operation digest, target, requester and pending receipt. Web now rejects duplicate scoped action names during module initialisation.

@@ -46,6 +46,7 @@ part 'staff_transition_gateway.dart';
 part 'professional_gateway.dart';
 part 'property_advice_gateway.dart';
 part 'company_work_gateway.dart';
+part 'company_approval_terms.dart';
 part 'delivered_gateway.dart';
 part 'room_gateway.dart';
 part 'handover_gateway.dart';

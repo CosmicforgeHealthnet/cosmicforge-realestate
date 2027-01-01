@@ -155,4 +155,172 @@ void main() {
       expect(posted, 1);
     },
   );
+  test(
+    'Approval rechecks the room, policy revision, canonical property and digest without granting access',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final client = Gateway('http://127.0.0.1:${server.port}');
+      addTearDown(() async {
+        client.close();
+        await server.close(force: true);
+      });
+      final s = FakeApi().session(business);
+      final access = InboxAccess(
+        workspace(business),
+        MemberAuthority(business, personal, {
+          'account_id': account,
+          'role_name': 'Reviewer',
+          'status': 'ACTIVE',
+          'grants': [
+            for (final capability in [
+              'approvals:create',
+              'professional:read',
+              'data_room:grant',
+            ])
+              {
+                'capability': capability,
+                'scope_id': office,
+                'scope_kind': 'PROPERTY',
+                'effective_at': '2025-01-01T00:00:00Z',
+                'inherit': false,
+                'deny': false,
+                'require_mfa': true,
+              },
+          ],
+        }),
+      );
+      final work = CompanyWork(
+        access,
+        InboxProperty(office, 'Example', home),
+        'data_room_grant',
+        parent: sessionId,
+      );
+      var revision = 1, requests = 0;
+      var locked = false, wrong = false;
+      final tomorrow = DateTime.now().toUtc().add(const Duration(days: 2));
+      final ends = DateTime.utc(tomorrow.year, tomorrow.month, tomorrow.day, 9);
+      server.listen((req) async {
+        final res = req.response;
+        res.headers.contentType = ContentType.json;
+        res.headers.add('X-Canonical-Property-ID', home);
+        expect(req.headers.value('Authorization'), 'Bearer ${s.accessToken}');
+        final path = req.uri.path;
+        if (req.method == 'GET') {
+          final visit = path.endsWith('/professional-appointments/$sessionId');
+          if (!visit) expect(path, endsWith('/data-rooms/$personal'));
+          res.write(
+            jsonEncode({
+              'data': {
+                'record': {
+                  'id': visit ? sessionId : personal,
+                  'scope_id': office,
+                  'property_id': office,
+                  'scope_kind': 'PROPERTY',
+                  'version': 1,
+                  'kind': visit ? 'VALUER' : 'SALE',
+                  'state': visit
+                      ? 'ACCEPTED'
+                      : locked
+                      ? 'LOCKED'
+                      : 'OPEN',
+                  'title': visit ? 'Valuation' : 'Plans',
+                  'created_at': '2026-03-01T10:00:00Z',
+                },
+                'history': [],
+              },
+            }),
+          );
+        } else {
+          final create = path.endsWith('/approvals');
+          if (!create) expect(path, endsWith('/approval-policies/evaluate'));
+          final body = jsonDecode(await utf8.decoder.bind(req).join());
+          expect(body['scope_id'], home);
+          expect(body['operation'], {
+            'domain': 'data_room_grant',
+            'action': 'CREATE',
+            'scope_id': office,
+            'parent_id': sessionId,
+            'subject_id': personal,
+            'kind': 'VIEW_ONLY',
+            'ends_at': ends.toIso8601String().replaceFirst('.000Z', 'Z'),
+          });
+          final data = {
+            'policy': {
+              'organisation_id': personal,
+              'id': sessionId,
+              'version': revision,
+              'risk': 'HIGH',
+              'action': 'PROFESSIONAL_DATA_ROOM_GRANT',
+              'separation_of_duties': true,
+              'distinct_across_levels': true,
+              'levels': [
+                {
+                  'count': 1,
+                  'capability': 'approvals:decide',
+                  'require_mfa': true,
+                },
+              ],
+            },
+            'scope': {
+              'organisation_id': personal,
+              'kind': 'PROPERTY',
+              'id': wrong ? home : office,
+            },
+          };
+          if (create) {
+            requests++;
+            res.statusCode = 201;
+          }
+          res.write(
+            jsonEncode({
+              'data': {
+                'operation_digest': 'a' * 64,
+                if (create) ...{
+                  'version': 1,
+                  'approval': {
+                    ...data,
+                    'requester_id': account,
+                    'state': 'PENDING',
+                    'deadline': ends.toIso8601String(),
+                    'id': business,
+                  },
+                } else ...{
+                  ...data,
+                  'required': true,
+                },
+              },
+            }),
+          );
+        }
+        await res.close();
+      });
+      final key = client.newRequestReference();
+      Future<CompanyApprovalTerms> ask([
+        CompanyApprovalTerms? previous,
+      ]) async => (await client.roomApproval(
+        s,
+        work,
+        roomId: personal,
+        kind: 'VIEW_ONLY',
+        ends: ends,
+        reason: 'Review valuation',
+        key: key,
+        preview: previous,
+      )).terms;
+      final check = await ask();
+      expect(check.request, isNull);
+      revision = 2;
+      await expectLater(ask(check), throwsA(Problem.conflict));
+      revision = 1;
+      locked = true;
+      await expectLater(ask(check), throwsA(Problem.conflict));
+      locked = false;
+      wrong = true;
+      await expectLater(ask(check), throwsA(Problem.contract));
+      wrong = false;
+      expect(requests, 0);
+      expect((await ask(check)).request, business);
+      expect(requests, 1);
+    },
+  );
 }

@@ -67,50 +67,6 @@ class SupplyExpense {
   };
 }
 
-class ExpenseTerms {
-  ExpenseTerms(InboxRow raw, MemberAuthority m, {bool receipt = false}) {
-    final data = receipt ? _object(raw['approval']) : raw;
-    final scope = _object(data['scope']), policy = _object(data['policy']);
-    if (scope['id'] != m.org ||
-        scope['organisation_id'] != m.org ||
-        scope['kind'] != 'COMPANY' ||
-        policy['organisation_id'] != m.org ||
-        policy['risk'] != 'HIGH' ||
-        policy['action'] != 'COMMERCIAL_EXPENSE_APPROVAL' ||
-        policy['distinct_across_levels'] != true ||
-        policy['separation_of_duties'] != true) {
-      throw Problem.contract;
-    }
-    levels = _leaseList(policy['levels']);
-    if (!levels.any((l) => l['capability'] == 'finance:approve') ||
-        levels.length > 10 ||
-        levels.any(
-          (l) => l['require_mfa'] != true || _revision(l, 'count') > 20,
-        )) {
-      throw Problem.contract;
-    }
-    id = _id(policy, 'id');
-    version = _revision(policy, 'version');
-    digest = _text(raw, 'operation_digest');
-    if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(digest)) throw Problem.contract;
-    if (receipt) {
-      if (data['requester_id'] != m.actor) throw Problem.denied;
-      request = _id(data, 'id');
-      state = _text(data, 'state');
-    } else if (data['required'] != true) {
-      throw Problem.contract;
-    }
-  }
-  late final String id, digest;
-  late final int version;
-  late final List<InboxRow> levels;
-  String? request, state;
-  bool matches(ExpenseTerms previous) =>
-      id == previous.id &&
-      version == previous.version &&
-      digest == previous.digest;
-}
-
 extension SupplierExpenseApi on Gateway {
   Future<SupplyExpense> verifyExpense(
     Session account,
@@ -128,13 +84,13 @@ extension SupplierExpenseApi on Gateway {
     return current;
   }
 
-  Future<ExpenseTerms> expense(
+  Future<CompanyApprovalTerms> expense(
     Session s,
     SupplySite site,
     SupplyExpense current,
     String reason,
     String key, {
-    ExpenseTerms? preview,
+    CompanyApprovalTerms? preview,
   }) async {
     if (!site.canRequestExpense || s.workspaceId != site.access.workspace.id) {
       throw Problem.denied;
@@ -155,7 +111,7 @@ extension SupplierExpenseApi on Gateway {
       'reason': reason.trim(),
     };
     const root = '${Gateway._po}/business';
-    final result = ExpenseTerms(
+    final result = CompanyApprovalTerms(
       await _request(
         '$root/approval-policies/evaluate',
         bearer: s.accessToken,
@@ -166,7 +122,7 @@ extension SupplierExpenseApi on Gateway {
     );
     if (preview == null) return result;
     if (!result.matches(preview)) throw Problem.conflict;
-    final receipt = ExpenseTerms(
+    final receipt = CompanyApprovalTerms(
       await _request(
         '$root/approvals',
         bearer: s.accessToken,

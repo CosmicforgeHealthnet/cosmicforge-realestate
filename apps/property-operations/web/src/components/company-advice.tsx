@@ -3,7 +3,7 @@ import {useRef,useState,type FormEvent} from "react";
 import {useQuery} from "@tanstack/react-query";
 import {v7} from "uuid";
 import {ApiProblem,call} from "@/lib/browser-api";
-import type {CompanyItem,CompanyDetail,CompanyPlaces,Family,Move} from "@/lib/company-work";
+import type {CompanyItem,CompanyDetail,CompanyPlaces,Family,Move,GrantReview} from "@/lib/company-work";
 import {companyRules} from "@/lib/company-rules";
 import type {ProfessionalOffering} from "@/lib/professional-contracts";
 import type {Workspace} from "@/lib/contracts";
@@ -20,7 +20,7 @@ export function CompanyAdvice({workspace,card,back}:{workspace:Workspace;card?:P
  const workspaceId=workspace.id;
  const [after,page]=useState<string>(),[place,pick]=useState<Place>();
  const records=useQuery({queryKey:["company-places",workspaceId,after],enabled:!place,
-  queryFn:({signal})=>call<CompanyPlaces>("case-places",{workspaceId,after},signal)});
+  queryFn:({signal})=>call<CompanyPlaces>("company-advice-places",{workspaceId,after},signal)});
  if(place)return <Work area={place} workspaceId={workspaceId} card={card} close={()=>pick(undefined)}/>;
  return <section className="panel stack">
   <div className="split"><h2>Company advice and diligence</h2><Button variant="ghost" onClick={back}>{card?"Back to service":"Back to professionals"}</Button></div>
@@ -40,23 +40,24 @@ function Work({area,workspaceId,card,close}:{area:Place;workspaceId:string;card?
  const [family,select]=useState<Family>(area.read.includes("professional_appointment")?"professional_appointment":"due_diligence_item");
  const [parent,within]=useState<CompanyItem>(),[record,open]=useState<string>(),[action,choose]=useState(card?"CREATE":"");
  const [offset,page]=useState(0),[filter,setFilter]=useState(""),[busy,wait]=useState(false),[error,fail]=useState<unknown>(),[notice,tell]=useState("");
+ const [requesting,request]=useState(false),[review,showReview]=useState<GrantReview>();
  const [secure,unlock]=useState(false);
  const last=useRef({key:"",intent:""}),head=useRef<HTMLHeadingElement>(null);
  const rule=companyRules[family],key={workspaceId,place:area.id,source:area.source,family,parent:parent?.id};
- const list=useQuery({queryKey:["case-list",key,filter,offset],enabled:!record&&!action,queryFn:({signal})=>call<{items:CompanyItem[]}>("case-list",{...key,offset,state:filter||undefined},signal)});
- const view=useQuery({queryKey:["case-read",key,record],enabled:!!record,refetchOnWindowFocus:false,staleTime:0,
-  queryFn:({signal})=>call<CompanyDetail>("case-read",{...key,record},signal)});
+ const list=useQuery({queryKey:["company-advice-list",key,filter,offset],enabled:!record&&!action,queryFn:({signal})=>call<{items:CompanyItem[]}>("company-advice-list",{...key,offset,state:filter||undefined},signal)});
+ const view=useQuery({queryKey:["company-advice-read",key,record],enabled:!!record,refetchOnWindowFocus:false,staleTime:0,
+  queryFn:({signal})=>call<CompanyDetail>("company-advice-read",{...key,record},signal)});
  const r=view.data?.record,create=action==="CREATE",write=area.write.includes(family);
  const move:Move|undefined=Object.entries(rule.moves).find(([name])=>name===action)?.[1];
- const proof=(create&&rule.secure)||move?.mfa||error instanceof ApiProblem&&["MFA_REQUIRED","STEP_UP_REQUIRED"].includes(error.code);
+ const proof=(create&&rule.secure&&!requesting)||move?.mfa||error instanceof ApiProblem&&["MFA_REQUIRED","STEP_UP_REQUIRED"].includes(error.code);
  const people=card?.practitioners.filter(p=>allowed(rule.kinds,p.profession))??[];
- function reset(){choose("");fail(undefined);tell("");unlock(false);}
+ function reset(){request(false);showReview(undefined);choose("");fail(undefined);tell("");unlock(false);}
  function go(k:Family,root?:CompanyItem,id?:string){reset();page(0);setFilter("");open(id);within(root);select(k);head.current?.focus();}
  const canAdd=write&&(family==="professional_appointment"?!!card:family==="data_room_grant"?["ACCEPTED","IN_PROGRESS","REPORT_SUBMITTED"].includes(parent?.state??""):family==="professional_finding"?["IN_PROGRESS","REPORT_SUBMITTED"].includes(parent?.state??""):true);
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
   if(busy||!action||proof&&!secure)return;
-  const data=new FormData(e.currentTarget);
+  const form=e.currentTarget,data=new FormData(form);
   const text=(key:string)=>String(data.get(key)??"").trim()||undefined;
   const person=people[Number(text("person"))];
   const evidence=text("evidence")?.split(/[\s,]+/);
@@ -64,11 +65,20 @@ function Work({area,workspaceId,card,close}:{area:Place;workspaceId:string;card?
    title:text("title"),kind:person?.profession??text("kind"),purpose:text("purpose"),person:person?.account_id,offering:person?card?.id:undefined,
    subject:text("subject"),approval:text("approval"),ends:text("ends")?new Date(text("ends")!).toISOString():undefined
   }:{record,version:r?.version,action,reference:text("reference")})};
-  const signature=JSON.stringify(payload);
+  const signature=JSON.stringify([requesting,payload]);
   if(last.current.key!==signature)last.current={key:signature,intent:v7()};
   wait(true);fail(undefined);
   try{
-   const item=await call<CompanyItem>(create?"case-create":"case-move",{...payload,intent:last.current.intent});
+   if(requesting){
+    const preview=review?{id:review.id,version:review.version,digest:review.digest}:undefined;
+    const result=await call<GrantReview>(preview?"company-advice-request":"company-advice-policy",{...payload,intent:last.current.intent,preview});
+    showReview(result);
+    const box=form.querySelector<HTMLInputElement>('input[name="reviewed"]');
+    if(box)box.checked=false;
+    if(result.request){request(false);unlock(false);last.current={key:"",intent:""};}
+    return;
+   }
+   const item=await call<CompanyItem>(create?"company-advice-create":"company-advice-move",{...payload,intent:last.current.intent});
    reset();tell(item.title+" · "+words(item.state));last.current={key:"",intent:""};
    if(record===item.id)await view.refetch();else open(item.id);
    head.current?.focus();
@@ -115,8 +125,9 @@ function Work({area,workspaceId,card,close}:{area:Place;workspaceId:string;card?
    </div>}
   </>}
   {action&&(create||r&&view.isSuccess&&!view.isFetching)&&<>
-   <form key={family+action+r?.version} className="stack advice-decision" onSubmit={submit} onChange={event=>{const box=event.currentTarget.querySelector<HTMLInputElement>('input[name="reviewed"]');if(box&&event.nativeEvent.target!==box)box.checked=false;}}>
-    <h3>{create?labels[family]:words(action)}</h3>
+   <form key={family+action+r?.version} className="stack advice-decision" onSubmit={submit} onChange={event=>{const box=event.currentTarget.querySelector<HTMLInputElement>('input[name="reviewed"]');if(box&&event.nativeEvent.target!==box){box.checked=false;showReview(undefined);}}}>
+    <h3>{requesting?"Request access approval":create?labels[family]:words(action)}</h3>
+    <fieldset className="stack min-w-0" disabled={busy}>
     {create&&<>
      {family==="professional_appointment"?<label className="field">Named practitioner<select required name="person" defaultValue=""><option value="">Choose a practitioner</option>{people.map((p,i)=><option key={i} value={i}>{p.name} · {words(p.profession)} · {p.region}</option>)}</select>{!people.length&&"No practitioner here has a supported appointment category."}</label>:
       <label className="field">Category<select required name="kind" defaultValue=""><option value="">Choose a category</option>{rule.kinds.map(k=><option key={k} value={k}>{words(k)}</option>)}</select></label>}
@@ -126,14 +137,25 @@ function Work({area,workspaceId,card,close}:{area:Place;workspaceId:string;card?
      {family==="data_room_grant"&&<>
       <Field name="subject" label="Open data room reference" required/>
       <Field name="ends" label="Access ends (local time)" type="datetime-local" required/>
-      <Field name="approval" label="Approval for this appointment, room, access and expiry" required/>
+      {area.request&&<Button variant="secondary" onClick={e=>{
+       const box=e.currentTarget.form?.querySelector<HTMLInputElement>('input[name="reviewed"]');
+       if(box)box.checked=false;
+       request(!requesting);showReview(undefined);unlock(false);fail(undefined);
+      }}>{requesting?"Use existing approval":"Request a new approval"}</Button>}
+      {!requesting&&<Field name="approval" defaultValue={review?.request} label="Approval for this appointment, room, access and expiry" required/>}
      </>}
     </>}
     {move?.reference&&<Field name="reference" label={action==="LINK_CONDITION"?"Open condition reference":"Review reference"} required minLength={3} maxLength={300}/>}
     {(move?.evidence||create&&family==="professional_finding")&&<Field name="evidence" label="Media evidence references, separated by commas" required/>}
     <label className="field">Reason for the audit record<textarea name="reason" minLength={3} maxLength={2000} required/></label>
+    {review&&<div className="panel stack" role="status">
+     <h4>{review.room} · Policy revision {review.version}</h4>
+     {review.levels.map((level,i)=><p key={i}>Level {i+1} · {level.count} × {level.capability} · MFA required</p>)}
+     {review.request&&review.deadline?<p>Pending approval · {review.request} · Decision due {time(review.deadline)}. Access remains closed. After independent approval, confirm your identity and grant access separately.</p>:<p>Check the appointment, room, access level and exact expiry. A colleague must approve this request before you can grant access.</p>}
+    </div>}
     <label><input name="reviewed" type="checkbox" required/> I have checked the decision and the property, {area.name}</label>
-    <div className="cluster"><Button type="submit" disabled={busy||proof&&!secure}>{create?labels[family]:"Confirm "+words(action).toLowerCase()}</Button>
+    </fieldset>
+    <div className="cluster"><Button type="submit" disabled={busy||proof&&!secure}>{requesting?(review?"Send approval request":"Check approval policy"):create?labels[family]:"Confirm "+words(action).toLowerCase()}</Button>
     <Button variant="ghost" disabled={busy} onClick={reset}>Discard changes</Button></div>
    </form>
    {proof&&!secure&&<ContactStepUp busy={busy} onConfirm={async(method,code,challenge_id)=>{

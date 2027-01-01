@@ -2,9 +2,9 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
-async function enter(page: Page) {
+async function enter(page: Page,email="ada@example.test") {
   await page.goto("/");
-  await page.getByLabel("Email or phone number").fill("ada@example.test");
+  await page.getByLabel("Email or phone number").fill(email);
   await page.getByRole("button", { name: "Send sign-in code" }).click();
 }
 
@@ -2573,9 +2573,37 @@ test("registered personal records preserve property, history and meter scope",as
  await expect(page.getByText("Ownership evidence verified")).toBeVisible();
 });
 
+test("room approval previews current policy and leaves access closed",async({page})=>{
+ const click=(name:string)=>page.getByRole("button",{name,exact:true}).click();
+ await enter(page,"approver@example.test");await confirm(page);
+ await page.getByRole("button",{name:/^Iroko Estates Company/}).click();
+ await page.getByRole("navigation",{name:"Workspace"}).getByRole("button",{name:"Professionals"}).click();
+ await click("Company advice and diligence");await click("Open records for Marina Tower");
+ await click("Review Garden layout");await click("Document access");await click("Grant document access");
+ await click("Request a new approval");
+ await page.getByRole("combobox",{name:"Category",exact:true}).selectOption("VIEW_ONLY");
+ await page.getByLabel("Record title").fill("Blueprint access");
+ await page.getByLabel("Purpose",{exact:true}).fill("Survey the proposed gate");
+ await page.getByLabel("Open data room reference").fill("0193bc5e-f780-7000-8000-000000000945");
+ await page.getByLabel("Access ends (local time)").fill(new Date(Date.now()+86400000*10).toISOString().slice(0,10)+"T15:00");
+ await page.getByLabel("Reason for the audit record").fill("Review with architect");
+ const checked=page.getByLabel(/I have checked the decision/);
+ await checked.check();await click("Check approval policy");
+ await expect(page.getByText("Floor plans · Policy revision 2")).toBeVisible();
+ await expect(checked).not.toBeChecked();
+ await page.getByRole("combobox",{name:"Category",exact:true}).selectOption("WATERMARKED_DOWNLOAD");
+ await expect(page.getByText("Floor plans · Policy revision 2")).toHaveCount(0);
+ await page.getByRole("combobox",{name:"Category",exact:true}).selectOption("VIEW_ONLY");
+ await checked.check();await click("Check approval policy");await expect(checked).not.toBeChecked();
+ await checked.check();await click("Send approval request");
+ await expect(page.getByText(/Access remains closed/)).toBeVisible();
+ await expect(page.getByLabel(/Approval for this appointment/)).toHaveValue("0193bc5e-f780-7000-8000-000000000952");
+ await expect(page.getByRole("button",{name:"Grant document access",exact:true})).toBeDisabled();
+});
+
 test("company advice binds property, independent findings, room and transaction review",async({page},run)=>{
  const click=(name:string)=>page.getByRole("button",{name,exact:true}).click();
- await enter(page);await confirm(page);
+ await enter(page,"approver@example.test");await confirm(page);
  await page.getByRole("button",{name:/^Iroko Estates Company/}).click();
  await page.getByRole("navigation",{name:"Workspace"}).getByRole("button",{name:"Professionals"}).click();
  await click("Company advice and diligence");

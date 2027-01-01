@@ -44,13 +44,18 @@ const businessProperty = z.object({ id, name: z.string(), kind: z.literal("PROPE
 const loginProof = z.object({ access_token: z.string().min(1), organisation_id: id.optional() });
 const companySource = z.object({ organisation_id: id, workspace_id: id.optional() });
 const cursor = z.string().max(512).optional();
-export const portfolioActions = new Set([
+const handlers = [
   ...caseActions,...rightsActions,...disputeActions,...directoryActions,...agreementManagerActions,...oversightActions,...managementActions,...transferActions,...saleActions,...supplyActions,...projectActions,...passportActions,...customerActions,...governanceActions, ...claimActions, "property-register", ...agreementActions, ...rentalActions, ...visitActions, ...slotActions, ...inquiryActions, ...photoActions, ...propertyActions, ...staffActions, ...ownershipActions, ...chargeActions,...utilityActions,...tenancyActions, ...professionalActions, ...operationsActions, ...reportActions,
   "registered-records", "company-stock", "dashboard-layout", "owner-dashboard", "owner-properties", "owner-property", "owner-create-property", "owner-listings",
   "business-dashboard", "owner-listing", "owner-create-listing", "owner-edit-listing",
   "listing-pricing", "listing-set-price", "listing-preview", "listing-transition",
   "listing-availability", "listing-window", "listing-confirm", "listing-cost", "listing-prices", "listing-versions", "listing-copy",
-]);
+] as string[];
+export const portfolioActions = new Set(handlers);
+// One action must resolve to one module, regardless of dispatch order.
+if (portfolioActions.size !== handlers.length) {
+  throw new Error("Duplicate workspace action " + handlers.find((name, i) => handlers.indexOf(name) !== i));
+}
 type CallAccount = (path: string, method: string, data?: unknown, key?:string) => Promise<unknown>;
 
 export async function scopedData(action: string, payload: unknown, accountCall: CallAccount, token:()=>Promise<string>) {
