@@ -88,6 +88,11 @@ func (m *Module) mandate(ctx context.Context, source string, id ids.ID) (command
 	if err == nil && !md.Live {
 		err = apperrors.PermissionDenied(md.NotLiveReason)
 	}
+	// All provider directories and professional case actions, including
+	// file completion and download, depend on the same fresh projection.
+	if err == nil && m.rt.Now().Sub(md.SyncedAt) > commands.FreshFor {
+		err = apperrors.Conflict("MANDATE_STALE", "Refresh mandate authority before working with providers.")
+	}
 	return md, err
 }
 
@@ -146,9 +151,6 @@ func (m *Module) directory(ctx context.Context, md commands.Mandate, v url.Value
 	}
 	if !slices.Contains(md.Capabilities, cap) {
 		return nil, apperrors.PermissionDenied("Maintenance authority is required for artisan discovery.")
-	}
-	if m.rt.Now().Sub(md.SyncedAt) > commands.FreshFor {
-		return nil, apperrors.Conflict("MANDATE_STALE", "Refresh authority before searching for artisans.")
 	}
 	if m.artisans == nil {
 		return nil, apperrors.Unavailable("The artisan directory is not configured.")

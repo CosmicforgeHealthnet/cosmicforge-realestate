@@ -11,9 +11,15 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
 	"github.com/jackc/pgx/v5"
 )
+
+// The surrounding query already restricts rows to the buyer's own
+// feedback and responses to that buyer. GET and POST use identical outcomes.
+const appealableDecision = `f.appeal_id IS NULL AND
+ ((f.kind='REPORT' AND f.decision='CLEARED') OR (f.kind='REVIEW' AND f.decision='REMOVE') OR (f.kind='RESPONSE' AND f.decision='KEEP'))`
 
 func managedFeedbackReceipt(v domainkit.SupplyVisit) domainkit.SupplyFeedbackReceipt {
 	return domainkit.SupplyFeedbackReceipt{Version: v.Version, Report: v.Report, Command: v.Command, Request: v.Request, Booking: v.Booking, Digest: v.SourceDigest, Items: []domainkit.SupplyFeedbackItem{}}
@@ -26,7 +32,7 @@ func managedFeedbackItems(ctx context.Context, db interface {
 }, v domainkit.SupplyVisit, one *ids.ID) (domainkit.SupplyFeedbackReceipt, error) {
 	out := managedFeedbackReceipt(v)
 	rows, err := db.Query(ctx, `SELECT f.id,CASE WHEN f.kind='REPORT' THEN 'COMPLAINT' ELSE f.kind END,
- coalesce(f.effective_decision,'PENDING'),f.signal,f.parent_id,f.admin_case,f.created_at,f.decided_at
+ coalesce(f.effective_decision,'PENDING'),f.signal,f.parent_id,f.admin_case,f.created_at,f.decided_at,coalesce((`+appealableDecision+`),false)
  FROM provider_feedback_status f WHERE f.source_kind='BOOKING' AND f.source_id=$1 AND f.buyer_ref=$2
  AND f.provenance->>'supply_request'=$2::uuid::text AND f.provenance->>'source_domain'=$5
  AND ((f.author_role='BUYER' AND f.author_ref=$3)
@@ -39,8 +45,11 @@ func managedFeedbackItems(ctx context.Context, db interface {
 	defer rows.Close()
 	for rows.Next() {
 		var item domainkit.SupplyFeedbackItem
-		if err = rows.Scan(&item.ID, &item.Kind, &item.State, &item.Reason, &item.Parent, &item.Case, &item.Created, &item.Decided); err != nil {
+		if err = rows.Scan(&item.ID, &item.Kind, &item.State, &item.Reason, &item.Parent, &item.Case, &item.Created, &item.Decided, &item.CanAppeal); err != nil {
 			return out, err
+		}
+		if requestcontext.From(ctx).Actor.Domain != string(platform.DomainPropertyManager) {
+			item.CanAppeal = false
 		}
 		out.Items = append(out.Items, item)
 	}
@@ -68,6 +77,18 @@ func (s *svc) applyVisitFeedback(w http.ResponseWriter, r *http.Request, v domai
 		if e != nil {
 			domainkit.Fail(w, r, e)
 			return
+		}
+		if source == string(platform.DomainPropertyManager) {
+			receipt.VisitState = v.State
+			// A booking has a single buyer review. Never return another
+			// buyer's feedback, case identifiers or authorship to a manager.
+			if v.State == "COMPLETED" && len(v.Report) == 64 {
+				e = s.rt.Pool.QueryRow(r.Context(), `SELECT NOT EXISTS(SELECT FROM provider_feedback WHERE source_kind='BOOKING' AND source_id=$1 AND kind='REVIEW')`, booking).Scan(&receipt.CanReview)
+				if e != nil {
+					domainkit.Fail(w, r, e)
+					return
+				}
+			}
 		}
 		domainkit.Data(w, http.StatusOK, receipt)
 		return
@@ -133,8 +154,8 @@ func (s *svc) applyVisitFeedback(w http.ResponseWriter, r *http.Request, v domai
 		case "APPEAL":
 			var allowed bool
 			err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM provider_feedback_status f WHERE f.id=$1 AND f.source_id=$2 AND f.source_kind='BOOKING'
-    AND f.buyer_ref=$3 AND f.provenance->>'supply_request'=$3::uuid::text AND f.appeal_id IS NULL AND f.provenance->>'source_domain'=$5
-    AND ((f.author_ref=$4 AND f.author_role='BUYER' AND ((f.kind='REPORT' AND f.decision='CLEARED') OR (f.kind='REVIEW' AND f.decision='REMOVE')))
+    AND f.buyer_ref=$3 AND f.provenance->>'supply_request'=$3::uuid::text AND (`+appealableDecision+`) AND f.provenance->>'source_domain'=$5
+    AND ((f.author_ref=$4 AND f.author_role='BUYER' AND f.kind IN ('REPORT','REVIEW'))
       OR (f.kind='RESPONSE' AND f.decision='KEEP' AND EXISTS(SELECT FROM provider_feedback p WHERE p.id=f.parent_id AND p.author_ref=$4 AND p.author_role='BUYER'))))`, *in.Parent, booking, v.Request, actor, source).Scan(&allowed)
 			if err != nil {
 				return domainkit.Change{}, err

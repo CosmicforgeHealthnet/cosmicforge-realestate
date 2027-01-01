@@ -2,6 +2,7 @@ package providers
 
 import (
 	"net/http"
+	"slices"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
@@ -14,6 +15,14 @@ func (m *Module) supplyOffers(vendors bool) http.HandlerFunc {
 		md, e := m.liveMandate(r.Context(), r)
 		if e != nil {
 			domainkit.Fail(w, r, e)
+			return
+		}
+		capability := "maintenance.approve"
+		if md.Source == "BUSINESS" {
+			capability = "maintenance:write"
+		}
+		if !slices.Contains(md.Capabilities, capability) {
+			domainkit.Fail(w, r, apperrors.PermissionDenied("Supply authority is required for supplier discovery."))
 			return
 		}
 		kind := r.URL.Query().Get("kind")
@@ -49,12 +58,27 @@ func (m *Module) supplyOffers(vendors bool) http.HandlerFunc {
 				Next  string           `json:"next_cursor"`
 			} `json:"data"`
 		}
-		e = m.artisans.Do(r.Context(), httpx.Request{Method: http.MethodGet, Path: "/internal/v1/vendor-artisan/managed-supply/" + directory, Query: filters(q, "q", "region", "cursor")}, &env)
+		search := filters(q, "q", "region", "cursor")
+		// Delegated requests open a job for quotation. A fixed booking or
+		// emergency callout requires a different authority and demand.
+		if kind == "SERVICE" {
+			search.Set("mode", "QUOTE")
+		}
+		e = m.artisans.Do(r.Context(), httpx.Request{Method: http.MethodGet, Path: "/internal/v1/vendor-artisan/managed-supply/" + directory, Query: search}, &env)
 		if e != nil {
 			domainkit.Fail(w, r, httpx.ToAppError(e))
 			return
 		}
 		items := env.Data.Items
+		if kind == "SERVICE" {
+			eligible := items[:0]
+			for _, item := range items {
+				if item["mode"] == "QUOTE" {
+					eligible = append(eligible, item)
+				}
+			}
+			items = eligible
+		}
 		if items == nil {
 			items = []map[string]any{}
 		}

@@ -12,6 +12,7 @@ import (
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 )
 
 // Clients send files for professional work here. Media stores them privately
@@ -84,6 +85,19 @@ func media(c *core.C, method, path, key string, body, out any) error {
 	return nil
 }
 
+// Keep a delegated upload stable when Media has committed but the client
+// or the professional service loses the response. The key must be scoped
+// to the actual signed party, including the management mandate.
+func mediaIntent(c *core.C, p Party, operation string) string {
+	if c.R != nil {
+		if key := c.R.Header.Get("Idempotency-Key"); key != "" {
+			return "professional:" + security.SHA256Hex([]byte(operation+"|"+p.Name()+"|"+p.Workspace.String()+"|"+key))
+		}
+	}
+	// Private links and legacy callers may have no request key.
+	return "professional:" + ids.New().String()
+}
+
 // StartUpload reserves a place for one file of the party.
 func StartUpload(c *core.C, p Party, in UploadInput) (Upload, error) {
 	class := "DOCUMENT"
@@ -107,7 +121,7 @@ func StartUpload(c *core.C, p Party, in UploadInput) (Upload, error) {
 		Upload Upload       `json:"upload"`
 		Parts  *UploadParts `json:"parts"`
 	}
-	if err := media(c, http.MethodPost, "uploads", "client-upload:"+ids.New().String(), body, &out); err != nil {
+	if err := media(c, http.MethodPost, "uploads", mediaIntent(c, p, "client-upload"), body, &out); err != nil {
 		return Upload{}, err
 	}
 	out.Upload.MediaID, out.Upload.Parts = out.Media.ID, out.Parts
@@ -148,7 +162,7 @@ func FinishUpload(c *core.C, p Party, id ids.ID) (UploadState, error) {
 		return UploadState{}, err
 	}
 	var f core.File
-	if err = media(c, http.MethodPost, path+"/complete", "client-complete:"+id.String()+":"+ids.New().String(), map[string]any{}, &f); err != nil {
+	if err = media(c, http.MethodPost, path+"/complete", mediaIntent(c, p, "client-complete:"+id.String()), map[string]any{}, &f); err != nil {
 		return UploadState{}, err
 	}
 	return UploadState{MediaID: id, Status: f.Status}, nil

@@ -178,10 +178,16 @@ class _ProposalState extends State<_Proposal> {
             },
           ),
         if (widget.needsDeadline)
-          _LocalTime('Approval deadline', deadline, (v) {
-            deadline = v;
-            changed();
-          }),
+          _LocalTime(
+            widget.action == 'SUPPLY_SERVICE'
+                ? 'Service completion deadline'
+                : 'Approval deadline',
+            deadline,
+            (v) {
+              deadline = v;
+              changed();
+            },
+          ),
         if (widget.starts)
           _LocalTime('Rental starts after deadline', start, (v) {
             start = v;
@@ -459,6 +465,25 @@ class _QuoteComparison extends StatelessWidget {
   );
 }
 
+bool canReadVisitFeedback(P139Result receipt) {
+  final command = receipt.source_command, provider = receipt.provider;
+  return command.action == 'SUPPLY_SERVICE' &&
+      command.state == 'COMMITTED' &&
+      receipt.dispatch_state == 'ACCEPTED' &&
+      provider != null &&
+      provider.command_id == command.id &&
+      provider.state == 'ACCEPTED';
+}
+
+bool canReviewVisit(P139Result receipt, P140Result feedback) =>
+    canReadVisitFeedback(receipt) &&
+    feedback.command_id == receipt.source_command.id &&
+    feedback.request_id == receipt.provider?.id &&
+    feedback.source_digest == receipt.source_command.digest &&
+    feedback.can_review == true &&
+    feedback.visit_state == 'COMPLETED' &&
+    RegExp(r'^[a-f0-9]{64}$').hasMatch(feedback.report_digest ?? '');
+
 class _Suppliers extends StatefulWidget {
   const _Suppliers(this.log, this.actions, this.done, {super.key});
   final CommandJournal log;
@@ -477,69 +502,81 @@ class _SuppliersState extends State<_Suppliers> {
   bool can(String action) => widget.actions.containsKey(action);
   bool belongs(P139ResultSourceCommand c) =>
       widget.log.matches(c.data, c.action, c.command_key);
-  Widget feedback(P139Result r, Json path) =>
-      Load(() => sdk.p140(path: P140Path(path)), (f) {
-        if (f.command_id != r.source_command.id ||
-            f.source_digest != r.source_command.digest) {
-          return const Text('Refresh the original service booking.');
-        }
-        Widget send(String kind, String label, [String? parent]) =>
-            _CommandForm(
-              label,
-              const ['detail'],
-              {
-                if (kind == 'COMPLAINT')
-                  'reason': [
-                    'QUALITY',
-                    'DELIVERY',
-                    'PAYMENT',
-                    'WARRANTY',
-                    'CONTRACT',
-                    'UNSAFE_WORK',
-                    'WORKMANSHIP',
-                    'FRAUD',
-                    'ABUSE',
-                    'PRIVACY',
-                  ],
-                if (kind == 'REVIEW') 'quality': ['1', '2', '3', '4', '5'],
-              },
-              (v, key) async {
-                if (v['detail'].toString().length < 10) {
-                  throw const GatewayError(422, 'MORE_DETAIL');
-                }
-                await sdk.p141(
-                  key: key,
-                  path: P141Path(path),
-                  body: P141Body({
-                    'kind': kind,
-                    'detail': v['detail'],
-                    'version': f.version,
-                    'report_digest': ?f.report_digest,
-                    'parent_id': ?parent,
-                    'reason': ?v['reason'],
-                    if (kind == 'REVIEW') ...{
-                      'independent': true,
-                      'dimensions': {'quality': int.parse(v['quality'])},
-                    },
-                  }),
-                );
-              },
-              widget.done,
-              key: ValueKey(parent ?? kind),
-            );
-        return Column(
-          children: [
-            for (final i in f.items ?? []) ...[
-              _fact(title(i.kind), title(i.state)),
-              if (i.kind == 'COMPLAINT' && i.decided_at != null)
-                send('APPEAL', 'Appeal outcome', i.id),
+  final feedbackVersions = <String, int>{};
+  Widget feedback(P139Result r, Json path) => Load(
+    () => sdk.p140(path: P140Path(path)),
+    (f) {
+      if (f.command_id != r.source_command.id ||
+          f.request_id != r.provider?.id ||
+          f.source_digest != r.source_command.digest) {
+        return const Text('Refresh the original service booking.');
+      }
+      Widget send(String kind, String label, [String? parent]) => _CommandForm(
+        label,
+        const ['detail'],
+        {
+          if (kind == 'COMPLAINT')
+            'reason': [
+              'QUALITY',
+              'DELIVERY',
+              'PAYMENT',
+              'WARRANTY',
+              'CONTRACT',
+              'UNSAFE_WORK',
+              'WORKMANSHIP',
+              'FRAUD',
+              'ABUSE',
+              'PRIVACY',
+              'REVIEW',
+              'COUNTERFEIT',
             ],
-            if (r.provider?.state == 'COMPLETED' && f.report_digest != null)
-              send('REVIEW', 'Submit my independent review'),
-            send('COMPLAINT', 'Report a problem'),
+          if (kind == 'REVIEW') 'quality': ['1', '2', '3', '4', '5'],
+        },
+        (v, key) async {
+          if (v['detail'].toString().length < 10) {
+            throw const GatewayError(422, 'MORE_DETAIL');
+          }
+          await sdk.p141(
+            key: key,
+            path: P141Path(path),
+            body: P141Body({
+              'kind': kind,
+              'detail': v['detail'],
+              'version': f.version,
+              'report_digest': ?f.report_digest,
+              'parent_id': ?parent,
+              'reason': ?v['reason'],
+              if (kind == 'REVIEW') ...{
+                'independent': true,
+                'dimensions': {'quality': int.parse(v['quality'])},
+              },
+            }),
+          );
+        },
+        () => setState(
+          () => feedbackVersions.update(
+            f.command_id,
+            (n) => n + 1,
+            ifAbsent: () => 1,
+          ),
+        ),
+        key: ValueKey(parent ?? kind),
+      );
+      return Column(
+        children: [
+          if (f.visit_state != null) _fact('Visit', title(f.visit_state!)),
+          for (final i in f.items ?? []) ...[
+            _fact(title(i.kind), title(i.state)),
+            if (i.can_appeal == true) send('APPEAL', 'Appeal outcome', i.id),
           ],
-        );
-      });
+          if (canReviewVisit(r, f))
+            send('REVIEW', 'Submit my independent review'),
+          send('COMPLAINT', 'Report a problem'),
+        ],
+      );
+    },
+    key: ValueKey((r.source_command.id, feedbackVersions[r.source_command.id])),
+  );
   Widget receipt(P139Result summary) {
     final command = summary.source_command;
     if (!belongs(command)) return const SizedBox.shrink();
@@ -578,7 +615,9 @@ class _SuppliersState extends State<_Suppliers> {
               if (payload['amount_minor'] is int &&
                   payload['currency'] == 'NGN')
                 _fact(
-                  'Approved amount',
+                  c.action == 'SUPPLY_SERVICE'
+                      ? 'Approved budget'
+                      : 'Approved amount',
                   minorAmount(payload['amount_minor'], 'NGN'),
                 ),
               if (c.action == 'SUPPLY_RENTAL' && p?.state == 'HELD')
@@ -631,7 +670,13 @@ class _SuppliersState extends State<_Suppliers> {
                   },
                   needsDeadline: true,
                 ),
-              if (c.action == 'SUPPLY_SERVICE' && p != null) feedback(r, path),
+              if (c.action == 'SUPPLY_SERVICE')
+                if (canReadVisitFeedback(r))
+                  feedback(r, path)
+                else
+                  const Text(
+                    'Feedback opens after a confirmed booking. A request alone does not authorise entry.',
+                  ),
             ],
           );
         }),
@@ -641,6 +686,9 @@ class _SuppliersState extends State<_Suppliers> {
 
   Widget offer(Json a, int version, String kind) {
     final terms = a['terms'] is Json ? a['terms'] as Json : <String, dynamic>{};
+    final propertyTypes = (a['property_type'] as List? ?? [])
+        .whereType<String>()
+        .toList();
     final price = terms['rate_minor'], deposit = terms['deposit_minor'] ?? 0;
     if (a['id'] is! String || a['version'] is! int || version < 1) {
       return const SizedBox.shrink();
@@ -653,7 +701,7 @@ class _SuppliersState extends State<_Suppliers> {
     };
     return ExpansionTile(
       key: ValueKey(a['id']),
-      title: Text(a['title'] ?? a['name'] ?? title(kind)),
+      title: Text(a['title'] ?? a['scope'] ?? a['name'] ?? title(kind)),
       subtitle: Text(a['description'] ?? a['region'] ?? ''),
       children: [
         if (kind == 'GOODS' && a['currency'] == 'NGN' && a['unit'] is String)
@@ -733,7 +781,35 @@ class _SuppliersState extends State<_Suppliers> {
             starts: true,
           ),
         ],
-        if (kind == 'SERVICE' && can('SUPPLY_SERVICE'))
+        if (kind == 'SERVICE') ...[
+          if (a['name'] is String) _fact('Service', a['name']),
+          if (a['price_model'] == 'QUOTE_ONLY')
+            const Text('Price by quotation')
+          else if (a['rate_minor'] is int && a['currency'] is String)
+            _fact(
+              title(a['price_model'] ?? 'RATE'),
+              minorAmount(a['rate_minor'], a['currency']),
+            ),
+          if (a['service_areas'] is List)
+            _fact('Service areas', (a['service_areas'] as List).join(' · ')),
+          for (final k in [
+            'materials',
+            'exclusions',
+            'booking_conditions',
+            'warranty_terms',
+            'duration_minutes',
+            'crew_size',
+            'capacity',
+          ])
+            if (a[k] != null && a[k] != '') _fact(title(k), a[k]),
+          const Text(
+            'The principal must approve the request and accept the quote separately. Entry still needs permission.',
+          ),
+        ],
+        if (kind == 'SERVICE' &&
+            a['mode'] == 'QUOTE' &&
+            a['currency'] == 'NGN' &&
+            can('SUPPLY_SERVICE'))
           _Proposal(
             widget.log,
             'SUPPLY_SERVICE',
@@ -747,7 +823,14 @@ class _SuppliersState extends State<_Suppliers> {
               'deadline': v['deadline'],
             },
             widget.done,
-            fields: const ['scope', 'property_type', 'budget_ngn'],
+            fields: [
+              'scope',
+              if (propertyTypes.isEmpty) 'property_type',
+              'budget_ngn',
+            ],
+            picks: {
+              if (propertyTypes.isNotEmpty) 'property_type': propertyTypes,
+            },
             needsDeadline: true,
           ),
       ],

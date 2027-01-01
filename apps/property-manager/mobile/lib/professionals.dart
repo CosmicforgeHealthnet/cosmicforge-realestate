@@ -370,6 +370,7 @@ class _ProfessionalState extends State<ProfessionalPanel> {
                                       ].contains(i.state))
                                     ProfessionalUpload(
                                       widget.gateway,
+                                      x.id,
                                       ref(i.id),
                                       reset,
                                       key: ValueKey(i.id),

@@ -134,80 +134,195 @@ try {
     }
 
     await submit(
-      phase === "approve" ? "P136" : "P137",
+      process.env.PM_TEST_MODE === "purchase"
+        ? "P135"
+        : process.env.PM_TEST_MODE === "service"
+          ? "P138"
+          : phase === "approve"
+            ? "P136"
+            : "P137",
       "Submit approved action",
       true,
     );
     await confirmed();
   };
-  await click("Vendors");
-  await page.getByLabel("Region code").fill("NG-LA");
-  await submit("P261", "Search vendors");
-  await expect(
-    page.getByRole("heading", { name: "Vendor directory" }),
-  ).toBeVisible();
-  for (const [op, title] of [
-    ["P148", "Orders"],
-    ["P268", "Warranties"],
-    ["P258", "Supply handovers"],
-  ]) {
-    await submit(op, title);
-    await expect(
-      page.locator("[data-guide=" + op + "]").getByText("No records here yet."),
-    ).toBeVisible();
-  }
-  step = "find inspected equipment";
-  await click("Equipment");
-  await page.getByLabel("Region code").fill("NG-LA");
-  await submit("P259", "Search equipment");
-  await open("Request equipment");
   const local = (minutes) => {
     const d = new Date(Date.now() + minutes * 60000);
     return new Date(+d - d.getTimezoneOffset() * 60000)
       .toISOString()
       .slice(0, 16);
   };
-  await page.getByLabel(/Rental duration in/).fill("1");
-  await page.getByLabel("Tax quoted by supplier in NGN").fill("0.60");
-  await page.getByLabel("Approval and dispatch deadline").fill(local(15));
-  await page.getByLabel("Rental starts after deadline").fill(local(240));
-  await request("approve", "Grounds equipment for one hour", true);
-  async function check(state) {
-    step = "supplier " + state;
-    await visit();
-    await click("Rentals");
-    await page
-      .locator("[data-guide=P238]")
-      .getByRole("button")
-      .filter({ hasText: /Supply rental/i })
-      .click();
-    step += " receipt";
-    await page.getByRole("heading", { name: "Supplier readback" }).waitFor();
+  if (process.env.PM_TEST_MODE === "purchase") {
+    await click("Materials");
+    await page.getByLabel("Region code").fill("NG-LA");
+    await submit("P259", "Search materials");
     await expect(
-      page
-        .locator("[data-guide=P139]")
-        .getByText(state, { exact: true })
-        .first(),
+      page.getByText("Solar starter kit", { exact: true }),
     ).toBeVisible();
-    await expect(page.getByText(/Approved amount.*100.60/)).toBeVisible();
-  }
-  await check("Held");
-  if (process.env.PM_TEST_MODE === "manager") {
-    await open("Request release of this hold");
-    await page.getByLabel("Reason for release").fill("Site access postponed");
+    await open("Request purchase");
+    await page.getByLabel("Quantity", { exact: true }).fill("1");
+    await page.getByLabel("Tax quoted by supplier in NGN").fill("10.00");
+    await page.getByLabel("Approval and dispatch deadline").fill(local(15));
+    await request("approve", "One solar kit with quoted tax", true);
+    async function supply(state) {
+      await visit();
+      await submit("P148", "Orders");
+      await page
+        .locator("[data-guide=P148]")
+        .getByRole("button")
+        .filter({ hasText: /Supply purchase/i })
+        .click();
+      const card = page.locator("[data-guide=P139]");
+      await expect(card.getByText(state, { exact: true })).toBeVisible();
+      await expect(card.getByText(/Approved amount.*1,010.00/)).toBeVisible();
+    }
+    await supply("Reserved");
+    await interact("book");
+    await supply("Dispatched");
+    await expect(page.getByText("Request release of this hold")).toHaveCount(0);
+    await capture("purchase-dispatched");
+  } else if (process.env.PM_TEST_MODE === "service") {
+    await click("Services");
+    await page.getByLabel("Region code").fill("NG-LA");
+    await submit("P259", "Search services");
+    await expect(
+      page.getByText("Permanent pipe repairs", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Workmanship for 30 days", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Price by quotation", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Emergency leak response", { exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByText("Leak detection and maintenance", { exact: true }),
+    ).toHaveCount(0);
+    await open("Request service");
     await page
-      .getByLabel("Approval and dispatch deadline")
-      .filter({ visible: true })
-      .fill(local(15));
-    await request("cancel", "Release the unused mower reservation");
-  } else await interact("cancel");
-  await check("Cancelled");
-  await expect(page.getByText("Request release of this hold")).toHaveCount(0);
-  await capture(
-    process.env.PM_TEST_MODE === "manager"
-      ? "equipment-released"
-      : "equipment-cancelled",
-  );
+      .getByRole("combobox", { name: "Property type", exact: true })
+      .selectOption("RESIDENTIAL");
+    await page
+      .getByLabel("Scope of work", { exact: true })
+      .fill("Repair damaged pipe on site");
+    await page.getByLabel("Authorised budget in NGN").fill("1500");
+    await page.getByLabel("Service completion deadline").fill(local(1440));
+    await request("approve", "Repair the residential water pipe", true);
+    await visit();
+    await submit("P148", "Orders");
+    await page
+      .locator("[data-guide=P148]")
+      .getByRole("button")
+      .filter({ hasText: /Supply service/i })
+      .click();
+    const card = page.locator("[data-guide=P139]");
+    await expect(card.getByText("Open", { exact: true })).toBeVisible();
+    await expect(
+      card.getByText(/Feedback opens after a confirmed booking/),
+    ).toBeVisible();
+    expect(seen.some(([op]) => op === "P140" || op === "P141")).toBe(false);
+    await capture("service-request");
+    await interact("book");
+    async function feedback() {
+      await visit();
+      await submit("P148", "Orders");
+      await page
+        .locator("[data-guide=P148]")
+        .getByRole("button")
+        .filter({ hasText: /Supply service/i })
+        .click();
+      await expect(
+        card.getByText("Report an issue", { exact: true }),
+      ).toBeVisible({ timeout: 18000 });
+      await expect(
+        card.getByText("Review completed work", { exact: true }),
+      ).toHaveCount(0);
+    }
+    await feedback();
+    await open("Report an issue");
+    await card
+      .getByRole("combobox", { name: "Reason", exact: true })
+      .selectOption("CONTRACT");
+    await card
+      .getByLabel("What happened?")
+      .fill("The access arrangements conflict with the approved scope.");
+    await submit("P141", "Submit complaint", true);
+    await expect(card.getByText("Pending", { exact: true })).toBeVisible();
+    await feedback();
+    await expect(card.getByText("Complaint", { exact: true })).toBeVisible();
+    await expect(card.getByText("Pending", { exact: true })).toBeVisible();
+    await expect(
+      card.getByText("Appeal decision", { exact: true }),
+    ).toHaveCount(0);
+    await capture("service-complaint");
+  } else {
+    await click("Vendors");
+    await page.getByLabel("Region code").fill("NG-LA");
+    await submit("P261", "Search vendors");
+    await expect(
+      page.getByRole("heading", { name: "Vendor directory" }),
+    ).toBeVisible();
+    for (const [op, title] of [
+      ["P148", "Orders"],
+      ["P268", "Warranties"],
+      ["P258", "Supply handovers"],
+    ]) {
+      await submit(op, title);
+      await expect(
+        page
+          .locator("[data-guide=" + op + "]")
+          .getByText("No records here yet."),
+      ).toBeVisible();
+    }
+    step = "find inspected equipment";
+    await click("Equipment");
+    await page.getByLabel("Region code").fill("NG-LA");
+    await submit("P259", "Search equipment");
+    await open("Request equipment");
+    await page.getByLabel(/Rental duration in/).fill("1");
+    await page.getByLabel("Tax quoted by supplier in NGN").fill("0.60");
+    await page.getByLabel("Approval and dispatch deadline").fill(local(15));
+    await page.getByLabel("Rental starts after deadline").fill(local(240));
+    await request("approve", "Grounds equipment for one hour", true);
+    async function check(state) {
+      step = "supplier " + state;
+      await visit();
+      await click("Rentals");
+      await page
+        .locator("[data-guide=P238]")
+        .getByRole("button")
+        .filter({ hasText: /Supply rental/i })
+        .click();
+      step += " receipt";
+      await page.getByRole("heading", { name: "Supplier readback" }).waitFor();
+      await expect(
+        page
+          .locator("[data-guide=P139]")
+          .getByText(state, { exact: true })
+          .first(),
+      ).toBeVisible();
+      await expect(page.getByText(/Approved amount.*100.60/)).toBeVisible();
+    }
+    await check("Held");
+    if (process.env.PM_TEST_MODE === "manager") {
+      await open("Request release of this hold");
+      await page.getByLabel("Reason for release").fill("Site access postponed");
+      await page
+        .getByLabel("Approval and dispatch deadline")
+        .filter({ visible: true })
+        .fill(local(15));
+      await request("cancel", "Release the unused mower reservation");
+    } else await interact("cancel");
+    await check("Cancelled");
+    await expect(page.getByText("Request release of this hold")).toHaveCount(0);
+    await capture(
+      process.env.PM_TEST_MODE === "manager"
+        ? "equipment-released"
+        : "equipment-cancelled",
+    );
+  }
   await click("Sign out");
   console.log(JSON.stringify(seen));
 } catch (error) {

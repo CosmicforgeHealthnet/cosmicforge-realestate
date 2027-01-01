@@ -10402,6 +10402,7 @@ class P140ResultItemsItem {
   final Json data;
   const P140ResultItemsItem(this.data);
   String? get admin_case_id => data['admin_case_id'] == null ? null : data['admin_case_id'] as String;
+  bool? get can_appeal => data['can_appeal'] == null ? null : data['can_appeal'] as bool;
   String get created_at => data['created_at'] as String;
   String? get decided_at => data['decided_at'] == null ? null : data['decided_at'] as String;
   String get id => data['id'] as String;
@@ -10414,12 +10415,14 @@ class P140Result {
   final Json data;
   const P140Result(this.data);
   String get booking_id => data['booking_id'] as String;
+  bool? get can_review => data['can_review'] == null ? null : data['can_review'] as bool;
   String get command_id => data['command_id'] as String;
   List<P140ResultItemsItem>? get items => data['items'] == null ? null : (data['items'] as List).map<P140ResultItemsItem>((item) => P140ResultItemsItem(item as Json)).toList();
   String? get report_digest => data['report_digest'] == null ? null : data['report_digest'] as String;
   String get request_id => data['request_id'] as String;
   String get source_digest => data['source_digest'] as String;
   int get version => data['version'] as int;
+  String? get visit_state => data['visit_state'] == null ? null : data['visit_state'] as String;
 }
 class P141Path {
   final Json data;
@@ -10443,6 +10446,7 @@ class P141ResultItemsItem {
   final Json data;
   const P141ResultItemsItem(this.data);
   String? get admin_case_id => data['admin_case_id'] == null ? null : data['admin_case_id'] as String;
+  bool? get can_appeal => data['can_appeal'] == null ? null : data['can_appeal'] as bool;
   String get created_at => data['created_at'] as String;
   String? get decided_at => data['decided_at'] == null ? null : data['decided_at'] as String;
   String get id => data['id'] as String;
@@ -10455,12 +10459,14 @@ class P141Result {
   final Json data;
   const P141Result(this.data);
   String get booking_id => data['booking_id'] as String;
+  bool? get can_review => data['can_review'] == null ? null : data['can_review'] as bool;
   String get command_id => data['command_id'] as String;
   List<P141ResultItemsItem>? get items => data['items'] == null ? null : (data['items'] as List).map<P141ResultItemsItem>((item) => P141ResultItemsItem(item as Json)).toList();
   String? get report_digest => data['report_digest'] == null ? null : data['report_digest'] as String;
   String get request_id => data['request_id'] as String;
   String get source_digest => data['source_digest'] as String;
   int get version => data['version'] as int;
+  String? get visit_state => data['visit_state'] == null ? null : data['visit_state'] as String;
 }
 class P142Result {
   final Json data;

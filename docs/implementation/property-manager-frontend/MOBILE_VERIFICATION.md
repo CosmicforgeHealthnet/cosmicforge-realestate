@@ -157,3 +157,7 @@ The 702c71f6 [simulator job](https://github.com/CosmicforgeHealthnet/cosmicforge
 Flutter analysis and 101 tests passed. One subsequent focused rent-only widget test passed separately. This verifies payment text and hidden commands with fixture data.
 
 Flutter analysis clean, 102 local tests passed. The [macOS run](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/53116162118/job/164480809390) failed after registration returned 503. The test now waits for registration to resolve before evaluating a single retry. A successful simulator rerun is still required.
+
+Both clients show quote-only terms, available property types, exclusions and the actual service deadline. Flutter analysis and 103 tests passed, including wrong command, request, digest and unconfirmed supplier states. Native runtime evidence for these additions remains outstanding.
+
+104 Flutter tests passed including evidence receipt mismatch cases. The [6ea35e56 iOS job](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/53118388081/job/164487810770) reached P088 and the test tried to scroll during route dismissal. The integration test now waits for an interactive Inbox and verifies a new P235 read and the saved observation before discarding. Native reruns pending.

@@ -470,7 +470,14 @@ Future<void> _saveDocument(
 }
 
 class ProfessionalUpload extends StatefulWidget {
-  const ProfessionalUpload(this.g, this.path, this.done, {super.key});
+  const ProfessionalUpload(
+    this.g,
+    this.engagement,
+    this.path,
+    this.done, {
+    super.key,
+  });
+  final String? engagement;
   final Gateway g;
   final Json path;
   final VoidCallback done;
@@ -520,6 +527,18 @@ class _ProfessionalUploadState extends State<ProfessionalUpload> {
 
   Future<void> submit() async {
     final b = bytes, g = widget.g, sdk = g.sdk;
+    final generation = g.sessionGeneration,
+        target = widget.engagement,
+        request = widget.path['id'];
+    bool current() =>
+        mounted &&
+        !g.expired.value &&
+        generation == g.sessionGeneration &&
+        target != null &&
+        target == widget.engagement &&
+        request != null &&
+        request == widget.path['id'] &&
+        identical(b, bytes);
     if (busy || b == null || source.length < 3) {
       tell('Choose a file and explain its source.');
       return;
@@ -543,7 +562,8 @@ class _ProfessionalUploadState extends State<ProfessionalUpload> {
         ],
       ),
     );
-    if (accepted != true || !mounted || busy || g.expired.value) return;
+    if (accepted != true || busy || !current()) return;
+    final digest = sha256.convert(b).toString();
     setState(() => busy = true);
     final bound = {...widget.path}..remove('id');
     try {
@@ -557,38 +577,47 @@ class _ProfessionalUploadState extends State<ProfessionalUpload> {
             'filename': 'evidence.${type.split('/').last}',
             'mime_type': type,
             'size_bytes': b.length,
-            'checksum_sha256': sha256.convert(b).toString(),
+            'checksum_sha256': digest,
             'resumable': b.length > 8 * 1024 * 1024,
           }),
         );
         if (ticket.media_id == null || id != null && ticket.media_id != id) {
           throw const GatewayError(409, 'INVALID_TICKET');
         }
+        if (!current()) return;
         id = ticket.media_id;
         if (ticket.parts == null) {
           await transferProof(g, ticket.data, b, tell);
         } else {
           int last = -1;
-          while (mounted && !g.expired.value) {
+          while (current()) {
             final plan = await sdk.p201(
               path: P201Path({...bound, 'media_id': id}),
             );
-            final count = plan.received?.toSet().length ?? 0;
-            if (plan.part_count == null || plan.part_count! < 1) {
+            final received = plan.received ?? <int>[];
+            final seen = received.toSet(), count = received.length;
+            final size = plan.part_size_bytes, total = plan.part_count;
+            if (size == null ||
+                size < 1 ||
+                total == null ||
+                total != (b.length + size - 1) ~/ size ||
+                count != seen.length ||
+                seen.any((n) => n < 1 || n > total)) {
               throw const GatewayError(502, 'INVALID_PLAN');
             }
             if (count == plan.part_count) break;
-            if (count <= last ||
-                plan.next?.isNotEmpty != true ||
-                plan.part_size_bytes == null) {
+            if (count <= last || plan.next?.isNotEmpty != true) {
               throw const GatewayError(502, 'INVALID_PLAN');
             }
             last = count;
             for (final part in plan.next!) {
-              if (!mounted || g.expired.value) return;
+              if (!current()) return;
+              if (part.number == null || !seen.add(part.number!)) {
+                throw const GatewayError(502, 'INVALID_PLAN');
+              }
               final slice = professionalPart(
                 b,
-                plan.part_size_bytes!,
+                size,
                 part.number,
                 part.size_bytes,
               );
@@ -599,7 +628,7 @@ class _ProfessionalUploadState extends State<ProfessionalUpload> {
         }
         uploaded = true;
       }
-      if (!mounted || g.expired.value) return;
+      if (!current()) return;
       final path = {...bound, 'media_id': id};
       if (!finished) {
         final f = await sdk.p200(path: P200Path(path), key: '$key-finish');
@@ -608,18 +637,29 @@ class _ProfessionalUploadState extends State<ProfessionalUpload> {
       }
       tell('Checking security scan…');
       for (int attempt = 0; attempt < 30; attempt++) {
-        if (!mounted || g.expired.value) return;
+        if (!current()) return;
         final read = await sdk.p199(path: P199Path(path));
         if (read.media_id != id) {
           throw const GatewayError(409, 'INVALID_TICKET');
         }
         if (read.status == 'READY') {
-          if (!mounted || g.expired.value) return;
-          await sdk.p197(
+          if (!current()) return;
+          final receipt = await sdk.p197(
             path: P197Path(widget.path),
             key: '$key-link',
             body: P197Body({'media_id': id, 'provenance': source}),
           );
+          if (!current()) return;
+          if (!confirmedEvidence(
+            receipt,
+            request as String,
+            target!,
+            id!,
+            digest,
+            b.length,
+          )) {
+            throw const GatewayError(502, 'WRONG_DOCUMENT');
+          }
           b.fillRange(0, b.length, 0);
           bytes = null;
           if (mounted) widget.done();
@@ -669,6 +709,21 @@ class _ProfessionalUploadState extends State<ProfessionalUpload> {
     ],
   );
 }
+
+bool confirmedEvidence(
+  P197Result receipt,
+  String item,
+  String engagement,
+  String media,
+  String digest,
+  int size,
+) =>
+    receipt.id == item &&
+    receipt.mandate_id == engagement &&
+    receipt.media_id == media &&
+    receipt.state == 'PROVIDED' &&
+    receipt.sha256?.toLowerCase() == digest &&
+    receipt.size_bytes == size;
 
 Uint8List professionalPart(Uint8List data, int size, int? number, int? bytes) {
   if (size < 1 ||

@@ -1,10 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:property_manager/main.dart';
+import 'package:property_manager/media.dart';
 import 'package:property_manager/generated.dart';
 import 'package:property_manager/gateway.dart';
 
 void main() {
+  test('Evidence readback must name the exact engagement, item and file', () {
+    final expected = {
+      'id': 'item',
+      'mandate_id': 'case',
+      'media_id': 'file',
+      'state': 'PROVIDED',
+      'sha256': 'a' * 64,
+      'size_bytes': 1234,
+    };
+    bool valid(Json data) => confirmedEvidence(
+      P197Result(data),
+      'item',
+      'case',
+      'file',
+      'a' * 64,
+      1234,
+    );
+    expect(valid(expected), isTrue);
+    for (final key in expected.keys) {
+      expect(
+        valid({...expected, key: key == 'size_bytes' ? 123 : 'other'}),
+        isFalse,
+      );
+    }
+  });
   test(
     'quote instructions retain the selected local day and enforce deliverable limits',
     () {

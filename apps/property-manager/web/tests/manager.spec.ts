@@ -191,6 +191,22 @@ const receipt = {
   command_key: "",
   created_at: now,
 };
+const visitOrder = {
+  source_command: {
+    ...receipt,
+    id: randomUUID(),
+    action: "SUPPLY_SERVICE",
+    state: "COMMITTED",
+    digest: "a".repeat(64),
+    payload: { amount_minor: 110000, currency: "NGN" },
+  },
+  dispatch_state: "ACCEPTED",
+  provider: { id: randomUUID(), command_id: "", state: "ACCEPTED", version: 3 },
+};
+visitOrder.provider.command_id = visitOrder.source_command.id;
+const feedbackRef = randomUUID();
+let visitStage = "SUBMITTED",
+  reviewSent: Record<string, unknown> | undefined;
 const dashboard = {
   activity: Array.from({ length: 60 }, (_, i) => ({
     day: new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10),
@@ -1044,6 +1060,37 @@ test.beforeAll(async () => {
         mandate_id: mandate,
         items: [],
       });
+    if (path === "orders") return send({ items: [visitOrder] });
+    const servicePath =
+      "mandates/" +
+      mandate +
+      "/supply-commands/" +
+      visitOrder.source_command.id;
+    if (path === servicePath) return send(visitOrder);
+    if (path === servicePath + "/feedback") {
+      if (req.method === "POST") reviewSent = JSON.parse(body);
+      return send({
+        command_id: visitOrder.source_command.id,
+        request_id:
+          visitStage === "WRONG" ? randomUUID() : visitOrder.provider.id,
+        source_digest: visitOrder.source_command.digest,
+        booking_id: feedbackRef,
+        version: 11,
+        visit_state: visitStage,
+        report_digest: "d".repeat(64),
+        can_review: visitStage === "COMPLETED" && !reviewSent,
+        items: reviewSent
+          ? [
+              {
+                kind: "REVIEW",
+                id: feedbackRef,
+                state: "PENDING",
+                created_at: now,
+              },
+            ]
+          : [],
+      });
+    }
     if (path === "supply-offers")
       return send({
         next_cursor: pumpId,
@@ -2658,5 +2705,78 @@ test("rent-only scope can read the source without access to commands", async ({
   } finally {
     rentOnly = false;
     guide = saved;
+  }
+});
+
+test("booking feedback follows the visit and the matching supplier receipt", async ({
+  page,
+}) => {
+  const saved = guide;
+  guide = { ...guide, status: "DEFERRED" };
+  reviewSent = undefined;
+  try {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/manager/home");
+    await page.getByLabel("Email or verified phone").fill(account.email);
+    await page.getByText("Send code").click();
+    await page.getByLabel("Verification code").fill("123456");
+    await page.getByText("Verify code").click();
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    await button("Portfolio").click();
+    await page
+      .getByText("Property · " + property.slice(-8).toUpperCase())
+      .click();
+
+    await button("Orders").click();
+    const card = page.locator("[data-guide=P140]");
+    const review = card.getByText("Review completed work", { exact: true });
+    for (const stage of ["WRONG", "SUBMITTED", "COMPLETED"]) {
+      visitStage = stage;
+      await page
+        .locator("[data-guide=P148]")
+        .getByRole("button")
+        .filter({ hasText: /Supply service/i })
+        .click();
+      if (stage === "WRONG")
+        await expect(card.getByRole("alert")).toBeVisible();
+      else
+        await expect(
+          card.getByText("Report an issue", { exact: true }),
+        ).toBeVisible();
+      if (stage === "COMPLETED") break;
+      await expect(review).toHaveCount(0);
+      await button("Back to orders").click();
+    }
+    await review.click();
+    await card.getByLabel("Quality out of five").fill("4");
+    await card
+      .getByLabel("What happened?")
+      .filter({ visible: true })
+      .fill("Pipe joints are secure after the repair.");
+    await card.getByRole("checkbox").check();
+    await button("Submit review").click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Confirm", exact: true })
+      .click();
+    await expect(card.getByText("Pending", { exact: true })).toBeVisible();
+    await expect(review).toHaveCount(0);
+    await expect(card.getByText("Appeal decision")).toHaveCount(0);
+    expect(reviewSent).toEqual({
+      kind: "REVIEW",
+      independent: true,
+      version: 11,
+      report_digest: "d".repeat(64),
+      detail: "Pipe joints are secure after the repair.",
+      dimensions: { quality: 4 },
+    });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(360);
+  } finally {
+    guide = saved;
+    visitStage = "SUBMITTED";
+    reviewSent = undefined;
   }
 });

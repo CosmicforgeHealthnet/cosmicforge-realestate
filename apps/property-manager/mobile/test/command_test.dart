@@ -9,6 +9,47 @@ import 'package:property_manager/gateway.dart';
 import 'package:property_manager/generated.dart';
 
 void main() {
+  test(
+    'Service feedback requires the confirmed booking and a separate completed visit',
+    () {
+      P139Result order(String state) => P139Result({
+        'source_command': {
+          'id': 'cmd',
+          'action': 'SUPPLY_SERVICE',
+          'state': 'COMMITTED',
+          'digest': 'source',
+        },
+        'dispatch_state': 'ACCEPTED',
+        'provider': {'id': 'request', 'command_id': 'cmd', 'state': state},
+      });
+      final accepted = order('ACCEPTED');
+      final details = {
+        'command_id': 'cmd',
+        'request_id': 'request',
+        'source_digest': 'source',
+        'visit_state': 'COMPLETED',
+        'can_review': true,
+        'report_digest': 'e' * 64,
+      };
+      expect(canReadVisitFeedback(order('OPEN')), isFalse);
+      expect(canReadVisitFeedback(order('QUOTED')), isFalse);
+      expect(canReadVisitFeedback(accepted), isTrue);
+      expect(canReviewVisit(accepted, P140Result(details)), isTrue);
+      for (final edit in [
+        {'command_id': 'other'},
+        {'request_id': 'other'},
+        {'source_digest': 'wrong'},
+        {'visit_state': 'SUBMITTED'},
+        {'can_review': false},
+        {'report_digest': 'invalid'},
+      ]) {
+        expect(
+          canReviewVisit(accepted, P140Result({...details, ...edit})),
+          isFalse,
+        );
+      }
+    },
+  );
   testWidgets('review recent repair evidence without implying payment', (
     tester,
   ) async {

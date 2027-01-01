@@ -74,6 +74,7 @@ class DeviceGateway extends Gateway {
   String? lostPhotoKey;
   int attachments = 0;
   int mediaStarts = 0;
+  int conflictReads = 0;
   DeviceGateway(this.seen);
   @override
   Future<Map<String, dynamic>> send(
@@ -106,6 +107,7 @@ class DeviceGateway extends Gateway {
       rethrow;
     }
     if (ref == 'mediaStart') mediaStarts++;
+    if (ref == 'P235') conflictReads++;
     if (ref == 'P147' && body?['operations'].single['op'] == 'TASK_EVIDENCE') {
       expect(key, isNotNull);
       expect(result['receipts'].single['outcome'], 'APPLIED');
@@ -721,9 +723,16 @@ void main() {
       await tap('Review current task');
       await waitFor(find.text('Inspection · Blocked'));
       await tap('Unblock task');
+      final readsBeforeResume = restored.conflictReads;
       await read('Confirm', 'P088');
+      // The response can arrive while the task route is still on top.
+      await waitFor(find.text('Inbox').hitTestable());
+      expect(find.text('Task details'), findsNothing);
+      await top();
       await scroll(stale);
+      expect(restored.conflictReads, greaterThan(readsBeforeResume));
       await tap(stale);
+      await waitFor(find.text(note));
       const discard = 'Discard local change';
       await tap(discard);
       await fill(

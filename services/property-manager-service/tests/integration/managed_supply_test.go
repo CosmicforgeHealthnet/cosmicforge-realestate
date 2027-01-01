@@ -63,6 +63,12 @@ type pendingSupply struct {
 }
 
 func (d *pendingSupply) Do(ctx context.Context, req httpx.Request, out any) error {
+	if req.Method == "GET" && req.Path == domainkit.SupplyPrefix+"/services" {
+		if req.Query.Get("mode") != "QUOTE" {
+			d.t.Error("unscoped service search")
+		}
+		return json.Unmarshal([]byte(`{"data":{"items":[{"mode":"BOOKING"},{"mode":"QUOTE"},{"mode":"EMERGENCY"}]}}`), out)
+	}
 	if req.Method == "GET" && req.Path == domainkit.SupplyPrefix+"/products" {
 		if req.Query.Get("q") != "pump" || req.Query.Get("region") != "NG-LA" {
 			d.t.Error("missing scoped pump search")
@@ -136,6 +142,24 @@ func exerciseManagerSupply(t *testing.T, revoke bool) {
 		if projected["supply_version"] != float64(1) || projected["source_version"] != float64(8) {
 			t.Fatal("owner event and spending permission revisions must remain distinct")
 		}
+	}
+	if _, err := k.RT.Pool.Exec(t.Context(), `UPDATE owner_mandates SET updated_at=now()-interval '2 days',last_verified_at=NULL WHERE id=$1`, mandate); err != nil {
+		t.Fatal(err)
+	}
+	if r := k.Actor(mgr, "GET", "/supply-offers"+q+"&kind=SERVICE", "", nil); r.Status != 409 {
+		t.Fatalf("stale supplier search %d", r.Status)
+	}
+	if _, err := k.RT.Pool.Exec(t.Context(), `UPDATE owner_mandates SET updated_at=now(),capabilities=array['property.view'] WHERE id=$1`, mandate); err != nil {
+		t.Fatal(err)
+	}
+	if r := k.Actor(mgr, "GET", "/vendors"+q, "", nil); r.Status != 403 {
+		t.Fatalf("vendors visible without supply authority %d", r.Status)
+	}
+	if _, err := k.RT.Pool.Exec(t.Context(), `UPDATE owner_mandates SET capabilities=$2 WHERE id=$1`, mandate, payload["capabilities"]); err != nil {
+		t.Fatal(err)
+	}
+	if r := k.Actor(mgr, "GET", "/supply-offers"+q+"&kind=SERVICE&mode=BOOKING", "", nil); r.Status != 200 || len(r.Items()) != 1 || r.Items()[0].(map[string]any)["mode"] != "QUOTE" {
+		t.Fatal("ineligible service offered")
 	}
 	offers := k.Actor(mgr, "GET", "/supply-offers"+q+"&q=pump&region=NG-LA", "", nil)
 	if r := offers; r.Status != 200 || len(r.Items()) != 1 {

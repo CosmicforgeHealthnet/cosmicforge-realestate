@@ -44799,6 +44799,9 @@
                           "format": "uuid",
                           "type": "string"
                         },
+                        "can_review": {
+                          "type": "boolean"
+                        },
                         "command_id": {
                           "format": "uuid",
                           "type": "string"
@@ -44819,6 +44822,9 @@
                                         "type": "null"
                                       }
                                     ]
+                                  },
+                                  "can_appeal": {
+                                    "type": "boolean"
                                   },
                                   "created_at": {
                                     "format": "date-time",
@@ -44888,6 +44894,9 @@
                         "version": {
                           "format": "int64",
                           "type": "integer"
+                        },
+                        "visit_state": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -45010,6 +45019,9 @@
                           "format": "uuid",
                           "type": "string"
                         },
+                        "can_review": {
+                          "type": "boolean"
+                        },
                         "command_id": {
                           "format": "uuid",
                           "type": "string"
@@ -45030,6 +45042,9 @@
                                         "type": "null"
                                       }
                                     ]
+                                  },
+                                  "can_appeal": {
+                                    "type": "boolean"
                                   },
                                   "created_at": {
                                     "format": "date-time",
@@ -45099,6 +45114,9 @@
                         "version": {
                           "format": "int64",
                           "type": "integer"
+                        },
+                        "visit_state": {
+                          "type": "string"
                         }
                       },
                       "required": [

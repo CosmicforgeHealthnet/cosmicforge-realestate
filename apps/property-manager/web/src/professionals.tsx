@@ -785,7 +785,13 @@ function Engagement({ ctx, path: base, id }: Detail) {
                     x.requested_from === "CLIENT" &&
                     ["REQUESTED", "UNAVAILABLE", "REJECTED"].includes(
                       x.state || "",
-                    ) && <Upload path={{ ...base, id: x.id }} ctx={ctx} />}
+                    ) && (
+                      <Upload
+                        path={{ ...base, id: x.id }}
+                        engagement={id}
+                        ctx={ctx}
+                      />
+                    )}
                 </article>
               )}
             </Rows>
@@ -1259,7 +1265,15 @@ async function put(ticket: Ticket, file: Blob) {
   });
   if (!r.ok) throw new Problem(502, "TRANSFER_FAILED");
 }
-function Upload({ ctx, path }: { ctx: Context; path: FilePath }) {
+function Upload({
+  ctx,
+  path,
+  engagement,
+}: {
+  ctx: Context;
+  path: FilePath;
+  engagement: string;
+}) {
   const [status, tell] = useState(""),
     input = useRef<HTMLInputElement>(null);
   const attempt = useRef({
@@ -1284,6 +1298,12 @@ function Upload({ ctx, path }: { ctx: Context; path: FilePath }) {
           throw new Problem(422, "INVALID_FILE");
         const s = attempt.current,
           large = file.size > 8 * 1024 * 1024;
+        const active = () => {
+          if (s !== attempt.current || input.current?.files?.[0] !== file)
+            throw new Problem(409, "VERSION_CONFLICT");
+        };
+        const digest = await checksum(file);
+        active();
         try {
           if (!s.uploaded) {
             tell("Preparing secure upload…");
@@ -1301,16 +1321,18 @@ function Upload({ ctx, path }: { ctx: Context; path: FilePath }) {
                     ? "pdf"
                     : file.type.split("/")[1]),
                 size_bytes: file.size,
-                checksum_sha256: await checksum(file),
+                checksum_sha256: digest,
                 resumable: large,
               },
             });
             if (!ticket.media_id || (s.id && ticket.media_id !== s.id))
               throw new Problem(502, "WRONG_DOCUMENT");
+            active();
             s.id = ticket.media_id;
             if (ticket.parts) {
               let last = -1;
               while (true) {
+                active();
                 const plan = await call("P201", {
                   path: {
                     mandate_source: path.mandate_source,
@@ -1318,8 +1340,23 @@ function Upload({ ctx, path }: { ctx: Context; path: FilePath }) {
                     media_id: s.id,
                   },
                 });
-                const count = plan.received?.length ?? 0;
-                if (count === plan.part_count) break;
+                const received = plan.received ?? [];
+                const count = received.length;
+                const size = plan.part_size_bytes,
+                  total = plan.part_count;
+                if (
+                  !size ||
+                  !total ||
+                  !Number.isSafeInteger(size) ||
+                  size <= 0 ||
+                  total !== Math.ceil(file.size / size) ||
+                  new Set(received).size !== count ||
+                  received.some(
+                    (n) => !Number.isSafeInteger(n) || n < 1 || n > total,
+                  )
+                )
+                  throw new Problem(502, "INCOMPLETE_PLAN");
+                if (count === total) break;
                 if (
                   count <= last ||
                   !plan.next?.length ||
@@ -1327,13 +1364,24 @@ function Upload({ ctx, path }: { ctx: Context; path: FilePath }) {
                 )
                   throw new Problem(502, "TRANSFER_FAILED");
                 last = count;
+                const sent = new Set(received);
                 for (const part of plan.next) {
-                  if (!part.number || !part.size_bytes)
+                  active();
+                  if (
+                    !part.number ||
+                    !Number.isSafeInteger(part.number) ||
+                    sent.has(part.number) ||
+                    part.number < 1 ||
+                    part.number > total ||
+                    part.size_bytes !==
+                      Math.min(size, file.size - (part.number - 1) * size)
+                  )
                     throw new Problem(502, "INCOMPLETE_PLAN");
                   tell(
                     "Uploading part " + part.number + " of " + plan.part_count,
                   );
-                  const start = (part.number - 1) * plan.part_size_bytes;
+                  sent.add(part.number);
+                  const start = (part.number - 1) * size;
                   await put(part, file.slice(start, start + part.size_bytes));
                 }
               }
@@ -1346,22 +1394,37 @@ function Upload({ ctx, path }: { ctx: Context; path: FilePath }) {
             media_id: s.id,
           };
           if (!s.finished) {
-            await call("P200", { key: s.key + "-finish", path: media });
+            active();
+            const finished = await call("P200", {
+              key: s.key + "-finish",
+              path: media,
+            });
+            if (finished.media_id !== s.id)
+              throw new Problem(502, "WRONG_DOCUMENT");
             s.finished = true;
           }
           tell("Waiting for the document security scan…");
           for (let i = 0; i < 30; i++) {
+            active();
             const check = await call("P199", { path: media });
             if (check.media_id !== s.id)
               throw new Problem(502, "WRONG_DOCUMENT");
             if (check.status === "READY") {
-              if (s !== attempt.current || !input.current)
-                throw new Problem(409, "VERSION_CONFLICT");
-              await call("P197", {
+              active();
+              const receipt = await call("P197", {
                 key: s.key + "-link",
                 path,
                 body: { media_id: s.id, provenance: v.source },
               });
+              if (
+                receipt.id !== path.id ||
+                receipt.mandate_id !== engagement ||
+                receipt.media_id !== s.id ||
+                receipt.state !== "PROVIDED" ||
+                receipt.sha256?.toLowerCase() !== digest ||
+                receipt.size_bytes !== file.size
+              )
+                throw new Problem(502, "WRONG_DOCUMENT");
               return;
             }
             if (

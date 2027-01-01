@@ -192,7 +192,22 @@ func exerciseManagedVisit(t *testing.T, k *domaintest.Kit, org, request, seller 
 	if check()["state"] != "COMPLETED" {
 		t.Fatal("service not completed")
 	}
+	managerFeedback := func() map[string]any {
+		t.Helper()
+		who := serviceauth.Delegation{ActorDomain: platform.DomainPropertyManager, ActorID: grant.Actor}
+		result := k.ServiceAs(platform.PropertyManagerService, who, "GET", "/vendor-artisan/managed-supply/"+grant.Command.String()+"/manager-feedback", "", nil)
+		if result.Status != 200 {
+			t.Fatalf("feedback status %d", result.Status)
+		}
+		return result.Data()
+	}
+	if r := managerFeedback(); r["visit_state"] != "COMPLETED" || r["can_review"] != true || r["report_digest"] != next {
+		t.Fatal("missing eligible completed visit")
+	}
 	exerciseManagedFeedback(t, k, actor, path, check())
+	if r := managerFeedback(); r["can_review"] == true || len(r["items"].([]any)) != 0 {
+		t.Fatal("second review offered or principal feedback disclosed")
+	}
 	var domain string
 	if e = k.RT.Pool.QueryRow(t.Context(), "SELECT actor_domain FROM artisan_visit_history WHERE booking_id=$1 AND actor_ref=$2 AND action='accept'", booking, actor.ActorID).Scan(&domain); e != nil || domain != string(platform.DomainBusinessOperations) {
 		t.Fatal(domain, e)

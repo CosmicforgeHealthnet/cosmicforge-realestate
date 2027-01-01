@@ -102,6 +102,15 @@ func TestManagerWorksWithProfessionalsUnderMandate(t *testing.T) {
 	for _, step := range []string{"/quotes/{id}/accept", "/charges/{id}/answer", "/charges/{id}/pay", "/tenders/{id}/award"} {
 		status(step, k.Actor(mgr, "POST", at(mandate)+strings.Replace(step, "{id}", ids.New().String(), 1), "m1", map[string]any{}), 404)
 	}
+	if _, err := k.RT.Pool.Exec(t.Context(), `UPDATE owner_mandates SET updated_at=now()-interval '2 days',last_verified_at=NULL WHERE id=$1`, mandate); err != nil {
+		t.Fatal(err)
+	}
+	status("stale directory", k.Actor(mgr, "GET", "/professionals?mandate_source=OWNER&mandate_id="+mandate, "", nil), 409)
+	status("stale offerings", k.Actor(mgr, "GET", at(mandate)+"/offerings", "", nil), 409)
+	status("stale reports", k.Actor(mgr, "GET", at(mandate)+"/reports", "", nil), 409)
+	for _, suffix := range []string{"files/" + ids.New().String() + "/complete", "evidence/" + ids.New().String() + "/download", "reports/" + ids.New().String() + "/files/" + ids.New().String() + "/download"} {
+		status("private file on stale mandate", k.Actor(mgr, "POST", at(mandate)+"/"+suffix, ids.New().String(), map[string]any{}), 409)
+	}
 	give("REVOKED", 2, assignment, property, "professionals.appoint")
 	status("confirmed waiver after revocation", k.Actor(mgr, "POST", at(mandate)+waive, "waive-3", consent), 403)
 	for _, suffix := range []string{"files/" + ids.New().String() + "/complete", "evidence/" + ids.New().String() + "/download", "reports/" + ids.New().String() + "/files/" + ids.New().String() + "/download"} {

@@ -77,6 +77,8 @@ const tax = (
   </label>
 );
 export function Procurement({ ctx, x, edit, can, minor }: Props) {
+  const [feedbackVersion, reload] = useState(0);
+  const refreshFeedback = () => reload((n) => n + 1);
   const [tab, choose] = useState(""),
     [search, find] = useState<{ region: string; q: string }>(),
     [selected, select] = useState("");
@@ -173,7 +175,12 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
         />
         {p && <Row title="Supplier record" state={p.state} sub={p.id} />}
         {nonnegative(amount) && src.currency === "NGN" && (
-          <p>Approved amount {money(amount, "NGN")}</p>
+          <p>
+            {c.action === "SUPPLY_SERVICE"
+              ? "Approved budget"
+              : "Approved amount"}{" "}
+            {money(amount, "NGN")}
+          </p>
         )}
         {rental && p?.state === "HELD" && (
           <p>
@@ -245,135 +252,167 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
               </>,
             )
           : null}
-        {p && c.action === "SUPPLY_SERVICE" && (
-          <Panel ctx={ctx} op="P140" title="Service feedback" args={{ path }}>
-            {(d) => {
-              if (d.command_id !== selected || d.source_digest !== c.digest)
-                return (
-                  <p role="alert">Feedback is unavailable for this command.</p>
+        {c.action === "SUPPLY_SERVICE" &&
+          (p?.state !== "ACCEPTED" ||
+            c.state !== "COMMITTED" ||
+            r.dispatch_state !== "ACCEPTED") && (
+            <p>
+              Feedback opens after a confirmed booking. A request alone does not
+              authorise entry.
+            </p>
+          )}
+        {p?.state === "ACCEPTED" &&
+          c.state === "COMMITTED" &&
+          r.dispatch_state === "ACCEPTED" &&
+          c.action === "SUPPLY_SERVICE" && (
+            <Panel
+              key={feedbackVersion}
+              ctx={ctx}
+              op="P140"
+              title="Service feedback"
+              args={{ path }}
+            >
+              {(d) => {
+                if (
+                  d.command_id !== selected ||
+                  d.request_id !== p.id ||
+                  d.source_digest !== c.digest
+                )
+                  return (
+                    <p role="alert">
+                      Feedback is unavailable for this command.
+                    </p>
+                  );
+                const detail = (
+                  <label>
+                    What happened?
+                    <textarea
+                      name="detail"
+                      minLength={10}
+                      maxLength={1000}
+                      required
+                    />
+                  </label>
                 );
-              const detail = (
-                <label>
-                  What happened?
-                  <textarea
-                    name="detail"
-                    minLength={10}
-                    maxLength={1000}
-                    required
-                  />
-                </label>
-              );
-              const send = (
-                v: Form,
-                key: string,
-                kind: string,
-                parent_id?: string,
-              ) =>
-                call("P141", {
-                  key,
-                  path,
-                  body: {
-                    kind,
-                    version: d.version,
-                    detail: v.detail,
-                    report_digest: d.report_digest,
-                    parent_id,
-                    reason: v.reason,
-                    ...(kind === "REVIEW"
-                      ? {
-                          independent: true,
-                          dimensions: { quality: Number(v.score) },
-                        }
-                      : {}),
-                  },
-                });
-              return (
-                <>
-                  <Rows items={d.items || []}>
-                    {(item) => (
-                      <article key={item.id}>
-                        <Row
-                          title={label(item.kind)}
-                          state={item.state}
-                          sub={date(item.created_at)}
-                        />
-                        {item.kind === "COMPLAINT" && (
-                          <details>
-                            <summary>Appeal decision</summary>
-                            <Action
-                              name="Request appeal"
-                              confirm
-                              done={ctx.refresh}
-                              run={(v, key) => send(v, key, "APPEAL", item.id)}
-                            >
-                              {detail}
-                            </Action>
-                          </details>
-                        )}
-                      </article>
-                    )}
-                  </Rows>
-                  {p.state === "COMPLETED" && d.report_digest && (
+                const send = (
+                  v: Form,
+                  key: string,
+                  kind: string,
+                  parent_id?: string,
+                ) =>
+                  call("P141", {
+                    key,
+                    path,
+                    body: {
+                      kind,
+                      version: d.version,
+                      detail: v.detail,
+                      report_digest: d.report_digest,
+                      parent_id,
+                      reason: v.reason,
+                      ...(kind === "REVIEW"
+                        ? {
+                            independent: true,
+                            dimensions: { quality: Number(v.score) },
+                          }
+                        : {}),
+                    },
+                  });
+                return (
+                  <>
+                    {d.visit_state && <p>Visit · {label(d.visit_state)}</p>}
+                    <Rows items={d.items || []}>
+                      {(item) => (
+                        <article key={item.id}>
+                          <Row
+                            title={label(item.kind)}
+                            state={item.state}
+                            sub={date(item.created_at)}
+                          />
+                          {item.can_appeal && (
+                            <details>
+                              <summary>Appeal decision</summary>
+                              <Action
+                                name="Request appeal"
+                                confirm
+                                done={refreshFeedback}
+                                run={(v, key) =>
+                                  send(v, key, "APPEAL", item.id)
+                                }
+                              >
+                                {detail}
+                              </Action>
+                            </details>
+                          )}
+                        </article>
+                      )}
+                    </Rows>
+                    {d.can_review &&
+                      d.visit_state === "COMPLETED" &&
+                      d.report_digest?.length === 64 && (
+                        <details>
+                          <summary>Review completed work</summary>
+                          <Action
+                            name="Submit review"
+                            confirm
+                            done={refreshFeedback}
+                            run={(v, key) => send(v, key, "REVIEW")}
+                          >
+                            {whole("score", "Quality out of five", 1, 5)}
+                            {detail}
+                            <label>
+                              <input required type="checkbox" />
+                              This is my independent assessment.
+                            </label>
+                          </Action>
+                        </details>
+                      )}
                     <details>
-                      <summary>Review completed work</summary>
+                      <summary>Report an issue</summary>
                       <Action
-                        name="Submit review"
+                        name="Submit complaint"
                         confirm
-                        done={ctx.refresh}
-                        run={(v, key) => send(v, key, "REVIEW")}
+                        done={refreshFeedback}
+                        run={(v, key) => send(v, key, "COMPLAINT")}
                       >
-                        {whole("score", "Quality out of five", 1, 5)}
-                        {detail}
                         <label>
-                          <input required type="checkbox" />
-                          This is my independent assessment.
+                          Reason
+                          <select name="reason">
+                            {[
+                              "QUALITY",
+                              "DELIVERY",
+                              "PAYMENT",
+                              "WARRANTY",
+                              "CONTRACT",
+                              "UNSAFE_WORK",
+                              "WORKMANSHIP",
+                              "FRAUD",
+                              "ABUSE",
+                              "PRIVACY",
+                              "REVIEW",
+                              "COUNTERFEIT",
+                            ].map((k) => (
+                              <option key={k} value={k}>
+                                {label(k)}
+                              </option>
+                            ))}
+                          </select>
                         </label>
+                        {detail}
                       </Action>
                     </details>
-                  )}
-                  <details>
-                    <summary>Report an issue</summary>
-                    <Action
-                      name="Submit complaint"
-                      confirm
-                      done={ctx.refresh}
-                      run={(v, key) => send(v, key, "COMPLAINT")}
-                    >
-                      <label>
-                        Reason
-                        <select name="reason">
-                          {[
-                            "QUALITY",
-                            "DELIVERY",
-                            "PAYMENT",
-                            "WARRANTY",
-                            "CONTRACT",
-                            "UNSAFE_WORK",
-                            "WORKMANSHIP",
-                            "FRAUD",
-                            "ABUSE",
-                            "PRIVACY",
-                          ].map((k) => (
-                            <option key={k} value={k}>
-                              {label(k)}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      {detail}
-                    </Action>
-                  </details>
-                </>
-              );
-            }}
-          </Panel>
-        )}
+                  </>
+                );
+              }}
+            </Panel>
+          )}
       </>
     );
   }
-  function offer(a: Data, source_version: number) {
+  function offer(a: Result<"P259">["items"][number], source_version: number) {
+    const propertyTypes = a.property_type || [];
     const termsOf = object(a.terms),
-      draft = object(a.draft);
+      draft = object((a as Data).draft);
     const rate = termsOf.rate_minor,
       deposit = termsOf.deposit_minor ?? 0;
     const base = {
@@ -387,8 +426,12 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
     return (
       <article key={base.listing_id}>
         <Row
-          title={text(a.title) || text(a.name)}
-          sub={text(a.region) || text(a.category_key)}
+          title={a.title || a.scope || a.name || label(kind)}
+          sub={
+            a.service_areas?.join(" · ") ||
+            text(a.region) ||
+            text(a.category_key)
+          }
         />
         <p>{text(a.description) || text(draft.description)}</p>
         {kind === "GOODS" &&
@@ -475,10 +518,55 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
               )}
             </>
           )}
+        {kind === "SERVICE" && (
+          <>
+            {a.name && <p>{a.name}</p>}
+            {a.price_model === "QUOTE_ONLY" ? (
+              <strong>Price by quotation</strong>
+            ) : (
+              nonnegative(a.rate_minor) &&
+              a.currency && (
+                <p>
+                  <strong>{money(a.rate_minor, a.currency)}</strong> ·{" "}
+                  {label(a.price_model || "RATE")}
+                </p>
+              )
+            )}
+            <dl>
+              {[
+                ["Materials", a.materials],
+                ["Exclusions", a.exclusions],
+                ["Booking conditions", a.booking_conditions],
+                ["Warranty", a.warranty_terms],
+                [
+                  "Duration",
+                  a.duration_minutes && a.duration_minutes + " minutes",
+                ],
+                ["Crew size", a.crew_size],
+                ["Capacity", a.capacity],
+              ].map(
+                ([k, v]) =>
+                  v != null &&
+                  v !== "" && (
+                    <div key={k}>
+                      <dt>{k}</dt>
+                      <dd>{v}</dd>
+                    </div>
+                  ),
+              )}
+            </dl>
+            <p>
+              The principal must approve the request and accept the quote
+              separately. Entry still needs permission.
+            </p>
+          </>
+        )}
         {kind === "SERVICE" &&
+          a.mode === "QUOTE" &&
+          a.currency === "NGN" &&
           edit(
             "SUPPLY_SERVICE",
-            "Book service",
+            "Request service",
             (v) => ({
               ...base,
               amount_minor: minor(v.amount, "NGN"),
@@ -490,14 +578,27 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
             <>
               <label>
                 Property type
-                <input required minLength={2} maxLength={50} name="type" />
+                {propertyTypes.length ? (
+                  <select required name="type">
+                    {propertyTypes.map((k) => (
+                      <option key={k} value={k}>
+                        {label(k)}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input required minLength={2} maxLength={50} name="type" />
+                )}
               </label>
               {terms}
               <label>
                 Authorised budget in NGN
                 <input inputMode="decimal" name="amount" required />
               </label>
-              {deadline}
+              <label>
+                Service completion deadline
+                <input name="deadline" type="datetime-local" required />
+              </label>
             </>,
           )}
       </article>

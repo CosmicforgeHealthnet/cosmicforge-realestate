@@ -77,3 +77,5 @@ The first estate suite ran during memory pressure. Chromium and WebKit passed. F
 The isolated provider run passed 11 of 12 locally. Firefox stalled during the recovery review click. GitHub [web job](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/53116162118/job/164480809131) passed on b04ebe3d.
 
 The additional rent-only permission test passed in Chromium, Firefox and WebKit. It verifies a source balance and absent payment update without tenancy or maintenance commands. The three browser tests use the gateway fixture. The separate signed Chromium rent and deposit workflow used the running services.
+
+The 360 px booking feedback fixture passed Chromium and WebKit and passed Firefox in 31.9 s on an isolated rerun after an earlier stall. It rejects a receipt for a different visit, hides early reviews and verifies completed feedback with version and digest. The signed supplier tests use Chromium. Web production build and ESLint passed.

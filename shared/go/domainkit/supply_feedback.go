@@ -30,23 +30,26 @@ type SupplyFeedbackCommand struct {
 	EmailHash string              `json:"email_hash"`
 }
 type SupplyFeedbackItem struct {
-	ID      ids.ID     `json:"id"`
-	Kind    string     `json:"kind"`
-	State   string     `json:"state"`
-	Reason  string     `json:"reason,omitempty"`
-	Parent  *ids.ID    `json:"parent_id,omitempty"`
-	Case    *ids.ID    `json:"admin_case_id,omitempty"`
-	Created time.Time  `json:"created_at"`
-	Decided *time.Time `json:"decided_at,omitempty"`
+	CanAppeal bool       `json:"can_appeal,omitempty"`
+	ID        ids.ID     `json:"id"`
+	Kind      string     `json:"kind"`
+	State     string     `json:"state"`
+	Reason    string     `json:"reason,omitempty"`
+	Parent    *ids.ID    `json:"parent_id,omitempty"`
+	Case      *ids.ID    `json:"admin_case_id,omitempty"`
+	Created   time.Time  `json:"created_at"`
+	Decided   *time.Time `json:"decided_at,omitempty"`
 }
 type SupplyFeedbackReceipt struct {
-	Version int64                `json:"version"`
-	Report  string               `json:"report_digest,omitempty"`
-	Command ids.ID               `json:"command_id"`
-	Request ids.ID               `json:"request_id"`
-	Booking ids.ID               `json:"booking_id"`
-	Digest  string               `json:"source_digest"`
-	Items   []SupplyFeedbackItem `json:"items"`
+	VisitState string               `json:"visit_state,omitempty"`
+	CanReview  bool                 `json:"can_review,omitempty"`
+	Version    int64                `json:"version"`
+	Report     string               `json:"report_digest,omitempty"`
+	Command    ids.ID               `json:"command_id"`
+	Request    ids.ID               `json:"request_id"`
+	Booking    ids.ID               `json:"booking_id"`
+	Digest     string               `json:"source_digest"`
+	Items      []SupplyFeedbackItem `json:"items"`
 }
 
 func (o SupplyOrder) VisitFeedback(ctx context.Context, c *httpx.Client, in *SupplyFeedbackInput, email, key string) (SupplyFeedbackReceipt, error) {
