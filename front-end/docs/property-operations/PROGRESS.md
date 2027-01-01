@@ -383,3 +383,7 @@ Reproduced the missing workspace in three native CI failures in run 53121092911.
 ### Guest requests and hotel inventory · J19
 
 Parent 7d7d1c79a5469fe6c09f150b8a0904bcb9420994. Resolve delivery with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/lib/stay-desk.ts`. Both clients now use the scoped guest queue and answer commands. Fixed missing canonical bindings. Signed service tests passed for six business inventory and two guest operations after removing a second exchange in the test. See 19 for evidence. 5,017 classified, 1,920 required, 661 mapped per client, 1,259 unmapped, 432 with gateway evidence. Next work is personal and business professional appointments, report findings, data rooms, business offers and the remaining matrix. Check CI and signed client parity before acceptance.
+
+### Guest desk contract reconciliation
+
+Fast-forwarded to d94f16b0. Updated the two upstream manager schema references. Regenerated the inventory and verified directory and inventory checks. The contract generator now reconciles both dedicated guest routes against the reviewed workspace dispatch list. The frontend Android, web and inventory jobs passed on 0ab5d6ce. iOS and broader CI are pending.

@@ -556,8 +556,17 @@ def professional_work_paths():
     with its own request and answer, for the selected canonical workspace."""
     documents = {"personal": ("/api/v1/owner/", ("individual-owner-domain.yaml", "individual-owner.yaml")),
                  "business": ("/api/v1/business/", ("business-operations.yaml",))}
+    # The canonical desk uses the same workspace resolver as professional
+    # work, but its contract is defined in market_paths, not an origin spec.
+    market = market_paths()
+    desk = {method.upper() + ":" + path.lstrip("/")
+            for path, operations in market.items() if path.startswith("/business/stay-desk/")
+            for method in operations}
     loaded, paths = {}, {}
     for line in WORK.read_text(encoding="utf-8").split():
+        if line in desk:
+            desk.remove(line)
+            continue
         method, name = line.split(":", 1)
         view, rest = name.split("/", 1)
         base, files = documents[view]
@@ -585,6 +594,8 @@ def professional_work_paths():
         if "requestBody" in spec:
             out["requestBody"] = {"$ref": at + "/requestBody"}
         paths.setdefault("/" + name, {})[method.lower()] = out
+    if desk:
+        raise SystemExit("Unreviewed canonical guest routes: " + ", ".join(sorted(desk)))
     return paths
 
 
