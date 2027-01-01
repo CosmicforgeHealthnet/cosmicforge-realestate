@@ -155,7 +155,9 @@ extension CustomerApi on Gateway {
     InboxAccess access, {
     String? after,
   }) async {
-    if (!access.permits('support:read') && !access.permits('reviews:read')) {
+    if (!access.permits('support:read') &&
+        !access.permits('reviews:read') &&
+        !access.permits('pms:read')) {
       throw Problem.denied;
     }
     return InboxPage(

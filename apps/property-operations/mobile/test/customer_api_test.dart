@@ -76,6 +76,182 @@ InboxRow page() => {
 
 void main() {
   test(
+    'Customer register checks the source, version, actions and confidential response',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final client = Gateway('http://127.0.0.1:${server.port}');
+      addTearDown(client.close);
+      addTearDown(() => server.close(force: true));
+      const base = {
+        'kind': 'tenancy',
+        'record_id': thread,
+        'property_id': source,
+        'source_domain': 'individual-owner',
+      };
+      final starts = DateTime.now().toUtc().add(const Duration(days: 2));
+      final window = {
+        'starts_at': starts.toIso8601String(),
+        'ends_at': starts.add(const Duration(hours: 2)).toIso8601String(),
+      };
+      final entry = <String, dynamic>{
+        ...base,
+        ...window,
+        'id': other,
+        'purpose': 'MOVE_IN',
+        'method': 'KEY',
+        'manual_fallback': '',
+        'one_time': true,
+        'has_code': false,
+        'reset_due': false,
+        'state': 'NOT_YET',
+        'version': 1,
+      };
+      final file = <String, dynamic>{
+        'deal': base,
+        'id': other,
+        'category': 'TITLE',
+        'property_id': source,
+        'expires_at': window['ends_at'],
+        'title': 'Title copy',
+        'reads': 0,
+      };
+      final remedy = <String, dynamic>{
+        ...base,
+        'id': other,
+        'reason': 'SERVICE_FAILED',
+        'facts_support_it': false,
+        'wanted': 'REFUND',
+        'state': 'ASKED',
+        'answer_by': stamp,
+        'version': 1,
+      };
+      final finance = <String, dynamic>{
+        ...base,
+        'request_id': id,
+        'status': 'NO_LONGER_SHARED',
+        'updated_at': stamp,
+      };
+      int writes = 0;
+      server.listen((req) async {
+        expect(req.headers.value('Authorization'), 'Bearer test-scoped');
+        const root = '/api/v1/property-operations/workspaces/$id/';
+        expect(req.uri.path.startsWith(root), true);
+        final path = req.uri.path.substring(root.length);
+        final row = switch (path.split('/').first) {
+          'customer-access' => entry,
+          'customer-files' => file,
+          'remedies' => remedy,
+          'financing-statuses' => finance,
+          _ => throw StateError('route'),
+        };
+        final list = req.method == 'GET' && !path.contains('/');
+        if (list) {
+          expect(req.uri.queryParameters['property_id'], isIn([source, other]));
+        }
+        if (req.method == 'POST') {
+          writes++;
+          expect(req.headers.value('Idempotency-Key'), isNotEmpty);
+          final b = jsonDecode(await utf8.decoder.bind(req).join());
+          switch (path) {
+            case 'customer-access':
+              expect(b['property_id'], source);
+            case 'customer-access/$other/steps':
+              expect(b['version'], 1);
+              entry['version'] = 2;
+            case 'customer-files':
+              expect(b['media_id'], id);
+            case 'customer-files/$other/withdraw':
+              file['withdrawn_at'] = stamp;
+            case 'remedies/$other/steps':
+              expect(b['action'], 'REFUSE');
+              remedy.addAll({'version': 2, 'state': 'REFUSED'});
+            default:
+              fail('wrong step');
+          }
+        }
+        req.response.headers.contentType = ContentType.json;
+        req.response.write(
+          jsonEncode({
+            'data': list
+                ? {
+                    'items': [row],
+                  }
+                : row,
+          }),
+        );
+        await req.response.close();
+      });
+      const passes = CustomerRegister.passes, files = CustomerRegister.files;
+      Future<InboxRow> send(
+        CustomerRegister reg,
+        InboxRow data, {
+        String? key,
+      }) => client.changeHolderRecord(
+        session,
+        owner,
+        source,
+        reg,
+        data,
+        client.newRequestReference(),
+        id: key,
+      );
+      await send(passes, {
+        'purpose': 'MOVE_IN',
+        'kind': 'tenancy',
+        'record_id': thread,
+        'method': 'KEY',
+        'one_time': true,
+        'code': '',
+        'manual_fallback': '',
+        ...window,
+      });
+      for (final reg in CustomerRegister.values) {
+        expect(
+          await client.holderList(session, owner, source, reg),
+          hasLength(1),
+        );
+        await expectLater(
+          client.holderList(session, owner, other, reg),
+          throwsA(Problem.contract),
+        );
+      }
+      await send(passes, {
+        'version': 1,
+        'action': 'HANDED_OVER',
+        'note': '',
+      }, key: other);
+      await expectLater(
+        send(passes, {
+          'version': 1,
+          'action': 'MANUAL_ACCESS',
+          'note': '',
+        }, key: other),
+        throwsA(Problem.conflict),
+      );
+      await send(files, {
+        'record_id': thread,
+        'kind': 'tenancy',
+        'title': 'Title copy',
+        'category': 'TITLE',
+        'expires_at': window['ends_at'],
+        'media_id': id,
+      });
+      await send(files, {}, key: other);
+      await send(CustomerRegister.remedies, {
+        'version': 1,
+        'action': 'REFUSE',
+        'note': 'Resolve the missing evidence first',
+      }, key: other);
+      entry['code'] = 'unexpected';
+      await expectLater(
+        client.holderPass(session, owner, source, other),
+        throwsA(Problem.contract),
+      );
+      expect(writes, 5);
+    },
+  );
+
+  test(
     'Tenant works decisions recheck scope, revision, reason and outcome',
     () async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

@@ -10,6 +10,11 @@ export class ApiProblem extends Error {
   }
 
   get hint() {
+    if(this.code==="REPLACEMENT_REQUIRED")return "Give the resident another working way in through the same end date before revoking this pass.";
+    if(this.code==="ACCESS_NOT_ALLOWED")return "Choose an agreed viewing, active stay or tenancy that has not ended.";
+    if(this.code==="ACCESS_CHANGED"||this.code==="ACCESS_NOT_VALID")return "Refresh the pass to check its current status and available actions.";
+    if(this.code==="ALREADY_SHARED")return "This customer already has the document. Refresh Shared files to check access.";
+    if(this.code==="RECORD_NOT_FOUND")return "Check the customer record type, reference and selected property.";
     if(this.code==="REQUEST_ALREADY_OPEN")return "A request of this type is in progress. Open Data requests to review it.";
     if(this.code==="NO_CONSENT_REQUIRED")return "There are no other principals whose consent is required for this property.";
     if(this.code==="OWNERSHIP_SHARES_EXCEED_TOTAL")return "Reduce the share to leave a remainder for the primary owner.";

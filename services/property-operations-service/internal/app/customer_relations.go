@@ -231,6 +231,14 @@ func threadChange(ctx context.Context, tx pgx.Tx, rt *domainkit.Runtime, p relat
 	return change, err
 }
 
+// holderMediaContext is used only after holderSpeaks resolves the origin
+// account and the command verifies the property grant. Delegate that uploader
+// to Media without changing the canonical actor in the outer command or audit.
+func holderMediaContext(ctx context.Context, side *domainkit.Runtime, p relations.Party) context.Context {
+	ctx = requestcontext.WithActor(ctx, requestcontext.Actor{Domain: string(side.Cfg.Domain), ID: p.Uploader()})
+	return requestcontext.WithOrganization(ctx, p.Org)
+}
+
 // mountThreadSteps serves what both sides do in the same way.
 func mountThreadSteps(r chi.Router, rt *domainkit.Runtime, files originFiles, speaks speaker, one string) {
 	r.Get(one, readThread(rt, speaks))
@@ -243,11 +251,7 @@ func mountThreadSteps(r chi.Router, rt *domainkit.Runtime, files originFiles, sp
 		if err != nil {
 			return err
 		}
-		// holderSpeaks proved the origin account and threadStep checked the
-		// property grant. Media requires that same origin actor on both reads
-		// and grants. Keep the canonical actor on the outer command and audit.
-		ctx = requestcontext.WithActor(ctx, requestcontext.Actor{Domain: string(side.Cfg.Domain), ID: p.Uploader()})
-		ctx = requestcontext.WithOrganization(ctx, p.Org)
+		ctx = holderMediaContext(ctx, side, p)
 		if err = side.VerifyEvidence(ctx, p.Uploader(), in.Files); err != nil {
 			return err
 		}

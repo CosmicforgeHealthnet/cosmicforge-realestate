@@ -107,3 +107,5 @@ J11 · Search and profile via owner ActManagerSearch or published directory with
 J11 uses manager.assign for the affected properties. The effective role grants come from the owner service’s default role sets. Disclose requested capabilities separately, including the absence of opt-in access.revoke and pricing.manage from the default short-let role.
 
 Report and invoice reads require manager.assign read access. The report comment service checks the same read capability. Rating, complaints and fee changes require manager.assign action authority. The property-manager service verifies the relationship. Checkout additionally requires authority over the invoice and an eligible beneficiary.
+
+Customer records require the holder or business pms:read on the selected property and pms:write to make changes. Media validates the holder's verified origin uploader and organisation after the property and deal checks.

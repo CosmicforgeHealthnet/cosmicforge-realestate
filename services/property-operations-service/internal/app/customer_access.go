@@ -302,6 +302,7 @@ func (h propertyClaims) mountHolderDeals(r chi.Router, listed func(capability st
 			if err != nil {
 				return err
 			}
+			ctx = holderMediaContext(ctx, side, p)
 			if err = side.VerifyEvidence(ctx, p.Uploader(), []ids.ID{in.Media}); err != nil {
 				return err
 			}

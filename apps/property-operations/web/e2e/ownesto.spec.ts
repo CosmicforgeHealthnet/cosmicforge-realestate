@@ -2373,3 +2373,60 @@ test("manager reports, additional service approval and pending checkout remain s
  await consent("Dispute fee");
  await expect(page.getByText(/^Disputed · 0193/)).toBeVisible();
 });
+
+test("customer records bind passes, documents and remedies to one property",async({page},run)=>{
+ const button=(name:string)=>page.getByRole("button",{name,exact:true});
+ const choice=async(name:string,v:string)=>page.getByRole("combobox",{name,exact:true}).selectOption(v);
+ const field=(name:string)=>page.getByLabel(name,{exact:true});
+ const agree=async(name:string)=>{
+  await page.getByLabel(/I confirm this action for Acacia Court/).check();
+  await button("Confirm "+name).click();
+ };
+ const record=async()=>{
+  await choice("Customer record","tenancy");
+  await field("Record reference").fill("0193bc5e-f780-7000-8000-000000000815");
+ };
+ await enter(page);await confirm(page);
+ await page.getByRole("button",{name:/^Personal Personal/}).click();
+ await button("Customer inbox").click();
+ await button("Customer records for Acacia Court").click();
+ await button("Issue access pass").click();
+ await record();await choice("Purpose","MOVE_IN");await choice("Entry method","KEY");
+ await field("Access starts").fill("2031-02-01T10:00");
+ await field("Access ends").fill("2031-02-01T16:00");
+ await agree("issue access pass");
+ await button("Update pass").click();
+ await choice("Action","REVOKE");
+ await field("Reason or note").fill("The lock is being replaced.");
+ await agree("update pass");
+ await expect(page.getByText(/Give the resident another working way/)).toBeVisible();
+ await choice("Action","HANDED_OVER");
+ await field("Reason or note").fill("Caretaker handed over the key.");
+ await agree("update pass");
+ await page.getByText("History",{exact:true}).click();
+ await expect(page.getByText("Caretaker handed over the key.")).toBeVisible();
+ await capture(page,run.project.name+"-access-pass");
+ await button("Financing").click();await expect(page.getByText(/Tenancy · Met/)).toBeVisible();
+ await button("Remedies").click();await button("Offer remedy").click();
+ await field("Amount in minor units (kobo for NGN)").fill("100000");
+ await field("Explanation").fill("Propose service credit for lift outage");
+ await agree("offer remedy");
+ await expect(page.getByText("Lift service · Offered")).toBeVisible();
+ await button("Shared files").click();await button("Share document").click();
+ await record();await choice("Category","INSPECTION");await field("Document title").fill("Lift inspection");
+ const expiry=new Date(Date.now()+10*86400000).toISOString().slice(0,16);
+ await field("Access expires (local time)").fill(expiry);
+ await page.route("**/fixture-transfer",async route=>{
+  expect(route.request().method()).toBe("PUT");
+  await route.fulfill({status:200,body:""});
+ });
+ await field("Customer document").setInputFiles({name:"inspection.pdf",mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.7synthetic")});
+ await expect(page.getByText(/Scan Clean/)).toBeVisible();
+ await agree("share document");
+ await button("Withdraw access").click();await agree("withdraw access");
+ await expect(page.getByText("File access withdrawn.")).toBeVisible();
+ await button("Change property").click();await button("More properties").click();
+ await button("Customer records for Wrong property response").click();
+ await expect(page.getByRole("alert").filter({hasText:"The service couldn’t confirm the request."})).toBeVisible();
+ await expect(page.getByText("Acacia Court")).toHaveCount(0);
+});

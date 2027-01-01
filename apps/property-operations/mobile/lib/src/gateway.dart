@@ -24,6 +24,7 @@ part 'push_gateway.dart';
 part 'security_gateway.dart';
 part 'staff_gateway.dart';
 part 'customer_gateway.dart';
+part 'customer_records_gateway.dart';
 part 'supply_gateway.dart';
 part 'tender_gateway.dart';
 part 'supplier_expense_gateway.dart';
@@ -270,6 +271,8 @@ abstract class GatewayTransport {
         }
         if (code == 'DEPOSIT_SETTLEMENT_PENDING') throw Problem.depositPending;
         if (code == 'TENANT_ACK_EVIDENCE_REQUIRED') throw Problem.ackMissing;
+        if (code == 'REPLACEMENT_REQUIRED') throw Problem.replacementRequired;
+        if (code == 'ACCESS_NOT_ALLOWED') throw Problem.noCustomerAccess;
         if (code == 'DOCUMENT_NOT_READY') throw Problem.documentPending;
         if (code == 'EVIDENCE_NOT_READY') throw Problem.scanning;
         if (code == 'INVALID_RECOVERY') throw Problem.recoveryEnded;

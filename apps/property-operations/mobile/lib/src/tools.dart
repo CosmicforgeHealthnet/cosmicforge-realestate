@@ -122,8 +122,8 @@ enum WorkspaceTool {
   ),
   inbox(
     "Customer inbox",
-    "Property conversations and reviews",
-    "messages contacts calls customer reviews challenges",
+    "Conversations, access passes and customer records",
+    "messages contacts calls customer reviews challenges access passes keys files remedies financing",
     "workspace",
   ),
   authority(

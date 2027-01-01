@@ -2,10 +2,11 @@ import {z} from "zod";
 import {id,type Workspace} from "./contracts";
 import {checked,gateway,GatewayError,prefix} from "./gateway";
 import {governance,type Authority} from "./governance";
+import {customerRecords,recordActions} from "./customer-records";
 import {identityData} from "./verification-data";
 
 const attachments=["customer-upload","customer-upload-complete","customer-file"];
-export const customerActions=new Set([...attachments,"tenant-works","tenant-works-file","tenant-works-answer","customer-properties","customer-conversations","customer-reviews","customer-answer","customer-thread","customer-change","customer-download"]);
+export const customerActions=new Set([...recordActions,"deal-upload","deal-upload-complete","deal-file",...attachments,"tenant-works","tenant-works-file","tenant-works-answer","customer-properties","customer-conversations","customer-reviews","customer-answer","customer-thread","customer-change","customer-download"]);
 const time=z.iso.datetime({offset:true}),rev=z.number().int().positive();
 const thread=z.object({
  id,record_id:id,property_id:id,title:z.string(),customer_name:z.string(),kind:z.string(),unread:z.int().nonnegative(),
@@ -25,7 +26,7 @@ const base=z.strictObject({workspaceId:id});
 const property=base.extend({propertyId:id});
 const one=property.extend({threadId:id,before:id.optional()});
 const source=z.object({origin:z.enum(["OWNER","BUSINESS"]),source_property_id:id,property_id:id.optional(),name:z.string().optional()});
-export type InboxProperties={items:(z.infer<typeof source>&{chat:boolean;reviews:boolean})[];next_cursor?:string};
+export type InboxProperties={items:(z.infer<typeof source>&{chat:boolean;reviews:boolean;records:boolean})[];next_cursor?:string};
 export type Conversation=z.infer<typeof thread>;
 export type ConversationPage=z.infer<typeof page>;
 export type CustomerReview=z.infer<typeof review>;
@@ -96,15 +97,27 @@ export async function customerData(action:string,value:unknown,scope:{workspace:
  const member=w.kind==="BUSINESS"?await governance("my-authority",{workspaceId:w.id},scope,account) as Authority:null;
  if(!member&&w.role!=="OWNER")throw deny();
  if(action==="customer-properties"){
-   if(!permits(member,"support:read")&&!permits(member,"reviews:read"))throw deny();
+   if(!permits(member,"support:read")&&!permits(member,"reviews:read")&&!permits(member,"pms:read"))throw deny();
    const {after}=base.extend({after:id.optional()}).parse(value);
    const p=checked(z.object({items:z.array(source.refine(s=>s.origin===(member?"BUSINESS":"OWNER"))).max(50),next_cursor:id.optional()})
      .refine(p=>!p.next_cursor||p.next_cursor!==after&&p.next_cursor===p.items.at(-1)?.source_property_id),
      await get("/properties/origins"+(after?"?after="+after:"")));
    return {...p,items:p.items.map(r=>({...r,name:w.role==="STAFF"?undefined:r.name,
-     chat:permits(member,"support:read",r.source_property_id),reviews:permits(member,"reviews:read",r.source_property_id)}))};
+     records:permits(member,"pms:read",r.source_property_id),chat:permits(member,"support:read",r.source_property_id),reviews:permits(member,"reviews:read",r.source_property_id)}))};
  }
  const {propertyId}=property.strip().parse(value);
+ if(recordActions.has(action)||action.startsWith("deal-")){
+   if(!permits(member,"pms:read",propertyId))throw deny();
+   const write=permits(member,"pms:write",propertyId);
+   if(recordActions.has(action))return customerRecords(action,value,!!member,write,get,post);
+   if(!write)throw deny();
+   const origin=member?"BUSINESS":"OWNER";
+   const proof=checked(z.object({access_token:z.string().min(1),origin:z.literal(origin),organisation_id:id.optional()}),
+     await account(prefix+"/auth/origin-access","POST",{origin,organisation_id:member?.org}));
+   if(proof.organisation_id!==member?.org)throw deny();
+   const data=Object.fromEntries(Object.entries(property.loose().parse(value)).filter(([k])=>!(k in property.shape)));
+   return identityData(action.replace("deal-","identity-"),data,proof.access_token,z.literal("SALE_EVIDENCE"),"DOCUMENT");
+ }
  const query="?property_id="+propertyId;
  if(action==="customer-reviews"||action==="customer-answer"){
    if(!permits(member,"reviews:read",propertyId))throw deny();

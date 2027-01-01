@@ -990,6 +990,64 @@ try {
     const ask=await fetch(capture+"/marketplace-works",{method:"POST",body:activeLease.id});
     assert.equal(ask.status,201,"Tenant works request");
     await throughGateway("Customer inbox","customer-properties");
+    {
+      const current=(await throughGateway("Customer records for Ownesto Browser Test Apartment","holder-passes")).data;
+      assert.equal(current.write,true);
+      assert.deepEqual(current.items,[]);
+      const choose=(name,value)=>page.getByRole("combobox",{name,exact:true}).selectOption(value);
+      const field=name=>page.getByLabel(name,{exact:true});
+      const commit=async(label,action)=>{
+        await page.getByLabel(/I confirm this action for Ownesto Browser Test Apartment/).check();
+        return (await throughGateway("Confirm "+label,action)).data;
+      };
+      const record=async()=>{
+        await choose("Customer record","tenancy");
+        await field("Record reference").fill(activeLease.id);
+      };
+      await button("Issue access pass").click();
+      await record();
+      await choose("Purpose","MOVE_IN");
+      await choose("Entry method","KEY");
+      await field("Access starts").fill(new Date(Date.now()+4*3600000).toISOString().slice(0,16));
+      await field("Access ends").fill(new Date(Date.now()+8*3600000).toISOString().slice(0,16));
+      const created=await commit("issue access pass","holder-issue");
+      assert.equal(created.record_id,activeLease.id);
+      assert.ok(!created.has_code);
+      const checked=(await throughGateway("Refresh records","holder-pass")).data.items[0];
+      assert.equal(checked.id,created.id);
+      await button("Update pass").click();
+      await choose("Action","HANDED_OVER");
+      await field("Reason or note").fill("Test only. Key receipt.");
+      const handed=await commit("update pass","holder-step");
+      assert.equal(handed.version,created.version+1);
+      await button("Update pass").click();
+      await choose("Action","RETURNED");
+      await field("Reason or note").fill("Test only. Key returned.");
+      assert.equal((await commit("update pass","holder-step")).state,"ENDED");
+      assert.deepEqual((await throughGateway("Financing","holder-financing")).data.items,[]);
+      assert.deepEqual((await throughGateway("Remedies","holder-remedies")).data.items,[]);
+      assert.deepEqual((await throughGateway("Shared files","holder-files")).data.items,[]);
+      await button("Share document").click();
+      await record();
+      await choose("Category","INSPECTION");
+      await field("Document title").fill("Synthetic move-in inspection");
+      await field("Access expires (local time)").fill(new Date(Date.now()+10*86400000).toISOString().slice(0,16));
+      await field("Customer document").setInputFiles({name:"move-in-inspection.pdf",mimeType:"application/pdf",
+       buffer:Buffer.from("%PDF-1.7\n"+"Synthetic key inspection ".repeat(120))});
+      for(let i=0;i<30&&!await page.getByText(/Scan Clean/).isVisible();i++){
+       const scan=button("Check document status");
+       if(await scan.isVisible())await scan.click();
+       await delay(500);
+      }
+      await wait(page.getByText(/Scan Clean/));
+      const shared=await commit("share document","holder-share");
+      assert.equal(shared.deal.record_id,activeLease.id);
+      await button("Withdraw access").click();
+      const revoked=await commit("withdraw access","holder-withdraw");
+      assert.equal(revoked.id,shared.id);
+      assert.ok(revoked.withdrawn_at);
+      await throughGateway("Change property","customer-properties");
+    }
     const requests=(await throughGateway("Tenant works requests","tenant-works")).data;
     assert.equal(requests.items[0].tenancy_id,activeLease.id);
     await button("Grant permission").click();

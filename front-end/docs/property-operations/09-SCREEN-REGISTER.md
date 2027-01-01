@@ -161,3 +161,5 @@ J11 · Property managers → Find a manager on web and Flutter. Search by servic
 Personal → Property managers → Find a manager → Management agreements. Open by reference or appointment, inspect current terms, capabilities and pricing, sign, propose changes, compare amendment terms and proration, accept, decline or end the mandate on web and Flutter.
 
 Personal → Property managers → Choose property → Manager reports, with evidence, history, PDF access, acknowledgement and escalation. Assignment details include public rating and complaint submission. Management agreements → Review management fees opens invoice details, approval, disputes, payment authorisation and checkout status.
+
+Customer inbox → Customer records opens one property's access passes, deal documents, financing status and remedies. A pass has its own lifecycle and history. Sharing requires a reviewed deal reference and scanned file. Withdrawal is a separate confirmation.

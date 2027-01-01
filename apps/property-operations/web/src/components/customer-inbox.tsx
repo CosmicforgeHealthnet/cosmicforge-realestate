@@ -9,6 +9,7 @@ import type {Workspace} from "@/lib/contracts";
 import type {WorksRequest,Conversation,ConversationPage,CustomerReview,InboxProperties} from "@/lib/customer-data";
 import {Button,Field,Problem} from "./ui";
 import {AgreementFile} from "./agreements";
+import {CustomerRecords} from "./customer-records";
 import {words} from "./dashboard";
 
 type Place=InboxProperties["items"][number];
@@ -41,24 +42,29 @@ function useSend(){
 
 export function CustomerInbox({workspace:w}:{workspace:Workspace}){
  const workspaceId=w.id;
+ const [records,manage]=useState(false);
  const [works,showWorks]=useState(false);
  const [cursors,move]=useState<string[]>([]),[place,select]=useState<Place>();
  const after=cursors.at(-1);
  const result=useQuery({queryKey:["inbox-places",workspaceId,after],enabled:!place&&!works,gcTime:0,
    queryFn:({signal})=>call<InboxProperties>("customer-properties",{workspaceId,after},signal)});
  if(works)return <Works workspace={w} back={()=>showWorks(false)}/>;
+ if(place&&records)return <CustomerRecords key={w.id+place.source_property_id} workspace={w} propertyId={place.source_property_id} title={label(place)} back={()=>{select(undefined);manage(false);}}/>;
  if(place)return <Mailbox key={place.source_property_id} place={place} workspaceId={workspaceId} back={()=>{select(undefined);}}/>;
  const p=result.data;
  return <section className="panel stack customer">
   <div className="split"><div><p className="caption muted">{w.name}</p><h2>Choose a property</h2></div>
     <Button variant="secondary" disabled={result.isFetching} onClick={()=>result.refetch()}>Refresh properties</Button></div>
   {w.role!=="STAFF"&&<div className="customer-row split"><p>Review proposed work in rented properties</p><Button variant="secondary" onClick={()=>showWorks(true)}>Tenant works requests</Button></div>}
-  <p>Read conversations and respond to reviews for a property you manage.</p>
+  <p>Choose a property to review conversations, visits and customer records.</p>
   {result.isError?<Problem value={result.error}/>:!p?<p role="status">Finding properties…</p>:<>
    {!p.items.length&&<p>No property references are available here.</p>}
    {p.items.map(v=><div className="split customer-row" key={v.source_property_id}>
     <div><h3><Building2 size={17} aria-hidden/> {label(v)}</h3><p className="caption muted">{v.source_property_id}</p></div>
-    {v.chat||v.reviews?<Button aria-label={"Open "+label(v)} onClick={()=>select(v)}>Open inbox</Button>:<span>Customer access required</span>}
+    <div className="cluster">
+    {v.records&&<Button variant="secondary" aria-label={"Customer records for "+label(v)} onClick={()=>{manage(true);select(v);}}>Customer records</Button>}
+    {v.chat||v.reviews?<Button aria-label={"Open "+label(v)} onClick={()=>select(v)}>Open inbox</Button>:!v.records&&<span>Customer access required</span>}
+    </div>
    </div>)}
    <div className="cluster">
     {!!cursors.length&&<Button variant="secondary" onClick={()=>move(cursors.slice(0,-1))}>Previous properties</Button>}

@@ -123,3 +123,5 @@ J11 · Signed manager discovery and appointment cancellation covered in Chromium
 J11 agreement lifecycle still needs Android and iOS gateway evidence and co-owner signature scenarios. Manager reporting, feedback and fees are tracked separately.
 
 J11 manager PDF and checkout tests use fixtures. Signed issuance of a private document URL, approved sandbox collection, settlement and native manager journeys still need verification. No live checkout or real transfer was attempted.
+
+Customer records still need a signed remedy decision with an eligible delay case, signed employee writes on a permitted company property and native device acceptance. No provider payment was attempted.

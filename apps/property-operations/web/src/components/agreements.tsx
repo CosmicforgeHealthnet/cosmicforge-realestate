@@ -95,9 +95,9 @@ export function Agreements({workspaceId}:{workspaceId:string}){
  </section>;
 }
 
-export function AgreementFile({workspaceId,label,onFile,kind="AGREEMENT",conversation,passport,ownership}:{ownership?:{propertyId:string};passport?:{propertyId:string;sourceId:string};conversation?:{propertyId:string;threadId:string};kind?:"DEED_OF_ASSIGNMENT"|"POWER_OF_ATTORNEY"|"SURVEY_PLAN"|"CERTIFICATE_OF_OCCUPANCY"|"DISPUTE_EVIDENCE"|"SALE_EVIDENCE"|"PASSPORT_EVIDENCE"|"CONVERSATION"|"AGREEMENT"|"TENANCY"|"PROPERTY_CLAIM"|"METER_READING"|"UTILITY_BILL"|"SERVICE_CHARGE"|"STAY_PHOTO"|"STAY_RECEIPT"|"MAINTENANCE"|"REPAIR_PHOTO";workspaceId:string;label:string;onFile:(id?:string)=>void}){
- const group=ownership?"ownership":passport?"passport":conversation?"customer":kind==="PROPERTY_CLAIM"?"claim":"agreement";
- const scope=ownership??passport??conversation;
+export function AgreementFile({workspaceId,label,onFile,kind="AGREEMENT",conversation,passport,ownership,deal}:{deal?:{propertyId:string};ownership?:{propertyId:string};passport?:{propertyId:string;sourceId:string};conversation?:{propertyId:string;threadId:string};kind?:"DEED_OF_ASSIGNMENT"|"POWER_OF_ATTORNEY"|"SURVEY_PLAN"|"CERTIFICATE_OF_OCCUPANCY"|"DISPUTE_EVIDENCE"|"SALE_EVIDENCE"|"PASSPORT_EVIDENCE"|"CONVERSATION"|"AGREEMENT"|"TENANCY"|"PROPERTY_CLAIM"|"METER_READING"|"UTILITY_BILL"|"SERVICE_CHARGE"|"STAY_PHOTO"|"STAY_RECEIPT"|"MAINTENANCE"|"REPAIR_PHOTO";workspaceId:string;label:string;onFile:(id?:string)=>void}){
+ const group=deal?"deal":ownership?"ownership":passport?"passport":conversation?"customer":kind==="PROPERTY_CLAIM"?"claim":"agreement";
+ const scope=deal??ownership??passport??conversation;
  const active=useRef<AbortController|null>(null);
  const [file,setFile]=useState<EvidenceFile>();
  const [progress,setProgress]=useState("");

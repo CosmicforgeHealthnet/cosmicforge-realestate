@@ -8,6 +8,9 @@ import 'gateway.dart';
 import 'models.dart';
 import 'portfolio_home.dart';
 import 'session_controller.dart';
+import 'security_proof.dart';
+
+part 'customer_records.dart';
 
 class CustomerInbox extends StatefulWidget {
   const CustomerInbox({
@@ -153,8 +156,8 @@ class _InboxState extends State<CustomerInbox> {
     thread = null;
     records = null;
     page = null;
-    if (!may('support:read') && !may('reviews:read')) {
-      error = 'This membership has no customer conversation or review access.';
+    if (!may('support:read') && !may('reviews:read') && !may('pms:read')) {
+      error = 'This membership has no customer record access.';
       return;
     }
     page = await scoped((s) => api.inboxProperties(s, access!, after: cursor));
@@ -950,8 +953,15 @@ class _InboxState extends State<CustomerInbox> {
     ];
   }
 
+  InboxProperty? operating;
+  void closeRecords() {
+    setState(() => operating = null);
+    properties(after);
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (operating != null) return _CustomerRecords(this, operating!);
     final p = place;
     return ListView(
       controller: scroll,
@@ -1003,14 +1013,37 @@ class _InboxState extends State<CustomerInbox> {
                         final enabled =
                             support ||
                             access!.permits('reviews:read', item.source);
-                        return ListTile(
-                          title: Text(item.label),
-                          subtitle: Text(
-                            enabled ? item.source : 'Customer access required',
-                          ),
-                          enabled: !busy && enabled,
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => list(item, !support),
+                        final operations = access!.permits(
+                          'pms:read',
+                          item.source,
+                        );
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ListTile(
+                              title: Text(item.label),
+                              subtitle: Text(
+                                enabled || operations
+                                    ? item.source
+                                    : 'Customer access required',
+                              ),
+                              enabled: !busy && enabled,
+                              trailing: enabled
+                                  ? const Icon(Icons.chevron_right)
+                                  : null,
+                              onTap: () => list(item, !support),
+                            ),
+                            if (operations)
+                              OutlinedButton.icon(
+                                icon: const Icon(Icons.key_outlined),
+                                label: Text(
+                                  'Customer records for ${item.label}',
+                                ),
+                                onPressed: busy
+                                    ? null
+                                    : () => setState(() => operating = item),
+                              ),
+                          ],
                         );
                       },
                     ),

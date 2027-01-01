@@ -136,3 +136,5 @@ J11 · Personal owner discovery to cancellation. The signed browser uses a separ
 J11 continues after appointment. A separately authenticated manager accepts the request and signs. The owner verifies the quoted package, reviews grants, signs and waits for activation. The owner can propose and reject a change, accept a mutually agreed change and revoke assignments on termination.
 
 J11 / J17. Review a submitted manager report, respond, publish feedback and file a complaint on a prior mandate. Review the additional service amount and accept or reject. Verify that approval leaves zero collection attempts. Dispute the individual fee or authorise a separate checkout if payable.
+
+J08 and J23 follow-up on both clients covers pass issue, return and end, document share and withdrawal, financing visibility and answering a remedy. Settlement and any payment require their own authorised workflow.

@@ -575,6 +575,51 @@ export const fixture=createServer(async (req, res) => {
       return output(200,saved);
     }
     const mailbox=root+"/workspaces/"+home;
+    if(["customer-access","customer-files","financing-statuses","remedies"].includes(path.slice(mailbox.length+1).split("/")[0])&&path.startsWith(mailbox+"/")){
+      assert.equal(auth,"Bearer scope-"+home);
+      const stamp="2026-03-05T13:30:00Z";
+      const base={property_id:uuid(811),record_id:uuid(815),source_domain:"individual-owner",kind:"tenancy"};
+      const [group,key,step]=path.slice(mailbox.length+1).split("/");
+      const r=chatState.holder??={passes:[],files:[],remedy:{...base,id:uuid(9823),title:"Lift service",reason:"SERVICE_FAILED",wanted:"COMPENSATION",
+        statement:"The lift was unavailable",facts_support_it:false,facts:{},state:"ASKED",answer:"",reference:"",answer_by:"2031-02-01T10:00:00Z",version:1,updated_at:stamp,history:[]}};
+      if(req.method==="GET"){
+        if(key){assert.equal(key,r.passes[0].id);return output(200,r.passes[0]);}
+        if(url.searchParams.get("property_id")!==uuid(811))return output(200,{items:r.passes});
+        return output(200,{items:group==="customer-access"?r.passes:group==="customer-files"?r.files:group==="remedies"?[r.remedy]:
+          [{...base,request_id:uuid(9824),status:"MET",updated_at:stamp}]});
+      }
+      assert.ok(req.headers["idempotency-key"]);
+      if(group==="customer-access"&&!key){
+        assert.equal(input.property_id,base.property_id);assert.equal(input.record_id,base.record_id);
+        const {code,...body}=input;
+        r.passes=[{...base,...body,title:"Acacia Court",id:uuid(9821),created_at:stamp,state:"NOT_YET",version:1,has_code:!!code,reset_due:false,history:[]}];
+        return output(201,r.passes[0]);
+      }
+      if(group==="customer-access"){
+        const a=r.passes[0];assert.equal(key,a.id);assert.equal(step,"steps");assert.equal(input.version,a.version);
+        if(input.action==="REVOKE")return output(409,"REPLACEMENT_REQUIRED");
+        a.version++;a.history.push({by:"HOLDER",action:input.action,note:input.note,at:stamp});return output(200,a);
+      }
+      if(group==="customer-files"&&!key){
+        assert.ok(input.media_id);assert.equal(input.property_id,base.property_id);
+        r.files=[{...input,id:uuid(9822),deal:base,reads:0,created_at:stamp}];return output(201,r.files[0]);
+      }
+      if(group==="customer-files"){
+        assert.equal(key,r.files[0].id);assert.equal(step,"withdraw");r.files[0].withdrawn_at=stamp;return output(200,r.files[0]);
+      }
+      assert.equal(group,"remedies");assert.equal(key,r.remedy.id);assert.equal(input.version,r.remedy.version);
+      Object.assign(r.remedy,{version:input.version+1,answer:input.note,state:input.action==="OFFER"?"OFFERED":"REFUSED",amount_minor:input.amount_minor,currency:input.currency});
+      return output(200,r.remedy);
+    }
+    if(path==="/api/v1/media/uploads"||path==="/api/v1/media/"+uuid(9825)+"/complete"){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      assert.ok(req.headers["idempotency-key"]);
+      const media={media_id:uuid(9825),status:"READY",scan_status:"CLEAN"};
+      if(path.endsWith("complete"))return output(200,media);
+      assert.equal(input.access_classification,"DOMAIN_RESTRICTED");
+      assert.equal(input.document_type,"SALE_EVIDENCE");
+      return output(201,{media:{...media,status:"PENDING",scan_status:"PENDING"},upload:{url:"http://127.0.0.1:3106/fixture-transfer",method:"PUT"}});
+    }
     if(path.startsWith(mailbox+"/works-permissions")){
       assert.equal(auth,"Bearer scope-"+home);
       const entry=chatState.works??{id:uuid(824),title:"Acacia Court",tenancy_id:uuid(825),property_id:uuid(811),source_domain:"individual-owner",
