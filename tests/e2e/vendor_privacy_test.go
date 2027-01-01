@@ -96,6 +96,19 @@ func (j *providerJourney) request(token, method, path string, body any, status i
 	return j.checked(r, status)
 }
 
+// lists says that a list shows the record to one person, and to another not.
+func (j *providerJourney) lists(path, id, token string, others ...string) {
+	j.t.Helper()
+	if s := asText(j.request(token, "GET", path, nil, 200)); !strings.Contains(s, id) {
+		j.t.Fatalf("%s does not show %s: %s", path, id, s)
+	}
+	for _, other := range others {
+		if s := asText(j.request(other, "GET", path, nil, 200)); strings.Contains(s, id) {
+			j.t.Fatalf("%s shows %s to somebody else", path, id)
+		}
+	}
+}
+
 func (j *providerJourney) stepUp() {
 	j.t.Helper()
 	path := providerPrefix + "/auth/step-up"

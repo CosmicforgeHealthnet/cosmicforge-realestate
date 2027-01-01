@@ -2,6 +2,8 @@ package e2e
 
 import (
 	"context"
+	"crypto/sha256"
+	"fmt"
 	"net/url"
 	"strings"
 	"testing"
@@ -212,6 +214,11 @@ func TestCustomerConstructionRealProcess(t *testing.T) {
 	p.startAPI(platform.PropertyOperationsService)
 	p.startAPI(platform.ArtisanService)
 	p.restartWorker(platform.ArtisanService)
+	for _, env := range []map[string]string{p.apiEnv[platform.PaymentService], p.env[platform.PaymentService]} {
+		env["PAYMENT_PROVIDER_CONFIG"] = originalInstrumentRefundConfig(p.paystack, env["PAYMENT_PROVIDER_CONFIG"], "test-only-projects")
+	}
+	p.startAPI(platform.PaymentService)
+	p.restartWorker(platform.PaymentService)
 	trades := j.solarRules("ARTISAN")
 	company := j.solarCompany("SITE", j.solarRules("VENDOR"), trades)
 	fitting := company.quoted(trades)
@@ -363,8 +370,10 @@ func TestCustomerConstructionRealProcess(t *testing.T) {
 		}
 	}
 
-	ada.pays(path, works, company)
-	if n := len(ada.list(path + "/charges?works_id=" + idIn(works))); n != 1 {
+	returned := ada.pays(path, works, company, 20000, eve)
+	ada.pays(path, works, company, 50000, nil)
+	eve.call(404, "GET", returned, nil)
+	if n := len(ada.list(path + "/charges?works_id=" + idIn(works))); n != 2 {
 		t.Fatalf("%d payments of the contract", n)
 	}
 	act(200, "/handover", fields{"works_id": works["id"], "version": approved.Version, "digest": approved.Digest})
@@ -441,8 +450,10 @@ func (c solarCompany) supplies(builder, inspector string, plan domainkit.Project
 }
 
 // pays approves one exact payment for the accepted visit, lets the test rail
-// collect it, sets it aside for the artisan and releases it.
-func (s *shopper) pays(path string, works fields, company solarCompany) {
+// collect it and sets it aside for the artisan. Then it is released, or, with
+// a stranger to try first, half of it goes back to the customer; the result is
+// the path of that refund.
+func (s *shopper) pays(path string, works fields, company solarCompany, amount int64, stranger *shopper) string {
 	p, t := s.p, s.p.t
 	t.Helper()
 	query := "?works_id=" + url.QueryEscape(idIn(works))
@@ -455,7 +466,7 @@ func (s *shopper) pays(path string, works fields, company solarCompany) {
 	if visit == nil {
 		t.Fatal("the accepted visit is not payable")
 	}
-	terms := s.call(200, "POST", path+"/charges/terms", fields{"works_id": works["id"], "reference_id": visit["reference_id"], "phase": "MILESTONE", "amount_minor": 50000})
+	terms := s.call(200, "POST", path+"/charges/terms", fields{"works_id": works["id"], "reference_id": visit["reference_id"], "phase": "MILESTONE", "amount_minor": amount})
 	charge := s.call(201, "POST", path+"/charges", terms)
 	if charge["state"] != "APPROVED" {
 		t.Fatalf("charge %v", charge)
@@ -463,8 +474,10 @@ func (s *shopper) pays(path string, works fields, company solarCompany) {
 	at := path + "/charges/" + charge["charge_id"].(string)
 	named := fields{"works_id": works["id"]}
 	// Payment keeps the money of a project only for a person who was checked.
-	s.call(409, "POST", at+"/checkout", named)
-	s.proves()
+	if stranger != nil {
+		s.call(409, "POST", at+"/checkout", named)
+		s.proves()
+	}
 	// Nor before the artisan has agreed to receive exactly this payment.
 	if r := p.as(s.token, "POST", "/api/v1/marketplace"+at+"/checkout", named); r.status != 409 || !strings.Contains(string(r.body), "SELLER_NOT_READY") {
 		t.Fatalf("unconfirmed payment %d %s", r.status, r.body)
@@ -474,10 +487,13 @@ func (s *shopper) pays(path string, works fields, company solarCompany) {
 	waiting := func() fields {
 		t.Helper()
 		found := list(company.request(company.owner, "GET", money+"/payments", nil, 200))
-		if len(found) != 1 || found[0].(fields)["charge_id"] != charge["charge_id"] {
-			t.Fatalf("payments shown to the artisan %v", found)
+		for _, x := range found {
+			if x.(fields)["charge_id"] == charge["charge_id"] {
+				return x.(fields)
+			}
 		}
-		return found[0].(fields)
+		t.Fatalf("payments shown to the artisan %v", found)
+		return nil
 	}
 	asked := waiting()
 	if asked["state"] != "AWAITING_YOU" || asked["amount_minor"] != charge["amount_minor"] {
@@ -519,10 +535,97 @@ func (s *shopper) pays(path string, works fields, company solarCompany) {
 	paid("the funding", func(x fields) bool { return x["funding_confirmed"] == true })
 	s.call(200, "POST", at+"/set-aside", named)
 	paid("money set aside for the artisan", func(x fields) bool { return x["set_aside"] == true })
+	if stranger != nil {
+		return s.takesBack(at, query, ref, amount, stranger)
+	}
 	s.call(200, "POST", at+"/release", named)
 	if b := s.call(200, "GET", path+"/budget", nil); b["paid_minor"] != terms["amount_minor"] {
 		t.Fatalf("budget %v after %v", b, terms)
 	}
+	return ""
+}
+
+// takesBack returns half of a payment that waits for the artisan. People
+// decide it in Payment; the customer follows it and nobody else does. A refund
+// the bank did not take is never shown as money that came back.
+func (s *shopper) takesBack(at, query, ref string, amount int64, stranger *shopper) string {
+	p, t := s.p, s.p.t
+	t.Helper()
+	var business, line string
+	if err := p.paymentDB.Pool.QueryRow(t.Context(), `SELECT q.business_ref,l.line_id::text FROM payment_intents i JOIN locked_quotes q ON q.quote_id=i.locked_quote_id
+ JOIN allocation_snapshots a ON a.intent_id=i.intent_id JOIN allocation_lines l ON l.allocation_id=a.allocation_id WHERE i.intent_id=$1`, ref[len("cf-"):]).Scan(&business, &line); err != nil {
+		t.Fatal(err)
+	}
+	finance := serviceauth.Delegation{ActorDomain: platform.DomainAdmin, ActorID: ids.New()}
+	ask := func(path string, body any) response {
+		return p.signedCall(platform.AdminService, platform.PaymentService, finance, "POST", "/internal/v1/"+path, body, ids.New().String())
+	}
+	admin := func(path string, body any) fields { t.Helper(); return p.checked(ask(path, body), 200) }
+	admin("remedy-policies", fields{"policy_id": p.policyOf(ref), "approval_ref": "test-project-review", "claim_seconds": 3600, "challenge_seconds": 3600, "review_seconds": 3600, "refund_seconds": 3600, "escalation_seconds": 3600,
+		"reserve_extension_seconds": 3600, "notice_seconds": 3600, "cooling_seconds": 60, "dual_above_minor": 1, "allow_uncontested": true, "refund_strategies": []string{"ORIGINAL_INSTRUMENT"}, "evidence_services": []string{string(platform.MarketplaceService)}})
+	// decided is a closed case about a part of the payment and the order to
+	// return it; the refund is only reserved after it.
+	decided := func(part int64) fields {
+		t.Helper()
+		evidence, matter := ids.New(), ids.New()
+		p.checked(p.signedCall(platform.MarketplaceService, platform.PaymentService, serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: s.account}, "POST", "/internal/v1/remedy-evidence", fields{"evidence_id": evidence, "business_ref": business, "reference": "returned:" + matter.String(), "version": "1",
+			"actor_ref": "marketplace:" + s.account.String(), "hash_ref": fmt.Sprintf("%x", sha256.Sum256([]byte(business+":"+matter.String()))), "observed_at": time.Now().Add(-time.Second), "expires_at": time.Now().Add(time.Hour)}, ids.New().String()), 200)
+		authority := "project-refund:" + matter.String()
+		admin("financial-cases", fields{"case_id": matter, "line_id": line, "kind": "REFUND_REVIEW", "contested_minor": part, "claimant_ref": "marketplace:" + s.account.String(), "respondent_ref": "artisan", "authority_ref": authority, "reason_ref": "returned-to-customer", "evidence_ids": []ids.ID{evidence}})
+		admin("financial-case-facts", fields{"case_id": matter, "fact_id": ids.New(), "kind": "REVIEW", "actor_ref": "reviewer", "authority_ref": authority, "reason_ref": "checked", "evidence_ids": []ids.ID{evidence}})
+		admin("financial-case-decisions", fields{"case_id": matter, "fact_id": ids.New(), "kind": "DECISION", "actor_ref": "decision-maker", "authority_ref": authority, "reason_ref": "return-payer", "evidence_ids": []ids.ID{evidence},
+			"outcome": "RETURN_TO_PAYER", "reviewer_ref": "reviewer", "executor_ref": "executor", "approvers": []string{"approver-a", "approver-b"}})
+		order := fields{"case_id": matter, "line_id": line, "amount_minor": part + 1, "destination_strategy": "ORIGINAL_INSTRUMENT", "authority_ref": authority, "approvers": []string{"approver-a", "approver-b"}, "evidence_ids": []ids.ID{evidence}}
+		if r := ask("refunds", order); r.status < 400 || r.status >= 500 {
+			t.Fatalf("more than was decided went back: %d %s", r.status, r.body)
+		}
+		order["amount_minor"] = part
+		return admin("refunds", order)
+	}
+	read := func(path string) fields { t.Helper(); return s.call(200, "GET", path+query, nil) }
+	receipt := func(v fields) fields { return v["receipt"].(fields) }
+
+	first := decided(amount / 2)
+	id := first["refund_id"].(string)
+	path := at + "/refunds/" + id
+	stranger.call(404, "GET", path+query, nil)
+	s.call(404, "GET", at+"/refunds/"+ids.New().String()+query, nil)
+	if v := read(path); v["state"] != "RESERVED" || v["amount_minor"] != float64(amount/2) || v["currency"] != "NGN" || receipt(v)["refunded_minor"] != 0.0 || receipt(v)["refund_pending_minor"] != float64(amount/2) {
+		t.Fatalf("a refund that waits %v", v)
+	}
+	admin("refunds/"+id+"/submit", nil)
+	if v := read(path); v["state"] == "CONFIRMED_REFUNDED" || receipt(v)["refunded_minor"] != 0.0 {
+		t.Fatalf("sending a refund is not its arrival: %v", v)
+	}
+	// The provider may tell it again and again; the money came back once.
+	for range 2 {
+		admin("refunds/"+id+"/resolve", nil)
+		if v := read(path); v["state"] != "CONFIRMED_REFUNDED" || receipt(v)["refunded_minor"] != float64(amount/2) || receipt(v)["refund_pending_minor"] != 0.0 {
+			t.Fatalf("the refund that arrived %v", v)
+		}
+	}
+	for _, secret := range []string{"approver-a", "payer_wallet", "provider_reference", line} {
+		if strings.Contains(asText(read(path)), secret) {
+			t.Fatalf("the customer reads %s", secret)
+		}
+	}
+
+	// The bank refuses the next part.
+	second := decided(amount / 10)["refund_id"].(string)
+	admin("refunds/"+second+"/submit", nil)
+	p.paystack.mu.Lock()
+	for k, x := range p.paystack.refunds {
+		if !x.Confirmed && x.Charge == ref {
+			x.Refused = true
+			p.paystack.refunds[k] = x
+		}
+	}
+	p.paystack.mu.Unlock()
+	_ = ask("refunds/"+second+"/resolve", nil)
+	if v := read(at + "/refunds/" + second); v["state"] == "CONFIRMED_REFUNDED" || receipt(v)["refunded_minor"] != float64(amount/2) {
+		t.Fatalf("a refused refund %v", v)
+	}
+	return path + query
 }
 
 // buyerSpace is a buyer's own place in Property Operations: another address,

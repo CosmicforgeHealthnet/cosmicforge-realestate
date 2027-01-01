@@ -734,7 +734,34 @@ func bookPaidStay(t *testing.T, p *crossEnv, b *bizEnv, email string) (customer 
 	if r := p.as(customer, "GET", "/api/v1/marketplace/listings?date_from="+b.dateFrom+"&date_to="+b.dateTo, nil); !strings.Contains(string(r.body), b.connection.String()) {
 		t.Fatalf("available stay not listed %s", r.body)
 	}
-	q := p.as(customer, "POST", "/api/v1/marketplace/quotes", map[string]any{"listing_id": b.connection, "date_from": b.dateFrom, "date_to": b.dateTo, "adults": 2})
+	// A look at the listing counts once, and its public papers are open.
+	listing, seen := "/api/v1/marketplace/listings/"+b.connection.String(), map[string]any{"view_id": ids.New()}
+	for range 2 {
+		mustStatus(t, p.as("", "POST", listing+"/views", seen), 202)
+	}
+	mustStatus(t, p.as("", "POST", listing+"/views", map[string]any{"view_id": "again"}), 400)
+	mustStatus(t, p.as("", "GET", listing+"/passport", nil), 200)
+	mustStatus(t, p.as("", "GET", "/api/v1/marketplace/listings/"+ids.New().String()+"/passport", nil), 404)
+	// The first booking is given up before it is paid; its room is free again.
+	book := func() response {
+		return p.as(customer, "POST", "/api/v1/marketplace/quotes", map[string]any{"listing_id": b.connection, "date_from": b.dateFrom, "date_to": b.dateTo, "adults": 2})
+	}
+	var dropped checkoutView
+	mustStatus(t, book(), 201).data(t, &dropped)
+	drop := "/api/v1/marketplace/checkouts/" + dropped.ID.String()
+	mustStatus(t, p.as(customer, "POST", drop+"/hold", map[string]any{}), 200)
+	other, _ := p.domainUser(platform.DomainMarketplace, "other-"+email)
+	mustStatus(t, p.as(other, "POST", drop+"/cancel", map[string]any{}), 404)
+	mustStatus(t, p.as(customer, "POST", drop+"/cancel", map[string]any{}), 200).data(t, &dropped)
+	if dropped.State != "CANCELLED" {
+		t.Fatalf("cancelled booking %s", dropped.State)
+	}
+	mustStatus(t, p.as(customer, "POST", drop+"/cancel", map[string]any{}), 409)
+	const checkouts = "/api/v1/marketplace/checkouts"
+	if mine, theirs := p.as(customer, "GET", checkouts, nil), p.as(other, "GET", checkouts, nil); !strings.Contains(string(mine.body), dropped.ID.String()) || strings.Contains(string(theirs.body), dropped.ID.String()) {
+		t.Fatalf("stays of the customer %s and of somebody else %s", mine.body, theirs.body)
+	}
+	q := book()
 	if q.status != 201 {
 		t.Fatalf("canonical quote %d %s", q.status, q.body)
 	}

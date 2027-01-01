@@ -281,7 +281,7 @@ SERVICES = {
             ("POST", "/pos-charges/{id}/release", "actor", "Confirm handover against a funded receipt to release register earnings.", {"payment_id":UUID,"terms_digest":S,"amount_minor":I,"authorize":{"const":True}},200),
             ("GET", "/service-bookings/{id}/payment", "actor", "Review labour, materials, call-out, tax, fees and visit policy.", None, 200),
             ("POST", "/service-bookings/{id}/payment", "actor", "Pay one accepted visit from the delegated Marketplace wallet.", {"payment_id":UUID,"terms_digest":S,"amount_minor":I,"authorize":{"const":True}}, 200),
-            ("POST", "/service-bookings/{id}/payment/schedule", "actor", "Schedule one accepted recurring visit against the buyer's funded wallet pool. No subsequent visits are authorized.", {"payment_id":UUID,"terms_digest":S,"amount_minor":I,"currency":{"const":"NGN"},"pool_id":UUID,"deduct_at":{"type":"string","format":"date-time"},"expires_at":{"type":"string","format":"date-time"},"authorize":{"const":True}}, 200),
+            ("POST", "/service-bookings/{id}/payment/schedule", "actor", "Schedule one accepted recurring visit against the buyer's funded wallet. Payment chooses the pool when pool_id is left out. No subsequent visits are authorized.", {"payment_id":UUID,"terms_digest":S,"amount_minor":I,"currency":{"const":"NGN"},"pool_id":UUID,"deduct_at":{"type":"string","format":"date-time"},"expires_at":{"type":"string","format":"date-time"},"authorize":{"const":True}}, 200),
             ("GET", "/service-period-payments/{id}", "actor", "Review the buyer's payment by its original identifier.", None, 200),
             ("POST", "/service-period-payments/{id}/cancel", "actor", "Cancel an unprocessed service-period approval without cancelling the underlying appointment.", {"booking_id":UUID}, 200),
             ("POST", "/service-bookings/{id}/payment/status", "actor", "Read settlement and reconcile verified visit allocations.", None, 200),
@@ -1530,6 +1530,8 @@ def openapi(domain, cfg):
             op["security"] = []
         if domain == "artisan" and method == "POST" and path == "/onboarding":
             op["responses"]["200"] = {**op["responses"]["201"], "description": "Existing onboarding draft resumed"}
+        if path == "/listings/{id}/reports":
+            op["responses"]["200"] = {**op["responses"]["201"], "description": "The same report within 24 hours: the first one is returned"}
         if domain == "artisan" and method == "POST" and path == "/roles/applications":
             op["responses"]["200"] = {**op["responses"]["201"], "description": "Existing role application retained"}
         if domain == "artisan" and status == 204:
@@ -1720,7 +1722,7 @@ def openapi(domain, cfg):
             if path in ("/combined/packages/{id}/partnership","/combined/transactions/{id}/installation-earnings"):
                 op["requestBody"]["content"]["application/json"]["schema"]["required"]=list(body)
             if path in ("/combined/transactions/{id}/release","/combined/transactions/{id}/installation-review","/service-bookings/{id}/payment/schedule","/service-period-payments/{id}/cancel"):
-                op["requestBody"]["content"]["application/json"]["schema"]["required"] = list(body)
+                op["requestBody"]["content"]["application/json"]["schema"]["required"] = [k for k in body if k != "pool_id"]
             if path.startswith(("/custom-orders","/vendor/custom-orders","/vendor/production-orders")):
                 op["requestBody"]["content"]["application/json"]["schema"]["required"] = [k for k in body if k != "serial"]
             if path.startswith(("/privacy/","/vendor-artisan/privacy/","/vendor-artisan/holds/")) or path in ("/workspaces/{id}/closure-requests","/roles/{id}/withdraw"):
@@ -1768,7 +1770,7 @@ def openapi(domain, cfg):
             if path=="/artisan/jobs/{id}/progress":
                 op["requestBody"]["content"]["application/json"]["schema"]["required"]=list(body)
             if path=="/service-bookings/{id}/evidence" or "/visit/" in path or path.startswith("/artisan/claims/") or path in ("/artisan/manpower/offers", "/artisan/manpower/requests/{id}/quote", "/service-requests", "/service-requests/{id}/accept", "/service-requests/{id}/cancel", "/artisan/job-requests/{id}/assess", "/artisan/job-requests/{id}/decline", "/artisan/job-requests/{id}/withdraw", "/artisan/job-requests/{id}/quotes", "/artisan/services/{id}/slots", "/service-bookings/hold", "/service-bookings/{id}/accept", "/service-bookings/{id}/cancel", "/artisan/services", "/artisan/services/{id}", "/artisan/services/{id}/publish", "/artisan/services/{id}/pause", "/artisan/services/{id}/submit", "/vendor/returns/{id}/replace", "/commerce-checkouts/{id}/replacements", "/vendor/products/{id}/recall", "/vendor/claims/{id}/inspect", "/vendor/claims/{id}/reject", "/vendor/claims/{id}/resolve", "/commerce-checkouts/{id}/release", "/vendor/returns/{id}/request-refund", "/commerce-checkouts/{id}/returns", "/vendor/returns/{id}/authorize", "/vendor/returns/{id}/receive", "/vendor/returns/{id}/inspect", "/commerce-checkouts/{id}/inspection", "/vendor/orders/{id}/shipments", "/vendor/shipments/{id}/cancel", "/vendor/shipments/{id}/pack", "/vendor/pickups/{id}/handover", "/vendor/shipments/{id}/record-proof", "/commerce-checkouts/{id}/pay", "/vendor/orders/{id}/earnings", "/vendor/orders/{id}/confirm", "/vendor/orders/{id}/cancel", "/commerce-checkouts/{id}/prepare-payment", "/commerce-checkouts/{id}/orders", "/commerce-checkouts/{id}/accept", "/commerce-checkouts/{id}/hold", "/commerce-checkouts/{id}/pickup", "/vendor/pickup-windows"):
-                op["requestBody"]["content"]["application/json"]["schema"]["required"] = [k for k in body if k not in ("shift_roster","safety_document_refs","budget_minor","repeat","urgent","shift_ids","follow_up_booking_id","serial","alternatives","add_ons","work")]
+                op["requestBody"]["content"]["application/json"]["schema"]["required"] = [k for k in body if k not in ("shift_roster","safety_document_refs","budget_minor","repeat","urgent","shift_ids","follow_up_booking_id","serial","triage","alternatives","add_ons","work")]
         if path in ("/commerce-checkouts/{id}/returns","/vendor/returns/{id}/receive","/vendor/returns/{id}/authorize","/vendor/returns/{id}/supplier-claim","/vendor/supplier-claims/{id}/respond") and body:
             op["requestBody"]["content"]["application/json"]["schema"]["required"] = [k for k in body if k not in ("collection","serial","collection_action","collection_code","collection_proof_ref")]
         if path=="/commerce-checkouts/{id}/pickup" and body:
@@ -2036,6 +2038,30 @@ def merge_registry(domain, reg, public, internal, folder):
         doc["paths"] = dict(sorted(doc["paths"].items()))
 
 
+# The section of the contract for each first word of a path. Operations that
+# the Marketplace registry owns bring their own.
+MARKETPLACE_TAGS = {word: tag for tag, words in {
+    "Sign-in and account": "auth me personal",
+    "Linked accounts": "account-links link-requests",
+    "Listings and stays": "listings checkouts passports managers",
+    "Catalogue": "catalogue artisans services equipment product-recalls",
+    "Goods orders": "commerce-carts commerce-checkouts saved-items pickup-permits pos-charges goods-schedules",
+    "Made to order": "custom-orders rfqs quotes",
+    "Product warranties": "product-warranties",
+    "Trades and bookings": "service-requests service-bookings service-booking-alerts service-contracts service-period-payments service-warranties occurrences",
+    "Goods with installation": "combined",
+    "Equipment rentals": "rentals",
+    "Professional Services": "professional-services",
+    "Resident work": "resident-visits resident-issues",
+    "Provider conversations": "communications",
+    "Complaints, claims and reviews": "complaints incidents insurance reviews risk",
+    "Comparisons": "comparisons",
+}.items() for word in words.split()}
+
+
+PROFESSIONAL_COMMITS = {(method, "/professional-services/client" + path) for method, path, kind, _ in client_operations.operations() if kind == "Commit"}
+
+
 def marketplace_answers(doc):
     """Gives every Marketplace operation the shape of its answer: that of the
     owning registry, else the one recorded from the real services."""
@@ -2044,6 +2070,10 @@ def marketplace_answers(doc):
         for method, op in item.items():
             short = (method.upper(), path.removeprefix("/api/v1/marketplace"))
             source = PROFESSIONAL.get(("marketplace", *short)) or {}
+            if "tags" not in op:
+                op["tags"] = [MARKETPLACE_TAGS[short[1].split("/")[1]]]
+            if short in PROFESSIONAL_COMMITS:
+                op["description"] = op.get("description", "") + " Requires a step-up within the last ten minutes (POST /auth/step-up)."
             data = source.get("response") or recorded.get(" ".join(short))
             if short[1].startswith("/professional-services/client/charges/{id}/"):
                 data = {"pay": client_operations.CHECKOUT, "sync-payment": client_operations.PAID}.get(short[1].rsplit("/", 1)[1], data)

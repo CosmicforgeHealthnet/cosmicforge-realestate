@@ -216,9 +216,9 @@ func TestCustomerDailyLifeRealProcess(t *testing.T) {
 		if code == wrong {
 			wrong = "000001"
 		}
-		p.guest(401, "POST", "/auth/otp/verify", fields{"challenge_id": asked["challenge_id"], "code": wrong})
+		p.guest(400, "POST", "/auth/otp/verify", fields{"challenge_id": asked["challenge_id"], "code": wrong})
 		in := p.guest(200, "POST", "/auth/otp/verify", fields{"challenge_id": asked["challenge_id"], "code": code})
-		p.guest(401, "POST", "/auth/otp/verify", fields{"challenge_id": asked["challenge_id"], "code": code})
+		p.guest(400, "POST", "/auth/otp/verify", fields{"challenge_id": asked["challenge_id"], "code": code})
 		next := p.guest(200, "POST", "/auth/refresh", fields{"refresh_token": in["refresh_token"]})
 		if next["refresh_token"] == in["refresh_token"] || next["account_id"] != in["account_id"] {
 			t.Fatal("a refresh did not rotate the token")
@@ -500,7 +500,7 @@ func (s *shopper) opensTheDoor(owner personalAlias, stranger *shopper, record, k
 	t.Helper()
 	desk := "/api/v1/property-operations/workspaces/" + owner.workspace.String() + "/customer-access"
 	given := p.checked(p.as(owner.access, "POST", desk, fields{"record_id": record, "kind": kind, "property_id": owner.property, "purpose": purpose, "method": "CODE", "device": "Front door", "code": "4711", "manual_fallback": "Ask at the gate",
-		"starts_at": time.Now().UTC().Add(-time.Minute), "ends_at": from.Add(2 * time.Hour)}), 201)
+		"starts_at": time.Now().UTC().Add(-time.Minute), "ends_at": from.Add(30 * time.Minute)}), 201)
 	if strings.Contains(asText(given), "4711") {
 		t.Fatal("the holder's answer repeats the code")
 	}

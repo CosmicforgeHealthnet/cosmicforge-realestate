@@ -557,6 +557,17 @@ type ProjectPaid struct {
 	Pending    int64  `json:"refund_pending_minor"`
 }
 
+// ProjectRefund is what the customer learns of money that comes back. How
+// the payment was shared out stays between the contractor and Payment.
+type ProjectRefund struct {
+	Refund   ids.ID      `json:"refund_id"`
+	Case     ids.ID      `json:"case_id"`
+	Amount   int64       `json:"amount_minor"`
+	Currency string      `json:"currency"`
+	State    string      `json:"state"`
+	Receipt  ProjectPaid `json:"receipt"`
+}
+
 // ProjectPayingLink is where the customer pays. Coming back from there proves
 // nothing; read the payment.
 type ProjectPayingLink struct {
@@ -959,9 +970,13 @@ func (s *Service) projectPayment(ctx context.Context, c *Call) (ProjectPayment, 
 	return paid(charge, r), err
 }
 
+func progress(r projectcharge.Receipt) ProjectPaid {
+	return ProjectPaid{Collection: r.Collection, Settlement: r.Settlement, Funded: r.Funded, Allocated: r.Allocation != nil, Review: r.Review, Refunded: r.Refunded, Reversed: r.Reversed, Pending: r.Pending}
+}
+
 func paid(c domainkit.ProjectCharge, r projectcharge.Receipt) ProjectPayment {
-	p := paymentOf(c, nil)
-	p.Progress = &ProjectPaid{Collection: r.Collection, Settlement: r.Settlement, Funded: r.Funded, Allocated: r.Allocation != nil, Review: r.Review, Refunded: r.Refunded, Reversed: r.Reversed, Pending: r.Pending}
+	p, now := paymentOf(c, nil), progress(r)
+	p.Progress = &now
 	switch {
 	case r.Review || r.Refunded > 0 || r.Reversed > 0 || r.Pending > 0:
 		p.State = "UNDER_REVIEW"
@@ -994,7 +1009,7 @@ func (s *Service) payCharge(ctx context.Context, c *Call, in ProjectWorksRef, _ 
 	}
 	purse, err := s.Cashier.Purse(ctx, c.Account, "NGN")
 	if err == nil {
-		err = s.vouch(ctx, c.Account, purse)
+		err = s.Vouch(ctx, c.Account, purse)
 	}
 	if err != nil {
 		return ProjectPayment{}, err
@@ -1036,16 +1051,17 @@ func (s *Service) release(ctx context.Context, c *Call, in ProjectWorksRef, _ st
 	return paid(charge, r), err
 }
 
-func (s *Service) projectRefund(ctx context.Context, c *Call) (projectcharge.RefundStatus, error) {
+func (s *Service) projectRefund(ctx context.Context, c *Call) (ProjectRefund, error) {
 	_, charge, err := s.charge(ctx, c, ids.Nil)
 	var id ids.ID
 	if err == nil {
 		id, err = c.ID("refund_id")
 	}
 	if err != nil {
-		return projectcharge.RefundStatus{}, err
+		return ProjectRefund{}, err
 	}
-	return projectcharge.Refund(ctx, s.Payments, charge, id)
+	r, err := projectcharge.Refund(ctx, s.Payments, charge, id)
+	return ProjectRefund{Refund: r.Refund, Case: r.Case, Amount: r.Amount, Currency: r.Currency, State: r.State, Receipt: progress(r.Receipt)}, err
 }
 
 func paidStep[In any](action string) func(context.Context, pgx.Tx, *Call, In, ProjectPayment) (Done[ProjectPayment], error) {

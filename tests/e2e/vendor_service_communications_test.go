@@ -202,6 +202,7 @@ func (j *plumbingJourney) memberGrants(booking string, first, lead plumbingEmplo
 	check(first.token, provider, staff["grant_id"])
 	attempt := j.meetingOutage(booking)
 	client := j.request(j.buyer, "POST", buyer, req, 202)
+	j.lists(buyer, id, j.buyer, j.other)
 	owner := j.request(j.owner, "POST", provider, req, 202)
 	if client["id"] != id || owner["id"] != id || client["grant_id"] == owner["grant_id"] || client["grant_id"] == staff["grant_id"] {
 		t.Fatal("job context not scoped per participant")
@@ -217,6 +218,13 @@ func (j *plumbingJourney) memberGrants(booking string, first, lead plumbingEmplo
 	check(j.buyer, buyer, client["grant_id"])
 	check(j.owner, provider, owner["grant_id"])
 	j.request(j.other, "GET", buyer+"/"+id, nil, 404)
+	// Saying no to calls works while CF Meet is away; saying yes does not.
+	quiet := map[string]any{"grant_id": client["grant_id"], "peer_grant_id": owner["grant_id"], "consent_version": 0, "voice": false, "video": false, "direct_exchange": false}
+	j.request(j.other, "POST", buyer+"/"+id+"/consent", quiet, 404)
+	if v := j.request(j.buyer, "POST", buyer+"/"+id+"/consent", quiet, 200); v == nil {
+		t.Fatal("the refusal of calls was not kept")
+	}
+	j.request(j.buyer, "POST", buyer+"/"+id+"/consent", quiet, 409)
 	revoke := buyer + "/" + id + "/participants/revoke"
 	j.request(j.buyer, "POST", revoke, map[string]any{"grant_id": staff["grant_id"]}, 404)
 	if v := j.request(j.buyer, "POST", revoke, map[string]any{"grant_id": client["grant_id"]}, 202); v["state"] != "REVOKING" {

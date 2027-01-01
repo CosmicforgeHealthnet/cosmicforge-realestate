@@ -1,5 +1,6 @@
 // Package apischema validates request bodies and documents them from the same
 // `schema:"…"` tags: required, enum=A|B, format=name, min=n, max=n, items=n.
+// An embedded struct may say null=name: here that field of it can be null.
 package apischema
 
 import (
@@ -248,6 +249,9 @@ func schema(t reflect.Type, depth int) map[string]any {
 				f := t.Field(i)
 				if f.Anonymous {
 					walk(f.Type)
+					if _, name, ok := strings.Cut(f.Tag.Get("schema"), "null="); ok {
+						props[name].(map[string]any)["nullable"] = true
+					}
 					continue
 				}
 				name := fieldName(f)

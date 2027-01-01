@@ -8,7 +8,7 @@ import (
 // One already accepted visit. A contract count does not grant further authority.
 type PeriodInstruction struct {
 	BookingConsent
-	Pool     ids.ID    `json:"pool_id"`
+	Pool     ids.ID    `json:"pool_id,omitzero"` // Payment takes the funded pool of the wallet when it is left out
 	Due      time.Time `json:"deduct_at"`
 	Expires  time.Time `json:"expires_at"`
 	Currency string    `json:"currency"`

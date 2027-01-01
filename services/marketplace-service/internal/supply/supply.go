@@ -31,8 +31,9 @@ import (
 // ContractVersion is the only accepted Business supply contract version.
 const ContractVersion = "business-supply.v1"
 
-// Capabilities granted to a validated first-party connection.
-var Capabilities = []string{"ARI", "CONTENT", "PROPERTY_MAPPING", "PRODUCT_MAPPING", "RATE_MAPPING", "READBACK", "PAUSE", "WITHDRAW", "POLLING", "RESERVATION_INGEST", "WEBHOOK"}
+// Capabilities granted to a validated first-party connection. Without
+// RESERVATION_CHANGE the hotel refuses a customer's own cancellation.
+var Capabilities = []string{"ARI", "CONTENT", "PROPERTY_MAPPING", "PRODUCT_MAPPING", "RATE_MAPPING", "READBACK", "PAUSE", "WITHDRAW", "POLLING", "RESERVATION_INGEST", "RESERVATION_CHANGE", "WEBHOOK"}
 
 // Connection mirrors distribution.Connection on the Business side.
 type Connection struct {

@@ -14,6 +14,7 @@ import (
 
 type ownerProcurement struct {
 	principal, property ids.ID
+	token               string
 	version             int64
 	request             func(string, string, any) response
 	get                 func(string) response
@@ -68,7 +69,7 @@ func titledOwner(t *testing.T, p *crossEnv, owner string, principal, property id
 		sourceVersion = v.Primary.Version
 		return v.Primary.Status == "VERIFIED" && sourceVersion > 0
 	})
-	return ownerProcurement{principal, property, sourceVersion, request, get, post}
+	return ownerProcurement{principal, property, owner, sourceVersion, request, get, post}
 }
 
 // supplier is a verified seller with one published product in stock.

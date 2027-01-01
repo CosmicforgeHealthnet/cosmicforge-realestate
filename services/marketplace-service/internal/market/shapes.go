@@ -39,7 +39,7 @@ type PropertyPage struct {
 		OrgID *ids.ID `json:"organisation_id"`
 	} `json:"offered_by"`
 	Trust     map[string]any `json:"trust"`
-	Actions   []any          `json:"actions"`
+	Actions   []string       `json:"actions"`
 	Freshness struct {
 		Checked   bool       `json:"checked_with_source"`
 		CheckedAt time.Time  `json:"checked_at"`

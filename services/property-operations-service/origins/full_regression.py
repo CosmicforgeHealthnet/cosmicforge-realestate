@@ -93,6 +93,35 @@ DISTINCT_MANAGER = '''	if st, raw := send("APPLICATION_DECIDE", decide, &approva
 ''' + SAME_MANAGER
 
 
+# The archived agreement ran until 1 January 2027, so these tests stopped
+# passing that day. The same twelve months now start on the first of this
+# month, and an agreement whose term is over is refused before it is signed.
+AGREEMENT_TERM = 'StartsOn: "2026-01-01", EndsOn: "2027-01-01",'
+CURRENT_TERM = 'StartsOn: firstOfMonth(0), EndsOn: firstOfMonth(12),'
+FIRST_OF_MONTH = '''
+func firstOfMonth(months int) string {
+	now := time.Now().UTC()
+	return time.Date(now.Year(), now.Month()+time.Month(months), 1, 0, 0, 0, 0, time.UTC).Format("2006-01-02")
+}
+'''
+AMENDED_TERM = "ends_at::date='2027-07-01'`, assignment)"
+CURRENT_AMENDED_TERM = "ends_at::date=$2::date`, assignment, firstOfMonth(18))"
+ACCEPTANCE = '''		t.Fatal("no assignment before both acceptances")
+	}
+	acc := h.post(o, "/manager-agreements/"+agreement.String()+"/accept", map[string]any{"digest": pm.agreement.Digest})
+	h.expect(acc, 200, "")
+'''
+ENDED = '''		t.Fatal("no assignment before both acceptances")
+	}
+	pm.agreement.EndsOn = firstOfMonth(0)
+	h.expect(h.post(o, "/manager-agreements/"+agreement.String()+"/accept", map[string]any{"digest": pm.agreement.Digest}), 409, "AGREEMENT_ENDED")
+	if pm.agreement.State != "PENDING_SIGNATURES" {
+		t.Fatal("an ended agreement was signed")
+	}
+	pm.agreement.EndsOn = firstOfMonth(12)
+	acc :='''
+
+
 def adapt(origin, name, original):
     text = port.adapt(origin, name, original, None)
     text = passwordless.adapt(origin, name, text)
@@ -101,6 +130,10 @@ def adapt(origin, name, original):
             text = replace(text, '"../../../../', '"../../../../../../', 2)
             text = replace(text, '"../../../notification-service/', '"../../../../../notification-service/')
             text = replace(text, "\treturn routes\n", OWNER_CONTRACT + "\n")
+        if name == "manager_appointments_test.go":
+            text = replace(text, AGREEMENT_TERM, CURRENT_TERM) + FIRST_OF_MONTH
+            text = replace(text, AMENDED_TERM, CURRENT_AMENDED_TERM)
+            text = replace(text, ACCEPTANCE, ENDED + ACCEPTANCE.partition("acc :=")[2])
         if name in {"lifecycle_test.go", "event_compat_test.go", "specpaths_test.go"}:
             text = replace(text, '"../../../../', '"../../../../../../')
     else:

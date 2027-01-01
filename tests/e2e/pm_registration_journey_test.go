@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 )
 
@@ -81,6 +82,11 @@ func TestPMJ01RegistrationVerificationPublicationAndSearchRealProcess(t *testing
 		_, mkt := search()
 		return strings.Contains(mkt, profile)
 	})
+	page := "/api/v1/marketplace/managers/"
+	if r := mustStatus(t, p.as(customer, "GET", page+profile, nil), 200); !strings.Contains(string(r.body), "J01 Lettings") {
+		t.Fatalf("the page of the manager: %s", r.body)
+	}
+	mustStatus(t, p.as(customer, "GET", page+ids.New().String(), nil), 404)
 	mustStatus(t, p.as(tok, "POST", "/api/v1/property-manager/profile/pause", map[string]any{}), 200)
 	if biz, _ := search(); strings.Contains(biz, profile) {
 		t.Fatal("a paused profile is withdrawn from Business search")

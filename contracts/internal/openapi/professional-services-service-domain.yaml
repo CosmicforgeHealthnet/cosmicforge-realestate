@@ -19072,6 +19072,7 @@
                               },
                               "workspace_id": {
                                 "format": "uuid",
+                                "nullable": true,
                                 "type": "string"
                               }
                             },
@@ -19399,6 +19400,7 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
+                          "nullable": true,
                           "type": "string"
                         }
                       },
@@ -19977,6 +19979,7 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
+                          "nullable": true,
                           "type": "string"
                         }
                       },
@@ -20288,6 +20291,7 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
+                          "nullable": true,
                           "type": "string"
                         }
                       },
@@ -20873,6 +20877,7 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
+                          "nullable": true,
                           "type": "string"
                         }
                       },
@@ -21208,6 +21213,7 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
+                          "nullable": true,
                           "type": "string"
                         }
                       },
@@ -21527,6 +21533,7 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
+                          "nullable": true,
                           "type": "string"
                         }
                       },
@@ -21846,6 +21853,7 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
+                          "nullable": true,
                           "type": "string"
                         }
                       },
@@ -22165,6 +22173,7 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
+                          "nullable": true,
                           "type": "string"
                         }
                       },
@@ -22609,6 +22618,7 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
+                          "nullable": true,
                           "type": "string"
                         }
                       },

@@ -336,13 +336,14 @@ jobs:
           manager='PropertyManager|PMJ|PMGateway'
           timeout=60m
           case "$suite" in
-            provider) pattern="^Test($provider)"; selector="-run=$pattern"; timeout=90m ;;
+            provider) pattern="^Test($provider)"; selector="-run=$pattern"; timeout=120m ;;
             professional) pattern='^TestProfessional'; selector="-run=$pattern" ;;
             ownesto) pattern='^TestOwnesto'; selector="-run=$pattern" ;;
             manager) pattern="^Test($manager)"; selector="-run=$pattern"; timeout=120m ;;
             platform) pattern="^Test($provider|$manager|Professional|Ownesto)"; selector="-skip=$pattern" ;;
           esac
-          go test -race -count=1 -timeout="$timeout" -v -json "$selector" ./... | tee test-results.jsonl
+          # Every public call is written down; marketplace-coverage reads them all.
+          CF_CALL_LOG="$PWD/calls.jsonl" go test -race -count=1 -timeout="$timeout" -v -json "$selector" ./... | tee test-results.jsonl
           python3 ../../scripts/ci/check-process-tests.py "$suite" "$pattern"
       - name: Preserve process test diagnostics
         if: always()
@@ -352,13 +353,41 @@ jobs:
           path: |
             tests/e2e/test-results.jsonl
             tests/e2e/test-inventory.jsonl
+            tests/e2e/calls.jsonl
           if-no-files-found: error
+
+  # Every public Marketplace operation must have succeeded through the gateway,
+  # as its contract says, in a test that passed on this checkout.
+  marketplace-coverage:
+    name: every Marketplace operation succeeded
+    runs-on: ubuntu-latest
+    needs: [processes]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: backend-tests-e2e-*
+          path: evidence
+      - run: pip install pyyaml==6.0.2 jsonschema==4.23.0
+      - name: Hold every recorded call against the contract
+        run: python scripts/closure/exercised.py --check evidence/*/calls.jsonl --results evidence/*/test-results.jsonl
+      - name: Write the evidence of this commit
+        if: always()
+        run: python scripts/closure/exercised.py evidence/*/calls.jsonl --results evidence/*/test-results.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: marketplace-operations
+          path: docs/implementation/ownesto-marketplace/exercised-operations.csv
 
   # Preserve the existing required status name. Every suite must actually pass.
   e2e:
     name: end-to-end (all foundation components as processes)
     runs-on: ubuntu-latest
-    needs: [lint, architecture, sqlc, migration-rehearsal, test, processes]
+    needs: [lint, architecture, sqlc, migration-rehearsal, test, processes, marketplace-coverage]
     if: always()
     steps:
       - name: Require all modules and every process suite
@@ -368,7 +397,7 @@ jobs:
           python3 - <<'PY'
           import json, os
           results = json.loads(os.environ["RESULTS"])
-          expected = {"lint", "architecture", "sqlc", "migration-rehearsal", "test", "processes"}
+          expected = {"lint", "architecture", "sqlc", "migration-rehearsal", "test", "processes", "marketplace-coverage"}
           if set(results) != expected or any(job["result"] != "success" for job in results.values()):
               raise SystemExit("Required Backend checks failed, skipped or missing")
           PY

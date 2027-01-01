@@ -12965,7 +12965,10 @@
                               },
                               "workspace_id": {
                                 "format": "uuid",
-                                "type": "string"
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
@@ -13315,7 +13318,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -13933,7 +13939,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -14283,7 +14292,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -14920,7 +14932,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -15286,7 +15301,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -15636,7 +15654,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -15986,7 +16007,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -16336,7 +16360,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -16828,7 +16855,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -30574,7 +30604,10 @@
                               },
                               "workspace_id": {
                                 "format": "uuid",
-                                "type": "string"
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
@@ -30924,7 +30957,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -31542,7 +31578,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -31892,7 +31931,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -32529,7 +32571,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -32895,7 +32940,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -33245,7 +33293,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -33595,7 +33646,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -33945,7 +33999,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -34437,7 +34494,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -48271,7 +48331,10 @@
                               },
                               "workspace_id": {
                                 "format": "uuid",
-                                "type": "string"
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
@@ -48621,7 +48684,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -49239,7 +49305,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -49589,7 +49658,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -50226,7 +50298,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -50592,7 +50667,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -50942,7 +51020,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -51292,7 +51373,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -51642,7 +51726,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -52134,7 +52221,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -65880,7 +65970,10 @@
                               },
                               "workspace_id": {
                                 "format": "uuid",
-                                "type": "string"
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
@@ -66230,7 +66323,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -66848,7 +66944,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -67198,7 +67297,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -67835,7 +67937,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -68201,7 +68306,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -68551,7 +68659,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -68901,7 +69012,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -69251,7 +69365,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
@@ -69743,7 +69860,10 @@
                         },
                         "workspace_id": {
                           "format": "uuid",
-                          "type": "string"
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [

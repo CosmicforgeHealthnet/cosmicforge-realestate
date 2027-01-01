@@ -114,7 +114,7 @@ func get[Out any](path, tag, summary string, fn func(ctx context.Context, c *Cal
 			domainkit.Fail(w, r, err)
 			return
 		}
-		domainkit.Data(w, http.StatusOK, out)
+		domainkit.Data(w, http.StatusOK, apischema.Filled(out))
 	}, opts...)
 }
 
@@ -171,7 +171,7 @@ func remote[In, Mid, Out any](s *Service, method, path, tag, summary string, bef
 			return err
 		}, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 			d, err := fn(ctx, tx, c, v, mid)
-			return domainkit.Change{Status: status, Body: d.Body, Audit: d.Audit, Events: d.Events}, err
+			return domainkit.Change{Status: status, Body: apischema.Filled(d.Body), Audit: d.Audit, Events: d.Events}, err
 		})
 	}
 	return rt

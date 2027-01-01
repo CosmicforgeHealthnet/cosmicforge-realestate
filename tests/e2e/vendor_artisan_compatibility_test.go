@@ -1359,6 +1359,9 @@ func TestVendorArtisanPublicRouteCompatibility(t *testing.T) {
 						}
 						t.Fatal("buyer lost accepted product claim after retirement")
 					}
+					eventually(t, 60*time.Second, "the buyer's list of recalls shows it", func() bool {
+						return bytes.Contains(call("GET", "/api/v1/marketplace/product-recalls", customer, nil, "", 200).body, []byte(`"items":[{`))
+					})
 					eventually(t, 60*time.Second, "buyer sees recall and retains claim", func() bool {
 						record := call("GET", current+"/orders", customer, nil, "", 200)
 						return bytes.Contains(record.body, []byte(`"recall_state":"RECALLED"`)) && bytes.Contains(record.body, []byte("Repair agreed"))

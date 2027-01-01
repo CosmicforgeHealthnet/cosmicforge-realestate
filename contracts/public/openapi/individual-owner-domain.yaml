@@ -13511,6 +13511,8 @@ components:
           type:
             - string
             - "null"
+        can_appeal:
+          type: boolean
         created_at:
           format: date-time
           type: string
@@ -13544,6 +13546,8 @@ components:
         booking_id:
           format: uuid
           type: string
+        can_review:
+          type: boolean
         command_id:
           format: uuid
           type: string
@@ -13560,6 +13564,8 @@ components:
           type: string
         version:
           type: integer
+        visit_state:
+          type: string
       required:
         - version
         - command_id

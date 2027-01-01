@@ -5007,9 +5007,9 @@
      "files": {
       "items": {
        "format": "uuid",
-       "maxLength": 5,
        "type": "string"
       },
+      "maxItems": 5,
       "type": "array"
      },
      "record_id": {
@@ -5893,9 +5893,9 @@
      "files": {
       "items": {
        "format": "uuid",
-       "maxLength": 5,
        "type": "string"
       },
+      "maxItems": 5,
       "type": "array"
      },
      "text": {
@@ -31918,7 +31918,7 @@
     "properties": {
      "actions": {
       "items": {
-       "type": "object"
+       "type": "string"
       },
       "type": "array"
      },

@@ -110,6 +110,15 @@ func TestScheduledPeriod(t *testing.T) {
 			t.Fatal("scheduled", v, e)
 		}
 	}
+	// The customer names no pool: the one with the money is used, and a repeat
+	// is the same approval.
+	_, plain := makePeriod()
+	plain.Pool, plain.Due = ids.Nil, time.Now().Add(5*time.Minute)
+	for range 2 {
+		if v, e := f.l.ApprovePeriod(user, plain); e != nil || v.Pool != f.cfg.PoolID || v.State != "SCHEDULED" {
+			t.Fatal("pool of the wallet", v, e)
+		}
+	}
 	bad = in
 	bad.Due = bad.Due.Add(time.Second)
 	if _, e = f.l.ApprovePeriod(user, bad); e == nil {

@@ -112,6 +112,7 @@ func (a aftercare) purchase() *solarPurchase {
 	c := &solarPurchase{providerJourney: a.providerJourney, buyer: a.buyer, other: a.stranger, id: id, digest: q["digest"].(string), version: 2, amount: 101000}
 	c.holdKits(true)
 	c.buy(a.shop)
+	a.request(a.buyer, "DELETE", buyerPrefix+"/commerce-carts/"+line.(string), map[string]any{}, 200)
 	return c
 }
 
@@ -340,6 +341,7 @@ func (a aftercare) installationStopped() {
 	root := providerPrefix + "/combined/packages"
 	id := a.request(a.owner, "POST", root, map[string]any{"workspace_id": a.workspace, "goods": map[string]any{"product_id": v.product, "product_version": 1, "variant_id": v.sku, "quantity": "2", "unit": "PIECE"}, "service_id": v.service, "service_version": 1, "name": "Pair with installation", "cancellation_terms": "Cancel together before payment."}, 201)["id"].(string)
 	a.request(a.owner, "POST", root+"/"+id+"/publish", map[string]int{"version": 1}, 200)
+	a.lists(buyerPrefix+"/combined/packages", id, a.buyer)
 	slot := a.request(a.owner, "POST", providerPrefix+"/artisan/services/"+v.service+"/slots", map[string]any{"version": 1, "starts_at": time.Now().UTC().Add(4 * time.Hour), "time_zone": "Africa/Lagos", "region": "NG-LA"}, 201)["id"]
 	made := a.request(a.buyer, "POST", buyerPrefix+"/combined/quotes", map[string]any{"package_id": id, "package_version": 1, "slot_id": slot, "property_type": "RESIDENTIAL"}, 201)
 	q := made["quote"].(map[string]any)

@@ -183,7 +183,8 @@ func (s *shopper) runsTheHome(home managedListing, owner personalAlias, tenancy,
 	m := p.checked(p.as(home.tok, "GET", work, nil), 200)
 	p.checked(p.ifMatch(home.tok, "PATCH", work, versionOf(m), fields{"priority": "HIGH", "responsibility": "SHARED"}), 200)
 	p.ownerCommand(home.tok, "/maintenance/"+repair+"/request-quotes", fields{"sourcing": "SELF_SOURCED"})
-	m = p.checked(p.as(home.tok, "POST", work+"/quotes", fields{"provider_display_name": "The plumber next door", "scope": "Replace the bath seal", "amount_minor": 10000, "currency": "NGN"}), 201)
+	paper := p.platformEnv.upload(t, home.tok, "DOCUMENT", "application/pdf", "DEED_OF_ASSIGNMENT", pdf("quote"))
+	m = p.checked(p.as(home.tok, "POST", work+"/quotes", fields{"provider_display_name": "The plumber next door", "scope": "Replace the bath seal", "amount_minor": 10000, "evidence_media_ids": []ids.ID{paper}}), 201)
 	quote := m["quotes"].([]any)[0].(fields)
 	offer := func(part int) {
 		t.Helper()
@@ -201,7 +202,8 @@ func (s *shopper) runsTheHome(home managedListing, owner personalAlias, tenancy,
 	s.call(409, "POST", share, fields{"decision": "ACCEPTED", "digest": first["digest"]})
 	next := s.call(200, "GET", share, nil)
 	stranger.call(404, "POST", share, fields{"decision": "ACCEPTED", "digest": next["digest"]})
-	if v := s.call(200, "POST", share, fields{"decision": "ACCEPTED", "digest": next["digest"]}); v["state"] != "ACCEPTED" || v["resident_minor"] != 3000.0 {
+	s.call(200, "POST", share, fields{"decision": "ACCEPTED", "digest": next["digest"]})
+	if v := s.call(200, "GET", share, nil); v["state"] != "ACCEPTED" || v["resident_minor"] != 3000.0 {
 		t.Fatalf("the agreed share %v", v)
 	}
 

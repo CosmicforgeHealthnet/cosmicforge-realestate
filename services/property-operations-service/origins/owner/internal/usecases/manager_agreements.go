@@ -357,9 +357,15 @@ func (s *Service) AcceptManagerAgreementPre(ctx context.Context, subj authz.Subj
 	if err := schema.Validate(in); err != nil {
 		return manager.Agreement{}, manager.Appointment{}, err
 	}
-	_, a, err := s.ownerAgreement(ctx, subj, id)
+	known, a, err := s.ownerAgreement(ctx, subj, id)
 	if err != nil {
 		return manager.Agreement{}, a, err
+	}
+	// Nobody signs a term that is over: no manager could be assigned for it.
+	if known.State != "SIGNED" && known.State != "ACTIVE" {
+		if ends, err := time.Parse("2006-01-02", known.EndsOn); err == nil && !ends.After(s.now()) {
+			return manager.Agreement{}, a, errAgreementEnded()
+		}
 	}
 	for _, it := range a.Quote.Scope {
 		d, err := s.authorize(ctx, subj, authz.Do(authz.CapManagerAssign), it.PropertyID)
@@ -372,6 +378,10 @@ func (s *Service) AcceptManagerAgreementPre(ctx context.Context, subj authz.Subj
 	}
 	g, err := s.Managers.AcceptAgreement(ctx, id, in.Digest, "owner-agreement:"+key)
 	return g, a, pmError(err)
+}
+
+func errAgreementEnded() error {
+	return conflict("AGREEMENT_ENDED", "The agreed term is already over. Ask the manager for a new agreement.")
 }
 
 // roleForService maps a PM package service to the owner role matrix.
@@ -444,6 +454,9 @@ func (s *Service) AcceptManagerAgreementTx(ctx context.Context, subj authz.Subje
 			}
 			if !isNoRows(err) {
 				return err
+			}
+			if !ends.After(starts) {
+				return errAgreementEnded()
 			}
 			if _, err = s.requireMutable(ctx, it.PropertyID); err != nil {
 				return err

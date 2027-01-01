@@ -15,6 +15,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/apischema"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/database"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
@@ -72,7 +73,7 @@ func (s *Service) reply(w http.ResponseWriter, r *http.Request, v any, err error
 		domainkit.Fail(w, r, err)
 		return
 	}
-	domainkit.Data(w, http.StatusOK, v)
+	domainkit.Data(w, http.StatusOK, apischema.Filled(v))
 }
 
 // call reads or changes something at Property Operations for a customer. A

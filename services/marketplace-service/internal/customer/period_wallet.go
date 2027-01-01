@@ -33,7 +33,7 @@ func (s *svc) approvePeriod(w http.ResponseWriter, r *http.Request) {
 		if e != nil {
 			return e
 		}
-		if d.Model != domainkit.ServicePeriod || input.Pool.ValidateV7() != nil || input.Currency != "NGN" || !input.Expires.After(input.Due) || !input.Due.After(s.rt.Now()) {
+		if d.Model != domainkit.ServicePeriod || !input.Pool.IsZero() && input.Pool.ValidateV7() != nil || input.Currency != "NGN" || !input.Expires.After(input.Due) || !input.Due.After(s.rt.Now()) {
 			return checkoutChanged()
 		}
 		t, e := s.visitTerms(ctx, d)
@@ -44,6 +44,15 @@ func (s *svc) approvePeriod(w http.ResponseWriter, r *http.Request) {
 		if t.BookingConsent != input.BookingConsent || input.Expires.After(t.Expires) || t.Policy.Custody {
 			return checkoutChanged()
 		}
+		// Payment spends a wallet only for somebody whose identity was checked.
+		buyer := domainkit.ActorID(ctx)
+		purse, e := s.Purse(ctx, buyer, input.Currency)
+		if e != nil {
+			return e
+		}
+		if e = s.places.Vouch(ctx, buyer, purse); e != nil {
+			return e
+		}
 		wallet, _, e := s.lockBookingPayment(ctx, t)
 		if e != nil {
 			return e
@@ -53,7 +62,7 @@ func (s *svc) approvePeriod(w http.ResponseWriter, r *http.Request) {
 		if e != nil {
 			return httpx.ToAppError(e)
 		}
-		if !validPeriodReceipt(out, input.Payment) || out.Booking != id || out.Amount != input.Amount || out.Terms != input.Terms || out.Pool != input.Pool || !out.Due.Equal(input.Due.Truncate(time.Microsecond)) || !out.Expires.Equal(input.Expires.Truncate(time.Microsecond)) {
+		if !validPeriodReceipt(out, input.Payment) || out.Booking != id || out.Amount != input.Amount || out.Terms != input.Terms || out.Pool.IsZero() || !input.Pool.IsZero() && out.Pool != input.Pool || !out.Due.Equal(input.Due.Truncate(time.Microsecond)) || !out.Expires.Equal(input.Expires.Truncate(time.Microsecond)) {
 			return checkoutChanged()
 		}
 		return nil

@@ -15,6 +15,7 @@ type testOriginalRefund struct {
 	Currency  string `json:"currency"`
 	Note      string `json:"merchant_note"`
 	Confirmed bool   `json:"-"`
+	Refused   bool   `json:"-"` // the bank of the payer did not take it
 }
 
 // Called with the test rail locked. A submit receipt is provisional. The
@@ -57,7 +58,7 @@ func (d *paystackDouble) serveOriginalRefund(w http.ResponseWriter, r *http.Requ
 			w.WriteHeader(http.StatusNotFound)
 			return true
 		}
-		entry.Confirmed = true
+		entry.Confirmed = !entry.Refused
 	default:
 		return false
 	}
@@ -66,6 +67,8 @@ func (d *paystackDouble) serveOriginalRefund(w http.ResponseWriter, r *http.Requ
 	state := "pending"
 	if entry.Confirmed {
 		state = "processed"
+	} else if entry.Refused && r.Method == "GET" {
+		state = "failed"
 	}
 	reply(map[string]any{"id": number, "integration": d.merchant, "domain": "test", "currency": entry.Currency, "amount": entry.Amount, "merchant_note": entry.Note, "status": state, "transaction": map[string]string{"reference": entry.Charge}})
 	return true

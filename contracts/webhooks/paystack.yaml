@@ -4300,7 +4300,6 @@
           "terms_digest",
           "amount_minor",
           "authorize",
-          "pool_id",
           "deduct_at",
           "expires_at",
           "currency",

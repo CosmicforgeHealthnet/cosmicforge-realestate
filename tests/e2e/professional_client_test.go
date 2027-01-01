@@ -87,6 +87,17 @@ func TestProfessionalClientMattersRealProcess(t *testing.T) {
 		t.Fatalf("request %v", s)
 	}
 	home := ids.New().String()
+	shop := &member{p: p, base: "/api/v1/marketplace/professional-services"}
+	if o := shop.ok("GET", "/offerings/"+offering, nil); !strings.Contains(asText(o), service) {
+		t.Fatalf("offering %v", o)
+	}
+	shop.refused(404, "", "GET", "/offerings/"+ids.New().String(), nil)
+	if e := buyer.ok("GET", "/"+first.id.String()+"/eligibility?service="+service+"&jurisdiction=NG-LA", nil); e["eligible"] != true || e["service"] != service {
+		t.Fatalf("eligibility %v", e)
+	}
+	if e := buyer.ok("GET", "/"+first.id.String()+"/eligibility?service=LEGAL_REVIEW&jurisdiction=NG-LA", nil); e["eligible"] != false {
+		t.Fatalf("an inspector may give legal advice: %v", e)
+	}
 	r = buyer.request(offering, service, "BUYER", fields{"property_ref": home})
 	told := first.ok("POST", "/requests/"+r+"/conflicts", fields{"statement": "I searched my records and asked my colleagues about this matter.", "interests": []fields{{"code": "PRIOR_WORK", "detail": "I advised the seller's bank in 2020."}}})
 	yes := fields{"digest": told["digest"], "name": "Chidi Buyer"}
@@ -154,6 +165,11 @@ func TestProfessionalClientMattersRealProcess(t *testing.T) {
 	if r := buyer.do("POST", "/evidence/"+closed+"/download", look); r.status < 400 {
 		t.Fatal("the client opened a working note")
 	}
+	// Only what was shared with the client is listed.
+	stranger.refused(404, "MANDATE_NOT_FOUND", "GET", at+"/evidence", nil)
+	if files := list(buyer.ok("GET", at+"/evidence", nil)); len(files) != 1 || idIn(files[0].(fields)) != paper {
+		t.Fatalf("documents of the client %v", files)
+	}
 	photo := first.attach(m, "PHOTO", "Roof")
 	report := first.report(m, "GENERAL_REPORT", service, nil, photo)
 	rep := "/reports/" + idIn(report)
@@ -184,12 +200,28 @@ func TestProfessionalClientMattersRealProcess(t *testing.T) {
 	}
 	stranger.refused(404, "CONVERSATION_NOT_FOUND", "POST", room+"/consent", fields{"messages": true})
 	buyer.ok("POST", room+"/consent", fields{"messages": true, "voice": true})
+	stranger.refused(404, "CONVERSATION_NOT_FOUND", "GET", room, nil)
+	if c := buyer.ok("GET", room, nil); idIn(c) != idIn(talk) {
+		t.Fatalf("conversation %v", c)
+	}
 	stranger.refused(404, "CONVERSATION_NOT_FOUND", "POST", room+"/leave", nil)
 	buyer.ok("POST", room+"/leave", nil)
 
 	// Paid outside the platform: the professional's word is not enough.
-	_, charge := first.invoice(m, 1000000)
+	invoice, charge := first.invoice(m, 1000000)
 	bill := "/charges/" + idIn(charge)
+	stranger.refused(404, "", "GET", "/invoices/"+invoice, nil)
+	stranger.refused(404, "", "GET", bill, nil)
+	stranger.refused(404, "MANDATE_NOT_FOUND", "GET", at+"/invoices", nil)
+	if v := buyer.ok("GET", "/invoices/"+invoice, nil); idIn(v) != invoice {
+		t.Fatalf("invoice %v", v)
+	}
+	if v := buyer.ok("GET", bill, nil); v["digest"] != charge["digest"] {
+		t.Fatalf("charge %v", v)
+	}
+	if v := list(buyer.ok("GET", at+"/invoices", nil)); len(v) != 1 || idIn(v[0].(fields)) != invoice {
+		t.Fatalf("invoices %v", v)
+	}
 	receipt := p.upload(first.token, "DOCUMENT", "transfer.pdf", "application/pdf", pdf("transfer"), fields{"document_type": "PROFESSIONAL_EVIDENCE"})
 	paid := first.ok("POST", bill+"/external-payments", fields{"amount_minor": 1000000, "currency": "NGN", "method": "BANK_TRANSFER", "reference": "TRF-77", "paid_on": onDay(0), "media_id": receipt})
 	confirm := fields{"version": paid["version"], "approve": true}
@@ -289,6 +321,16 @@ func TestProfessionalClientMattersRealProcess(t *testing.T) {
 	buyer.ok("POST", "/portfolio-requests/"+shown+"/answer", fields{"allow": true})
 	second.ok("POST", "/learning/portfolio/"+shown+"/publish", fields{"show": true})
 	buyer.ok("POST", "/portfolio-requests/"+shown+"/answer", fields{"allow": false, "reason": "I sold the house."})
+
+	// A bill of quantities is approved as it stands, by its client alone.
+	costs := p.expert("costs@inspect.cross")
+	costs.qualify("QUANTITY_SURVEYOR")
+	priced := buyer.hires(costs, costs.publish("QUANTITY_SURVEYING"), "QUANTITY_SURVEYING", "BUYER", fields{"property_ref": home})
+	costs.budgets(buyer, priced)
+	stranger.refused(404, "MANDATE_NOT_FOUND", "GET", "/mandates/"+priced+"/approvals", nil)
+	settled := list(buyer.ok("GET", "/mandates/"+priced+"/approvals", nil))[0].(fields)
+	stranger.refused(404, "", "POST", "/approvals/"+idIn(settled)+"/decide", fields{"digest": settled["digest"], "approve": false})
+	buyer.refused(409, "", "POST", "/approvals/"+idIn(settled)+"/decide", fields{"digest": settled["digest"], "approve": false})
 
 	// A copy of one's own data, and nobody else's.
 	for _, section := range []string{"REQUESTS", "MANDATES", "REPORTS", "DOCUMENTS", "CHARGES", "COMPLAINTS", "REVIEWS"} {

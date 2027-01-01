@@ -32,6 +32,9 @@ func exerciseBookingConsent(t *testing.T, pos bool, model string, scheduled ...b
 	var receipt domainkit.PeriodReceipt
 	pool := ids.New()
 	var schedules int
+	var purse map[string]any
+	var vouched bool
+	holder, check := ids.New(), ids.New()
 
 	id, policy, wallet, intent, allocation := ids.New(), ids.New(), ids.New(), ids.New(), ids.New()
 	now := time.Now().UTC().Truncate(time.Microsecond).Add(123 * time.Nanosecond)
@@ -114,9 +117,18 @@ func exerciseBookingConsent(t *testing.T, pos bool, model string, scheduled ...b
 			if b["account_id"] != buyer.String() {
 				t.Error("wrong payer")
 			}
-			b["wallet_id"] = wallet
+			b["wallet_id"], b["identity_id"] = wallet, holder
 			b["state"] = "ACTIVE"
+			purse = b
 			reply(b)
+		case "/internal/v1/wallets/" + wallet.String() + "/profile":
+			reply(map[string]any{"canonical_party_ref": "marketplace:" + buyer.String(), "wallet": purse})
+		case "/internal/v1/financial-attestations":
+			if b["verification_id"] != check.String() || b["financial_identity_id"] != holder.String() {
+				t.Error("vouched for somebody else", b)
+			}
+			vouched = true
+			reply(map[string]any{"state": "ATTESTED"})
 		case "/internal/v1/locked-quotes":
 			if b["business_ref"] != business || b["agreement_version"] != agreement || b["amount_minor"] != 51000.0 {
 				t.Errorf("quote mismatch %v", b)
@@ -124,7 +136,7 @@ func exerciseBookingConsent(t *testing.T, pos bool, model string, scheduled ...b
 			locked = b
 			reply(b)
 		case "/internal/v1/period-wallet-approvals":
-			if !authorized || b["booking_id"] != booking.String() || b["wallet_id"] != wallet.String() || b["payment_id"] != id.String() || b["pool_id"] != pool.String() || b["terms_digest"] != locked["quote_version"] || b["authorize"] != true {
+			if !vouched || !authorized || b["booking_id"] != booking.String() || b["wallet_id"] != wallet.String() || b["payment_id"] != id.String() || b["pool_id"] != pool.String() || b["terms_digest"] != locked["quote_version"] || b["authorize"] != true {
 				t.Error("wrong schedule", b)
 			}
 			schedules++
@@ -200,7 +212,7 @@ func exerciseBookingConsent(t *testing.T, pos bool, model string, scheduled ...b
 			}
 			return c
 		}
-		return customer.NewWith(rt, customer.Deps{Supply: &supply.Service{Pool: rt.Pool, TTL: time.Hour}, Artisans: client(platform.ArtisanService), Payment: client(platform.PaymentService), LegalEntity: "cosmicforge-ng"})
+		return customer.NewWith(rt, customer.Deps{Supply: &supply.Service{Pool: rt.Pool, TTL: time.Hour}, Artisans: client(platform.ArtisanService), Payment: client(platform.PaymentService), Verification: client(platform.VerificationService), LegalEntity: "cosmicforge-ng"})
 	})
 	mu.Lock()
 	buyer = k.Account("booking-buyer@example.test")
@@ -235,6 +247,13 @@ func exerciseBookingConsent(t *testing.T, pos bool, model string, scheduled ...b
 		bad = cmd
 		bad.Expires = now.Add(2 * time.Hour)
 		expect(k.Actor(buyer, "POST", path+"/schedule", ids.New().String(), bad), 409)
+		// Nobody's wallet is spent before somebody was checked.
+		if r := k.Actor(buyer, "POST", path+"/schedule", ids.New().String(), cmd); r.Status != 409 || !strings.Contains(string(r.Raw), "IDENTITY_CHECK_REQUIRED") {
+			t.Fatalf("an unknown customer scheduled a payment: %d %s", r.Status, r.Raw)
+		}
+		if _, e := k.RT.Pool.Exec(t.Context(), `INSERT INTO market_trust_items(id,account_id,kind,title,basis,state,verification_id,expires_at) VALUES($1,$2,'IDENTITY','Passport','VERIFIED','VERIFIED',$3,now()+interval '1 day')`, ids.New(), buyer, check); e != nil {
+			t.Fatal(e)
+		}
 		for range 2 {
 			if d := expect(k.Actor(buyer, "POST", path+"/schedule", key, cmd), 200); d["state"] != "SCHEDULED" {
 				t.Fatal(d)

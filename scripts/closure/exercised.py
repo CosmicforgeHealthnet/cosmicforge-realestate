@@ -167,6 +167,31 @@ def evidence(ops, excluded):
     return out.getvalue()
 
 
+def unsound(contract, ops):
+    """What the contract itself must never have."""
+    seen = collections.defaultdict(list)
+    for name, op in ops.items():
+        seen[op.spec.get("operationId")].append(name)
+        if not op.spec.get("tags"):
+            yield f"{name}: has no tag"
+        for status in op.success - {204}:
+            shape = (op.schema(status) or {}).get("properties", {}).get("data", {})
+            if shape in ({}, {"type": "object"}):
+                yield f"{name}: its answer {status} is not described"
+    for key, named in seen.items():
+        if not key or len(named) > 1:
+            yield f"operationId {key} stands for {', '.join(named)}"
+
+
+def lost(ops, excluded):
+    """Where the committed evidence says something else than these tests do."""
+    written = {r["operation"]: r["disposition"] for r in csv.DictReader(OUT.open())} if OUT.exists() else {}
+    now = {r["operation"]: r["disposition"] for r in csv.DictReader(io.StringIO(evidence(ops, excluded)))}
+    for name in sorted(written.keys() | now.keys()):
+        if written.get(name) != now.get(name):
+            yield f"{name}: the committed evidence says {written.get(name)}, these tests say {now.get(name)}"
+
+
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("logs", nargs="+")
@@ -194,6 +219,8 @@ def main():
     errors += [f"{n}: no success through the gateway" for n in sorted(missing)]
     if a.problems or a.check:
         errors += [f"{n}: {p} ({t})" for n, ps in sorted(wrong.items()) for p, t in ps.items()]
+    if a.check:
+        errors += [*unsound(contract, ops), *lost(ops, excluded)]
     print("\n".join(errors))
     if a.check:
         sys.exit(bool(errors))

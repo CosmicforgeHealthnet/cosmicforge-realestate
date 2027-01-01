@@ -946,12 +946,25 @@ type actionInput struct {
 // guest reference is this Marketplace's authenticated customer (a short-
 // lived, versioned assertion Business requires before front-desk staff may
 // link the reference to a canonical guest at arrival).
+//
+// The assertion is about the customer and the property, not about the booking.
+// Everything in it follows from its minute, so that a second booking in the same
+// minute repeats it. When another booking asserted a later minute
+// meanwhile, the current minute is asserted once more.
 func (s *svc) assertGuest(ctx context.Context, c Checkout) error {
-	now := time.Now().UTC()
-	version := now.Unix() / 60
-	return s.rt.CallBusiness(ctx, c.OrganisationID, http.MethodPost, "/guest-assertions", "mkt-assert:"+c.ID.String()+":"+itoa(version), map[string]any{
-		"organisation_id": c.OrganisationID, "connection_id": c.ConnectionID, "property_id": c.PropertyID, "source_reference": "marketplace-customer:" + c.AccountID.String(),
-		"source_version": version, "state": "ACTIVE", "expires_at": now.Add(23 * time.Hour), "evidence_reference": "marketplace-authenticated-account:" + c.AccountID.String()}, nil)
+	assert := func() error {
+		minute := time.Now().UTC().Truncate(time.Minute)
+		version := minute.Unix() / 60
+		return s.rt.CallBusiness(ctx, c.OrganisationID, http.MethodPost, "/guest-assertions", "mkt-assert:"+c.ID.String()+":"+itoa(version), map[string]any{
+			"organisation_id": c.OrganisationID, "connection_id": c.ConnectionID, "property_id": c.PropertyID, "source_reference": "marketplace-customer:" + c.AccountID.String(),
+			"source_version": version, "state": "ACTIVE", "expires_at": minute.Add(23 * time.Hour), "evidence_reference": "marketplace-authenticated-account:" + c.AccountID.String()}, nil)
+	}
+	err := assert()
+	var ae *apperrors.Error
+	if errors.As(err, &ae) && ae.Code == "GUEST_SOURCE_VERSION" {
+		return assert()
+	}
+	return err
 }
 
 // hold creates the canonical HOLD reservation from the accepted quote.

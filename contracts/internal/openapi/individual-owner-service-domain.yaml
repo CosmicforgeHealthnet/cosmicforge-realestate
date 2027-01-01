@@ -5572,6 +5572,11 @@ components:
           type: boolean
         refunded_minor:
           type: integer
+        released_minor:
+          description: Deposit amount released by the source, separate from a rent refund
+          type:
+            - integer
+            - "null"
         settled_minor:
           description: Paid (rent) or funded (deposit) minor units, as read back from payment-service
           type: integer

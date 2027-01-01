@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"testing"
+	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
@@ -136,7 +137,7 @@ func TestMarketplaceBusinessSupplyContractRealProcess(t *testing.T) {
 	if r = call(platform.BusinessOperationsService, org, "POST", "/internal/v1/business-supply/commands", c2, "content:v2:0002"); r.status != 200 {
 		t.Fatalf("v2 %d %s", r.status, r.body)
 	}
-	ari, _ := command("ARI", 1, map[string]any{"product_id": ids.New(), "days": []map[string]any{{"date": "2027-01-10", "available": 3, "rate_minor": 8500000, "currency": "NGN"}}}, "ari:v1:0001")
+	ari, _ := command("ARI", 1, map[string]any{"product_id": ids.New(), "days": []map[string]any{{"date": time.Now().UTC().AddDate(0, 0, 10).Format(time.DateOnly), "available": 3, "rate_minor": 8500000, "currency": "NGN"}}}, "ari:v1:0001")
 	r = call(platform.BusinessOperationsService, org, "POST", "/internal/v1/business-supply/commands", ari, "ari:v1:0001")
 	var aAri ack
 	r.data(t, &aAri)

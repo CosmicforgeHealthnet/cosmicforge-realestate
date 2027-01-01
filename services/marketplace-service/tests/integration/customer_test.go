@@ -101,6 +101,7 @@ func TestMarketplaceCustomerDiscoveryCheckoutPaymentReviewAndFunnel(t *testing.T
 	cust := k.Account("ada@customer.test")
 	reservation, quoteID := ids.New(), ids.Nil
 	state, completed := "HOLD", false
+	var asserted []map[string]any
 	var mu sync.Mutex
 	k.Business.Reply = func(c domaintest.Call) (int, any) {
 		mu.Lock()
@@ -126,6 +127,10 @@ func TestMarketplaceCustomerDiscoveryCheckoutPaymentReviewAndFunnel(t *testing.T
 		case strings.HasSuffix(c.Path, "/reviews"):
 			return 202, map[string]any{"review_id": ids.New(), "state": "ACCEPTED"}
 		case strings.HasSuffix(c.Path, "/guest-assertions"):
+			// Another booking of this customer came first, once.
+			if asserted = append(asserted, c.Body); len(asserted) == 1 {
+				return 409, map[string]any{"code": "GUEST_SOURCE_VERSION", "message": "Source assertion is stale or conflicts with retained evidence."}
+			}
 			return 201, map[string]any{"id": ids.New(), "state": "ACTIVE"}
 		case strings.HasSuffix(c.Path, "/funnel-observations"):
 			return 202, map[string]any{"accepted": true}
@@ -143,6 +148,14 @@ func TestMarketplaceCustomerDiscoveryCheckoutPaymentReviewAndFunnel(t *testing.T
 	h := k.Actor(cust, "POST", "/checkouts/"+cid+"/hold", "h1", map[string]any{})
 	if h.Status != 200 || h.Data()["state"] != "HELD" || h.Data()["business_reservation_id"] != reservation.String() {
 		t.Fatalf("hold %d %s", h.Status, h.Raw)
+	}
+	// What is asserted depends on the minute only, never on the moment: a
+	// second booking in the same minute says the same and is not refused.
+	for _, a := range asserted {
+		until, _ := time.Parse(time.RFC3339Nano, a["expires_at"].(string))
+		if len(asserted) != 2 || until.Unix() != int64(a["source_version"].(float64))*60+23*3600 {
+			t.Fatalf("guest assertions %v", asserted)
+		}
 	}
 	other := k.Account("eve@customer.test")
 	if r := k.Actor(other, "GET", "/checkouts/"+cid, "", nil); r.Status != 404 {

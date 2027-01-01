@@ -210,9 +210,9 @@ func (s *Service) payBill(ctx context.Context, c *Call, in PayInput, key string)
 	return out, nil
 }
 
-// vouch has Verification tell Payment that the holder of a wallet was
-// checked. Payment keeps deposits and project money only for such a person.
-func (s *Service) vouch(ctx context.Context, account ids.ID, purse Purse) error {
+// Vouch has Verification tell Payment that the holder of a wallet was
+// checked. Payment keeps deposits, project money and wallet payments only for such a person.
+func (s *Service) Vouch(ctx context.Context, account ids.ID, purse Purse) error {
 	var check ids.ID
 	err := s.RT.Pool.QueryRow(ctx, `SELECT verification_id FROM market_trust_items WHERE account_id=$1 AND kind='IDENTITY' AND state='VERIFIED' AND verification_id IS NOT NULL AND (expires_at IS NULL OR expires_at>$2) ORDER BY expires_at DESC NULLS LAST LIMIT 1`, account, s.RT.Now()).Scan(&check)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -233,7 +233,7 @@ func (s *Service) vouch(ctx context.Context, account ids.ID, purse Purse) error 
 
 // keepDeposit protects a deposit in the customer's own name.
 func (s *Service) keepDeposit(ctx context.Context, account ids.ID, purse Purse, b sourceBill) (ids.ID, error) {
-	if err := s.vouch(ctx, account, purse); err != nil {
+	if err := s.Vouch(ctx, account, purse); err != nil {
 		return ids.Nil, err
 	}
 	d := Deposit{Business: b.Business, Currency: b.Currency, Amount: b.Deposit, Evidence: "customer-bill:" + b.Business}

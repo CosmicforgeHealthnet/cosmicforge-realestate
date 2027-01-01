@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"maps"
+	"strings"
 	"testing"
 	"time"
 
@@ -32,6 +33,9 @@ func exerciseFactoryPayment(t *testing.T, p *crossEnv, provider, buyer, other, p
 	const orders = "/api/v1/marketplace/custom-orders"
 	brief := map[string]any{"product_id": product, "product_version": 1, "sku_id": sku, "quantity": "1", "unit": "PIECE", "brief": "One fitted oak display cabinet with glazed doors"}
 	id := providerRoute(t, p, buyer, "POST", orders, brief, 201)["id"].(string)
+	if mine, theirs := asText(providerRoute(t, p, buyer, "GET", orders, nil, 200)), asText(providerRoute(t, p, other, "GET", orders, nil, 200)); !strings.Contains(mine, id) || strings.Contains(theirs, id) {
+		t.Fatalf("orders of the customer %s and of somebody else %s", mine, theirs)
+	}
 	customer := orders + "/" + id
 	root := "/custom-orders/" + id
 	prod := "/production-orders/" + id

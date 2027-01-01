@@ -48,6 +48,7 @@ func (j *plumbingJourney) scheduleMaintenance(start time.Time, rule domainkit.Re
 	}
 	accept()
 	j.request(j.other, "GET", buyerPrefix+"/service-contracts/"+id+"/occurrences", nil, 404)
+	j.lists(buyerPrefix+"/service-contracts", id, j.buyer, j.other)
 	approved := j.contractStatus(id, false)
 	if approved.Digest != held["digest"] || approved.State != "ACTIVE" || approved.Zone != zone || approved.Schedule.RepeatRule != rule || approved.Schedule.Total != 450000 || len(approved.Schedule.Dates) != 3 {
 		t.Fatal("unapproved schedule", approved)
@@ -295,14 +296,19 @@ func (j *plumbingJourney) walletPeriod(path, booking string, consent map[string]
 		t.Fatal(err)
 	}
 	defer db.Close(t.Context())
-	var pool, policy ids.ID
-	if err = db.QueryRow(t.Context(), "SELECT (SELECT pool_id FROM custody_pools LIMIT 1),policy_id FROM financial_policies WHERE policy_key='ARTISAN_RECURRING' AND active").Scan(&pool, &policy); err != nil {
+	var policy ids.ID
+	if err = db.QueryRow(t.Context(), "SELECT policy_id FROM financial_policies WHERE policy_key='ARTISAN_RECURRING' AND active").Scan(&policy); err != nil {
 		t.Fatal(err)
 	}
 	j.paymentCommand("remedy-policies", map[string]any{"policy_id": policy, "approval_ref": "test-period", "claim_seconds": 3600, "challenge_seconds": 3600, "review_seconds": 3600, "refund_seconds": 3600, "escalation_seconds": 3600, "reserve_extension_seconds": 3600, "notice_seconds": 3600, "cooling_seconds": 60, "dual_above_minor": 1, "allow_uncontested": true, "wallet_spend": true, "refund_strategies": []string{"WALLET_CREDIT"}, "evidence_services": []string{string(platform.ArtisanService)}})
-	plan := map[string]any{"pool_id": pool, "currency": "NGN", "deduct_at": time.Now().UTC().Add(5 * time.Minute), "expires_at": time.Now().UTC().Add(8 * time.Minute)}
+	plan := map[string]any{"currency": "NGN", "deduct_at": time.Now().UTC().Add(5 * time.Minute), "expires_at": time.Now().UTC().Add(8 * time.Minute)}
 	maps.Copy(plan, consent)
 	j.request(j.other, "POST", path+"/schedule", plan, 404)
+	// Payment spends a wallet only for somebody whose identity was checked.
+	if r := send(t, "POST", j.gateway+path+"/schedule", j.buyer, "", plan, ids.New().String()); r.status != 409 || !strings.Contains(string(r.body), "IDENTITY_CHECK_REQUIRED") {
+		t.Fatalf("an unknown customer scheduled a payment: %d %s", r.status, r.body)
+	}
+	(&shopper{linker: &linker{domain: platform.DomainMarketplace, token: j.buyer}, p: j.crossEnv}).proves()
 	wrong := maps.Clone(plan)
 	wrong["amount_minor"] = 1
 	j.request(j.buyer, "POST", path+"/schedule", wrong, 409)

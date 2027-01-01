@@ -7061,7 +7061,7 @@
                 "schedule"
               ]
             },
-            "description": "Schedule one accepted recurring visit against the buyer's funded wallet pool. No subsequent visits are authorized.",
+            "description": "Schedule one accepted recurring visit against the buyer's funded wallet. Payment chooses the pool when pool_id is left out. No subsequent visits are authorized.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"payment_id\": \"{{payment_id}}\",\n  \"terms_digest\": \"\",\n  \"amount_minor\": 1,\n  \"currency\": \"\",\n  \"pool_id\": \"{{pool_id}}\",\n  \"deduct_at\": \"\",\n  \"expires_at\": \"\",\n  \"authorize\": \"\"\n}",

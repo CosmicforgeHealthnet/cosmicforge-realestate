@@ -16,10 +16,10 @@ import (
 type Applicant struct {
 	Role         string  `json:"role" schema:"required,enum=PRIMARY|CO_APPLICANT|GUARANTOR|OCCUPANT"`
 	Name         string  `json:"display_name" schema:"required,min=2,max=200"`
-	Relationship string  `json:"relationship" schema:"enum=SELF|SPOUSE_PARTNER|FAMILY|FLATMATE|EMPLOYER|GUARANTOR|OTHER"`
-	Employment   string  `json:"employment_status" schema:"enum=EMPLOYED|SELF_EMPLOYED|STUDENT|RETIRED|UNEMPLOYED|OTHER"`
+	Relationship string  `json:"relationship,omitempty" schema:"enum=SELF|SPOUSE_PARTNER|FAMILY|FLATMATE|EMPLOYER|GUARANTOR|OTHER"`
+	Employment   string  `json:"employment_status,omitempty" schema:"enum=EMPLOYED|SELF_EMPLOYED|STUDENT|RETIRED|UNEMPLOYED|OTHER"`
 	IncomeMinor  *int64  `json:"declared_monthly_income_minor" schema:"min=0"`
-	Currency     string  `json:"income_currency" schema:"format=currency"`
+	Currency     string  `json:"income_currency,omitempty" schema:"format=currency"`
 	Account      *ids.ID `json:"account_id"`
 }
 

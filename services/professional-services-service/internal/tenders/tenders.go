@@ -79,7 +79,7 @@ type Terms struct {
 
 // Tender is a competition as its issuer sees it.
 type Tender struct {
-	core.Base
+	core.Base `schema:"null=workspace_id"` // the workspace is known after the award
 	Terms
 	PartyDomain string     `json:"party_domain"`
 	PartyID     ids.ID     `json:"party_id"`

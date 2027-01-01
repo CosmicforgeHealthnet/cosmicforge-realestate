@@ -16,6 +16,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/apischema"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
 	apperrors "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/errors"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
@@ -113,7 +114,7 @@ func Get[Out any](path, permission, summary string, fn func(*C) (Out, error), op
 				var out Out
 				if out, err = fn(c); err == nil {
 					w.Header().Set("Cache-Control", "private, no-store")
-					httpx.WriteData(w, r.Status, out)
+					httpx.WriteData(w, r.Status, apischema.Filled(out))
 					return
 				}
 			}
@@ -194,7 +195,7 @@ func Command[In, X, Out any](method, path, permission, summary string, pre func(
 						return domainkit.Change{}, err
 					}
 				}
-				return domainkit.Change{Status: r.Status, Body: out, Events: c.events}, nil
+				return domainkit.Change{Status: r.Status, Body: apischema.Filled(out), Events: c.events}, nil
 			})
 		}
 	}
@@ -232,7 +233,7 @@ func Plain[In, Out any](method, path, permission, summary string, fn func(*C, In
 				w.WriteHeader(r.Status)
 				return
 			}
-			httpx.WriteData(w, r.Status, out)
+			httpx.WriteData(w, r.Status, apischema.Filled(out))
 		}
 	}
 	return r

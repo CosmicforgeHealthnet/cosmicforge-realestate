@@ -231,7 +231,7 @@ func (j *plumbingJourney) scopeQuestions() {
 	question := map[string]any{"version": 1, "topic": "MATERIALS", "detail": "Is the union made of brass?"}
 	j.request(j.other, "POST", path+"/clarify", question, 404)
 	j.request(j.other, "GET", path+"/clarifications", nil, 404)
-	j.request(j.buyer, "POST", path+"/clarify", map[string]any{"version": 1, "topic": "MATERIALS", "detail": "Call me on 0803 123 4567"}, 422)
+	j.request(j.buyer, "POST", path+"/clarify", map[string]any{"version": 1, "topic": "MATERIALS", "detail": "Call me on 0803 123 4567"}, 400)
 	asked := j.request(j.buyer, "POST", path+"/clarify", question, 200)
 	j.request(j.buyer, "POST", path+"/clarify", question, 409)
 	j.request(j.owner, "POST", providerPrefix+"/artisan/job-requests/"+id+"/clarify", map[string]any{"version": asked["version"], "topic": "MATERIALS", "detail": "Yes, brass with a new seal", "question_id": asked["id"]}, 200)

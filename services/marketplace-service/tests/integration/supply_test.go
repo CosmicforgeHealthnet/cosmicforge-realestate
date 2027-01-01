@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -37,8 +38,15 @@ func TestMarketplaceSupplyExactlyOnceAppendOnlyAndExpiry(t *testing.T) {
 	svc := &supply.Service{Pool: db.Pool, TTL: time.Hour, Now: func() time.Time { return now }}
 	org := ids.New()
 	conn := supply.Connection{ID: ids.New(), OrganisationID: org, PropertyID: ids.New(), ProviderAccountID: "cf-first-party", CredentialReference: "vault:marketplace"}
-	if _, err := svc.Validate(t.Context(), org, conn); err != nil {
+	granted, err := svc.Validate(t.Context(), org, conn)
+	if err != nil {
 		t.Fatal(err)
+	}
+	// Both are needed: to book, and for the customer to give the booking up.
+	for _, c := range []string{"RESERVATION_INGEST", "RESERVATION_CHANGE"} {
+		if !slices.Contains(granted.Capabilities, c) {
+			t.Fatalf("connection without %s", c)
+		}
 	}
 	moved := conn
 	moved.PropertyID = ids.New()

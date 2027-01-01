@@ -737,7 +737,7 @@
         "description": "Schedule one confirmed service period against an authenticated customer wallet and funded pool. No rail mandate.",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"amount_minor\": 10000,\n  \"authorize\": false,\n  \"booking_id\": \"{{booking_id}}\",\n  \"currency\": \"NGN\",\n  \"deduct_at\": \"{{deduct_at}}\",\n  \"expires_at\": \"{{expires_at}}\",\n  \"payment_id\": \"{{payment_id}}\",\n  \"pool_id\": \"{{pool_id}}\",\n  \"terms_digest\": \"{{terms_digest}}\",\n  \"wallet_id\": \"{{wallet_id}}\"\n}",
+          "raw": "{\n  \"amount_minor\": 10000,\n  \"authorize\": false,\n  \"booking_id\": \"{{booking_id}}\",\n  \"currency\": \"NGN\",\n  \"deduct_at\": \"{{deduct_at}}\",\n  \"expires_at\": \"{{expires_at}}\",\n  \"payment_id\": \"{{payment_id}}\",\n  \"terms_digest\": \"{{terms_digest}}\",\n  \"wallet_id\": \"{{wallet_id}}\"\n}",
           "options": {
             "raw": {
               "language": "json"

@@ -35,7 +35,7 @@ func (j *providerJourney) workspaceUpload(name, purpose, role, category, booking
 	mime := "application/pdf"
 	path := providerPrefix + "/workspaces/" + j.workspace
 	input := map[string]any{"filename": name}
-	if purpose == "IMAGE" || booking != "" {
+	if purpose == "IMAGE" || purpose == "PROFILE_IMAGE" || booking != "" {
 		var buf bytes.Buffer
 		img := image.NewRGBA(image.Rect(0, 0, 64, 64))
 		copy(img.Pix, []byte(name))
@@ -352,6 +352,7 @@ func TestVendorRentalAndVerifiedReviewRealProcess(t *testing.T) {
 	j.request(other, "POST", buyerPrefix+"/reviews", feedback, 404)
 	review := j.request(customer, "POST", buyerPrefix+"/reviews", feedback, 202)["id"].(string)
 	j.request(customer, "POST", buyerPrefix+"/reviews", feedback, 409)
+	j.lists(buyerPrefix+"/reviews", review, customer, other)
 	catalogue := buyerPrefix + "/catalogue/products/" + product + "/reviews"
 	read := func() map[string]any { return j.request("", "GET", catalogue, nil, 200) }
 	if read()["review_count"] != float64(0) {

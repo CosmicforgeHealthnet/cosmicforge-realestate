@@ -201,7 +201,7 @@ type ConversationInput struct {
 	Record ids.ID   `json:"record_id" schema:"required"`
 	Name   string   `json:"customer_name" schema:"required,min=1,max=120"`
 	Text   string   `json:"text" schema:"required,min=1,max=4000"`
-	Files  []ids.ID `json:"files" schema:"max=5"`
+	Files  []ids.ID `json:"files" schema:"items=5"`
 }
 
 func (s *Service) openConversation(ctx context.Context, c *Call, in ConversationInput, key string) (ConversationPage, error) {
@@ -222,7 +222,7 @@ func (s *Service) openConversation(ctx context.Context, c *Call, in Conversation
 // TalkMessageInput is one text with up to five of my files.
 type TalkMessageInput struct {
 	Text  string   `json:"text" schema:"required,min=1,max=4000"`
-	Files []ids.ID `json:"files" schema:"max=5"`
+	Files []ids.ID `json:"files" schema:"items=5"`
 }
 
 // SeenInput names the last message I read.

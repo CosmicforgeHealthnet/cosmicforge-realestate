@@ -34,7 +34,7 @@ func (s *Service) ApprovePeriod(ctx context.Context, in PeriodApproval) (PeriodR
 	if e != nil {
 		return empty, e
 	}
-	if !in.Authorize || in.Payment.ValidateV7() != nil || in.Booking.ValidateV7() != nil || in.Pool.ValidateV7() != nil || in.Wallet.ValidateV7() != nil || in.Currency != "NGN" || len(in.Terms) != 64 || in.Amount <= 0 || !in.Expires.After(in.Due) {
+	if !in.Authorize || in.Payment.ValidateV7() != nil || in.Booking.ValidateV7() != nil || !in.Pool.IsZero() && in.Pool.ValidateV7() != nil || in.Wallet.ValidateV7() != nil || in.Currency != "NGN" || len(in.Terms) != 64 || in.Amount <= 0 || !in.Expires.After(in.Due) {
 		return empty, fail("EXACT_PERIOD_APPROVAL_REQUIRED")
 	}
 	in.Due = in.Due.UTC().Truncate(time.Microsecond)
@@ -52,8 +52,12 @@ func (s *Service) ApprovePeriod(ctx context.Context, in PeriodApproval) (PeriodR
 	}
 	var state, fp string
 	var allocation *ids.ID
-	e = tx.QueryRow(ctx, "SELECT state,fingerprint,allocation_id FROM period_wallet_approvals WHERE quote_id=$1 AND buyer_id=$2", in.Payment, buyer).Scan(&state, &fp, &allocation)
+	var pool ids.ID
+	e = tx.QueryRow(ctx, "SELECT state,fingerprint,allocation_id,pool_id FROM period_wallet_approvals WHERE quote_id=$1 AND buyer_id=$2", in.Payment, buyer).Scan(&state, &fp, &allocation, &pool)
 	if e == nil {
+		if in.Pool.IsZero() {
+			in.Pool = pool
+		}
 		if fp != core.Fingerprint(in) {
 			return empty, core.Fail(409, "PERIOD_APPROVAL_IMMUTABLE")
 		}
@@ -64,6 +68,11 @@ func (s *Service) ApprovePeriod(ctx context.Context, in PeriodApproval) (PeriodR
 	}
 	if !in.Due.After(time.Now()) || !in.Expires.After(in.Due) {
 		return empty, fail("UPCOMING_PERIOD_TIME_REQUIRED")
+	}
+	if in.Pool.IsZero() {
+		if in.Pool, e = fundedPool(ctx, tx, in.Wallet); e != nil {
+			return empty, e
+		}
 	}
 	if _, _, e = s.periodSpend(ctx, tx, buyer, in); e != nil {
 		return empty, e
@@ -80,6 +89,19 @@ func (s *Service) ApprovePeriod(ctx context.Context, in PeriodApproval) (PeriodR
 		return empty, e
 	}
 	return periodReceipt(in, "SCHEDULED", nil), tx.Commit(ctx)
+}
+
+// fundedPool is the open pool that holds most of the wallet's money. Customers
+// do not know pools; a wallet without money gets one that it may be funded in.
+func fundedPool(ctx context.Context, tx pgx.Tx, wallet ids.ID) (ids.ID, error) {
+	var pool ids.ID
+	e := tx.QueryRow(ctx, `SELECT p.pool_id FROM wallets w JOIN custody_pools p ON p.legal_entity=w.legal_entity AND p.currency=w.currency AND NOT p.restricted
+ LEFT JOIN account_balances b ON b.wallet_id=w.wallet_id AND b.pool_id=p.pool_id AND b.kind='AVAILABLE'
+ WHERE w.wallet_id=$1 GROUP BY p.pool_id ORDER BY COALESCE(sum(b.balance_minor),0) DESC,p.pool_id LIMIT 1`, wallet).Scan(&pool)
+	if errors.Is(e, pgx.ErrNoRows) {
+		return pool, core.Fail(409, "PERIOD_NOT_PAYABLE")
+	}
+	return pool, e
 }
 
 func (s *Service) ReadPeriod(ctx context.Context, id ids.ID, cancel *PeriodCancel) (PeriodReceipt, error) {
