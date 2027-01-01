@@ -453,3 +453,89 @@ func TestTenantNeedsTheOwnersPermission(t *testing.T) {
 	b.must(200, owner, "POST", base+"/"+id+"/answer", map[string]any{"version": granted["version"], "decision": "REVOKE", "conditions": "The neighbours complained"})
 	b.source(409, platform.ProfessionalServicesService, serviceauth.Delegation{}, works["id"].(string), "")
 }
+
+// A roommate is replaced only when the holder agrees, and who joins agrees to
+// the words the holder approved.
+func TestRoommateIsReplacedWithTheHoldersApproval(t *testing.T) {
+	b := buildingFixture(t)
+	owner, account := b.owner("landlord", "+2348030000331")
+	home := b.property(account, "14 Rose Street")
+	owner, _ = b.adopt(owner, authority.Owner, home)
+	other, _ := b.owner("neighbour", "+2348030000332")
+	other, _ = b.adopt(other, authority.Owner)
+	person := func() serviceauth.Delegation {
+		return serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: ids.New()}
+	}
+	tenant, joins, stranger := person(), person(), person()
+	tenancy := ids.New()
+	b.unlinked(`INSERT INTO po_owner.tenancies(id,property_id,agreement_id,customer_ref_id,tenant_display_name,status,start_date,rent_minor,currency,frequency,due_day,rent_collection,deposit_handling,created_at,updated_at)
+ VALUES($1,$2,$1,$3,'Tenant','ACTIVE',current_date,100000,'NGN','ANNUAL',1,'OFF_PLATFORM','NONE',now(),now())`, tenancy, home, tenant.ActorID)
+	desk := func(want int, who serviceauth.Delegation, method, path string, body any) map[string]any {
+		t.Helper()
+		return b.signed(want, platform.MarketplaceService, who, method, "/desk/occupancy-changes"+path, body)
+	}
+	mine := func(who serviceauth.Delegation) int {
+		t.Helper()
+		return len(desk(200, who, "GET", "", nil)["items"].([]any))
+	}
+	ask := func(change map[string]any) map[string]any {
+		out := map[string]any{"tenancy_id": tenancy, "leaving_name": "Bola", "joining_id": joins.ActorID, "joining_name": "Chidi", "joining_role": "ROOMMATE", "takes_over": "Half of the electricity", "effective_on": today(20), "reason": "Bola moves to Abuja"}
+		for k, v := range change {
+			out[k] = v
+		}
+		return out
+	}
+	base := "/workspaces/" + owner.OrganizationID.String() + "/occupancy-changes"
+	desk(404, stranger, "POST", "", ask(nil))
+	desk(400, tenant, "POST", "", ask(map[string]any{"joining_id": tenant.ActorID}))
+	desk(400, tenant, "POST", "", ask(map[string]any{"joining_id": nil}))
+	desk(400, tenant, "POST", "", ask(map[string]any{"effective_on": today(-30)}))
+	c := desk(201, tenant, "POST", "", ask(nil))
+	desk(409, tenant, "POST", "", ask(nil))
+	id := c["id"].(string)
+	if c["state"] != "REQUESTED" || c["addendum"] != "" || mine(joins) != 0 || mine(stranger) != 0 {
+		t.Fatalf("a question is no decision: %v", c)
+	}
+	desk(404, joins, "POST", "/"+id+"/agree", map[string]any{"version": 1, "decision": "AGREE"})
+	b.must(404, other, "POST", "/workspaces/"+other.OrganizationID.String()+"/occupancy-changes/"+id+"/answer", map[string]any{"version": 1, "decision": "APPROVE"})
+	list := b.must(200, owner, "GET", base, nil)
+	if len(list.data["items"].([]any)) != 1 || strings.Contains(list.raw, tenant.ActorID.String()) || strings.Contains(list.raw, joins.ActorID.String()) {
+		t.Fatalf("requests %s", list.raw)
+	}
+	b.must(400, owner, "POST", base+"/"+id+"/answer", map[string]any{"version": 1, "decision": "REFUSE"})
+	approved := b.must(200, owner, "POST", base+"/"+id+"/answer", map[string]any{"version": 1, "decision": "APPROVE", "conditions": "No pets", "releases_leaving": true}).data
+	text := approved["addendum"].(string)
+	for _, words := range []string{"Bola owes the holder nothing", "Chidi lives there", "Half of the electricity", "No pets", "stay with whoever signed it"} {
+		if !strings.Contains(text, words) {
+			t.Fatalf("%q is missing in %s", words, text)
+		}
+	}
+	if approved["state"] != "APPROVED" || mine(joins) != 1 || mine(stranger) != 0 {
+		t.Fatalf("approved %v", approved)
+	}
+	agree := map[string]any{"version": approved["version"], "decision": "AGREE", "addendum_digest": strings.Repeat("0", 64)}
+	desk(409, joins, "POST", "/"+id+"/agree", agree)
+	agree["addendum_digest"] = approved["addendum_digest"]
+	desk(404, stranger, "POST", "/"+id+"/agree", agree)
+	desk(404, tenant, "POST", "/"+id+"/agree", agree)
+	if v := desk(200, joins, "POST", "/"+id+"/agree", agree); v["state"] != "AGREED" || v["agreed_at"] == nil || v["addendum"] != text {
+		t.Fatalf("agreed %v", v)
+	}
+	desk(404, tenant, "POST", "/"+id+"/withdraw", map[string]any{"version": 3})
+
+	// Nobody joins: the holder's approval is enough. And what the tenant takes
+	// back cannot be approved any more.
+	alone := map[string]any{"joining_id": nil, "joining_name": "", "joining_role": "", "takes_over": "", "leaving_name": "Chidi"}
+	c = desk(201, tenant, "POST", "", ask(alone))
+	if v := b.must(200, owner, "POST", base+"/"+c["id"].(string)+"/answer", map[string]any{"version": 1, "decision": "APPROVE"}).data; v["state"] != "AGREED" || !strings.Contains(v["addendum"].(string), "is not released") {
+		t.Fatalf("who leaves %v", v)
+	}
+	c = desk(201, tenant, "POST", "", ask(nil))
+	desk(200, tenant, "POST", "/"+c["id"].(string)+"/withdraw", map[string]any{"version": 1})
+	b.must(404, owner, "POST", base+"/"+c["id"].(string)+"/answer", map[string]any{"version": 2, "decision": "APPROVE"})
+
+	// On a tenancy that is over nobody moves in.
+	c = desk(201, tenant, "POST", "", ask(nil))
+	b.unlinked(`UPDATE po_owner.tenancies SET status='ENDED' WHERE id=$1`, tenancy)
+	b.must(409, owner, "POST", base+"/"+c["id"].(string)+"/answer", map[string]any{"version": 1, "decision": "APPROVE"})
+}

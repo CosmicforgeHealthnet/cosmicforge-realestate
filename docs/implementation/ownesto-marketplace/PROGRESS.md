@@ -11,6 +11,7 @@ system baseline before it is `53653bd`.
 | 4. Hospitality, commerce, payments, disputes, privacy, closure, partner products | Done |
 | 5. Register, documents, monitoring, load | Done; the figures come from the recorded run |
 | 6. Complete regression, all workflows on one commit, recorded results | Done on `fbe245d`, see [28](28-FINAL-ACCEPTANCE.md) |
+| 7. Every operation succeeds through the gateway, contract and answers agree, retests | See [39](39-FINAL-API-CERTIFICATION.md) |
 
 Requirements and their state: [02](02-REQUIREMENTS-REGISTER.md). What waits for others:
 [24](24-EXTERNAL-ACTIVATION-REGISTER.md) and [27](27-REMAINING-GAPS.md).

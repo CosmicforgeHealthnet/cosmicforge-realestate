@@ -57,6 +57,10 @@
     "POST /api/v1/artisan/auth/register": {
       "reason": "Passwords were withdrawn from the whole platform. The route now starts an email or phone code; accounts, sessions and history are kept.",
       "sha256": "b568de20da92d832e96bde591e22720e77ff25dd18a14f42597ff9d481ccc401"
+    },
+    "POST /api/v1/artisan/auth/logout": {
+      "reason": "The route always answered 204, not the 200 that was written, and it ended every session of the account. It now ends only the session that calls it.",
+      "sha256": "9cc7a4cce3cdb357b1564d043381cc8f2a0747b8d02155f2346bcf8a127c2e79"
     }
   }
 }

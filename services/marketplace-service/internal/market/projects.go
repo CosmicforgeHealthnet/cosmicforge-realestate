@@ -1082,12 +1082,7 @@ func (s *Service) worksPermissions(ctx context.Context, c *Call) (Page[WorksPerm
 
 func (s *Service) askWorks(ctx context.Context, c *Call, in WorksPermissionInput, key string) (WorksPermission, error) {
 	var out WorksPermission
-	var source ids.ID
-	// The customer knows the tenancy by its record here.
-	err := s.RT.Pool.QueryRow(ctx, `SELECT source_id FROM market_records WHERE id=$1 AND account_id=$2 AND family='TENANCY'`, in.Tenancy, c.Account).Scan(&source)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return out, apperrors.NotFound("TENANCY_NOT_FOUND", "There is no such tenancy in your records.")
-	}
+	source, err := s.ownTenancy(ctx, c.Account, in.Tenancy)
 	if err == nil {
 		err = s.lend(ctx, c.Account, in.Evidence)
 	}

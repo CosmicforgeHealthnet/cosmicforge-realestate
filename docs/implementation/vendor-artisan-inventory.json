@@ -16,13 +16,13 @@
       "admin-service": 19,
       "business-operations-service": 58,
       "individual-owner-service": 41,
-      "marketplace-service": 31,
+      "marketplace-service": 32,
       "media-document-service": 4,
       "notification-service": 22,
       "payment-service": 16,
       "professional-services-service": 30,
       "property-manager-service": 34,
-      "property-operations-service": 16,
+      "property-operations-service": 17,
       "vendor-artisan-service": 215,
       "verification-service": 8
     }
@@ -1640,6 +1640,10 @@
       {
         "file": "00031_search_order.sql",
         "sha256_lf": "31ca9e6700cf9a2e05f837c099fd6fcce509ad39327adb1d2ad9e958a8f68f6a"
+      },
+      {
+        "file": "00032_similar_places.sql",
+        "sha256_lf": "87325d7a38b6b72a36dfa15ba99fc43de098f48745a4f699f18d9be7bd9ac060"
       }
     ],
     "media-document-service": [
@@ -2140,6 +2144,10 @@
       {
         "file": "00016_customer_access.sql",
         "sha256_lf": "e81dba23b65b025e717ccbc4392103ad667e8bafe1c57fa3c565c82a536a4f90"
+      },
+      {
+        "file": "00017_occupancy_changes.sql",
+        "sha256_lf": "cf27a8318c462280893ca3e13cdcf9f9d15a9e00575fd14e6e5c9a33b47ec3f7"
       }
     ],
     "vendor-artisan-service": [

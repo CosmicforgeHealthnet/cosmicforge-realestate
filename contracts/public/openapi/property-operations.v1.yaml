@@ -7565,6 +7565,180 @@
         "description": "Grants until a day, refuses or takes a permission back. Taking it back stops contracts and payments that rely on it."
       }
     },
+    "/api/v1/property-operations/workspaces/{id}/occupancy-changes": {
+      "get": {
+        "operationId": "listOccupancyChanges",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OccupancyChanges"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "description": "Who is to leave or join in rented places of this workspace, as the tenants asked."
+      }
+    },
+    "/api/v1/property-operations/workspaces/{id}/occupancy-changes/{change_id}/answer": {
+      "post": {
+        "operationId": "answerOccupancyChange",
+        "security": [
+          {
+            "canonicalUser": []
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Malformed request"
+          },
+          "401": {
+            "description": "Origin or canonical authentication required"
+          },
+          "403": {
+            "description": "Current operation authority is required"
+          },
+          "404": {
+            "description": "Resource is unavailable in this scope"
+          },
+          "503": {
+            "description": "A required authority is unavailable"
+          },
+          "200": {
+            "description": "Operation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OccupancyChange"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The purchase, the share, the account link or the workspace does not allow it now, or the version is old; `code` says which"
+          }
+        },
+        "requestBody": {
+          "description": "Request body",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "APPROVE",
+                      "REFUSE"
+                    ]
+                  },
+                  "conditions": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "releases_leaving": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "version",
+                  "decision"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "change_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ],
+        "description": "Approves, which writes the addendum, or refuses with a reason. Somebody who joins then agrees to the addendum at Marketplace. The tenancy stays with whoever signed it."
+      }
+    },
     "/api/v1/property-operations/workspaces/{id}/conversations": {
       "get": {
         "operationId": "listCustomerConversations",
@@ -20868,6 +21042,148 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WorksPermission"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "OccupancyChange": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source_domain": {
+            "type": "string"
+          },
+          "tenancy_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "property_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unit_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "leaving_name": {
+            "type": "string",
+            "description": "Empty when nobody leaves."
+          },
+          "joining_name": {
+            "type": "string",
+            "description": "Empty when nobody joins."
+          },
+          "joining_role": {
+            "type": "string",
+            "enum": [
+              "",
+              "ROOMMATE",
+              "CO_TENANT",
+              "OCCUPANT"
+            ]
+          },
+          "takes_over": {
+            "type": "string"
+          },
+          "effective_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "REQUESTED",
+              "APPROVED",
+              "REFUSED",
+              "WITHDRAWN",
+              "DECLINED",
+              "AGREED"
+            ],
+            "description": "APPROVED waits for whoever joins; AGREED is in force."
+          },
+          "conditions": {
+            "type": "string"
+          },
+          "releases_leaving": {
+            "type": "boolean"
+          },
+          "answered_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "addendum": {
+            "type": "string",
+            "description": "The words that were approved. Empty before."
+          },
+          "addendum_digest": {
+            "type": "string"
+          },
+          "agreed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "source_domain",
+          "tenancy_id",
+          "property_id",
+          "unit_id",
+          "title",
+          "leaving_name",
+          "joining_name",
+          "joining_role",
+          "takes_over",
+          "effective_on",
+          "reason",
+          "state",
+          "conditions",
+          "releases_leaving",
+          "answered_at",
+          "addendum",
+          "addendum_digest",
+          "agreed_at",
+          "version",
+          "created_at"
+        ],
+        "additionalProperties": false
+      },
+      "OccupancyChanges": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OccupancyChange"
             }
           }
         },

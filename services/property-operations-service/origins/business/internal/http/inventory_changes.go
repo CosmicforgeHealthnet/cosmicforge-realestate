@@ -345,7 +345,7 @@ func (h *Handler) inventoryLifecycle(w http.ResponseWriter, r *http.Request) {
 			if _, err = tx.Exec(ctx, `UPDATE inventory_nodes SET state=$3,activated_at=CASE WHEN $3='ACTIVE' THEN coalesce(activated_at,now()) ELSE activated_at END,version=version+1,updated_at=now(),updated_by=$4 WHERE organisation_id=$1 AND id=$2`, t.Organisation, node.ID, in.State, t.Account); err != nil {
 				return 0, nil, err
 			}
-			if node.Kind == portfolio.Property {
+			if node.Kind == portfolio.Property || node.Kind == portfolio.Parcel {
 				if _, err = tx.Exec(ctx, `UPDATE inventory_verification_links SET node_version=(SELECT version FROM inventory_nodes WHERE organisation_id=$1 AND id=$2) WHERE organisation_id=$1 AND node_id=$2 AND node_version=$3`, t.Organisation, node.ID, node.Version); err != nil {
 					return 0, nil, err
 				}

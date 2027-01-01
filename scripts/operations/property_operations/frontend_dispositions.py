@@ -108,6 +108,10 @@ def classify(contract, method, path, operation, declared):
             return required("Property holder", "Verified holder workspace",
                             "WorkspaceScope, matching holder account or organisation per mountWorksPermissions and projects.Holder",
                             "Tenant works permission / " + feature)
+        if feature.startswith("workspaces/{id}/occupancy-changes"):
+            return required("Property holder", "Verified holder workspace",
+                            "WorkspaceScope, matching holder account or organisation per mountOccupancy and projects.Holder",
+                            "Who lives in a rented place / " + feature)
         if feature.startswith(("auth/", "workspaces/")):
             return required("Property Operations account", "Account", "Canonical session and requested membership where applicable",
                             "Account access / " + feature, feature.endswith("/origins"))

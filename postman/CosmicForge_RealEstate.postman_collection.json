@@ -21067,6 +21067,48 @@
               }
             },
             {
+              "name": "POST /joint-ventures",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/joint-ventures",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "joint-ventures"
+                  ]
+                },
+                "description": "Offer to develop land together with the company, where its offer says accepts_joint_venture. An interest only: no price and no contract",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"brings\": [],\n  \"property_id\": \"{{id}}\",\n  \"property_version\": 1,\n  \"proposal\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /letters-of-intent",
               "request": {
                 "method": "POST",
@@ -22215,6 +22257,170 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"amount_minor\": 1,\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Who lives in a rented place",
+          "item": [
+            {
+              "name": "GET /occupancy-changes",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/occupancy-changes",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "occupancy-changes"
+                  ]
+                },
+                "description": "Changes that I asked for, and approved ones where I am to join"
+              }
+            },
+            {
+              "name": "POST /occupancy-changes",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/occupancy-changes",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "occupancy-changes"
+                  ]
+                },
+                "description": "Ask the owner that somebody leaves, joins or replaces a roommate. tenancy_id is my own tenancy record",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"effective_on\": \"\",\n  \"reason\": \"\",\n  \"tenancy_id\": \"{{id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /occupancy-changes/{id}/agree",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/occupancy-changes/{{id}}/agree",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "occupancy-changes",
+                    "{{id}}",
+                    "agree"
+                  ]
+                },
+                "description": "Join on the terms of the addendum, or decline",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"AGREE\",\n  \"version\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /occupancy-changes/{id}/withdraw",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{marketplace_access_token}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{$guid}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{gateway_url}}/api/v1/marketplace/occupancy-changes/{{id}}/withdraw",
+                  "host": [
+                    "{{gateway_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "marketplace",
+                    "occupancy-changes",
+                    "{{id}}",
+                    "withdraw"
+                  ]
+                },
+                "description": "Take back a request that is not finished",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1\n}",
                   "options": {
                     "raw": {
                       "language": "json"

@@ -37,6 +37,7 @@ type bizUser struct {
 }
 
 type bizEnv struct {
+	parcel           ids.ID // land on offer, if any
 	p                *crossEnv
 	t                *testing.T
 	owner, approver  *bizUser
@@ -353,6 +354,8 @@ func (b *bizEnv) node(id ids.ID) bizNode {
 	collection := "properties"
 	if id == b.unit {
 		collection = "units"
+	} else if id == b.parcel {
+		collection = "parcels"
 	}
 	return dataOf[bizNode](b.t, b.must(b.owner, "GET", "/"+collection+"/"+id.String(), nil, 200))
 }
@@ -366,6 +369,38 @@ func (b *bizEnv) supplyBusiness() {
 
 func (b *bizEnv) supplyBusinessWithPortfolio(graph *graphHotel) {
 	b.supplyBusinessSite(graph, nil)
+}
+
+// verifies has the company's authority over a place checked, then activates the
+// place and its parts.
+func (b *bizEnv) verifies(place bizNode, parts ...ids.ID) {
+	t, p := b.t, b.p
+	t.Helper()
+	deed := p.upload(b.owner.access, "VERIFICATION_DOCUMENT", "deed.pdf", "application/pdf", pdf("certificate of occupancy"), map[string]any{"document_type": "TITLE_DEED"})
+	pv := dataOf[struct {
+		CaseID ids.ID `json:"case_id"`
+	}](t, b.must(b.owner, "POST", "/inventory-nodes/"+place.ID.String()+"/verification", map[string]any{"version": place.Version, "create_case": true, "evidence_media_id": deed, "evidence_type": "TITLE_DEED"}, 200))
+	_ = pv
+	eventually(t, 60*time.Second, "property authority VERIFIED", func() bool {
+		r := b.call(b.owner, "GET", "/inventory-nodes/"+place.ID.String()+"/verification", nil)
+		var v struct {
+			CaseID ids.ID `json:"case_id"`
+			Status string `json:"status"`
+		}
+		_ = json.Unmarshal(dataRaw(r), &v)
+		if v.Status == "VERIFIED" {
+			return true
+		}
+		if !v.CaseID.IsZero() {
+			b.stepUp(b.owner)
+			b.call(b.owner, "POST", "/inventory-nodes/"+place.ID.String()+"/verification", map[string]any{"version": b.node(place.ID).Version, "verification_id": v.CaseID})
+		}
+		return false
+	})
+	for _, id := range append([]ids.ID{place.ID}, parts...) {
+		n := b.node(id)
+		b.must(b.owner, "POST", "/inventory-nodes/"+id.String()+"/lifecycle", map[string]any{"version": n.Version, "tree_version": n.TreeVersion, "state": "ACTIVE", "reason": "Activate verified physical inventory"}, 200)
+	}
 }
 
 func (b *bizEnv) supplyBusinessSite(graph *graphHotel, development *ids.ID) {
@@ -403,31 +438,7 @@ func (b *bizEnv) supplyBusinessSite(graph *graphHotel, development *ids.ID) {
 	prop := dataOf[bizNode](t, b.must(b.owner, "POST", "/properties", hotel, 201))
 	unit := dataOf[bizNode](t, b.must(b.owner, "POST", "/units", map[string]any{"parent_id": prop.ID, "code": "SUITE-101", "name": "Sea-view suite", "attributes": map[string]any{"classification": "APARTMENT", "capacity": 2}}, 201))
 	b.property, b.unit = prop.ID, unit.ID
-	deed := p.upload(b.owner.access, "VERIFICATION_DOCUMENT", "deed.pdf", "application/pdf", pdf("certificate of occupancy"), map[string]any{"document_type": "TITLE_DEED"})
-	pv := dataOf[struct {
-		CaseID ids.ID `json:"case_id"`
-	}](t, b.must(b.owner, "POST", "/inventory-nodes/"+prop.ID.String()+"/verification", map[string]any{"version": prop.Version, "create_case": true, "evidence_media_id": deed, "evidence_type": "TITLE_DEED"}, 200))
-	_ = pv
-	eventually(t, 60*time.Second, "property authority VERIFIED", func() bool {
-		r := b.call(b.owner, "GET", "/inventory-nodes/"+prop.ID.String()+"/verification", nil)
-		var v struct {
-			CaseID ids.ID `json:"case_id"`
-			Status string `json:"status"`
-		}
-		_ = json.Unmarshal(dataRaw(r), &v)
-		if v.Status == "VERIFIED" {
-			return true
-		}
-		if !v.CaseID.IsZero() {
-			b.stepUp(b.owner)
-			b.call(b.owner, "POST", "/inventory-nodes/"+prop.ID.String()+"/verification", map[string]any{"version": b.node(prop.ID).Version, "verification_id": v.CaseID})
-		}
-		return false
-	})
-	for _, id := range []ids.ID{prop.ID, unit.ID} {
-		n := b.node(id)
-		b.must(b.owner, "POST", "/inventory-nodes/"+id.String()+"/lifecycle", map[string]any{"version": n.Version, "tree_version": n.TreeVersion, "state": "ACTIVE", "reason": "Activate verified physical inventory"}, 200)
-	}
+	b.verifies(prop, unit.ID)
 	prop = b.node(prop.ID)
 	b.propertyVersion = prop.Version
 	// Physical stock, fiscal policy, rate plan, product, calendar.

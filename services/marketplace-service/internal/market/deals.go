@@ -679,6 +679,39 @@ type IntentInput struct {
 	Evidence     []ids.ID        `json:"evidence" schema:"items=10"`
 }
 
+// JointVentureInput offers to develop land together with the company that has
+// it. It is an expression of interest: no price, no share and no contract.
+type JointVentureInput struct {
+	PropertyID   ids.ID   `json:"property_id" schema:"required"`
+	Version      int64    `json:"property_version" schema:"required,min=1"`
+	BusinessName string   `json:"business_name" schema:"max=200"`
+	Brings       []string `json:"brings" schema:"required,enum=MONEY|CONSTRUCTION|DESIGN|MANAGEMENT|SALES|OTHER,items=6"`
+	Proposal     string   `json:"proposal" schema:"required,min=20,max=4000"`
+	AmountMinor  int64    `json:"amount_minor" schema:"min=0"`
+	Evidence     []ids.ID `json:"evidence" schema:"items=10"`
+}
+
+func (s *Service) proposeVenture(ctx context.Context, c *Call, in JointVentureInput, key string) (Record, error) {
+	p, err := s.offered(ctx, in.PropertyID, in.Version, "LAND_SALE", "LAND_LEASE")
+	if err != nil {
+		return Record{}, err
+	}
+	if p.Source != "COMPANY" || !p.Detail.JointVenture {
+		return Record{}, apperrors.Conflict("JOINT_VENTURE_NOT_OFFERED", "Nobody looks for a partner for this land.")
+	}
+	if err = s.lend(ctx, c.Account, in.Evidence); err != nil {
+		return Record{}, err
+	}
+	terms := map[string]any{"brings": in.Brings}
+	if in.BusinessName != "" {
+		terms["business_name"] = in.BusinessName
+	}
+	if in.AmountMinor > 0 {
+		terms["would_invest_minor"], terms["currency"] = in.AmountMinor, p.Currency
+	}
+	return s.answer(ctx, c.Account, p, key, map[string]any{"kind": "JOINT_VENTURE", "statement": in.Proposal, "evidence": in.Evidence, "terms": terms})
+}
+
 // CommercialTerm are the terms that only business space has.
 type CommercialTerm struct {
 	PermittedUse  string `json:"permitted_use" schema:"required,min=2,max=300"`

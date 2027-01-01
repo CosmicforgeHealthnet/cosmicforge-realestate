@@ -302,7 +302,7 @@ func (a aftercare) calledOff() {
 	}
 	a.request(a.buyer, "POST", path, in, 409)
 	now, _ := a.order(c)
-	a.request(a.owner, "POST", providerPrefix+"/vendor/orders/"+c.orders[a.shop.sku]+"/line-cancellations", map[string]any{"cancellation_id": asked["id"], "order_version": now["version"], "amount_minor": 101000, "decision": "DECLINE", "reason": "ALREADY_PREPARED"}, 200)
+	a.request(a.owner, "POST", providerPrefix+"/vendor/orders/"+c.orders[a.shop.sku]+"/line-cancellations", map[string]any{"cancellation_id": asked["id"], "order_version": now["version"], "amount_minor": 101000, "decision": "DECLINE", "reason": "FULFILMENT_REQUIRED"}, 200)
 	a.collected(c, "5656565678787878")
 }
 

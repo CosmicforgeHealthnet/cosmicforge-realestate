@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/integrations/media"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/integrations/verification"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/portfolio"
 	"sync"
 	"testing"
 	"time"
@@ -420,4 +422,46 @@ func TestDelegatedScreeningSeparatesReviewAndApproval(t *testing.T) {
 	if commercialData[businesshttp.OpsRecordDetail](t, c.must(c.owner, "GET", "/tenancies/"+lease.ID.String(), nil, 200)).Record.State != "ENDED" {
 		t.Fatal("business tenancy did not end")
 	}
+}
+
+// A company offers land. Its checked authority stays with the land when it is
+// activated, and only land that looks for a partner hears of a joint venture.
+func TestCompanyOffersLandAndHearsOfAPartner(t *testing.T) {
+	a, market := newDesk(t)
+	c := a.commercialHarness
+	provider := a.domain.Verification.(*businessVerificationFake)
+	until := time.Now().Add(90 * 24 * time.Hour)
+	dev := c.inventoryNode(c.owner, "/projects", map[string]any{"branch_id": c.property.BranchID, "code": "LAND-DEV", "capacity_code": "MANAGEMENT", "name": "Lakeside"})
+	c.must(c.owner, "POST", "/inventory-nodes/"+dev.ID.String()+"/lifecycle", map[string]any{"version": dev.Version, "tree_version": dev.TreeVersion, "state": "ACTIVE", "reason": "Open the estate"}, 200)
+	land := func(code string, partner bool) businesshttp.OpsRecord {
+		t.Helper()
+		plot := c.inventoryNode(c.owner, "/parcels", map[string]any{"parent_id": dev.ID, "code": code, "capacity_code": "MANAGEMENT", "name": code})
+		v, err := provider.Create(t.Context(), verification.TypePropertyAuthority, verification.Subject{Type: verification.SubjectProperty, Domain: string(platform.DomainBusinessOperations), ID: plot.ID}, code, code)
+		if err != nil {
+			t.Fatal(err)
+		}
+		provider.set(v.VerificationID, "VERIFIED", &until)
+		c.must(c.owner, "POST", "/inventory-nodes/"+plot.ID.String()+"/verification", map[string]any{"version": plot.Version, "verification_id": v.VerificationID}, 200)
+		plot = commercialData[portfolio.Node](t, c.must(c.owner, "GET", "/parcels/"+plot.ID.String(), nil, 200))
+		c.must(c.owner, "POST", "/inventory-nodes/"+plot.ID.String()+"/lifecycle", map[string]any{"version": plot.Version, "tree_version": plot.TreeVersion, "state": "ACTIVE", "reason": "Activate the verified land"}, 200)
+		offer := a.offer("/market-offers", "LAND_SALE", &plot.ID, nil, map[string]any{"property_type": "LAND", "land_area_sqm": 900, "accepts_joint_venture": partner, "terms": map[string]any{"frequency": "ONE_TIME"}})
+		opsMove(c, c.approver, "/market-offers", offer, businesshttp.OpsRecordTransition{Action: "PUBLISH"}, 409)
+		a.cleared(plot.ID, "SALE")
+		return opsMove(c, c.approver, "/market-offers", offer, businesshttp.OpsRecordTransition{Action: "PUBLISH"}, 200)
+	}
+	open, closed := land("PLOT-1", true), land("PLOT-2", false)
+	ada, other := a.customer(market), a.customer(market)
+	idea := businesshttp.CustomerAnswer{OfferID: closed.ID, Kind: "JOINT_VENTURE", Statement: "We would build twelve flats there.", Terms: map[string]any{"brings": []string{"MONEY"}}, Person: deskName}
+	ada.want(409, "POST", "/customer-records", idea)
+	idea.OfferID = open.ID
+	idea.Statement = "Call me"
+	ada.want(400, "POST", "/customer-records", idea)
+	idea.Statement = "We would build twelve flats there."
+	r := ada.want(201, "POST", "/customer-records", idea)
+	if r.Domain != "land_transaction" || r.Title != "Joint venture: Place on offer" || r.AmountMinor != nil {
+		t.Fatalf("interest %+v", r)
+	}
+	ada.want(409, "POST", "/customer-records", idea)
+	other.want(404, "GET", "/customer-records/land_transaction/"+r.ID.String(), nil)
+	ada.act(200, r, businesshttp.CustomerAction{Action: "WITHDRAW"})
 }

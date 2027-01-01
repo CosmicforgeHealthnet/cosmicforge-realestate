@@ -2885,6 +2885,12 @@
     },
     {
       "service": "property-operations-service",
+      "name": "occupancy-changes",
+      "module": "projects",
+      "permission": "projects.read"
+    },
+    {
+      "service": "property-operations-service",
       "name": "owner-applications",
       "module": "bookings",
       "permission": "bookings.read"

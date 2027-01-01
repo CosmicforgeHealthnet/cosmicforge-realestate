@@ -20,7 +20,7 @@ func TestCustomerCompanyLeaseRealProcess(t *testing.T) {
 	p := startCrossPlatformWithDelivery(t, true, "", true)
 	p.takes("COMMERCIAL_LEASE")
 	p.opens("COMMERCIAL_LEASE", "COMMERCIAL_LEASE", "RENT", "ONE_TIME", "EXECUTED_LEASE")
-	b := onboardBusinessAs(t, p, "Marina Places", "RC7654321", "leasing:read", "leasing:write", "finance:read", "finance:write", "content:read", "content:write")
+	b := onboardBusinessAs(t, p, "Marina Places", "RC7654321", "leasing:read", "leasing:write", "land:read", "land:write", "finance:read", "finance:write", "content:read", "content:write")
 	var development ids.ID
 	b.supplyBusinessSite(nil, &development)
 	ada, eve := p.shopper("ada.trades@lease.cross"), p.shopper("eve.trades@lease.cross")
@@ -31,6 +31,7 @@ func TestCustomerCompanyLeaseRealProcess(t *testing.T) {
 	checkUnifiedOffers(t, b, development, photo)
 	checkInventoryDrafts(t, b)
 	eve.reservesUnit(ada, b, development, photo)
+	ada.proposesVenture(eve, b, development, photo)
 	offer := b.opsCreate(b.owner, "/market-offers", fields{"scope_id": b.property, "subject_id": b.unit, "kind": "COMMERCIAL_LEASE", "title": "Showroom on the marina", "amount_minor": rent, "currency": "NGN",
 		"attributes": fields{"description": "A bright showroom on the ground floor, with parking and a loading bay behind.", "property_type": "SHOWROOM", "city": "Lagos", "state_region": "Lagos", "country_code": "NG",
 			"media": []ids.ID{photo}, "terms": fields{"frequency": "ANNUAL", "term_months": 24, "permitted_use": []string{"RETAIL"}}}})
@@ -164,6 +165,55 @@ func (s *shopper) reservesUnit(other *shopper, b *bizEnv, development, photo ids
 	other.call(404, "GET", "/transactions/"+idIn(held), nil)
 	if v := s.call(200, "GET", "/transactions/"+idIn(held)+"/progress", nil); v["steps"] == nil {
 		t.Fatalf("progress %v", v)
+	}
+}
+
+// proposesVenture offers to develop a company's land together with it, which
+// only works where the company's offer asks for a partner.
+func (s *shopper) proposesVenture(other *shopper, b *bizEnv, development, photo ids.ID) {
+	t := s.p.t
+	t.Helper()
+	offers, parcels := map[string]fields{}, map[bool]ids.ID{}
+	for title, open := range map[string]bool{"Land for a partner": true, "Land for sale only": false} {
+		parcel := dataOf[bizNode](t, b.must(b.owner, "POST", "/parcels", fields{"parent_id": development, "code": map[bool]string{true: "SITE-PARTNER", false: "SITE-PLAIN"}[open], "name": title, "capacity_code": "HOSPITALITY"}, 201))
+		b.parcel, parcels[open] = parcel.ID, parcel.ID
+		b.verifies(parcel)
+		offer := b.opsCreate(b.owner, "/market-offers", fields{"scope_id": parcel.ID, "kind": "LAND_SALE", "title": title, "amount_minor": 420000000, "currency": "NGN",
+			"attributes": fields{"description": "A rectangular waterfront plot next to the entrance of the development site.", "property_type": "LAND", "land_area_sqm": 450, "city": "Lagos", "state_region": "Lagos", "country_code": "NG", "media": []ids.ID{photo},
+				"terms": fields{"frequency": "ONE_TIME"}, "accepts_joint_venture": open}})
+		offer = b.opsMove(b.owner, "/market-offers", offer, fields{"action": "SUBMIT"})
+		b.stepUp(b.approver)
+		b.opsMove(b.approver, "/market-offers", offer, fields{"action": "PUBLISH"})
+	}
+	eventually(t, 60*time.Second, "the land at Marketplace", func() bool {
+		for _, x := range s.items("/properties/search?journey=LAND&limit=60") {
+			v := x.(fields)
+			if title := v["title"].(string); strings.HasPrefix(title, "Land for") {
+				offers[title] = s.call(200, "GET", "/properties/"+idIn(v), nil)["property"].(fields)
+			}
+		}
+		return len(offers) == 2
+	})
+	about := func(title string) fields {
+		return fields{"property_id": offers[title]["id"], "property_version": offers[title]["version"], "business_name": "Ada Trading Ltd", "brings": []string{"MONEY", "CONSTRUCTION"}, "proposal": "We would build twelve flats there and share them with you.", "amount_minor": 900000000}
+	}
+	s.call(409, "POST", "/joint-ventures", about("Land for sale only"))
+	asked := s.call(201, "POST", "/joint-ventures", about("Land for a partner"))
+	if asked["family"] != "LAND" || asked["title"] != "Joint venture: Land for a partner" {
+		t.Fatalf("interest %v", asked)
+	}
+	s.call(409, "POST", "/joint-ventures", about("Land for a partner")) // one is open
+	other.call(404, "GET", "/transactions/"+idIn(asked), nil)
+	if got := string(b.must(b.owner, "GET", "/land/transactions?scope_id="+parcels[true].String(), nil, 200).body); !strings.Contains(got, "share them with you") || !strings.Contains(got, "JOINT_VENTURE") || strings.Contains(got, s.email) {
+		t.Fatalf("the company reads %s", got)
+	}
+	s.answers(asked, "WITHDRAW", nil)
+
+	// Land is also simply for sale.
+	plain := offers["Land for sale only"]
+	bid := s.call(201, "POST", "/purchase-offers", fields{"property_id": plain["id"], "property_version": plain["version"], "amount_minor": 400000000, "currency": "NGN", "financing": "CASH"})
+	if bid["family"] != "LAND" || bid["amount_minor"] != 400000000.0 {
+		t.Fatalf("offer for the land %v", bid)
 	}
 }
 

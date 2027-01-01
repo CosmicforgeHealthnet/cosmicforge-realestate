@@ -33,6 +33,7 @@ func (s *Service) customerRoutes() []Route {
 		remote(s, "POST", "/viewings", deals, "Ask for a visit in person or by video", s.requestViewing, sent[ViewingInput]("REQUEST_VIEWING"), created),
 		remote(s, "POST", "/purchase-offers", deals, "Offer a price for a home, a building or land", s.offerPrice, sent[PurchaseOfferInput]("MAKE_OFFER"), created),
 		remote(s, "POST", "/letters-of-intent", deals, "Propose terms for commercial space or a land lease", s.proposeTerms, sent[IntentInput]("PROPOSE_TERMS"), created),
+		remote(s, "POST", "/joint-ventures", deals, "Offer to develop land together with the company, where its offer says accepts_joint_venture. An interest only: no price and no contract", s.proposeVenture, sent[JointVentureInput]("PROPOSE_JOINT_VENTURE"), created),
 		remote(s, "POST", "/reservations", deals, "Hold one unit of a development for a few days", s.reserveUnit, sent[ReservationInput]("RESERVE"), created),
 		get("/applications", deals, "My rental applications, drafts too", s.listApplications),
 		command(s, "POST", "/applications", deals, "Start a rental application. Nobody sees a draft", s.saveApplication, created),

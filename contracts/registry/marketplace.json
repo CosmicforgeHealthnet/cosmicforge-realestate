@@ -11119,6 +11119,177 @@
   },
   {
    "method": "POST",
+   "path": "/joint-ventures",
+   "audience": "actor",
+   "tag": "Transactions",
+   "summary": "Offer to develop land together with the company, where its offer says accepts_joint_venture. An interest only: no price and no contract",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "amount_minor": {
+      "minimum": 0,
+      "type": "integer"
+     },
+     "brings": {
+      "items": {
+       "enum": [
+        "MONEY",
+        "CONSTRUCTION",
+        "DESIGN",
+        "MANAGEMENT",
+        "SALES",
+        "OTHER"
+       ],
+       "type": "string"
+      },
+      "maxItems": 6,
+      "type": "array"
+     },
+     "business_name": {
+      "maxLength": 200,
+      "type": "string"
+     },
+     "evidence": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 10,
+      "type": "array"
+     },
+     "property_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "property_version": {
+      "minimum": 1,
+      "type": "integer"
+     },
+     "proposal": {
+      "maxLength": 4000,
+      "minLength": 20,
+      "type": "string"
+     }
+    },
+    "required": [
+     "property_id",
+     "property_version",
+     "brings",
+     "proposal"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "amount_minor": {
+      "nullable": true,
+      "type": "integer"
+     },
+     "changed_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "ends_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "family": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "next_actions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "open": {
+      "type": "boolean"
+     },
+     "organisation_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "parent_record_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "property_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "read_from_source_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "respond_by": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "starts_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "family",
+     "source",
+     "kind",
+     "organisation_id",
+     "parent_record_id",
+     "property_id",
+     "state",
+     "open",
+     "title",
+     "starts_at",
+     "ends_at",
+     "respond_by",
+     "amount_minor",
+     "currency",
+     "next_actions",
+     "version",
+     "created_at",
+     "changed_at",
+     "read_from_source_at"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
    "path": "/letters-of-intent",
    "audience": "actor",
    "tag": "Transactions",
@@ -13366,6 +13537,566 @@
      "points",
      "state",
      "reference",
+     "version",
+     "created_at"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/occupancy-changes",
+   "audience": "actor",
+   "tag": "Who lives in a rented place",
+   "summary": "Changes that I asked for, and approved ones where I am to join",
+   "status": 200,
+   "response": {
+    "properties": {
+     "items": {
+      "items": {
+       "properties": {
+        "addendum": {
+         "type": "string"
+        },
+        "addendum_digest": {
+         "type": "string"
+        },
+        "agreed_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "answered_at": {
+         "format": "date-time",
+         "nullable": true,
+         "type": "string"
+        },
+        "conditions": {
+         "type": "string"
+        },
+        "created_at": {
+         "format": "date-time",
+         "type": "string"
+        },
+        "effective_on": {
+         "type": "string"
+        },
+        "id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "joining_name": {
+         "type": "string"
+        },
+        "joining_role": {
+         "type": "string"
+        },
+        "leaving_name": {
+         "type": "string"
+        },
+        "property_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "reason": {
+         "type": "string"
+        },
+        "releases_leaving": {
+         "type": "boolean"
+        },
+        "source_domain": {
+         "type": "string"
+        },
+        "state": {
+         "enum": [
+          "REQUESTED",
+          "APPROVED",
+          "REFUSED",
+          "WITHDRAWN",
+          "DECLINED",
+          "AGREED",
+          ""
+         ],
+         "type": "string"
+        },
+        "takes_over": {
+         "type": "string"
+        },
+        "tenancy_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "title": {
+         "type": "string"
+        },
+        "unit_id": {
+         "format": "uuid",
+         "nullable": true,
+         "type": "string"
+        },
+        "version": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "id",
+        "source_domain",
+        "tenancy_id",
+        "property_id",
+        "unit_id",
+        "title",
+        "leaving_name",
+        "joining_name",
+        "joining_role",
+        "takes_over",
+        "effective_on",
+        "reason",
+        "state",
+        "conditions",
+        "releases_leaving",
+        "answered_at",
+        "addendum",
+        "addendum_digest",
+        "agreed_at",
+        "version",
+        "created_at"
+       ],
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "next_cursor": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "items",
+     "next_cursor"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/occupancy-changes",
+   "audience": "actor",
+   "tag": "Who lives in a rented place",
+   "summary": "Ask the owner that somebody leaves, joins or replaces a roommate. tenancy_id is my own tenancy record",
+   "idempotency_key": true,
+   "status": 201,
+   "request": {
+    "properties": {
+     "effective_on": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "type": "string"
+     },
+     "joining_member_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "leaving_name": {
+      "maxLength": 200,
+      "type": "string"
+     },
+     "reason": {
+      "maxLength": 1000,
+      "minLength": 3,
+      "type": "string"
+     },
+     "takes_over": {
+      "maxLength": 1000,
+      "type": "string"
+     },
+     "tenancy_id": {
+      "format": "uuid",
+      "type": "string"
+     }
+    },
+    "required": [
+     "tenancy_id",
+     "effective_on",
+     "reason"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "addendum": {
+      "type": "string"
+     },
+     "addendum_digest": {
+      "type": "string"
+     },
+     "agreed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "answered_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "conditions": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "effective_on": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "joining_name": {
+      "type": "string"
+     },
+     "joining_role": {
+      "type": "string"
+     },
+     "leaving_name": {
+      "type": "string"
+     },
+     "property_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "releases_leaving": {
+      "type": "boolean"
+     },
+     "source_domain": {
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "REQUESTED",
+       "APPROVED",
+       "REFUSED",
+       "WITHDRAWN",
+       "DECLINED",
+       "AGREED",
+       ""
+      ],
+      "type": "string"
+     },
+     "takes_over": {
+      "type": "string"
+     },
+     "tenancy_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "source_domain",
+     "tenancy_id",
+     "property_id",
+     "unit_id",
+     "title",
+     "leaving_name",
+     "joining_name",
+     "joining_role",
+     "takes_over",
+     "effective_on",
+     "reason",
+     "state",
+     "conditions",
+     "releases_leaving",
+     "answered_at",
+     "addendum",
+     "addendum_digest",
+     "agreed_at",
+     "version",
+     "created_at"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/occupancy-changes/{id}/agree",
+   "audience": "actor",
+   "tag": "Who lives in a rented place",
+   "summary": "Join on the terms of the addendum, or decline",
+   "step_up": true,
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "addendum_digest": {
+      "maxLength": 64,
+      "type": "string"
+     },
+     "decision": {
+      "enum": [
+       "AGREE",
+       "DECLINE"
+      ],
+      "type": "string"
+     },
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "decision"
+    ],
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "addendum": {
+      "type": "string"
+     },
+     "addendum_digest": {
+      "type": "string"
+     },
+     "agreed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "answered_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "conditions": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "effective_on": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "joining_name": {
+      "type": "string"
+     },
+     "joining_role": {
+      "type": "string"
+     },
+     "leaving_name": {
+      "type": "string"
+     },
+     "property_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "releases_leaving": {
+      "type": "boolean"
+     },
+     "source_domain": {
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "REQUESTED",
+       "APPROVED",
+       "REFUSED",
+       "WITHDRAWN",
+       "DECLINED",
+       "AGREED",
+       ""
+      ],
+      "type": "string"
+     },
+     "takes_over": {
+      "type": "string"
+     },
+     "tenancy_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "source_domain",
+     "tenancy_id",
+     "property_id",
+     "unit_id",
+     "title",
+     "leaving_name",
+     "joining_name",
+     "joining_role",
+     "takes_over",
+     "effective_on",
+     "reason",
+     "state",
+     "conditions",
+     "releases_leaving",
+     "answered_at",
+     "addendum",
+     "addendum_digest",
+     "agreed_at",
+     "version",
+     "created_at"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/occupancy-changes/{id}/withdraw",
+   "audience": "actor",
+   "tag": "Who lives in a rented place",
+   "summary": "Take back a request that is not finished",
+   "idempotency_key": true,
+   "status": 200,
+   "request": {
+    "properties": {
+     "version": {
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "response": {
+    "properties": {
+     "addendum": {
+      "type": "string"
+     },
+     "addendum_digest": {
+      "type": "string"
+     },
+     "agreed_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "answered_at": {
+      "format": "date-time",
+      "nullable": true,
+      "type": "string"
+     },
+     "conditions": {
+      "type": "string"
+     },
+     "created_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "effective_on": {
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "joining_name": {
+      "type": "string"
+     },
+     "joining_role": {
+      "type": "string"
+     },
+     "leaving_name": {
+      "type": "string"
+     },
+     "property_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "releases_leaving": {
+      "type": "boolean"
+     },
+     "source_domain": {
+      "type": "string"
+     },
+     "state": {
+      "enum": [
+       "REQUESTED",
+       "APPROVED",
+       "REFUSED",
+       "WITHDRAWN",
+       "DECLINED",
+       "AGREED",
+       ""
+      ],
+      "type": "string"
+     },
+     "takes_over": {
+      "type": "string"
+     },
+     "tenancy_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "unit_id": {
+      "format": "uuid",
+      "nullable": true,
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "source_domain",
+     "tenancy_id",
+     "property_id",
+     "unit_id",
+     "title",
+     "leaving_name",
+     "joining_name",
+     "joining_role",
+     "takes_over",
+     "effective_on",
+     "reason",
+     "state",
+     "conditions",
+     "releases_leaving",
+     "answered_at",
+     "addendum",
+     "addendum_digest",
+     "agreed_at",
      "version",
      "created_at"
     ],

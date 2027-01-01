@@ -33541,6 +33541,241 @@
         ]
       }
     },
+    "/api/v1/marketplace/joint-ventures": {
+      "post": {
+        "summary": "Offer to develop land together with the company, where its offer says accepts_joint_venture. An interest only: no price and no contract",
+        "tags": [
+          "Transactions"
+        ],
+        "operationId": "marketplacePOST_joint_ventures",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "amount_minor": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "changed_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "ends_at": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "family": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "next_actions": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "open": {
+                          "type": "boolean"
+                        },
+                        "organisation_id": {
+                          "format": "uuid",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "parent_record_id": {
+                          "format": "uuid",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "property_id": {
+                          "format": "uuid",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "read_from_source_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "respond_by": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "starts_at": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "family",
+                        "source",
+                        "kind",
+                        "organisation_id",
+                        "parent_record_id",
+                        "property_id",
+                        "state",
+                        "open",
+                        "title",
+                        "starts_at",
+                        "ends_at",
+                        "respond_by",
+                        "amount_minor",
+                        "currency",
+                        "next_actions",
+                        "version",
+                        "created_at",
+                        "changed_at",
+                        "read_from_source_at"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "amount_minor": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "brings": {
+                    "items": {
+                      "enum": [
+                        "MONEY",
+                        "CONSTRUCTION",
+                        "DESIGN",
+                        "MANAGEMENT",
+                        "SALES",
+                        "OTHER"
+                      ],
+                      "type": "string"
+                    },
+                    "maxItems": 6,
+                    "type": "array"
+                  },
+                  "business_name": {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  "evidence": {
+                    "items": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "type": "array"
+                  },
+                  "property_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "property_version": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "proposal": {
+                    "maxLength": 4000,
+                    "minLength": 20,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "property_id",
+                  "property_version",
+                  "brings",
+                  "proposal"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/marketplace/letters-of-intent": {
       "post": {
         "summary": "Propose terms for commercial space or a land lease",
@@ -36650,6 +36885,791 @@
         "tags": [
           "Sign-in and account"
         ]
+      }
+    },
+    "/api/v1/marketplace/occupancy-changes": {
+      "get": {
+        "summary": "Changes that I asked for, and approved ones where I am to join",
+        "tags": [
+          "Who lives in a rented place"
+        ],
+        "operationId": "marketplaceGET_occupancy_changes",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "addendum": {
+                                "type": "string"
+                              },
+                              "addendum_digest": {
+                                "type": "string"
+                              },
+                              "agreed_at": {
+                                "format": "date-time",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "answered_at": {
+                                "format": "date-time",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "conditions": {
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "effective_on": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "joining_name": {
+                                "type": "string"
+                              },
+                              "joining_role": {
+                                "type": "string"
+                              },
+                              "leaving_name": {
+                                "type": "string"
+                              },
+                              "property_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "releases_leaving": {
+                                "type": "boolean"
+                              },
+                              "source_domain": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "enum": [
+                                  "REQUESTED",
+                                  "APPROVED",
+                                  "REFUSED",
+                                  "WITHDRAWN",
+                                  "DECLINED",
+                                  "AGREED",
+                                  ""
+                                ],
+                                "type": "string"
+                              },
+                              "takes_over": {
+                                "type": "string"
+                              },
+                              "tenancy_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "unit_id": {
+                                "format": "uuid",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "source_domain",
+                              "tenancy_id",
+                              "property_id",
+                              "unit_id",
+                              "title",
+                              "leaving_name",
+                              "joining_name",
+                              "joining_role",
+                              "takes_over",
+                              "effective_on",
+                              "reason",
+                              "state",
+                              "conditions",
+                              "releases_leaving",
+                              "answered_at",
+                              "addendum",
+                              "addendum_digest",
+                              "agreed_at",
+                              "version",
+                              "created_at"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "next_cursor": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account."
+      },
+      "post": {
+        "summary": "Ask the owner that somebody leaves, joins or replaces a roommate. tenancy_id is my own tenancy record",
+        "tags": [
+          "Who lives in a rented place"
+        ],
+        "operationId": "marketplacePOST_occupancy_changes",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "addendum": {
+                          "type": "string"
+                        },
+                        "addendum_digest": {
+                          "type": "string"
+                        },
+                        "agreed_at": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "answered_at": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "conditions": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "effective_on": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "joining_name": {
+                          "type": "string"
+                        },
+                        "joining_role": {
+                          "type": "string"
+                        },
+                        "leaving_name": {
+                          "type": "string"
+                        },
+                        "property_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "releases_leaving": {
+                          "type": "boolean"
+                        },
+                        "source_domain": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "enum": [
+                            "REQUESTED",
+                            "APPROVED",
+                            "REFUSED",
+                            "WITHDRAWN",
+                            "DECLINED",
+                            "AGREED",
+                            ""
+                          ],
+                          "type": "string"
+                        },
+                        "takes_over": {
+                          "type": "string"
+                        },
+                        "tenancy_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "unit_id": {
+                          "format": "uuid",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "source_domain",
+                        "tenancy_id",
+                        "property_id",
+                        "unit_id",
+                        "title",
+                        "leaving_name",
+                        "joining_name",
+                        "joining_role",
+                        "takes_over",
+                        "effective_on",
+                        "reason",
+                        "state",
+                        "conditions",
+                        "releases_leaving",
+                        "answered_at",
+                        "addendum",
+                        "addendum_digest",
+                        "agreed_at",
+                        "version",
+                        "created_at"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "effective_on": {
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                    "type": "string"
+                  },
+                  "joining_member_id": {
+                    "format": "uuid",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "leaving_name": {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  "reason": {
+                    "maxLength": 1000,
+                    "minLength": 3,
+                    "type": "string"
+                  },
+                  "takes_over": {
+                    "maxLength": 1000,
+                    "type": "string"
+                  },
+                  "tenancy_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "tenancy_id",
+                  "effective_on",
+                  "reason"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/occupancy-changes/{id}/agree": {
+      "post": {
+        "summary": "Join on the terms of the addendum, or decline",
+        "tags": [
+          "Who lives in a rented place"
+        ],
+        "operationId": "marketplacePOST_occupancy_changes_id_agree",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "addendum": {
+                          "type": "string"
+                        },
+                        "addendum_digest": {
+                          "type": "string"
+                        },
+                        "agreed_at": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "answered_at": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "conditions": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "effective_on": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "joining_name": {
+                          "type": "string"
+                        },
+                        "joining_role": {
+                          "type": "string"
+                        },
+                        "leaving_name": {
+                          "type": "string"
+                        },
+                        "property_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "releases_leaving": {
+                          "type": "boolean"
+                        },
+                        "source_domain": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "enum": [
+                            "REQUESTED",
+                            "APPROVED",
+                            "REFUSED",
+                            "WITHDRAWN",
+                            "DECLINED",
+                            "AGREED",
+                            ""
+                          ],
+                          "type": "string"
+                        },
+                        "takes_over": {
+                          "type": "string"
+                        },
+                        "tenancy_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "unit_id": {
+                          "format": "uuid",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "source_domain",
+                        "tenancy_id",
+                        "property_id",
+                        "unit_id",
+                        "title",
+                        "leaving_name",
+                        "joining_name",
+                        "joining_role",
+                        "takes_over",
+                        "effective_on",
+                        "reason",
+                        "state",
+                        "conditions",
+                        "releases_leaving",
+                        "answered_at",
+                        "addendum",
+                        "addendum_digest",
+                        "agreed_at",
+                        "version",
+                        "created_at"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account. Requires a step-up within the last ten minutes.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "addendum_digest": {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "decision": {
+                    "enum": [
+                      "AGREE",
+                      "DECLINE"
+                    ],
+                    "type": "string"
+                  },
+                  "version": {
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "version",
+                  "decision"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marketplace/occupancy-changes/{id}/withdraw": {
+      "post": {
+        "summary": "Take back a request that is not finished",
+        "tags": [
+          "Who lives in a rented place"
+        ],
+        "operationId": "marketplacePOST_occupancy_changes_id_withdraw",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "addendum": {
+                          "type": "string"
+                        },
+                        "addendum_digest": {
+                          "type": "string"
+                        },
+                        "agreed_at": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "answered_at": {
+                          "format": "date-time",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "conditions": {
+                          "type": "string"
+                        },
+                        "created_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "effective_on": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "joining_name": {
+                          "type": "string"
+                        },
+                        "joining_role": {
+                          "type": "string"
+                        },
+                        "leaving_name": {
+                          "type": "string"
+                        },
+                        "property_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "releases_leaving": {
+                          "type": "boolean"
+                        },
+                        "source_domain": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "enum": [
+                            "REQUESTED",
+                            "APPROVED",
+                            "REFUSED",
+                            "WITHDRAWN",
+                            "DECLINED",
+                            "AGREED",
+                            ""
+                          ],
+                          "type": "string"
+                        },
+                        "takes_over": {
+                          "type": "string"
+                        },
+                        "tenancy_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "unit_id": {
+                          "format": "uuid",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "source_domain",
+                        "tenancy_id",
+                        "property_id",
+                        "unit_id",
+                        "title",
+                        "leaving_name",
+                        "joining_name",
+                        "joining_role",
+                        "takes_over",
+                        "effective_on",
+                        "reason",
+                        "state",
+                        "conditions",
+                        "releases_leaving",
+                        "answered_at",
+                        "addendum",
+                        "addendum_digest",
+                        "agreed_at",
+                        "version",
+                        "created_at"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Platform error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires an ACTIVE account.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "version": {
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/marketplace/occurrences/{id}/decline-reschedule": {

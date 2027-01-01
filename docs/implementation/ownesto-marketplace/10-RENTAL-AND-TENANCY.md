@@ -11,6 +11,7 @@ those actions and does not work out rules itself.
 | Pay | `GET, POST /transactions/{id}/payment` | The agreement; the payment service says what arrived |
 | Move in | condition report, keys (`/access`) | Both sides |
 | Live | `/resident-issues`, `/utilities`, `/utility-bills`, `/works-permissions`, `/conversations` | The owner side, the manager, the artisan |
+| Somebody leaves or joins | `/occupancy-changes`, `/withdraw`, `/agree` | The holder approves in their workspace (`/workspaces/{id}/occupancy-changes`), which writes the addendum; who joins agrees to exactly that text. They must be an active member of a group of the tenant. The tenancy, rent and deposit stay with who signed |
 | Renew, give notice, move out | actions of the tenancy | Rules of the agreement |
 | Deposit | the settlement after the inspection; the tenant can challenge each deduction | Both sides, then a refund by the payment service |
 

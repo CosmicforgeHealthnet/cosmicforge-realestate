@@ -6,6 +6,7 @@
 | Reading another person's record by its ID | Every read asks for account, record and permission; the answer is `404`, not `403` | `TestMarketGroupsShareOnlyWhatTheyShould`, process journeys |
 | A role that grows by linking | A link opens named scopes only and is not passed on | `TestLinkingNeedsBothSidesAndTellsBoth` |
 | An old session binds something | A sign-in or code from the last 15 minutes for binding steps | `TestStepUpConfirmsAnOlderSession` |
+| A stolen or forgotten device | It is listed and signed out alone; a sign-in on a new kind of device is announced by email | `TestSigningOutEndsOneDeviceOrAll`, `TestANewDeviceIsAnnounced` |
 | Repeating or changing a request | `Idempotency-Key` with the body's fingerprint; versions on shared records | `TestMarketTransactionsWithAnOwner` |
 | A forged internal call | Signed for one receiver, a list of allowed callers, the acting account inside | `TestCallerAllowList`, `TestServiceAuthentication` |
 | Files | Checked type, malware scan before use, private store, short links, access asked on every opening | `TestAccessControl`, `TestScanRejections` |

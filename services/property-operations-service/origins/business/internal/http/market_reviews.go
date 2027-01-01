@@ -95,10 +95,11 @@ func (h *Handler) reviewCommand(w http.ResponseWriter, r *http.Request, what str
 		if what != "review" {
 			action = "CASE_ANSWERED"
 		}
-		property := ids.Nil
-		if kind == "PROPERTY" {
-			property = p.ID
+		t, scope := tenant{Organisation: p.Org, Account: p.Actor}, map[string]any{"scope_id": p.ID}
+		if kind != "PROPERTY" {
+			// The commercial history belongs to properties; land has the audit.
+			return status, out, audit(ctx, tx, t, action, "passport", target, scope)
 		}
-		return status, out, h.commercialCommit(ctx, tx, tenant{Organisation: p.Org, Account: p.Actor}, property, target, "passport", action, "", 1, map[string]any{"scope_id": p.ID})
+		return status, out, h.commercialCommit(ctx, tx, t, p.ID, target, "passport", action, "", 1, scope)
 	})
 }

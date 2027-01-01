@@ -17,6 +17,7 @@ The Backend workflow applies all migrations to an empty database, and the migrat
 | `00029_market_stays.sql` | `market_booked_nights` | A hotel offers several kinds of room through one connection. Each listing keeps its own content and calendar, and one that is paused leaves the others on sale. |
 | `00030_market_benefits.sql` | `market_partners`, `market_partner_products`, `market_partner_requests`, `market_partner_steps`, `market_settings`, `market_safety_shares`, `market_deposit_keepers`, `market_reward_programmes`, `market_referral_codes`, `market_referrals`, `market_reward_entries`, `market_reward_uses`, `market_handovers` | Optional finance and insurance of partners. Marketplace shows terms, asks with the customer's consent and shows the partner's own decision. It lends nothing, insures nothing and decides nothing. |
 | `00031_search_order.sql` | — | A search reads the first places of an order from an index instead of weighing every match. Without words, the freshest statement comes first; a picture and complete charges each count like a week. |
+| `00032_similar_places.sql` | — | Places like one place: the nearest prices of the same city and type, of the city and of the region, without reading every place of a large city. |
 
 ## `services/property-operations-service/migrations`
 

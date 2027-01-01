@@ -4,6 +4,7 @@ Tables of operations, tables of the database, journeys, tests and gaps come
 from the contracts, the migrations and the requirements register, so that they
 cannot say anything else than those. The other documents are written by hand.
 """
+import collections
 import csv
 import io
 import json
@@ -27,7 +28,7 @@ MIGRATIONS = {"marketplace-service": 24, "property-operations-service": 10, "pro
               "payment-service": 15, "notification-service": 19, "professional-services-service": 26, "vendor-artisan-service": 213, "property-manager-service": 28}
 # Who else takes part in an operation, by the first part of its path.
 WITH = {
-    "Property Operations": "properties listings transactions applications viewings letters-of-intent purchase-offers reservations remedies acquisitions passports stays personal projects access utilities utility-bills works-permissions resident-issues resident-visits place-reviews conversations managers tasks calendar home activity account-closure-requests equipment incidents",
+    "Property Operations": "properties listings transactions applications viewings letters-of-intent purchase-offers reservations remedies acquisitions passports stays personal projects access utilities utility-bills works-permissions resident-issues resident-visits place-reviews conversations managers tasks calendar home activity account-closure-requests equipment incidents occupancy-changes joint-ventures",
     "Payment": "checkouts commerce-checkouts payments service-period-payments pos-charges rentals insurance custom-orders goods-schedules service-bookings service-contracts",
     "Professional Services": "professional-services projects",
     "Vendor and Artisan": "catalogue commerce-carts commerce-checkouts custom-orders rentals rfqs goods-schedules service-bookings service-booking-alerts service-contracts service-requests service-warranties product-warranties product-recalls services artisans quotes pickup-permits occurrences pos-charges complaints combined",
@@ -43,6 +44,7 @@ def documents():
     return {
         "02-REQUIREMENTS-REGISTER.md": requirements(), "18-API-COVERAGE.csv": coverage(), "error-codes.csv": codes(), "19-DATABASE-AND-MIGRATIONS.md": database(),
         "21-END-TO-END-JOURNEYS.md": journeys(), "22-TEST-EVIDENCE.md": tests(), "27-REMAINING-GAPS.md": gaps(),
+        "30-API-EXECUTION-COVERAGE.csv": execution(), "31-PREVIOUS-81-OPERATIONS-CLOSURE.md": closure(),
     }
 
 
@@ -121,6 +123,80 @@ def coverage():
                         "required" if any(p["name"] == "Idempotency-Key" and p.get("required") for p in asked) else "no", "sign-in within the last 15 minutes" if "step-up" in text else "",
                         "; ".join(k for k, v in WITH.items() if first in v.split()) or "none", "yes" if f"{method.upper()} {path}" in before else "new", *(used.get(f"{method.upper()} {path}", {}).get(k, "") for k in ("answered_in", "refused_in"))])
     return out.getvalue()
+
+
+# What a labelled double answered for somebody outside while an operation was
+# tested. Our own services are always the real ones.
+DOUBLES = (
+    ("payment provider", r"/(pay|payment|checkout|deposit|balance|prepare-payment|sync-payment|payment/schedule|set-aside)$|/(payment|deposit|balance)/(status|release|schedule)$|/refunds/\{refund_id\}$|/payment-terms$|POST /pos-charges/|/commerce-checkouts/\{id\}/receipt$"),
+    ("email provider", r"POST /(auth/(register|login|contact|step-up/challenge|identity-recovery)|link-requests/contact-codes)$"),
+    ("insurance partner", r"/insurance/|/partner-requests"),
+    ("file scanner", r"(evidence|files/\{media_id\}|triage-uploads/\{id\})/complete$|/documents/\{media_id\}/link$|/files/\{[a-z_]+\}/link$"),
+)
+
+
+def outside(operation):
+    short = operation.replace(PREFIX, "")
+    return "; ".join(who for who, where in DOUBLES if re.search(where, short))
+
+
+def suite(test):
+    """The job of the Backend workflow that runs a process test."""
+    for name, start in (("provider", "Vendor|Provider|CombinedCheckout"), ("manager", "PropertyManager|PMJ|PMGateway"), ("professional", "Professional"), ("ownesto", "Ownesto")):
+        if re.match(f"Test({start})", test):
+            return name
+    return "platform"
+
+
+def disposition(operation, row):
+    if row["disposition"] != "verified through the gateway":
+        return row["disposition"]
+    return "verified with a labelled double of an outside provider" if outside(operation) else "verified by the real internal services"
+
+
+def execution():
+    """One line for each operation: what is promised and what a test really saw."""
+    used, out = exercised(), io.StringIO()
+    w = csv.writer(out, lineterminator="\n")
+    w.writerow(["method", "path", "operation_id", "owning_service", "participating_services", "actor", "account_state", "permission", "path_parameters", "query_parameters", "headers", "request_body", "expected_status", "answer_schema_held_against",
+                "statuses_seen", "calls_answered", "state_effect", "events_and_upstream", "idempotency", "refusals_seen", "tests", "test_files", "ci_job", "outside_double", "disposition"])
+    for path, item in sorted(contract().items()):
+        first = path.removeprefix(PREFIX + "/").split("/")[0]
+        for method in METHODS:
+            if method not in item:
+                continue
+            op, name = item[method], f"{method.upper()} {path}"
+            row, asked = used.get(name, collections.defaultdict(str)), op.get("parameters", [])
+            places = {k: " ".join(p["name"] + ("*" if p.get("required") else "") for p in asked if p["in"] == k) for k in ("path", "query", "header")}
+            signed, text = bool(op.get("security")), op.get("description", "")
+            status = next(s for s in op["responses"] if s.startswith("2"))
+            content = op["responses"][status].get("content", {}).get("application/json", {}).get("schema", {})
+            body = op.get("requestBody", {}).get("content", {}).get("application/json", {}).get("schema", {})
+            names = row["answered_in"].split()
+            others = "; ".join(k for k, v in WITH.items() if first in v.split())
+            keyed = any(p["name"] == "Idempotency-Key" for p in asked)
+            w.writerow([method.upper(), path, op["operationId"], "marketplace-service", others or "none", "Customer account" if signed else "Anybody", "ACTIVE" if signed else "none needed", "owner, party or share of the exact record" + (" and a sign-in within the last 15 minutes" if "step-up" in text else "") if signed else "no sign-in: public data, or the code or token of the caller",
+                        places["path"], places["query"], " ".join(filter(None, ["Authorization*" if signed else "", places["header"]])), shape(body, True), status, "every field of the contract" if content else "no body", row["statuses"], row["calls"],
+                        "reads only" if method == "get" else cell(op.get("summary", "")), "commits at the owning service named on the left and follows its events" if others and method != "get" else "asks the owning service or its own copy" if others else "none",
+                        "the same key gives the same answer" if keyed else "a read" if method == "get" else "safe to repeat", row["refused_in"], row["answered_in"], " ".join(sorted({evidence.runs(t)[0][0] for t in names if evidence.runs(t)})), " ".join(sorted({f"Backend/processes ({suite(t)})" for t in names})), outside(name), disposition(name, row)])
+    return out.getvalue()
+
+
+def closure():
+    """What became of each operation that the last certification could not show to succeed."""
+    used, per = exercised(), collections.Counter()
+    lines = list(csv.DictReader((OUT / "previously-unproved-operations.csv").read_text().splitlines()))
+    table = []
+    for x in lines:
+        row = used.get(x["operation"], collections.defaultdict(str))
+        state = disposition(x["operation"], row) if row else "no longer in the contract"
+        per[state] += 1
+        table.append(f"| `{x['operation'].replace(PREFIX, '')}` | {x['recorded_before']} | {row['statuses']} | {', '.join(f'`{t}`' for t in row['answered_in'].split()[:2])} | {outside(x['operation']) or '—'} | {state} |")
+    return "\n".join([HEAD + "# The 81 operations without a recorded success", "",
+                      f"At `2ae375c6` {len(lines)} of 543 operations had no recorded success: {sum(x['recorded_before'] == 'only refused' for x in lines)} had only been refused and {sum(x['recorded_before'] == 'never called' for x in lines)} had never been called in a test through Marketplace. This is what the tests of the recorded run saw of each, through the real gateway and the real services. A refusal is never counted as success.", "",
+                      *(f"- {n} {state}" for state, n in sorted(per.items())), "",
+                      "What was wrong behind some of them is in [32](32-BACKEND-CORRECTIONS.md).", "",
+                      "| Operation under `/api/v1/marketplace` | Before | Statuses seen now | Succeeds in | Double | Now |", "| --- | --- | --- | --- | --- | --- |", *table]) + "\n"
 
 
 STATUS = {"Conflict": 409, "InvalidRequest": 400, "NotFound": 404, "PermissionDenied": 403, "Unavailable": 503, "Unprocessable": 422}

@@ -78,6 +78,34 @@ func (s *shopper) livesThere(owner personalAlias, tenancy string, stranger *shop
 		t.Fatalf("a permission given up stands: %v", v)
 	}
 
+	// A roommate is replaced: the owner decides, and who joins agrees to the
+	// words that the owner approved. Nobody else sees any of it.
+	group := idIn(s.call(201, "POST", "/groups", fields{"kind": "HOUSEHOLD", "name": "The flat"})["circle"].(fields))
+	invite := s.call(201, "POST", "/groups/"+group+"/invitations", fields{"name": "Eve", "role": "ROOMMATE", "permissions": []string{"VIEW"}})
+	change := fields{"tenancy_id": tenancy, "leaving_name": "Bola", "joining_member_id": invite["member_id"], "takes_over": "Half of the electricity", "effective_on": onDay(20), "reason": "Bola moves to Abuja"}
+	s.call(404, "POST", "/occupancy-changes", change) // she did not accept the invitation yet
+	stranger.call(200, "POST", "/group-invitations/answer", fields{"token": invite["token"], "accept": true})
+	stranger.call(404, "POST", "/occupancy-changes", change)
+	first := s.call(201, "POST", "/occupancy-changes", change)
+	if len(stranger.items("/occupancy-changes")) != 0 {
+		t.Fatal("a question to the owner is shown before it is answered")
+	}
+	s.call(200, "POST", "/occupancy-changes/"+idIn(first)+"/withdraw", fields{"version": first["version"]})
+	second := idIn(s.call(201, "POST", "/occupancy-changes", change))
+	approved := holder(200, "POST", "/occupancy-changes/"+second+"/answer", fields{"version": 1, "decision": "APPROVE", "conditions": "No pets", "releases_leaving": true})
+	if n := len(holder(200, "GET", "/occupancy-changes", nil)["items"].([]any)); n != 2 {
+		t.Fatalf("the owner reads %d changes", n)
+	}
+	shown := stranger.items("/occupancy-changes")
+	if len(shown) != 1 || shown[0].(fields)["addendum"] != approved["addendum"] || !strings.Contains(asText(shown), "No pets") {
+		t.Fatalf("who joins reads %v", shown)
+	}
+	agree := fields{"version": approved["version"], "decision": "AGREE", "addendum_digest": approved["addendum_digest"]}
+	s.call(404, "POST", "/occupancy-changes/"+second+"/agree", agree)
+	if v := stranger.call(200, "POST", "/occupancy-changes/"+second+"/agree", agree); v["state"] != "AGREED" {
+		t.Fatalf("agreed %v", v)
+	}
+
 	// A meter, and what the customer keeps for themselves.
 	meter := s.call(201, "POST", "/utilities", fields{"record_id": tenancy, "kind": "ELECTRICITY", "supplier": "Eko Electricity", "billing": "PREPAID", "who_pays": "ME", "number_ends_with": "4411"})
 	stranger.call(404, "DELETE", "/utilities/"+idIn(meter), nil)

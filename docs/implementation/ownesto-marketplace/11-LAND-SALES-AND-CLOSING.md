@@ -1,5 +1,9 @@
 # Land, sales and closing
 
+A company may look for a partner for its land (`accepts_joint_venture` in the offer). Then a customer can send
+`POST /joint-ventures`: what they bring and what they propose. It opens a land matter at the company with no
+price and no contract; other land answers `409 JOINT_VENTURE_NOT_OFFERED`.
+
 1. `POST /purchase-offers` for a home, a building or land; `POST /letters-of-intent` for a
    commercial or land lease; `POST /reservations` for an off-plan unit. The buyer names the
    way of paying and conditions. Two buyers cannot reserve one unit.

@@ -160,10 +160,10 @@ def names(counter, many):
 def evidence(ops, excluded):
     out = io.StringIO()
     w = csv.writer(out, lineterminator="\n")
-    w.writerow(["operation", "disposition", "answered_in", "answered_by_service_alone_in", "refused_in", "statuses"])
+    w.writerow(["operation", "disposition", "answered_in", "answered_by_service_alone_in", "refused_in", "statuses", "calls"])
     for name, op in sorted(ops.items(), key=lambda x: (x[1].path, x[0])):
         state = "verified through the gateway" if op.good else "waits for somebody outside" if name in excluded else "NOT VERIFIED"
-        w.writerow([name, state, names(op.good, 6), names(op.alone, 4), names(op.bad, 4), " ".join(map(str, sorted(op.statuses)))])
+        w.writerow([name, state, names(op.good, 6), names(op.alone, 4), names(op.bad, 4), " ".join(map(str, sorted(op.statuses))), sum(op.good.values())])
     return out.getvalue()
 
 

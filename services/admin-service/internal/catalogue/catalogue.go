@@ -258,7 +258,7 @@ var views = map[platform.Service]map[string]string{
 		"bookings":        "owner-tenancies owner-applications owner-stays owner-sales owner-maintenance access-passes shared-deal-files",
 		"payments":        "owner-customer-payments",
 		"managers":        "owner-managers",
-		"projects":        "owner-projects owner-supply-orders customer-projects customer-project-contracts works-permissions customer-conversations",
+		"projects":        "owner-projects owner-supply-orders customer-projects customer-project-contracts works-permissions occupancy-changes customer-conversations",
 		"disputes":        "owner-disputes place-reviews deal-remedies",
 		"companies":       "companies company-changes",
 		"workforce":       "company-staff company-invitations",

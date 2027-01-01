@@ -97,7 +97,7 @@ func TestGoodsScheduleCheckout(t *testing.T) {
 	}
 	post("/goods-schedules", requested, 201)
 	path := "/goods-schedules/" + schedule.String()
-	if v := k.Actor(foreign, "GET", path, "", nil); v.Status != 409 {
+	if v := k.Actor(foreign, "GET", path, "", nil); v.Status != 404 {
 		t.Fatal("unscoped read", string(v.Raw))
 	}
 	if v := k.Actor(buyer, "GET", path, "", nil); v.Status != 200 || v.Data()["substitution"] != true {

@@ -3,7 +3,9 @@
 Contract: `contracts/public/openapi/marketplace.yaml` (bodies, answers, enums), examples in
 `postman/`. [18-API-COVERAGE.csv](18-API-COVERAGE.csv) lists all operations with fields and
 rules, [error-codes.csv](error-codes.csv) the refusals. General rules for sign-in, tokens and
-errors: [system handoff](../system-closure/FRONTEND_HANDOFF.md). The apps of owners, companies
+errors: [system handoff](../system-closure/FRONTEND_HANDOFF.md). What is proved and what is new:
+[38](38-FRONTEND-READINESS.md). Clients for TypeScript and Dart:
+`scripts/contracts/clients.sh <folder>`. The apps of owners, companies
 and managers are built by others; everything here was added to their contracts, nothing changed.
 
 ## Rules for every screen
@@ -16,7 +18,8 @@ and managers are built by others; everything here was added to their contracts, 
 5. Show `notice`, `note` and `limits` where they stand; they are part of the promise.
 6. A state or reason is a stable code and the key of its translation. Unknown codes: show the
    server's `message`.
-7. Lists go on with `cursor=<next_cursor>`; an empty value ends them.
+7. Lists go on with `cursor=<next_cursor>`; an empty value ends them. An empty list is `[]`, never
+   `null`. A choice the person left open is empty text.
 
 | Answer | Do |
 |---|---|
@@ -36,10 +39,11 @@ and managers are built by others; everything here was added to their contracts, 
 | Search, place | `/properties/categories`, `/properties/search`, `/properties/{id}` with `/cost`, `/area`, `/passport`, `/similar`, `/price-history` |
 | Saved | `/saved-properties`, `/saved-searches`, `/property-comparisons`, `/property-preferences` |
 | My deals | `/transactions`, `/transactions/{id}`, `/transactions/{id}/actions`, `/transactions/{id}/payment`, `/transactions/{id}/progress` |
-| Start a deal | `/inquiries`, `/viewings`, `/applications`, `/letters-of-intent`, `/purchase-offers`, `/reservations`, `/checkouts` |
-| My places | `/acquisitions`, `/projects`, `/stays`, `/utilities`, `/access`, `/resident-issues`, `/works-permissions` |
+| Start a deal | `/inquiries`, `/viewings`, `/applications`, `/letters-of-intent`, `/purchase-offers`, `/joint-ventures`, `/reservations`, `/checkouts` |
+| My places | `/acquisitions`, `/projects`, `/stays`, `/utilities`, `/access`, `/resident-issues`, `/works-permissions`, `/occupancy-changes` |
 | People | `/groups`, `/conversations`, `/place-reviews`, `/professional-services/client/…`, `/service-requests` |
 | Money | `/payments/statement`, `/finance/products`, `/insurance/products`, `/partner-requests`, `/rewards` |
+| Devices | `GET /auth/sessions`, `DELETE /auth/sessions/{id}`, `/auth/logout` (this device), `/auth/logout-all` |
 | Me | `/me`, `/trust-passport`, `/me/ownesto-id`, `/account-links`, `/link-requests`, `/settings`, `/privacy`, `/account-closure-requests` |
 | Help | `/help-requests`, `/protection-requests`, `/cases`, `/safety-shares` |
 

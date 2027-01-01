@@ -265,6 +265,7 @@ func (h customerProjects) customer(r chi.Router) {
 	r.Post(works+"/defects", h.defects)
 	h.charges(r, works)
 	h.permissions(r)
+	h.occupancy(r)
 }
 
 // enter never undoes the step around it.
@@ -419,6 +420,51 @@ func (h customerProjects) charges(r chi.Router, works string) {
 	}, "id", "item_id"))
 }
 
+// occupancy is the customer's side of a change of who lives in a rented place.
+func (h customerProjects) occupancy(r chi.Router) {
+	const base = desk + "/occupancy-changes"
+	r.Get(base, show(func(ctx context.Context, _ *http.Request, a asked) (any, error) {
+		list, err := projects.Occupancies(ctx, h.rt.Pool, a.who)
+		return map[string]any{"items": list}, err
+	}))
+	r.Post(base, func(w http.ResponseWriter, r *http.Request) {
+		a, err := customerAsks(r)
+		if err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		var in projects.OccupancyInput
+		h.rt.Command(w, r, "desk.occupancy.ask", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+			out, err := projects.AskOccupancy(ctx, tx, a.who, in, h.rt.Now())
+			return domainkit.Change{Status: http.StatusCreated, Body: out, Audit: &audit.Event{Action: "occupancy_change.asked", TargetType: "occupancy_change", TargetID: out.ID}}, err
+		})
+	})
+	r.Post(base+"/{id}/withdraw", func(w http.ResponseWriter, r *http.Request) {
+		a, err := customerAsks(r, "id")
+		if err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		var in projects.VersionInput
+		h.rt.Command(w, r, "desk.occupancy.withdraw:"+a.id.String(), &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+			out, err := projects.WithdrawOccupancy(ctx, tx, a.id, a.who, in, h.rt.Now())
+			return domainkit.Change{Status: http.StatusOK, Body: out, Audit: &audit.Event{Action: "occupancy_change.withdrawn", TargetType: "occupancy_change", TargetID: a.id}}, err
+		})
+	})
+	r.Post(base+"/{id}/agree", func(w http.ResponseWriter, r *http.Request) {
+		a, err := customerAsks(r, "id")
+		if err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		var in projects.OccupancyAgreement
+		h.rt.Command(w, r, "desk.occupancy.agree:"+a.id.String(), &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+			out, err := projects.AgreeOccupancy(ctx, tx, a.id, a.who, in, h.rt.Now())
+			return domainkit.Change{Status: http.StatusOK, Body: out, Audit: &audit.Event{Action: "occupancy_change.answered_by_joining", TargetType: "occupancy_change", TargetID: a.id, Changes: map[string]any{"decision": in.Decision}}}, err
+		})
+	})
+}
+
 func (h customerProjects) permissions(r chi.Router) {
 	const base = desk + "/works-permissions"
 	r.Get(base, show(func(ctx context.Context, _ *http.Request, a asked) (any, error) {
@@ -555,27 +601,30 @@ func (h customerProjects) source(r chi.Router) {
 	})
 }
 
+// holder is the caller of a workspace route. find checks, inside the command,
+// that the workspace still speaks for a place.
+func (h propertyClaims) holder(w http.ResponseWriter, r *http.Request) (account ids.ID, find func(context.Context) (projects.Holder, error), ok bool) {
+	who, _, ok := h.actor(w, r)
+	if !ok {
+		return ids.Nil, nil, false
+	}
+	workspace, err := pathID(r)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return ids.Nil, nil, false
+	}
+	return who.AccountID, func(ctx context.Context) (projects.Holder, error) {
+		c, err := h.seller(ctx, who, workspace)
+		return projects.Holder{Account: c.Account, Org: c.Org}, err
+	}, true
+}
+
 // mountWorksPermissions lets an owner or a company answer a tenant who asks
 // to do works in their place.
 func (h propertyClaims) mountWorksPermissions(r chi.Router) {
 	const base = Prefix + "/workspaces/{id}/works-permissions"
-	holder := func(ctx context.Context, w http.ResponseWriter, r *http.Request) (account, workspace ids.ID, find func(context.Context) (projects.Holder, error), ok bool) {
-		who, _, ok := h.actor(w, r)
-		if !ok {
-			return ids.Nil, ids.Nil, nil, false
-		}
-		workspace, err := pathID(r)
-		if err != nil {
-			domainkit.Fail(w, r, err)
-			return ids.Nil, ids.Nil, nil, false
-		}
-		return who.AccountID, workspace, func(ctx context.Context) (projects.Holder, error) {
-			c, err := h.seller(ctx, who, workspace)
-			return projects.Holder{Account: c.Account, Org: c.Org}, err
-		}, true
-	}
 	r.Get(base, func(w http.ResponseWriter, r *http.Request) {
-		_, _, find, ok := holder(r.Context(), w, r)
+		_, find, ok := h.holder(w, r)
 		if !ok {
 			return
 		}
@@ -587,7 +636,7 @@ func (h propertyClaims) mountWorksPermissions(r chi.Router) {
 		respond(w, r, map[string]any{"items": list}, err)
 	})
 	r.Get(base+"/{permission_id}/files/{position}", func(w http.ResponseWriter, r *http.Request) {
-		_, _, find, ok := holder(r.Context(), w, r)
+		_, find, ok := h.holder(w, r)
 		if !ok {
 			return
 		}
@@ -615,7 +664,7 @@ func (h propertyClaims) mountWorksPermissions(r chi.Router) {
 		respond(w, r, link, err)
 	})
 	r.Post(base+"/{permission_id}/answer", func(w http.ResponseWriter, r *http.Request) {
-		account, _, find, ok := holder(r.Context(), w, r)
+		account, find, ok := h.holder(w, r)
 		if !ok {
 			return
 		}
@@ -632,6 +681,43 @@ func (h propertyClaims) mountWorksPermissions(r chi.Router) {
 		}, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 			out, err := projects.AnswerPermission(ctx, tx, id, account, place, in, h.rt.Now())
 			return domainkit.Change{Status: http.StatusOK, Body: out, Audit: &audit.Event{Action: "works_permission.answered", TargetType: "works_permission", TargetID: id, Changes: map[string]any{"decision": in.Decision}}}, err
+		})
+	})
+}
+
+// mountOccupancy lets the holder decide who may live in a rented place.
+func (h propertyClaims) mountOccupancy(r chi.Router) {
+	const base = Prefix + "/workspaces/{id}/occupancy-changes"
+	r.Get(base, func(w http.ResponseWriter, r *http.Request) {
+		_, find, ok := h.holder(w, r)
+		if !ok {
+			return
+		}
+		place, err := find(r.Context())
+		var list []projects.Occupancy
+		if err == nil {
+			list, err = projects.HolderOccupancies(r.Context(), h.rt.Pool, place)
+		}
+		respond(w, r, map[string]any{"items": list}, err)
+	})
+	r.Post(base+"/{change_id}/answer", func(w http.ResponseWriter, r *http.Request) {
+		account, find, ok := h.holder(w, r)
+		if !ok {
+			return
+		}
+		id, err := item(r, "change_id")
+		if err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		var in projects.OccupancyAnswer
+		var place projects.Holder
+		h.rt.CommandWithPre(w, r, "occupancy.answer:"+id.String(), &in, func(ctx context.Context) (err error) {
+			place, err = find(ctx)
+			return err
+		}, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
+			out, err := projects.AnswerOccupancy(ctx, tx, id, account, place, in, h.rt.Now())
+			return domainkit.Change{Status: http.StatusOK, Body: out, Audit: &audit.Event{Action: "occupancy_change.answered", TargetType: "occupancy_change", TargetID: id, Changes: map[string]any{"decision": in.Decision}}}, err
 		})
 	})
 }

@@ -9,6 +9,7 @@ import (
 	businessauth "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-operations-service/origins/business/internal/auth"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -474,6 +475,8 @@ var answerDomains = map[string]map[string]string{
 	"APPLICATION": {"RENT": "rental_application", "COMMERCIAL_LEASE": "commercial_deal", "LAND_LEASE": "land_transaction"},
 	"OFFER":       {"SALE": "sale_offer", "LAND_SALE": "land_transaction"},
 	"RESERVATION": {"OFF_PLAN": "development_allocation"},
+	// Somebody would like to develop the land together with the company.
+	"JOINT_VENTURE": {"LAND_SALE": "land_transaction", "LAND_LEASE": "land_transaction"},
 }
 
 func (h *Handler) customerAnswer(ctx context.Context, tx pgx.Tx, org, person ids.ID, key string, in CustomerAnswer) (CustomerRecord, error) {
@@ -505,6 +508,11 @@ func (h *Handler) customerAnswer(ctx context.Context, tx pgx.Tx, org, person ids
 	}
 	if offer.State != "PUBLISHED" {
 		return CustomerRecord{}, apperrors.Conflict("OFFER_NOT_AVAILABLE", "This offer is no longer available.")
+	}
+	if in.Kind == "JOINT_VENTURE" {
+		if open, _ := attr(&offer)["accepts_joint_venture"].(bool); !open {
+			return CustomerRecord{}, apperrors.Conflict("JOINT_VENTURE_NOT_OFFERED", "The company does not look for a partner for this land.")
+		}
 	}
 	if in.OfferVersion != 0 && in.OfferVersion != offer.Version {
 		return CustomerRecord{}, apperrors.Conflict("OFFER_CHANGED", "The offer changed since you read it. Look at it again.")
@@ -546,6 +554,13 @@ func (h *Handler) customerAnswer(ctx context.Context, tx pgx.Tx, org, person ids
 	case "land_transaction":
 		rec.Kind = map[string]string{"LAND_SALE": "SALE", "LAND_LEASE": "LEASE"}[offer.Kind]
 		rec.SubjectID, rec.PropertyID = nil, nil
+		if in.Kind == "JOINT_VENTURE" {
+			rec.Title = clip("Joint venture: "+offer.Title, 200)
+			if len(strings.TrimSpace(in.Statement)) < 20 {
+				missing = "Describe what you would do with the land and what you bring."
+			}
+			break
+		}
 		if offer.Kind == "LAND_SALE" && in.AmountMinor == nil {
 			missing = "State the price you offer."
 		}
@@ -576,7 +591,7 @@ func (h *Handler) customerAnswer(ctx context.Context, tx pgx.Tx, org, person ids
 	if missing != "" {
 		return CustomerRecord{}, apperrors.InvalidRequest(missing)
 	}
-	market := map[string]any{"offer_id": offer.ID, "offer_version": offer.Version, "request": id, "person": in.Person, "statement": in.Statement, "terms": in.Terms, "receipt": receipt}
+	market := map[string]any{"offer_id": offer.ID, "offer_version": offer.Version, "request": id, "kind": in.Kind, "person": in.Person, "statement": in.Statement, "terms": in.Terms, "receipt": receipt}
 	out, err := h.customerInsert(ctx, tx, workerTenant(org), person, d, rec, market, append(slices.Clone(in.Evidence), receipt), nil)
 	if err != nil {
 		return CustomerRecord{}, err

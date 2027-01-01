@@ -2,6 +2,7 @@ package customer
 
 import (
 	"context"
+	"errors"
 	"encoding/json"
 	"net/http"
 	"slices"
@@ -62,8 +63,10 @@ func (s *svc) scheduledGoods(w http.ResponseWriter, r *http.Request) {
 func (s *svc) getSchedule(ctx context.Context, id ids.ID) (domainkit.GoodsSchedule, error) {
 	var expected domainkit.GoodsScheduleInput
 	var out struct{ Data domainkit.GoodsSchedule }
-	if e := s.rt.Pool.QueryRow(ctx, "SELECT demand FROM commerce_goods_schedules WHERE id=$1 AND account_id=$2", id, domainkit.ActorID(ctx)).Scan(&expected); e != nil {
-		return out.Data, checkoutChanged()
+	if e := s.rt.Pool.QueryRow(ctx, "SELECT demand FROM commerce_goods_schedules WHERE id=$1 AND account_id=$2", id, domainkit.ActorID(ctx)).Scan(&expected); errors.Is(e, pgx.ErrNoRows) {
+		return out.Data, apperrors.NotFound("GOODS_SCHEDULE_NOT_FOUND", "There is no such plan of yours.")
+	} else if e != nil {
+		return out.Data, e
 	}
 	if s.deps.Artisans == nil {
 		return out.Data, apperrors.Unavailable("Goods schedules unavailable.")

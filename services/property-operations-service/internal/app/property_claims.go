@@ -164,6 +164,7 @@ func mountPropertyClaims(r chi.Router, rt *domainkit.Runtime, s API, personal *o
 		r.Get(Prefix+"/workspaces/{id}/sold-claims", h.sold)
 		r.Post(Prefix+"/workspaces/{id}/sold-claims/{claim_id}/contest", h.object)
 		h.mountWorksPermissions(r)
+		h.mountOccupancy(r)
 		h.mountHolderRelations(r)
 	})
 	r.Group(func(r chi.Router) {
