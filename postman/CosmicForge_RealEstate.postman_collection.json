@@ -1734,7 +1734,7 @@
                 "logout"
               ]
             },
-            "description": "Revoke the current session."
+            "description": "Sign out of this device. The other devices stay signed in."
           }
         },
         {
@@ -2102,6 +2102,105 @@
                 }
               }
             }
+          }
+        },
+        {
+          "name": "GET /auth/sessions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/auth/sessions",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "auth",
+                "sessions"
+              ]
+            },
+            "description": "The devices where I am signed in, this one first."
+          }
+        },
+        {
+          "name": "DELETE /auth/sessions/{id}",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/auth/sessions/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "auth",
+                "sessions",
+                "{{id}}"
+              ]
+            },
+            "description": "Sign out of one of my devices."
+          }
+        },
+        {
+          "name": "POST /auth/logout-all",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{marketplace_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/marketplace/auth/logout-all",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "marketplace",
+                "auth",
+                "logout-all"
+              ]
+            },
+            "description": "Sign out of every device, this one too."
           }
         },
         {
@@ -751186,7 +751285,7 @@
                 "logout"
               ]
             },
-            "description": "Revoke the current session."
+            "description": "Sign out of this device. The other devices stay signed in."
           }
         },
         {
@@ -772857,7 +772956,7 @@
                     "logout"
                   ]
                 },
-                "description": "Revoke the current session."
+                "description": "Sign out of this device. The other devices stay signed in."
               }
             },
             {
@@ -821036,7 +821135,7 @@
                 "logout"
               ]
             },
-            "description": "Revoke the current session."
+            "description": "Sign out of this device. The other devices stay signed in."
           }
         },
         {
@@ -821404,6 +821503,105 @@
                 }
               }
             }
+          }
+        },
+        {
+          "name": "GET /auth/sessions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/auth/sessions",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "auth",
+                "sessions"
+              ]
+            },
+            "description": "The devices where I am signed in, this one first."
+          }
+        },
+        {
+          "name": "DELETE /auth/sessions/{id}",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/auth/sessions/{{id}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "auth",
+                "sessions",
+                "{{id}}"
+              ]
+            },
+            "description": "Sign out of one of my devices."
+          }
+        },
+        {
+          "name": "POST /auth/logout-all",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_access_token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_url}}/api/v1/admin/auth/logout-all",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "auth",
+                "logout-all"
+              ]
+            },
+            "description": "Sign out of every device, this one too."
           }
         },
         {

@@ -213,9 +213,19 @@ func check(v reflect.Value, r rules, name string, out *[]apperrors.Detail) {
 }
 
 // Schema is the JSON Schema of t, from the same tags Validate enforces.
-func Schema(t reflect.Type) map[string]any { return schema(t, 0) }
+func Schema(t reflect.Type) map[string]any { return schema(t, 0, false) }
 
-func schema(t reflect.Type, depth int) map[string]any {
+// AnswerSchema is the JSON Schema of t as a service writes it: a field that is
+// not left out when it is empty is always there, whatever a request needs.
+func AnswerSchema(t reflect.Type) map[string]any { return schema(t, 0, true) }
+
+// kept says that encoding/json always writes the field.
+func kept(f reflect.StructField) bool {
+	_, options, _ := strings.Cut(f.Tag.Get("json"), ",")
+	return !strings.Contains(options, "omitempty") && !strings.Contains(options, "omitzero")
+}
+
+func schema(t reflect.Type, depth int, answer bool) map[string]any {
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
@@ -240,7 +250,7 @@ func schema(t reflect.Type, depth int) map[string]any {
 	case reflect.Float64:
 		return map[string]any{"type": "number"}
 	case reflect.Slice:
-		return map[string]any{"type": "array", "items": schema(t.Elem(), depth+1)}
+		return map[string]any{"type": "array", "items": schema(t.Elem(), depth+1, answer)}
 	case reflect.Struct:
 		props, required := map[string]any{}, []string{}
 		var walk func(reflect.Type)
@@ -258,8 +268,8 @@ func schema(t reflect.Type, depth int) map[string]any {
 				if !f.IsExported() || name == "" || name == "-" {
 					continue
 				}
-				r, s := rulesOf(f), schema(f.Type, depth+1)
-				if r.required {
+				r, s := rulesOf(f), schema(f.Type, depth+1, answer)
+				if (r.required && !answer || answer && kept(f)) && !slices.Contains(required, name) {
 					required = append(required, name)
 				}
 				rule := s
@@ -275,6 +285,16 @@ func schema(t reflect.Type, depth int) map[string]any {
 				if r.format != "" {
 					rule["pattern"] = formats[r.format]
 				}
+				// What a person may leave out is answered as empty text.
+				if answer && !r.required && kept(f) && f.Type.Kind() == reflect.String {
+					if r.enum != nil {
+						rule["enum"] = append(slices.Clone(r.enum), "")
+					}
+					if r.format != "" {
+						rule["pattern"] = formats[r.format] + "|^$"
+					}
+					r.min = nil
+				}
 				lo, hi := "minLength", "maxLength"
 				if rule["type"] == "integer" {
 					lo, hi = "minimum", "maximum"
@@ -285,8 +305,15 @@ func schema(t reflect.Type, depth int) map[string]any {
 				if r.max != nil {
 					rule[hi] = *r.max
 				}
-				if f.Type.Kind() == reflect.Pointer && s["type"] != nil && r.enum == nil {
+				if f.Type.Kind() == reflect.Pointer && s["type"] != nil && (answer || r.enum == nil) {
 					s["nullable"] = true
+					if r.enum != nil {
+						open := make([]any, 0, len(r.enum)+1)
+						for _, v := range r.enum {
+							open = append(open, v)
+						}
+						s["enum"] = append(open, nil)
+					}
 				}
 				props[name] = s
 			}

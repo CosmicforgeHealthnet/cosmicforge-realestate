@@ -11122,26 +11122,11 @@
     },
     "/api/v1/artisan/auth/logout": {
       "post": {
-        "summary": "Revoke the current session.",
+        "summary": "Sign out of this device. The other devices stay signed in.",
         "operationId": "artisanPOST_auth_logout",
         "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
+          "204": {
+            "description": "Success"
           },
           "default": {
             "description": "Platform error envelope",
@@ -11163,7 +11148,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -57550,26 +57535,11 @@
     },
     "/api/v1/vendor-artisan/auth/logout": {
       "post": {
-        "summary": "Revoke the current session.",
+        "summary": "Sign out of this device. The other devices stay signed in.",
         "operationId": "vendor_artisanPOST_auth_logout",
         "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ]
-                }
-              }
-            }
+          "204": {
+            "description": "Success"
           },
           "default": {
             "description": "Platform error envelope",
@@ -57591,7 +57561,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }

@@ -6,7 +6,8 @@ services, from what the real services answered in the process tests.
 It writes contracts/registry/marketplace-answers.json, from which the public
 contract is generated. Operations with a Go type or a registry of their own keep
 that one. A field is required when every recorded answer had it and no service
-declares it "omitempty". scripts/closure/exercised.py --check holds the result
+declares it "omitempty". A list that stayed empty is described only when the
+services declare it as text. scripts/closure/exercised.py --check holds the result
 against each new run, so that an answer that changes is noticed.
 """
 import collections
@@ -26,6 +27,7 @@ UUID = re.compile(r"^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 TIME = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)$")
 DATE = re.compile(r"^\d{4}-\d\d-\d\d$")
 # Objects whose names are data: keys chosen by a seller, a code or an identifier.
+TEXTS = {}
 OPEN = {"attributes", "options", "schema", "metadata", "fields", "facets", "filters", "values", "waste_by_lot", "data"}
 
 
@@ -37,6 +39,17 @@ def optional():
             if not f.name.endswith("_test.go"):
                 found.update(re.findall(r'json:"(\w+),(?:omitempty|omitzero)', f.read_text()))
     return found
+
+
+def texts():
+    """Lists that every service declares as a list of text or of identifiers."""
+    found = collections.defaultdict(set)
+    for base in ("services", "shared"):
+        for f in (ROOT / base).rglob("*.go"):
+            if not f.name.endswith("_test.go"):
+                for kind, name in re.findall(r'\[\]([\w.]+)\s+`json:"(\w+)', f.read_text()):
+                    found[name].add(kind)
+    return {n: {"type": "string", **({"format": "uuid"} if k == {"ids.ID"} else {})} for n, k in found.items() if k in ({"string"}, {"ids.ID"})}
 
 
 class Shape:
@@ -85,7 +98,7 @@ class Shape:
                 if all(look.match(t) for t in self.texts):
                     out["format"] = form
         if kind == "array":
-            out["items"] = self.item.schema(name, loose) if self.item else {}
+            out["items"] = self.item.schema(name, loose) if self.item else TEXTS.get(name, {})
         if kind == "object":
             keys = list(self.fields)
             if name in OPEN or keys and all(UUID.match(k) or re.fullmatch(r"[A-Z][A-Z0-9_]+", k) for k in keys):
@@ -128,6 +141,7 @@ def main():
         short = path.removeprefix(exercised.PREFIX)
         if (method, short) not in own and not short.startswith("/professional-services") and "data" in c["response"]:
             shapes[f"{method} {short}"].add(c["response"]["data"])
+    TEXTS.update(texts())
     loose, known = optional(), json.loads(OUT.read_text()) if OUT.exists() else {}
     # An operation that these logs do not hold keeps what is known of it.
     known.update({name: s.schema("", loose) for name, s in shapes.items()})

@@ -87,7 +87,7 @@ func (j *providerJourney) solarCompany(name, vendorPolicy, tradePolicy string) s
 		"attributes": map[string]any{"brand": name, "unit_of_sale": "PIECE", "condition": "NEW", "certification_refs": []string{proof}},
 		"variants":   []map[string]any{{"sku": name + "-KIT", "label": "Solar starter kit", "price_minor": 100000}},
 		"region":     "NG-LA", "delivery_terms": "Pickup only", "return_terms": "Return unopened panels within 14 days", "return_window_days": 14,
-		"warranty_terms": "Manufacturer defects for 30 days", "warranty_days": 30, "warranty_issuer": name,
+		"warranty_terms": "Manufacturer defects for 30 days", "warranty_days": 30, "warranty_issuer": name, "allow_warranty_transfer": true, "allow_warranty_handover": true,
 	}, 201)
 	v.product = kit["id"].(string)
 	v.sku = kit["variants"].([]any)[0].(map[string]any)["id"].(string)

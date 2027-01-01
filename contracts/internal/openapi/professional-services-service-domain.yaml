@@ -245,6 +245,49 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "request_id",
+                        "quote_id",
+                        "client_id",
+                        "service",
+                        "jurisdiction",
+                        "independent",
+                        "lead_id",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "origin_type",
+                        "origin_id",
+                        "source_fee",
+                        "property_ref",
+                        "property_label",
+                        "project_ref",
+                        "sale_ref",
+                        "title",
+                        "terms",
+                        "terms_digest",
+                        "currency",
+                        "fee_minor",
+                        "expense_cap_minor",
+                        "client_accepted_by",
+                        "client_accepted_at",
+                        "provider_accepted_by",
+                        "provider_accepted_at",
+                        "provider_credential_id",
+                        "provider_credential_version",
+                        "starts_on",
+                        "ends_on",
+                        "joint_group",
+                        "end_reason",
+                        "ended_by",
+                        "completed_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -500,6 +543,42 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "client_id",
+                              "offering_id",
+                              "service",
+                              "jurisdiction",
+                              "assignee_id",
+                              "party_domain",
+                              "party_id",
+                              "party_org",
+                              "party_role",
+                              "authority_reference",
+                              "origin_type",
+                              "origin_id",
+                              "property_ref",
+                              "property_label",
+                              "project_ref",
+                              "sale_ref",
+                              "purpose",
+                              "scope",
+                              "deliverables",
+                              "deadline",
+                              "currency",
+                              "confidential",
+                              "joint_group",
+                              "joint_lead",
+                              "agreed_minor",
+                              "agreed_expense_minor",
+                              "answer_reason",
+                              "expires_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -509,6 +588,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -690,6 +773,14 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "request_id",
+                              "side",
+                              "author",
+                              "body",
+                              "created_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -823,11 +914,11 @@
                                       "type": "string"
                                     },
                                     "due_on": {
-                                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$|^$",
                                       "type": "string"
                                     },
                                     "hours": {
-                                      "pattern": "^-?[0-9]{1,15}(\\.[0-9]{1,6})?$",
+                                      "pattern": "^-?[0-9]{1,15}(\\.[0-9]{1,6})?$|^$",
                                       "type": "string"
                                     },
                                     "rate_minor": {
@@ -839,7 +930,10 @@
                                     "code",
                                     "description",
                                     "component",
-                                    "amount_minor"
+                                    "amount_minor",
+                                    "hours",
+                                    "rate_minor",
+                                    "due_on"
                                   ],
                                   "type": "object"
                                 },
@@ -882,6 +976,34 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "request_id",
+                              "revision",
+                              "basis",
+                              "currency",
+                              "amount_minor",
+                              "lines",
+                              "deliverables",
+                              "assumptions",
+                              "reliance",
+                              "exclusions",
+                              "expense_policy",
+                              "expense_cap_minor",
+                              "cancellation_terms",
+                              "no_show_fee_minor",
+                              "starts_on",
+                              "ends_on",
+                              "valid_until",
+                              "digest",
+                              "issued_by",
+                              "issued_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -912,6 +1034,46 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "client_id",
+                        "offering_id",
+                        "service",
+                        "jurisdiction",
+                        "assignee_id",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "party_role",
+                        "authority_reference",
+                        "origin_type",
+                        "origin_id",
+                        "property_ref",
+                        "property_label",
+                        "project_ref",
+                        "sale_ref",
+                        "purpose",
+                        "scope",
+                        "deliverables",
+                        "deadline",
+                        "currency",
+                        "confidential",
+                        "joint_group",
+                        "joint_lead",
+                        "agreed_minor",
+                        "agreed_expense_minor",
+                        "answer_reason",
+                        "expires_at",
+                        "quotes",
+                        "messages",
+                        "conflict",
+                        "mandate_id"
+                      ],
                       "type": "object"
                     }
                   },
@@ -998,6 +1160,10 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "name",
+                              "count"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -1013,6 +1179,10 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "name",
+                              "count"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -1035,6 +1205,10 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "name",
+                              "count"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -1046,6 +1220,15 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "from",
+                        "to",
+                        "source",
+                        "demand",
+                        "accepted",
+                        "plans",
+                        "measured_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -1174,6 +1357,26 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "mandate_id",
+                        "subject_type",
+                        "subject_id",
+                        "title",
+                        "detail",
+                        "digest",
+                        "amount_minor",
+                        "currency",
+                        "requested_by",
+                        "decided_by",
+                        "decided_at",
+                        "reason"
+                      ],
                       "type": "object"
                     }
                   },
@@ -1306,6 +1509,7 @@
                             },
                             "required": [
                               "code",
+                              "points",
                               "rationale"
                             ],
                             "type": "object"
@@ -1320,6 +1524,16 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "bid_id",
+                        "tender_id",
+                        "evaluator",
+                        "statement",
+                        "scores",
+                        "bid_digest",
+                        "created_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -1545,6 +1759,34 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "account_id",
+                              "mandate_id",
+                              "request_id",
+                              "kind",
+                              "mode",
+                              "title",
+                              "starts_at",
+                              "ends_at",
+                              "timezone",
+                              "buffer_minutes",
+                              "resource_ids",
+                              "directions",
+                              "access_requirements",
+                              "attendee_name",
+                              "attendee_authority",
+                              "representative_id",
+                              "context_id",
+                              "reschedules",
+                              "reason",
+                              "reminded_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -1554,6 +1796,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -1720,6 +1966,34 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "account_id",
+                        "mandate_id",
+                        "request_id",
+                        "kind",
+                        "mode",
+                        "title",
+                        "starts_at",
+                        "ends_at",
+                        "timezone",
+                        "buffer_minutes",
+                        "resource_ids",
+                        "directions",
+                        "access_requirements",
+                        "attendee_name",
+                        "attendee_authority",
+                        "representative_id",
+                        "context_id",
+                        "reschedules",
+                        "reason",
+                        "reminded_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -1861,6 +2135,18 @@
                           "type": "integer"
                         }
                       },
+                      "required": [
+                        "code",
+                        "version",
+                        "name",
+                        "professions",
+                        "regulated",
+                        "independent",
+                        "requires_insurance",
+                        "case_kind",
+                        "jurisdictions",
+                        "active"
+                      ],
                       "type": "object"
                     }
                   },
@@ -2130,6 +2416,41 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "invoice_id",
+                        "mandate_id",
+                        "sequence",
+                        "label",
+                        "component",
+                        "amount_minor",
+                        "currency",
+                        "due_on",
+                        "digest",
+                        "approved_by",
+                        "approved_at",
+                        "reason",
+                        "payee_id",
+                        "authority_until",
+                        "intent_id",
+                        "allocation_id",
+                        "line_id",
+                        "net_minor",
+                        "released_minor",
+                        "reserved_minor",
+                        "paid_out_minor",
+                        "refunded_minor",
+                        "line_state",
+                        "checked_at",
+                        "disputed_at",
+                        "disputed_by_manager",
+                        "dispute"
+                      ],
                       "type": "object"
                     }
                   },
@@ -2310,6 +2631,41 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "invoice_id",
+                        "mandate_id",
+                        "sequence",
+                        "label",
+                        "component",
+                        "amount_minor",
+                        "currency",
+                        "due_on",
+                        "digest",
+                        "approved_by",
+                        "approved_at",
+                        "reason",
+                        "payee_id",
+                        "authority_until",
+                        "intent_id",
+                        "allocation_id",
+                        "line_id",
+                        "net_minor",
+                        "released_minor",
+                        "reserved_minor",
+                        "paid_out_minor",
+                        "refunded_minor",
+                        "line_state",
+                        "checked_at",
+                        "disputed_at",
+                        "disputed_by_manager",
+                        "dispute"
+                      ],
                       "type": "object"
                     }
                   },
@@ -2476,6 +2832,27 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "charge_id",
+                        "invoice_id",
+                        "invoice_number",
+                        "mandate_id",
+                        "agreement_digest",
+                        "component",
+                        "amount_minor",
+                        "currency",
+                        "country",
+                        "digest",
+                        "authority_id",
+                        "expires_at",
+                        "state",
+                        "party_id",
+                        "party_org",
+                        "party_domain",
+                        "intent_id",
+                        "allocation_id",
+                        "checked_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -2656,6 +3033,41 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "invoice_id",
+                        "mandate_id",
+                        "sequence",
+                        "label",
+                        "component",
+                        "amount_minor",
+                        "currency",
+                        "due_on",
+                        "digest",
+                        "approved_by",
+                        "approved_at",
+                        "reason",
+                        "payee_id",
+                        "authority_until",
+                        "intent_id",
+                        "allocation_id",
+                        "line_id",
+                        "net_minor",
+                        "released_minor",
+                        "reserved_minor",
+                        "paid_out_minor",
+                        "refunded_minor",
+                        "line_state",
+                        "checked_at",
+                        "disputed_at",
+                        "disputed_by_manager",
+                        "dispute"
+                      ],
                       "type": "object"
                     }
                   },
@@ -2869,6 +3281,41 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "invoice_id",
+                        "mandate_id",
+                        "sequence",
+                        "label",
+                        "component",
+                        "amount_minor",
+                        "currency",
+                        "due_on",
+                        "digest",
+                        "approved_by",
+                        "approved_at",
+                        "reason",
+                        "payee_id",
+                        "authority_until",
+                        "intent_id",
+                        "allocation_id",
+                        "line_id",
+                        "net_minor",
+                        "released_minor",
+                        "reserved_minor",
+                        "paid_out_minor",
+                        "refunded_minor",
+                        "line_state",
+                        "checked_at",
+                        "disputed_at",
+                        "disputed_by_manager",
+                        "dispute"
+                      ],
                       "type": "object"
                     }
                   },
@@ -3011,6 +3458,20 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "charge_id",
+                        "invoice_id",
+                        "invoice_number",
+                        "mandate_id",
+                        "agreement_digest",
+                        "component",
+                        "amount_minor",
+                        "currency",
+                        "country",
+                        "digest",
+                        "authority_id",
+                        "expires_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -3102,6 +3563,15 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "charge_id",
+                        "amount_minor",
+                        "currency",
+                        "state",
+                        "checked_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -3261,6 +3731,27 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "charge_id",
+                              "invoice_id",
+                              "invoice_number",
+                              "mandate_id",
+                              "agreement_digest",
+                              "component",
+                              "amount_minor",
+                              "currency",
+                              "country",
+                              "digest",
+                              "authority_id",
+                              "expires_at",
+                              "state",
+                              "party_id",
+                              "party_org",
+                              "party_domain",
+                              "intent_id",
+                              "allocation_id",
+                              "checked_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -3270,6 +3761,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -3340,6 +3835,14 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "feature",
+                              "gated",
+                              "free_limit",
+                              "reference",
+                              "updated_by",
+                              "updated_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -3349,6 +3852,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -3414,6 +3921,14 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "feature",
+                        "gated",
+                        "free_limit",
+                        "reference",
+                        "updated_by",
+                        "updated_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -3595,6 +4110,32 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "version",
+                              "state",
+                              "created_at",
+                              "updated_at",
+                              "code",
+                              "revision",
+                              "name",
+                              "description",
+                              "audience",
+                              "workspace_id",
+                              "country",
+                              "currency",
+                              "price_minor",
+                              "tax_note",
+                              "months",
+                              "trial_days",
+                              "grace_days",
+                              "limits",
+                              "reference",
+                              "effective_on",
+                              "moves_existing_on",
+                              "enabled",
+                              "published_by"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -3604,6 +4145,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -3730,6 +4275,32 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "version",
+                        "state",
+                        "created_at",
+                        "updated_at",
+                        "code",
+                        "revision",
+                        "name",
+                        "description",
+                        "audience",
+                        "workspace_id",
+                        "country",
+                        "currency",
+                        "price_minor",
+                        "tax_note",
+                        "months",
+                        "trial_days",
+                        "grace_days",
+                        "limits",
+                        "reference",
+                        "effective_on",
+                        "moves_existing_on",
+                        "enabled",
+                        "published_by"
+                      ],
                       "type": "object"
                     }
                   },
@@ -3969,6 +4540,32 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "version",
+                        "state",
+                        "created_at",
+                        "updated_at",
+                        "code",
+                        "revision",
+                        "name",
+                        "description",
+                        "audience",
+                        "workspace_id",
+                        "country",
+                        "currency",
+                        "price_minor",
+                        "tax_note",
+                        "months",
+                        "trial_days",
+                        "grace_days",
+                        "limits",
+                        "reference",
+                        "effective_on",
+                        "moves_existing_on",
+                        "enabled",
+                        "published_by"
+                      ],
                       "type": "object"
                     }
                   },
@@ -4159,6 +4756,31 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "party_domain",
+                              "party_id",
+                              "party_org",
+                              "client_id",
+                              "mandate_id",
+                              "kind",
+                              "statement",
+                              "wanted",
+                              "evidence_ids",
+                              "respond_by",
+                              "response",
+                              "proposal",
+                              "responded_by",
+                              "responded_at",
+                              "resolution",
+                              "closed_at",
+                              "appeal_state"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -4168,6 +4790,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -4279,6 +4905,21 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "subject_type",
+                        "subject_id",
+                        "subject_version",
+                        "side",
+                        "reason",
+                        "statement",
+                        "raised_by"
+                      ],
                       "type": "object"
                     }
                   },
@@ -4464,6 +5105,30 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "client_id",
+                        "mandate_id",
+                        "kind",
+                        "statement",
+                        "wanted",
+                        "evidence_ids",
+                        "respond_by",
+                        "response",
+                        "proposal",
+                        "responded_by",
+                        "responded_at",
+                        "resolution",
+                        "closed_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -4573,6 +5238,11 @@
                               "type": "boolean"
                             }
                           },
+                          "required": [
+                            "messages",
+                            "voice",
+                            "video"
+                          ],
                           "type": "object"
                         },
                         "expires_at": {
@@ -4609,6 +5279,14 @@
                               "type": "string"
                             }
                           },
+                          "required": [
+                            "available",
+                            "reason",
+                            "provider",
+                            "conversation_ref",
+                            "modes",
+                            "contact_mode"
+                          ],
                           "type": "object"
                         },
                         "member_state": {
@@ -4631,6 +5309,18 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "subject_type",
+                        "subject_id",
+                        "state",
+                        "member_state",
+                        "member_version",
+                        "consent",
+                        "expires_at",
+                        "other_members",
+                        "join"
+                      ],
                       "type": "object"
                     }
                   },
@@ -4737,6 +5427,11 @@
                               "type": "boolean"
                             }
                           },
+                          "required": [
+                            "messages",
+                            "voice",
+                            "video"
+                          ],
                           "type": "object"
                         },
                         "expires_at": {
@@ -4773,6 +5468,14 @@
                               "type": "string"
                             }
                           },
+                          "required": [
+                            "available",
+                            "reason",
+                            "provider",
+                            "conversation_ref",
+                            "modes",
+                            "contact_mode"
+                          ],
                           "type": "object"
                         },
                         "member_state": {
@@ -4795,6 +5498,18 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "subject_type",
+                        "subject_id",
+                        "state",
+                        "member_state",
+                        "member_version",
+                        "consent",
+                        "expires_at",
+                        "other_members",
+                        "join"
+                      ],
                       "type": "object"
                     }
                   },
@@ -4864,6 +5579,11 @@
                               "type": "boolean"
                             }
                           },
+                          "required": [
+                            "messages",
+                            "voice",
+                            "video"
+                          ],
                           "type": "object"
                         },
                         "expires_at": {
@@ -4900,6 +5620,14 @@
                               "type": "string"
                             }
                           },
+                          "required": [
+                            "available",
+                            "reason",
+                            "provider",
+                            "conversation_ref",
+                            "modes",
+                            "contact_mode"
+                          ],
                           "type": "object"
                         },
                         "member_state": {
@@ -4922,6 +5650,18 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "subject_type",
+                        "subject_id",
+                        "state",
+                        "member_state",
+                        "member_version",
+                        "consent",
+                        "expires_at",
+                        "other_members",
+                        "join"
+                      ],
                       "type": "object"
                     }
                   },
@@ -5016,6 +5756,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "state"
+                      ],
                       "type": "object"
                     }
                   },
@@ -5107,6 +5851,14 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "credential_id",
+                              "other_credential_id",
+                              "basis",
+                              "state",
+                              "created_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -5116,6 +5868,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -5205,6 +5961,14 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "credential_id",
+                        "other_credential_id",
+                        "basis",
+                        "state",
+                        "created_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -5366,6 +6130,26 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "mandate_id",
+                        "case_id",
+                        "entry_id",
+                        "title",
+                        "advice",
+                        "raised_by",
+                        "acknowledged_by",
+                        "acknowledged_at",
+                        "resolution",
+                        "resolved_at",
+                        "reminders",
+                        "next_reminder_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -5452,6 +6236,14 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "url",
+                        "method",
+                        "expires_at",
+                        "access_id",
+                        "sha256",
+                        "watermark"
+                      ],
                       "type": "object"
                     }
                   },
@@ -5643,6 +6435,38 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "mandate_id",
+                        "category",
+                        "label",
+                        "folder",
+                        "tags",
+                        "required",
+                        "requested_from",
+                        "due_on",
+                        "confidentiality",
+                        "disciplines",
+                        "source",
+                        "provenance",
+                        "property_ref",
+                        "media_id",
+                        "revision",
+                        "sha256",
+                        "size_bytes",
+                        "mime_type",
+                        "document_date",
+                        "expires_on",
+                        "uploaded_by",
+                        "client_visible",
+                        "reason",
+                        "created_by"
+                      ],
                       "type": "object"
                     }
                   },
@@ -5806,6 +6630,26 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "charge_id",
+                        "amount_minor",
+                        "currency",
+                        "method",
+                        "reference",
+                        "paid_on",
+                        "media_id",
+                        "sha256",
+                        "recorded_by",
+                        "decided_by",
+                        "decided_at",
+                        "reason"
+                      ],
                       "type": "object"
                     }
                   },
@@ -5939,6 +6783,14 @@
                                     "type": "string"
                                   }
                                 },
+                                "required": [
+                                  "number",
+                                  "size_bytes",
+                                  "url",
+                                  "method",
+                                  "headers",
+                                  "expires_at"
+                                ],
                                 "type": "object"
                               },
                               "type": "array"
@@ -5956,12 +6808,26 @@
                               "type": "array"
                             }
                           },
+                          "required": [
+                            "part_size_bytes",
+                            "part_count",
+                            "received",
+                            "next",
+                            "expires_at"
+                          ],
                           "type": "object"
                         },
                         "url": {
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "media_id",
+                        "url",
+                        "method",
+                        "headers",
+                        "parts"
+                      ],
                       "type": "object"
                     }
                   },
@@ -6065,6 +6931,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "media_id",
+                        "status"
+                      ],
                       "type": "object"
                     }
                   },
@@ -6130,6 +7000,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "media_id",
+                        "status"
+                      ],
                       "type": "object"
                     }
                   },
@@ -6222,6 +7096,14 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "number",
+                              "size_bytes",
+                              "url",
+                              "method",
+                              "headers",
+                              "expires_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -6239,6 +7121,13 @@
                           "type": "array"
                         }
                       },
+                      "required": [
+                        "part_size_bytes",
+                        "part_count",
+                        "received",
+                        "next",
+                        "expires_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -6340,6 +7229,20 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "mandate_id",
+                        "reason",
+                        "reference",
+                        "placed_by",
+                        "released_by",
+                        "released_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -6471,6 +7374,20 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "mandate_id",
+                        "reason",
+                        "reference",
+                        "placed_by",
+                        "released_by",
+                        "released_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -6589,6 +7506,22 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "kind",
+                              "purpose",
+                              "applied_by",
+                              "max_rows",
+                              "max_open",
+                              "decided_by",
+                              "decided_at",
+                              "reason"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -6598,6 +7531,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -6705,6 +7642,22 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "kind",
+                        "purpose",
+                        "applied_by",
+                        "max_rows",
+                        "max_open",
+                        "decided_by",
+                        "decided_at",
+                        "reason"
+                      ],
                       "type": "object"
                     }
                   },
@@ -6828,6 +7781,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "state"
+                      ],
                       "type": "object"
                     }
                   },
@@ -7062,6 +8019,41 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "invoice_id",
+                              "mandate_id",
+                              "sequence",
+                              "label",
+                              "component",
+                              "amount_minor",
+                              "currency",
+                              "due_on",
+                              "digest",
+                              "approved_by",
+                              "approved_at",
+                              "reason",
+                              "payee_id",
+                              "authority_until",
+                              "intent_id",
+                              "allocation_id",
+                              "line_id",
+                              "net_minor",
+                              "released_minor",
+                              "reserved_minor",
+                              "paid_out_minor",
+                              "refunded_minor",
+                              "line_state",
+                              "checked_at",
+                              "disputed_at",
+                              "disputed_by_manager",
+                              "dispute"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -7142,6 +8134,24 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "invoice_id",
+                              "charge_id",
+                              "number",
+                              "amount_minor",
+                              "currency",
+                              "reason",
+                              "refund_needed",
+                              "created_by",
+                              "issued_by",
+                              "issued_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -7226,6 +8236,26 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "charge_id",
+                              "amount_minor",
+                              "currency",
+                              "method",
+                              "reference",
+                              "paid_on",
+                              "media_id",
+                              "sha256",
+                              "recorded_by",
+                              "decided_by",
+                              "decided_at",
+                              "reason"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -7318,7 +8348,11 @@
                             },
                             "required": [
                               "description",
-                              "component"
+                              "component",
+                              "amount_minor",
+                              "entry_id",
+                              "tax_bps",
+                              "tax_minor"
                             ],
                             "type": "object"
                           },
@@ -7367,6 +8401,15 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "charge_id",
+                              "amount_minor",
+                              "currency",
+                              "state",
+                              "checked_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -7392,6 +8435,35 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "mandate_id",
+                        "client_id",
+                        "number",
+                        "currency",
+                        "lines",
+                        "instalments",
+                        "fee_minor",
+                        "expense_minor",
+                        "tax_minor",
+                        "total_minor",
+                        "credited_minor",
+                        "notes",
+                        "digest",
+                        "created_by",
+                        "issued_by",
+                        "issued_at",
+                        "reason",
+                        "charges",
+                        "credit_notes",
+                        "external_payments",
+                        "refunds"
+                      ],
                       "type": "object"
                     }
                   },
@@ -7586,6 +8658,45 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "kind",
+                              "title",
+                              "summary",
+                              "trainer_id",
+                              "service",
+                              "region",
+                              "language",
+                              "mode",
+                              "place",
+                              "accessibility",
+                              "timezone",
+                              "materials",
+                              "capacity",
+                              "seats_taken",
+                              "price_minor",
+                              "currency",
+                              "refund_days",
+                              "min_attendance",
+                              "pass_score",
+                              "cpd_rule_id",
+                              "credit_tenths",
+                              "accreditation_media",
+                              "accreditation",
+                              "accreditation_by",
+                              "accreditation_reason",
+                              "starts_at",
+                              "ends_at",
+                              "digest",
+                              "published_by",
+                              "published_at",
+                              "reason"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -7595,6 +8706,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -7804,6 +8919,45 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "kind",
+                        "title",
+                        "summary",
+                        "trainer_id",
+                        "service",
+                        "region",
+                        "language",
+                        "mode",
+                        "place",
+                        "accessibility",
+                        "timezone",
+                        "materials",
+                        "capacity",
+                        "seats_taken",
+                        "price_minor",
+                        "currency",
+                        "refund_days",
+                        "min_attendance",
+                        "pass_score",
+                        "cpd_rule_id",
+                        "credit_tenths",
+                        "accreditation_media",
+                        "accreditation",
+                        "accreditation_by",
+                        "accreditation_reason",
+                        "starts_at",
+                        "ends_at",
+                        "digest",
+                        "published_by",
+                        "published_at",
+                        "reason"
+                      ],
                       "type": "object"
                     }
                   },
@@ -7967,6 +9121,24 @@
                                 "type": "integer"
                               }
                             },
+                            "required": [
+                              "id",
+                              "version",
+                              "state",
+                              "created_at",
+                              "updated_at",
+                              "account_id",
+                              "rule_id",
+                              "certificate_id",
+                              "title",
+                              "provider",
+                              "credit_tenths",
+                              "done_on",
+                              "media_id",
+                              "media_sha256",
+                              "decided_by",
+                              "reason"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -7976,6 +9148,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -8110,6 +9286,24 @@
                           "type": "integer"
                         }
                       },
+                      "required": [
+                        "id",
+                        "version",
+                        "state",
+                        "created_at",
+                        "updated_at",
+                        "account_id",
+                        "rule_id",
+                        "certificate_id",
+                        "title",
+                        "provider",
+                        "credit_tenths",
+                        "done_on",
+                        "media_id",
+                        "media_sha256",
+                        "decided_by",
+                        "reason"
+                      ],
                       "type": "object"
                     }
                   },
@@ -8266,6 +9460,23 @@
                           "type": "integer"
                         }
                       },
+                      "required": [
+                        "id",
+                        "version",
+                        "state",
+                        "created_at",
+                        "updated_at",
+                        "code",
+                        "revision",
+                        "body",
+                        "profession",
+                        "region",
+                        "required_tenths",
+                        "period_months",
+                        "reference",
+                        "effective_on",
+                        "published_by"
+                      ],
                       "type": "object"
                     }
                   },
@@ -8544,6 +9755,49 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "request_id",
+                              "quote_id",
+                              "client_id",
+                              "service",
+                              "jurisdiction",
+                              "independent",
+                              "lead_id",
+                              "party_domain",
+                              "party_id",
+                              "party_org",
+                              "origin_type",
+                              "origin_id",
+                              "source_fee",
+                              "property_ref",
+                              "property_label",
+                              "project_ref",
+                              "sale_ref",
+                              "title",
+                              "terms",
+                              "terms_digest",
+                              "currency",
+                              "fee_minor",
+                              "expense_cap_minor",
+                              "client_accepted_by",
+                              "client_accepted_at",
+                              "provider_accepted_by",
+                              "provider_accepted_at",
+                              "provider_credential_id",
+                              "provider_credential_version",
+                              "starts_on",
+                              "ends_on",
+                              "joint_group",
+                              "end_reason",
+                              "ended_by",
+                              "completed_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -8553,6 +9807,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -8682,6 +9940,24 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "mandate_id",
+                              "kind",
+                              "description",
+                              "amount_minor",
+                              "ends_on",
+                              "booking_id",
+                              "digest",
+                              "proposed_by",
+                              "answered_by",
+                              "answered_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -8780,6 +10056,16 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "mandate_id",
+                              "account_id",
+                              "role",
+                              "discipline",
+                              "active",
+                              "added_by",
+                              "added_at",
+                              "ended_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -8886,6 +10172,51 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "request_id",
+                        "quote_id",
+                        "client_id",
+                        "service",
+                        "jurisdiction",
+                        "independent",
+                        "lead_id",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "origin_type",
+                        "origin_id",
+                        "source_fee",
+                        "property_ref",
+                        "property_label",
+                        "project_ref",
+                        "sale_ref",
+                        "title",
+                        "terms",
+                        "terms_digest",
+                        "currency",
+                        "fee_minor",
+                        "expense_cap_minor",
+                        "client_accepted_by",
+                        "client_accepted_at",
+                        "provider_accepted_by",
+                        "provider_accepted_at",
+                        "provider_credential_id",
+                        "provider_credential_version",
+                        "starts_on",
+                        "ends_on",
+                        "joint_group",
+                        "end_reason",
+                        "ended_by",
+                        "completed_at",
+                        "members",
+                        "changes"
+                      ],
                       "type": "object"
                     }
                   },
@@ -8958,6 +10289,12 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "allowed",
+                        "statement",
+                        "since",
+                        "notice"
+                      ],
                       "type": "object"
                     }
                   },
@@ -9028,6 +10365,12 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "allowed",
+                        "statement",
+                        "since",
+                        "notice"
+                      ],
                       "type": "object"
                     }
                   },
@@ -9181,6 +10524,26 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "mandate_id",
+                              "subject_type",
+                              "subject_id",
+                              "title",
+                              "detail",
+                              "digest",
+                              "amount_minor",
+                              "currency",
+                              "requested_by",
+                              "decided_by",
+                              "decided_at",
+                              "reason"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -9190,6 +10553,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -9325,6 +10692,24 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "mandate_id",
+                        "kind",
+                        "description",
+                        "amount_minor",
+                        "ends_on",
+                        "booking_id",
+                        "digest",
+                        "proposed_by",
+                        "answered_by",
+                        "answered_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -9512,6 +10897,30 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "client_id",
+                        "mandate_id",
+                        "kind",
+                        "statement",
+                        "wanted",
+                        "evidence_ids",
+                        "respond_by",
+                        "response",
+                        "proposal",
+                        "responded_by",
+                        "responded_at",
+                        "resolution",
+                        "closed_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -9696,6 +11105,26 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "mandate_id",
+                              "case_id",
+                              "entry_id",
+                              "title",
+                              "advice",
+                              "raised_by",
+                              "acknowledged_by",
+                              "acknowledged_at",
+                              "resolution",
+                              "resolved_at",
+                              "reminders",
+                              "next_reminder_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -9705,6 +11134,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -9897,11 +11330,46 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "mandate_id",
+                              "category",
+                              "label",
+                              "folder",
+                              "tags",
+                              "required",
+                              "requested_from",
+                              "due_on",
+                              "confidentiality",
+                              "disciplines",
+                              "source",
+                              "provenance",
+                              "property_ref",
+                              "media_id",
+                              "revision",
+                              "sha256",
+                              "size_bytes",
+                              "mime_type",
+                              "document_date",
+                              "expires_on",
+                              "uploaded_by",
+                              "client_visible",
+                              "reason",
+                              "created_by"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
                         }
                       },
+                      "required": [
+                        "items"
+                      ],
                       "type": "object"
                     }
                   },
@@ -9996,6 +11464,16 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "from_mandate",
+                        "to_mandate",
+                        "reason",
+                        "ordered_by",
+                        "evidence_ids",
+                        "report_ids",
+                        "created_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -10217,7 +11695,11 @@
                                   },
                                   "required": [
                                     "description",
-                                    "component"
+                                    "component",
+                                    "amount_minor",
+                                    "entry_id",
+                                    "tax_bps",
+                                    "tax_minor"
                                   ],
                                   "type": "object"
                                 },
@@ -10258,6 +11740,31 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "mandate_id",
+                              "client_id",
+                              "number",
+                              "currency",
+                              "lines",
+                              "instalments",
+                              "fee_minor",
+                              "expense_minor",
+                              "tax_minor",
+                              "total_minor",
+                              "credited_minor",
+                              "notes",
+                              "digest",
+                              "created_by",
+                              "issued_by",
+                              "issued_at",
+                              "reason"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -10267,6 +11774,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -10397,6 +11908,22 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "mandate_id",
+                              "item_id",
+                              "side",
+                              "asked_by",
+                              "question",
+                              "answer",
+                              "answered_by",
+                              "answered_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -10406,6 +11933,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -10531,6 +12062,22 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "mandate_id",
+                        "item_id",
+                        "side",
+                        "asked_by",
+                        "question",
+                        "answer",
+                        "answered_by",
+                        "answered_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -10673,6 +12220,22 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "mandate_id",
+                        "item_id",
+                        "side",
+                        "asked_by",
+                        "question",
+                        "answer",
+                        "answered_by",
+                        "answered_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -10862,11 +12425,29 @@
                         }
                       },
                       "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "client_id",
                         "communication",
                         "timeliness",
                         "clarity",
                         "professionalism",
-                        "quality"
+                        "quality",
+                        "mandate_id",
+                        "service",
+                        "revision",
+                        "comment",
+                        "show_comment",
+                        "reply",
+                        "replied_by",
+                        "replied_at"
                       ],
                       "type": "object"
                     }
@@ -11029,6 +12610,21 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "subject_type",
+                        "subject_id",
+                        "subject_version",
+                        "side",
+                        "reason",
+                        "statement",
+                        "raised_by"
+                      ],
                       "type": "object"
                     }
                   },
@@ -11221,11 +12817,29 @@
                         }
                       },
                       "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "client_id",
                         "communication",
                         "timeliness",
                         "clarity",
                         "professionalism",
-                        "quality"
+                        "quality",
+                        "mandate_id",
+                        "service",
+                        "revision",
+                        "comment",
+                        "show_comment",
+                        "reply",
+                        "replied_by",
+                        "replied_at"
                       ],
                       "type": "object"
                     }
@@ -11454,6 +13068,49 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "request_id",
+                        "quote_id",
+                        "client_id",
+                        "service",
+                        "jurisdiction",
+                        "independent",
+                        "lead_id",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "origin_type",
+                        "origin_id",
+                        "source_fee",
+                        "property_ref",
+                        "property_label",
+                        "project_ref",
+                        "sale_ref",
+                        "title",
+                        "terms",
+                        "terms_digest",
+                        "currency",
+                        "fee_minor",
+                        "expense_cap_minor",
+                        "client_accepted_by",
+                        "client_accepted_at",
+                        "provider_accepted_by",
+                        "provider_accepted_at",
+                        "provider_credential_id",
+                        "provider_credential_version",
+                        "starts_on",
+                        "ends_on",
+                        "joint_group",
+                        "end_reason",
+                        "ended_by",
+                        "completed_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -11550,6 +13207,12 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "section",
+                        "rows",
+                        "digest",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -11708,6 +13371,14 @@
                                       "type": "string"
                                     }
                                   },
+                                  "required": [
+                                    "account_id",
+                                    "name",
+                                    "profession",
+                                    "issuing_body",
+                                    "region",
+                                    "valid_until"
+                                  ],
                                   "type": "object"
                                 },
                                 "type": "array"
@@ -11749,6 +13420,35 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "provider_kind",
+                              "provider_name",
+                              "verified_firm",
+                              "service",
+                              "title",
+                              "description",
+                              "jurisdictions",
+                              "focus",
+                              "languages",
+                              "consultation_modes",
+                              "accessibility",
+                              "logo_media_id",
+                              "fee_basis",
+                              "fee_from_minor",
+                              "fee_to_minor",
+                              "currency",
+                              "turnaround_days",
+                              "accepting",
+                              "published_version",
+                              "completed",
+                              "rating_count",
+                              "rating_average",
+                              "upheld_complaints",
+                              "practitioners",
+                              "notice"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -11758,6 +13458,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -12013,6 +13717,14 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "account_id",
+                              "name",
+                              "profession",
+                              "issuing_body",
+                              "region",
+                              "valid_until"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -12054,6 +13766,35 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "provider_kind",
+                        "provider_name",
+                        "verified_firm",
+                        "service",
+                        "title",
+                        "description",
+                        "jurisdictions",
+                        "focus",
+                        "languages",
+                        "consultation_modes",
+                        "accessibility",
+                        "logo_media_id",
+                        "fee_basis",
+                        "fee_from_minor",
+                        "fee_to_minor",
+                        "currency",
+                        "turnaround_days",
+                        "accepting",
+                        "published_version",
+                        "completed",
+                        "rating_count",
+                        "rating_average",
+                        "upheld_complaints",
+                        "practitioners",
+                        "notice"
+                      ],
                       "type": "object"
                     }
                   },
@@ -12140,6 +13881,12 @@
                                 "type": "number"
                               }
                             },
+                            "required": [
+                              "family",
+                              "kind",
+                              "state",
+                              "value"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -12177,11 +13924,28 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "operation",
+                              "attempts",
+                              "failures",
+                              "consecutive_failures",
+                              "elapsed_ms",
+                              "observed_at",
+                              "last_success_at",
+                              "last_failure_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
                         }
                       },
+                      "required": [
+                        "observations",
+                        "tasks",
+                        "missing",
+                        "migration",
+                        "measured_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -12236,6 +14000,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "queue",
+                        "id"
+                      ],
                       "type": "object"
                     }
                   },
@@ -12345,6 +14113,12 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "kind",
+                              "attempts",
+                              "created_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -12367,11 +14141,21 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "kind",
+                              "attempts",
+                              "created_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
                         }
                       },
+                      "required": [
+                        "events",
+                        "notices"
+                      ],
                       "type": "object"
                     }
                   },
@@ -12565,6 +14349,33 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "report_id",
+                              "series_id",
+                              "mandate_id",
+                              "source",
+                              "property_ref",
+                              "kind",
+                              "title",
+                              "public_summary",
+                              "visibility",
+                              "manifest_digest",
+                              "standing",
+                              "contributed_by",
+                              "consented_by",
+                              "consented_at",
+                              "decided_by",
+                              "decided_at",
+                              "holder_id",
+                              "holder_org",
+                              "end_reason"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -12574,6 +14385,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -12742,6 +14557,33 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "report_id",
+                        "series_id",
+                        "mandate_id",
+                        "source",
+                        "property_ref",
+                        "kind",
+                        "title",
+                        "public_summary",
+                        "visibility",
+                        "manifest_digest",
+                        "standing",
+                        "contributed_by",
+                        "consented_by",
+                        "consented_at",
+                        "decided_by",
+                        "decided_at",
+                        "holder_id",
+                        "holder_org",
+                        "end_reason"
+                      ],
                       "type": "object"
                     }
                   },
@@ -12904,6 +14746,26 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "charge_id",
+                              "payee_id",
+                              "amount_minor",
+                              "currency",
+                              "requested_by",
+                              "approved_by",
+                              "approved_at",
+                              "approval_id",
+                              "payout_id",
+                              "provider_state",
+                              "reason",
+                              "checked_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -12913,6 +14775,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -13078,6 +14944,33 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "charge_id",
+                        "payee_id",
+                        "amount_minor",
+                        "currency",
+                        "requested_by",
+                        "approved_by",
+                        "approved_at",
+                        "approval_id",
+                        "payout_id",
+                        "provider_state",
+                        "reason",
+                        "checked_at",
+                        "line_id",
+                        "wallet_id",
+                        "payout_account_id",
+                        "approval_chain_ref",
+                        "branch_project_ref",
+                        "work_mandate_ref",
+                        "approvers"
+                      ],
                       "type": "object"
                     }
                   },
@@ -13207,6 +15100,26 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "charge_id",
+                        "payee_id",
+                        "amount_minor",
+                        "currency",
+                        "requested_by",
+                        "approved_by",
+                        "approved_at",
+                        "approval_id",
+                        "payout_id",
+                        "provider_state",
+                        "reason",
+                        "checked_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -13366,6 +15279,26 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "account_id",
+                        "mandate_id",
+                        "service",
+                        "role",
+                        "region",
+                        "completed_on",
+                        "title",
+                        "summary",
+                        "published",
+                        "answered_by",
+                        "answered_at",
+                        "reason"
+                      ],
                       "type": "object"
                     }
                   },
@@ -13487,6 +15420,26 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "account_id",
+                        "mandate_id",
+                        "service",
+                        "role",
+                        "region",
+                        "completed_on",
+                        "title",
+                        "summary",
+                        "published",
+                        "answered_by",
+                        "answered_at",
+                        "reason"
+                      ],
                       "type": "object"
                     }
                   },
@@ -13625,7 +15578,12 @@
                               "timeliness",
                               "clarity",
                               "professionalism",
-                              "quality"
+                              "quality",
+                              "service",
+                              "comment",
+                              "reply",
+                              "month",
+                              "id"
                             ],
                             "type": "object"
                           },
@@ -13636,6 +15594,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -13977,11 +15939,37 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "version",
+                              "source",
+                              "property_ref",
+                              "report_id",
+                              "revision",
+                              "kind",
+                              "title",
+                              "public_summary",
+                              "visibility",
+                              "manifest_digest",
+                              "state",
+                              "standing",
+                              "issuer",
+                              "disciplines",
+                              "signed_at",
+                              "valid_until",
+                              "consented",
+                              "holder_id",
+                              "holder_org",
+                              "updated_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
                         }
                       },
+                      "required": [
+                        "items"
+                      ],
                       "type": "object"
                     }
                   },
@@ -14141,6 +16129,33 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "report_id",
+                        "series_id",
+                        "mandate_id",
+                        "source",
+                        "property_ref",
+                        "kind",
+                        "title",
+                        "public_summary",
+                        "visibility",
+                        "manifest_digest",
+                        "standing",
+                        "contributed_by",
+                        "consented_by",
+                        "consented_at",
+                        "decided_by",
+                        "decided_at",
+                        "holder_id",
+                        "holder_org",
+                        "end_reason"
+                      ],
                       "type": "object"
                     }
                   },
@@ -14334,7 +16349,9 @@
                                 "required": [
                                   "title",
                                   "detail",
-                                  "severity"
+                                  "severity",
+                                  "recommendation",
+                                  "evidence_ids"
                                 ],
                                 "type": "object"
                               },
@@ -14368,10 +16385,14 @@
                           },
                           "required": [
                             "summary",
+                            "plain_summary",
                             "methodology",
+                            "assumptions",
+                            "findings",
                             "conclusion",
                             "limitations",
-                            "reliance"
+                            "reliance",
+                            "attachments"
                           ],
                           "type": "object"
                         },
@@ -14432,6 +16453,14 @@
                               "type": "boolean"
                             }
                           },
+                          "required": [
+                            "content_intact",
+                            "manifest_intact",
+                            "signatures_valid",
+                            "signature_class",
+                            "legal_equivalence",
+                            "current"
+                          ],
                           "type": "object"
                         },
                         "kind": {
@@ -14494,6 +16523,16 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "report_id",
+                              "side",
+                              "author",
+                              "outcome",
+                              "notes",
+                              "manifest_digest",
+                              "created_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -14554,6 +16593,21 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "report_id",
+                              "account_id",
+                              "discipline",
+                              "kind",
+                              "manifest_digest",
+                              "statement",
+                              "algorithm",
+                              "key_id",
+                              "signature",
+                              "credential_id",
+                              "credential_version",
+                              "created_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -14581,7 +16635,8 @@
                             },
                             "required": [
                               "account_id",
-                              "discipline"
+                              "discipline",
+                              "section"
                             ],
                             "type": "object"
                           },
@@ -14610,6 +16665,43 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "mandate_id",
+                        "series_id",
+                        "revision",
+                        "previous_id",
+                        "change_reason",
+                        "case_id",
+                        "kind",
+                        "title",
+                        "language",
+                        "body",
+                        "signers",
+                        "valid_until",
+                        "property_ref",
+                        "content",
+                        "manifest",
+                        "manifest_digest",
+                        "outcome",
+                        "blocking",
+                        "frozen_at",
+                        "signed_at",
+                        "delivered_at",
+                        "acknowledged_at",
+                        "acknowledged_by",
+                        "end_reason",
+                        "author_id",
+                        "expiry_notified",
+                        "signatures",
+                        "reviews",
+                        "integrity"
+                      ],
                       "type": "object"
                     }
                   },
@@ -14792,11 +16884,37 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "version",
+                              "source",
+                              "property_ref",
+                              "report_id",
+                              "revision",
+                              "kind",
+                              "title",
+                              "public_summary",
+                              "visibility",
+                              "manifest_digest",
+                              "state",
+                              "standing",
+                              "issuer",
+                              "disciplines",
+                              "signed_at",
+                              "valid_until",
+                              "consented",
+                              "holder_id",
+                              "holder_org",
+                              "updated_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
                         }
                       },
+                      "required": [
+                        "items"
+                      ],
                       "type": "object"
                     }
                   },
@@ -14902,6 +17020,21 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "subject_type",
+                              "subject_id",
+                              "subject_version",
+                              "side",
+                              "reason",
+                              "statement",
+                              "raised_by"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -14911,6 +17044,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -15077,6 +17214,30 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "party_domain",
+                              "party_id",
+                              "party_org",
+                              "client_id",
+                              "mandate_id",
+                              "kind",
+                              "statement",
+                              "wanted",
+                              "evidence_ids",
+                              "respond_by",
+                              "response",
+                              "proposal",
+                              "responded_by",
+                              "responded_at",
+                              "resolution",
+                              "closed_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -15086,6 +17247,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -15199,6 +17364,19 @@
                           "type": "integer"
                         }
                       },
+                      "required": [
+                        "id",
+                        "subject_type",
+                        "subject_id",
+                        "subject_version",
+                        "outcome",
+                        "reason",
+                        "decided_by",
+                        "decision_reference",
+                        "regulator",
+                        "regulator_reference",
+                        "created_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -15373,6 +17551,20 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "kind",
+                              "subject",
+                              "report_id",
+                              "statement",
+                              "contact",
+                              "outcome"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -15382,6 +17574,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -15493,6 +17689,13 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "report_id",
+                              "side",
+                              "body",
+                              "created_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -15529,6 +17732,21 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "kind",
+                        "subject",
+                        "report_id",
+                        "statement",
+                        "contact",
+                        "outcome",
+                        "messages"
+                      ],
                       "type": "object"
                     }
                   },
@@ -15748,6 +17966,49 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "request_id",
+                        "quote_id",
+                        "client_id",
+                        "service",
+                        "jurisdiction",
+                        "independent",
+                        "lead_id",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "origin_type",
+                        "origin_id",
+                        "source_fee",
+                        "property_ref",
+                        "property_label",
+                        "project_ref",
+                        "sale_ref",
+                        "title",
+                        "terms",
+                        "terms_digest",
+                        "currency",
+                        "fee_minor",
+                        "expense_cap_minor",
+                        "client_accepted_by",
+                        "client_accepted_at",
+                        "provider_accepted_by",
+                        "provider_accepted_at",
+                        "provider_credential_id",
+                        "provider_credential_version",
+                        "starts_on",
+                        "ends_on",
+                        "joint_group",
+                        "end_reason",
+                        "ended_by",
+                        "completed_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -15982,6 +18243,42 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "client_id",
+                        "offering_id",
+                        "service",
+                        "jurisdiction",
+                        "assignee_id",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "party_role",
+                        "authority_reference",
+                        "origin_type",
+                        "origin_id",
+                        "property_ref",
+                        "property_label",
+                        "project_ref",
+                        "sale_ref",
+                        "purpose",
+                        "scope",
+                        "deliverables",
+                        "deadline",
+                        "currency",
+                        "confidential",
+                        "joint_group",
+                        "joint_lead",
+                        "agreed_minor",
+                        "agreed_expense_minor",
+                        "answer_reason",
+                        "expires_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -16128,6 +18425,24 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "mandate_id",
+                              "series_id",
+                              "revision",
+                              "kind",
+                              "title",
+                              "manifest_digest",
+                              "valid_until",
+                              "signed_at",
+                              "delivered_at",
+                              "author_id"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -16137,6 +18452,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -16280,7 +18599,9 @@
                                 "required": [
                                   "title",
                                   "detail",
-                                  "severity"
+                                  "severity",
+                                  "recommendation",
+                                  "evidence_ids"
                                 ],
                                 "type": "object"
                               },
@@ -16314,10 +18635,14 @@
                           },
                           "required": [
                             "summary",
+                            "plain_summary",
                             "methodology",
+                            "assumptions",
+                            "findings",
                             "conclusion",
                             "limitations",
-                            "reliance"
+                            "reliance",
+                            "attachments"
                           ],
                           "type": "object"
                         },
@@ -16378,6 +18703,14 @@
                               "type": "boolean"
                             }
                           },
+                          "required": [
+                            "content_intact",
+                            "manifest_intact",
+                            "signatures_valid",
+                            "signature_class",
+                            "legal_equivalence",
+                            "current"
+                          ],
                           "type": "object"
                         },
                         "kind": {
@@ -16440,6 +18773,16 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "report_id",
+                              "side",
+                              "author",
+                              "outcome",
+                              "notes",
+                              "manifest_digest",
+                              "created_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -16500,6 +18843,21 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "report_id",
+                              "account_id",
+                              "discipline",
+                              "kind",
+                              "manifest_digest",
+                              "statement",
+                              "algorithm",
+                              "key_id",
+                              "signature",
+                              "credential_id",
+                              "credential_version",
+                              "created_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -16527,7 +18885,8 @@
                             },
                             "required": [
                               "account_id",
-                              "discipline"
+                              "discipline",
+                              "section"
                             ],
                             "type": "object"
                           },
@@ -16556,6 +18915,43 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "mandate_id",
+                        "series_id",
+                        "revision",
+                        "previous_id",
+                        "change_reason",
+                        "case_id",
+                        "kind",
+                        "title",
+                        "language",
+                        "body",
+                        "signers",
+                        "valid_until",
+                        "property_ref",
+                        "content",
+                        "manifest",
+                        "manifest_digest",
+                        "outcome",
+                        "blocking",
+                        "frozen_at",
+                        "signed_at",
+                        "delivered_at",
+                        "acknowledged_at",
+                        "acknowledged_by",
+                        "end_reason",
+                        "author_id",
+                        "expiry_notified",
+                        "signatures",
+                        "reviews",
+                        "integrity"
+                      ],
                       "type": "object"
                     }
                   },
@@ -16621,6 +19017,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "state"
+                      ],
                       "type": "object"
                     }
                   },
@@ -16727,6 +19127,14 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "url",
+                        "method",
+                        "expires_at",
+                        "access_id",
+                        "sha256",
+                        "watermark"
+                      ],
                       "type": "object"
                     }
                   },
@@ -16821,6 +19229,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "state"
+                      ],
                       "type": "object"
                     }
                   },
@@ -17042,6 +19454,42 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "client_id",
+                              "offering_id",
+                              "service",
+                              "jurisdiction",
+                              "assignee_id",
+                              "party_domain",
+                              "party_id",
+                              "party_org",
+                              "party_role",
+                              "authority_reference",
+                              "origin_type",
+                              "origin_id",
+                              "property_ref",
+                              "property_label",
+                              "project_ref",
+                              "sale_ref",
+                              "purpose",
+                              "scope",
+                              "deliverables",
+                              "deadline",
+                              "currency",
+                              "confidential",
+                              "joint_group",
+                              "joint_lead",
+                              "agreed_minor",
+                              "agreed_expense_minor",
+                              "answer_reason",
+                              "expires_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -17051,6 +19499,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -17248,6 +19700,42 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "client_id",
+                        "offering_id",
+                        "service",
+                        "jurisdiction",
+                        "assignee_id",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "party_role",
+                        "authority_reference",
+                        "origin_type",
+                        "origin_id",
+                        "property_ref",
+                        "property_label",
+                        "project_ref",
+                        "sale_ref",
+                        "purpose",
+                        "scope",
+                        "deliverables",
+                        "deadline",
+                        "currency",
+                        "confidential",
+                        "joint_group",
+                        "joint_lead",
+                        "agreed_minor",
+                        "agreed_expense_minor",
+                        "answer_reason",
+                        "expires_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -17526,6 +20014,14 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "request_id",
+                              "side",
+                              "author",
+                              "body",
+                              "created_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -17659,11 +20155,11 @@
                                       "type": "string"
                                     },
                                     "due_on": {
-                                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$|^$",
                                       "type": "string"
                                     },
                                     "hours": {
-                                      "pattern": "^-?[0-9]{1,15}(\\.[0-9]{1,6})?$",
+                                      "pattern": "^-?[0-9]{1,15}(\\.[0-9]{1,6})?$|^$",
                                       "type": "string"
                                     },
                                     "rate_minor": {
@@ -17675,7 +20171,10 @@
                                     "code",
                                     "description",
                                     "component",
-                                    "amount_minor"
+                                    "amount_minor",
+                                    "hours",
+                                    "rate_minor",
+                                    "due_on"
                                   ],
                                   "type": "object"
                                 },
@@ -17718,6 +20217,34 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "request_id",
+                              "revision",
+                              "basis",
+                              "currency",
+                              "amount_minor",
+                              "lines",
+                              "deliverables",
+                              "assumptions",
+                              "reliance",
+                              "exclusions",
+                              "expense_policy",
+                              "expense_cap_minor",
+                              "cancellation_terms",
+                              "no_show_fee_minor",
+                              "starts_on",
+                              "ends_on",
+                              "valid_until",
+                              "digest",
+                              "issued_by",
+                              "issued_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -17748,6 +20275,46 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "client_id",
+                        "offering_id",
+                        "service",
+                        "jurisdiction",
+                        "assignee_id",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "party_role",
+                        "authority_reference",
+                        "origin_type",
+                        "origin_id",
+                        "property_ref",
+                        "property_label",
+                        "project_ref",
+                        "sale_ref",
+                        "purpose",
+                        "scope",
+                        "deliverables",
+                        "deadline",
+                        "currency",
+                        "confidential",
+                        "joint_group",
+                        "joint_lead",
+                        "agreed_minor",
+                        "agreed_expense_minor",
+                        "answer_reason",
+                        "expires_at",
+                        "quotes",
+                        "messages",
+                        "conflict",
+                        "mandate_id"
+                      ],
                       "type": "object"
                     }
                   },
@@ -17832,6 +20399,12 @@
                                 "type": "boolean"
                               }
                             },
+                            "required": [
+                              "code",
+                              "detail",
+                              "declared",
+                              "waivable"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -17915,6 +20488,21 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "request_id",
+                        "account_id",
+                        "parties",
+                        "interests",
+                        "findings",
+                        "statement",
+                        "outcome",
+                        "digest",
+                        "waived_by",
+                        "waived_at",
+                        "created_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -17999,6 +20587,12 @@
                                 "type": "boolean"
                               }
                             },
+                            "required": [
+                              "code",
+                              "detail",
+                              "declared",
+                              "waivable"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -18082,6 +20676,21 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "request_id",
+                        "account_id",
+                        "parties",
+                        "interests",
+                        "findings",
+                        "statement",
+                        "outcome",
+                        "digest",
+                        "waived_by",
+                        "waived_at",
+                        "created_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -18195,6 +20804,14 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "request_id",
+                        "side",
+                        "author",
+                        "body",
+                        "created_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -18413,6 +21030,42 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
+                        "client_id",
+                        "offering_id",
+                        "service",
+                        "jurisdiction",
+                        "assignee_id",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "party_role",
+                        "authority_reference",
+                        "origin_type",
+                        "origin_id",
+                        "property_ref",
+                        "property_label",
+                        "project_ref",
+                        "sale_ref",
+                        "purpose",
+                        "scope",
+                        "deliverables",
+                        "deadline",
+                        "currency",
+                        "confidential",
+                        "joint_group",
+                        "joint_lead",
+                        "agreed_minor",
+                        "agreed_expense_minor",
+                        "answer_reason",
+                        "expires_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -18543,6 +21196,22 @@
                           "type": "integer"
                         }
                       },
+                      "required": [
+                        "id",
+                        "version",
+                        "scope",
+                        "target_id",
+                        "effect",
+                        "reason_code",
+                        "reason",
+                        "authority",
+                        "decision_reference",
+                        "decision_version",
+                        "expires_at",
+                        "state",
+                        "created_at",
+                        "updated_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -18714,6 +21383,22 @@
                           "type": "integer"
                         }
                       },
+                      "required": [
+                        "id",
+                        "version",
+                        "scope",
+                        "target_id",
+                        "effect",
+                        "reason_code",
+                        "reason",
+                        "authority",
+                        "decision_reference",
+                        "decision_version",
+                        "expires_at",
+                        "state",
+                        "created_at",
+                        "updated_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -18894,7 +21579,8 @@
                                   "required": [
                                     "code",
                                     "label",
-                                    "weight_bps"
+                                    "weight_bps",
+                                    "price"
                                   ],
                                   "type": "object"
                                 },
@@ -18931,7 +21617,8 @@
                                   },
                                   "required": [
                                     "media_id",
-                                    "label"
+                                    "label",
+                                    "sha256"
                                   ],
                                   "type": "object"
                                 },
@@ -19077,18 +21764,47 @@
                               }
                             },
                             "required": [
+                              "id",
+                              "workspace_id",
+                              "state",
+                              "version",
+                              "created_at",
+                              "updated_at",
                               "title",
                               "services",
                               "jurisdiction",
                               "scope",
                               "deliverables",
+                              "requirements",
                               "confidentiality",
+                              "conflict_policy",
                               "visibility",
                               "party_role",
                               "authority_reference",
                               "currency",
+                              "budget_minor",
+                              "show_budget",
+                              "two_envelope",
+                              "minimum_score",
+                              "subcontracting",
                               "criteria",
-                              "closes_at"
+                              "documents",
+                              "property_ref",
+                              "property_label",
+                              "project_ref",
+                              "closes_at",
+                              "party_domain",
+                              "party_id",
+                              "party_org",
+                              "issuer_name",
+                              "previous_id",
+                              "revision",
+                              "published_at",
+                              "opened_at",
+                              "priced_at",
+                              "awarded_bid",
+                              "awarded_by",
+                              "end_reason"
                             ],
                             "type": "object"
                           },
@@ -19099,6 +21815,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -19222,7 +21942,8 @@
                             "required": [
                               "code",
                               "label",
-                              "weight_bps"
+                              "weight_bps",
+                              "price"
                             ],
                             "type": "object"
                           },
@@ -19259,7 +21980,8 @@
                             },
                             "required": [
                               "media_id",
-                              "label"
+                              "label",
+                              "sha256"
                             ],
                             "type": "object"
                           },
@@ -19405,18 +22127,47 @@
                         }
                       },
                       "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
                         "title",
                         "services",
                         "jurisdiction",
                         "scope",
                         "deliverables",
+                        "requirements",
                         "confidentiality",
+                        "conflict_policy",
                         "visibility",
                         "party_role",
                         "authority_reference",
                         "currency",
+                        "budget_minor",
+                        "show_budget",
+                        "two_envelope",
+                        "minimum_score",
+                        "subcontracting",
                         "criteria",
-                        "closes_at"
+                        "documents",
+                        "property_ref",
+                        "property_label",
+                        "project_ref",
+                        "closes_at",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "issuer_name",
+                        "previous_id",
+                        "revision",
+                        "published_at",
+                        "opened_at",
+                        "priced_at",
+                        "awarded_bid",
+                        "awarded_by",
+                        "end_reason"
                       ],
                       "type": "object"
                     }
@@ -19749,7 +22500,8 @@
                             "required": [
                               "code",
                               "label",
-                              "weight_bps"
+                              "weight_bps",
+                              "price"
                             ],
                             "type": "object"
                           },
@@ -19786,7 +22538,8 @@
                             },
                             "required": [
                               "media_id",
-                              "label"
+                              "label",
+                              "sha256"
                             ],
                             "type": "object"
                           },
@@ -19852,6 +22605,17 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "tender_id",
+                              "workspace_id",
+                              "kind",
+                              "reply_to",
+                              "body",
+                              "author",
+                              "public",
+                              "created_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -19984,18 +22748,50 @@
                         }
                       },
                       "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
                         "title",
                         "services",
                         "jurisdiction",
                         "scope",
                         "deliverables",
+                        "requirements",
                         "confidentiality",
+                        "conflict_policy",
                         "visibility",
                         "party_role",
                         "authority_reference",
                         "currency",
+                        "budget_minor",
+                        "show_budget",
+                        "two_envelope",
+                        "minimum_score",
+                        "subcontracting",
                         "criteria",
-                        "closes_at"
+                        "documents",
+                        "property_ref",
+                        "property_label",
+                        "project_ref",
+                        "closes_at",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "issuer_name",
+                        "previous_id",
+                        "revision",
+                        "published_at",
+                        "opened_at",
+                        "priced_at",
+                        "awarded_bid",
+                        "awarded_by",
+                        "end_reason",
+                        "messages",
+                        "invited",
+                        "registered_bids"
                       ],
                       "type": "object"
                     }
@@ -20113,7 +22909,8 @@
                             "required": [
                               "code",
                               "label",
-                              "weight_bps"
+                              "weight_bps",
+                              "price"
                             ],
                             "type": "object"
                           },
@@ -20150,7 +22947,8 @@
                             },
                             "required": [
                               "media_id",
-                              "label"
+                              "label",
+                              "sha256"
                             ],
                             "type": "object"
                           },
@@ -20296,18 +23094,47 @@
                         }
                       },
                       "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
                         "title",
                         "services",
                         "jurisdiction",
                         "scope",
                         "deliverables",
+                        "requirements",
                         "confidentiality",
+                        "conflict_policy",
                         "visibility",
                         "party_role",
                         "authority_reference",
                         "currency",
+                        "budget_minor",
+                        "show_budget",
+                        "two_envelope",
+                        "minimum_score",
+                        "subcontracting",
                         "criteria",
-                        "closes_at"
+                        "documents",
+                        "property_ref",
+                        "property_label",
+                        "project_ref",
+                        "closes_at",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "issuer_name",
+                        "previous_id",
+                        "revision",
+                        "published_at",
+                        "opened_at",
+                        "priced_at",
+                        "awarded_bid",
+                        "awarded_by",
+                        "end_reason"
                       ],
                       "type": "object"
                     }
@@ -20483,6 +23310,21 @@
                                       "type": "string"
                                     }
                                   },
+                                  "required": [
+                                    "id",
+                                    "workspace_id",
+                                    "state",
+                                    "version",
+                                    "created_at",
+                                    "updated_at",
+                                    "bid_id",
+                                    "account_id",
+                                    "service",
+                                    "responsibility",
+                                    "share_minor",
+                                    "interests",
+                                    "answered_at"
+                                  ],
                                   "type": "object"
                                 },
                                 "type": "array"
@@ -20535,6 +23377,7 @@
                                         },
                                         "required": [
                                           "code",
+                                          "points",
                                           "rationale"
                                         ],
                                         "type": "object"
@@ -20549,6 +23392,16 @@
                                       "type": "string"
                                     }
                                   },
+                                  "required": [
+                                    "id",
+                                    "bid_id",
+                                    "tender_id",
+                                    "evaluator",
+                                    "statement",
+                                    "scores",
+                                    "bid_digest",
+                                    "created_at"
+                                  ],
                                   "type": "object"
                                 },
                                 "type": "array"
@@ -20575,6 +23428,27 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "workspace_id",
+                              "bidder",
+                              "state",
+                              "service",
+                              "arrangement",
+                              "digest",
+                              "submitted_at",
+                              "proposal",
+                              "interests",
+                              "partners",
+                              "amount_minor",
+                              "expense_minor",
+                              "technical_score",
+                              "price_score",
+                              "total_score",
+                              "rank",
+                              "note",
+                              "scores"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -20583,6 +23457,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "method"
+                      ],
                       "type": "object"
                     }
                   },
@@ -20699,7 +23577,8 @@
                             "required": [
                               "code",
                               "label",
-                              "weight_bps"
+                              "weight_bps",
+                              "price"
                             ],
                             "type": "object"
                           },
@@ -20736,7 +23615,8 @@
                             },
                             "required": [
                               "media_id",
-                              "label"
+                              "label",
+                              "sha256"
                             ],
                             "type": "object"
                           },
@@ -20882,18 +23762,47 @@
                         }
                       },
                       "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
                         "title",
                         "services",
                         "jurisdiction",
                         "scope",
                         "deliverables",
+                        "requirements",
                         "confidentiality",
+                        "conflict_policy",
                         "visibility",
                         "party_role",
                         "authority_reference",
                         "currency",
+                        "budget_minor",
+                        "show_budget",
+                        "two_envelope",
+                        "minimum_score",
+                        "subcontracting",
                         "criteria",
-                        "closes_at"
+                        "documents",
+                        "property_ref",
+                        "property_label",
+                        "project_ref",
+                        "closes_at",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "issuer_name",
+                        "previous_id",
+                        "revision",
+                        "published_at",
+                        "opened_at",
+                        "priced_at",
+                        "awarded_bid",
+                        "awarded_by",
+                        "end_reason"
                       ],
                       "type": "object"
                     }
@@ -21035,7 +23944,8 @@
                             "required": [
                               "code",
                               "label",
-                              "weight_bps"
+                              "weight_bps",
+                              "price"
                             ],
                             "type": "object"
                           },
@@ -21072,7 +23982,8 @@
                             },
                             "required": [
                               "media_id",
-                              "label"
+                              "label",
+                              "sha256"
                             ],
                             "type": "object"
                           },
@@ -21218,18 +24129,47 @@
                         }
                       },
                       "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
                         "title",
                         "services",
                         "jurisdiction",
                         "scope",
                         "deliverables",
+                        "requirements",
                         "confidentiality",
+                        "conflict_policy",
                         "visibility",
                         "party_role",
                         "authority_reference",
                         "currency",
+                        "budget_minor",
+                        "show_budget",
+                        "two_envelope",
+                        "minimum_score",
+                        "subcontracting",
                         "criteria",
-                        "closes_at"
+                        "documents",
+                        "property_ref",
+                        "property_label",
+                        "project_ref",
+                        "closes_at",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "issuer_name",
+                        "previous_id",
+                        "revision",
+                        "published_at",
+                        "opened_at",
+                        "priced_at",
+                        "awarded_bid",
+                        "awarded_by",
+                        "end_reason"
                       ],
                       "type": "object"
                     }
@@ -21355,7 +24295,8 @@
                             "required": [
                               "code",
                               "label",
-                              "weight_bps"
+                              "weight_bps",
+                              "price"
                             ],
                             "type": "object"
                           },
@@ -21392,7 +24333,8 @@
                             },
                             "required": [
                               "media_id",
-                              "label"
+                              "label",
+                              "sha256"
                             ],
                             "type": "object"
                           },
@@ -21538,18 +24480,47 @@
                         }
                       },
                       "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
                         "title",
                         "services",
                         "jurisdiction",
                         "scope",
                         "deliverables",
+                        "requirements",
                         "confidentiality",
+                        "conflict_policy",
                         "visibility",
                         "party_role",
                         "authority_reference",
                         "currency",
+                        "budget_minor",
+                        "show_budget",
+                        "two_envelope",
+                        "minimum_score",
+                        "subcontracting",
                         "criteria",
-                        "closes_at"
+                        "documents",
+                        "property_ref",
+                        "property_label",
+                        "project_ref",
+                        "closes_at",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "issuer_name",
+                        "previous_id",
+                        "revision",
+                        "published_at",
+                        "opened_at",
+                        "priced_at",
+                        "awarded_bid",
+                        "awarded_by",
+                        "end_reason"
                       ],
                       "type": "object"
                     }
@@ -21675,7 +24646,8 @@
                             "required": [
                               "code",
                               "label",
-                              "weight_bps"
+                              "weight_bps",
+                              "price"
                             ],
                             "type": "object"
                           },
@@ -21712,7 +24684,8 @@
                             },
                             "required": [
                               "media_id",
-                              "label"
+                              "label",
+                              "sha256"
                             ],
                             "type": "object"
                           },
@@ -21858,18 +24831,47 @@
                         }
                       },
                       "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
                         "title",
                         "services",
                         "jurisdiction",
                         "scope",
                         "deliverables",
+                        "requirements",
                         "confidentiality",
+                        "conflict_policy",
                         "visibility",
                         "party_role",
                         "authority_reference",
                         "currency",
+                        "budget_minor",
+                        "show_budget",
+                        "two_envelope",
+                        "minimum_score",
+                        "subcontracting",
                         "criteria",
-                        "closes_at"
+                        "documents",
+                        "property_ref",
+                        "property_label",
+                        "project_ref",
+                        "closes_at",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "issuer_name",
+                        "previous_id",
+                        "revision",
+                        "published_at",
+                        "opened_at",
+                        "priced_at",
+                        "awarded_bid",
+                        "awarded_by",
+                        "end_reason"
                       ],
                       "type": "object"
                     }
@@ -21995,7 +24997,8 @@
                             "required": [
                               "code",
                               "label",
-                              "weight_bps"
+                              "weight_bps",
+                              "price"
                             ],
                             "type": "object"
                           },
@@ -22032,7 +25035,8 @@
                             },
                             "required": [
                               "media_id",
-                              "label"
+                              "label",
+                              "sha256"
                             ],
                             "type": "object"
                           },
@@ -22178,18 +25182,47 @@
                         }
                       },
                       "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
                         "title",
                         "services",
                         "jurisdiction",
                         "scope",
                         "deliverables",
+                        "requirements",
                         "confidentiality",
+                        "conflict_policy",
                         "visibility",
                         "party_role",
                         "authority_reference",
                         "currency",
+                        "budget_minor",
+                        "show_budget",
+                        "two_envelope",
+                        "minimum_score",
+                        "subcontracting",
                         "criteria",
-                        "closes_at"
+                        "documents",
+                        "property_ref",
+                        "property_label",
+                        "project_ref",
+                        "closes_at",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "issuer_name",
+                        "previous_id",
+                        "revision",
+                        "published_at",
+                        "opened_at",
+                        "priced_at",
+                        "awarded_bid",
+                        "awarded_by",
+                        "end_reason"
                       ],
                       "type": "object"
                     }
@@ -22291,6 +25324,17 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "tender_id",
+                        "workspace_id",
+                        "kind",
+                        "reply_to",
+                        "body",
+                        "author",
+                        "public",
+                        "created_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -22440,7 +25484,8 @@
                             "required": [
                               "code",
                               "label",
-                              "weight_bps"
+                              "weight_bps",
+                              "price"
                             ],
                             "type": "object"
                           },
@@ -22477,7 +25522,8 @@
                             },
                             "required": [
                               "media_id",
-                              "label"
+                              "label",
+                              "sha256"
                             ],
                             "type": "object"
                           },
@@ -22623,18 +25669,47 @@
                         }
                       },
                       "required": [
+                        "id",
+                        "workspace_id",
+                        "state",
+                        "version",
+                        "created_at",
+                        "updated_at",
                         "title",
                         "services",
                         "jurisdiction",
                         "scope",
                         "deliverables",
+                        "requirements",
                         "confidentiality",
+                        "conflict_policy",
                         "visibility",
                         "party_role",
                         "authority_reference",
                         "currency",
+                        "budget_minor",
+                        "show_budget",
+                        "two_envelope",
+                        "minimum_score",
+                        "subcontracting",
                         "criteria",
-                        "closes_at"
+                        "documents",
+                        "property_ref",
+                        "property_label",
+                        "project_ref",
+                        "closes_at",
+                        "party_domain",
+                        "party_id",
+                        "party_org",
+                        "issuer_name",
+                        "previous_id",
+                        "revision",
+                        "published_at",
+                        "opened_at",
+                        "priced_at",
+                        "awarded_bid",
+                        "awarded_by",
+                        "end_reason"
                       ],
                       "type": "object"
                     }
@@ -22963,6 +26038,17 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "title",
+                              "service",
+                              "state",
+                              "practice",
+                              "property_ref",
+                              "project_ref",
+                              "starts_on",
+                              "ends_on"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -22989,6 +26075,14 @@
                                 "type": "integer"
                               }
                             },
+                            "required": [
+                              "currency",
+                              "awaiting_approval_minor",
+                              "approved_minor",
+                              "paid_minor",
+                              "refunded_minor",
+                              "disputed_minor"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -23039,11 +26133,33 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "kind",
+                              "id",
+                              "mandate_id",
+                              "title",
+                              "state",
+                              "at",
+                              "timezone",
+                              "remote",
+                              "digest",
+                              "amount_minor",
+                              "currency",
+                              "action"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
                         }
                       },
+                      "required": [
+                        "mandates",
+                        "steps",
+                        "money",
+                        "more",
+                        "conversion",
+                        "decisions"
+                      ],
                       "type": "object"
                     }
                   },
@@ -23197,6 +26313,21 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "account_id",
+                        "service",
+                        "jurisdiction",
+                        "eligible",
+                        "regulated",
+                        "reason",
+                        "credential_id",
+                        "credential_version",
+                        "profession",
+                        "licence_number",
+                        "issuing_body",
+                        "valid_until",
+                        "insured"
+                      ],
                       "type": "object"
                     }
                   },

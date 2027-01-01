@@ -232,6 +232,52 @@ func TestCustomerDailyLifeRealProcess(t *testing.T) {
 		if r := p.as(token, "GET", base+"/me", nil); r.status != 401 {
 			t.Fatalf("a session works after logout: %d", r.status)
 		}
+
+		// again signs a shopper in on one more device.
+		again := func(s *shopper) (string, string) {
+			old := p.lastCode(s.email)
+			// One code a minute goes to an address.
+			asked := fields{}
+			eventually(t, 75*time.Second, "another sign-in code", func() bool {
+				r := send(t, "POST", p.gateway+base+"/auth/login", "", "", fields{"email": s.email}, "")
+				if r.status == 202 {
+					r.data(t, &asked)
+				}
+				return r.status == 202
+			})
+			in := p.guest(200, "POST", "/auth/otp/verify", fields{"challenge_id": asked["challenge_id"], "code": p.freshCode(s.email, old)})
+			return in["access_token"].(string), in["session_id"].(string)
+		}
+		alive := func(token string) bool { return p.as(token, "GET", base+"/me", nil).status == 200 }
+		// Signing out touches this device only.
+		tablet, _ := again(ada)
+		mustStatus(t, p.as(tablet, "POST", base+"/auth/logout", nil), 204)
+		if alive(tablet) || !alive(ada.token) {
+			t.Fatal("signing out on one device did not end that one alone")
+		}
+		// A lost phone is signed out from another device, and by nobody else.
+		laptop, here := again(eve)
+		devices := p.checked(p.as(laptop, "GET", base+"/auth/sessions", nil), 200)["items"].([]any)
+		lost := ""
+		for i, d := range devices {
+			d := d.(map[string]any)
+			if d["current"] != (i == 0) || i == 0 && d["id"] != here {
+				t.Fatalf("the own device does not come first: %v", devices)
+			}
+			lost = d["id"].(string)
+		}
+		if len(devices) != 2 {
+			t.Fatalf("eve is signed in on %d devices, not two", len(devices))
+		}
+		mustStatus(t, p.as(ada.token, "DELETE", base+"/auth/sessions/"+lost, nil), 404)
+		mustStatus(t, p.as(laptop, "DELETE", base+"/auth/sessions/"+lost, nil), 204)
+		if alive(eve.token) || !alive(laptop) {
+			t.Fatal("the lost device is still signed in, or this one is not")
+		}
+		mustStatus(t, p.as(laptop, "POST", base+"/auth/logout-all", nil), 204)
+		if alive(laptop) || !alive(ada.token) {
+			t.Fatal("signing out everywhere did not end every session of eve alone")
+		}
 	})
 	ada.readsEverything()
 }

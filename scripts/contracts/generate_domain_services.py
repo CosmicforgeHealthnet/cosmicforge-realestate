@@ -146,11 +146,17 @@ ACCOUNT = [
     ("POST", "/auth/otp/verify", "public", "Exchange a one-time code for access and refresh tokens. A code works once, for ten minutes and five attempts.", {"challenge_id": UUID, "code": CODE}, 200),
     ("POST", "/auth/refresh", "public", "Rotate the refresh token (reuse revokes the session).", {"refresh_token": S}, 200),
     ("GET", "/me", "account", "The authenticated account of this domain.", None, 200),
-    ("POST", "/auth/logout", "account", "Revoke the current session.", None, 200),
+    ("POST", "/auth/logout", "account", "Sign out of this device. The other devices stay signed in.", None, 204),
     ("POST", "/auth/contact", "account", "Confirm the phone number given at registration, or move to a new phone number or email address. Needs a sign-in from the last 15 minutes. A code goes to the new address or number.", {"email": EMAIL, "phone": PHONE}, 202),
     ("POST", "/auth/contact/verify", "account", "Confirm the new contact point with its code. Every other session ends and the previous email address is told.", {"challenge_id": UUID, "code": CODE}, 204),
 ] + [("POST", path, "public", note, body["properties"], status) for path, _, note, body, _, status in account_recovery.STEPS]
 LINKS = {(step[0], step[1]): step for step in account_links.STEPS}
+# Vendor & Artisan describes its own routes for these.
+SESSIONS = [
+    ("GET", "/auth/sessions", "account", "The devices where I am signed in, this one first.", None, 200),
+    ("DELETE", "/auth/sessions/{id}", "account", "Sign out of one of my devices.", None, 204),
+    ("POST", "/auth/logout-all", "account", "Sign out of every device, this one too.", None, 204),
+]
 LINK_ACCOUNT = [(method, path, "account", note, body["properties"] if body else None, status) for method, path, _, note, body, _, status, _, _ in account_links.STEPS]
 STEP_UP = [
     ("POST", "/auth/step-up/challenge", "account", "Send a code to confirm that it is you before a sensitive action. It goes to the confirmed email address or phone number.", None, 202),
@@ -162,7 +168,7 @@ def account_routes(cfg):
     """The shared account routes, less those the domain documents itself."""
     own = {(m, p) for m, p, *_ in cfg["routes"]}
     # Staff accounts are never linked with anybody's own accounts.
-    shared = ACCOUNT + ([] if cfg["service"] == "admin-service" else LINK_ACCOUNT) + (STEP_UP if cfg["service"] == "marketplace-service" else [])
+    shared = ACCOUNT + (SESSIONS if cfg["service"] in ("admin-service", "marketplace-service") else []) + ([] if cfg["service"] == "admin-service" else LINK_ACCOUNT) + (STEP_UP if cfg["service"] == "marketplace-service" else [])
     return [r for r in shared if (r[0], r[1]) not in own]
 
 SERVICES = {
@@ -1643,7 +1649,7 @@ def openapi(domain, cfg):
             if path.endswith("/schema"):
                 params.append({"name": "version", "in": "query", "schema": I})
         if method != "GET":
-            keys_optional = (*RECOVERY,*(o.split()[1] for o in account_links.UNKEYED),"/auth/step-up","/auth/step-up/challenge","/vendor-artisan/listings/{id}/document","/project-supply/evidence","/auth/email-change","/auth/email-change/verify","/auth/recovery","/auth/recovery/verify","/auth/register","/auth/login","/auth/contact","/auth/contact/verify", "/auth/refresh", "/auth/logout-all", "/auth/otp/request", "/auth/otp/verify", "/auth/step-up/request", "/auth/step-up/verify", "/listings/{id}/views", "/mfa/enrol", "/mfa/confirm", "/workspaces/{id}/verification-uploads/{media_id}/complete")
+            keys_optional = (*RECOVERY,*(o.split()[1] for o in account_links.UNKEYED),"/auth/step-up","/auth/step-up/challenge","/vendor-artisan/listings/{id}/document","/project-supply/evidence","/auth/email-change","/auth/email-change/verify","/auth/recovery","/auth/recovery/verify","/auth/register","/auth/login","/auth/contact","/auth/contact/verify", "/auth/refresh", "/auth/logout", "/auth/logout-all", "/auth/otp/request", "/auth/otp/verify", "/auth/step-up/request", "/auth/step-up/verify", "/listings/{id}/views", "/mfa/enrol", "/mfa/confirm", "/workspaces/{id}/verification-uploads/{media_id}/complete")
             params.append({"name": "Idempotency-Key", "in": "header", "required": method in ("POST", "PUT", "PATCH") and path not in keys_optional, "schema": S})
         if domain == "artisan" and path=="/vendor/product-revisions":
             params.append({"name":"cursor","in":"query","schema":UUID})

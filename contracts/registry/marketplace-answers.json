@@ -52,7 +52,13 @@
     "reason": {
      "type": "string"
     },
-    "revoked_at": {},
+    "revoked_at": {
+     "format": "date-time",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
     "scopes": {
      "items": {
       "type": "string"
@@ -217,6 +223,10 @@
        "type": "array"
       }
      },
+     "required": [
+      "profile_id",
+      "trades"
+     ],
      "type": "object"
     },
     "type": "array"
@@ -272,6 +282,11 @@
       "type": "string"
      }
     },
+    "required": [
+     "experience_years",
+     "hours",
+     "team_size"
+    ],
     "type": "object"
    },
    "gallery_count": {
@@ -309,6 +324,15 @@
     "type": "integer"
    }
   },
+  "required": [
+   "category_type_id",
+   "gallery_count",
+   "has_logo",
+   "listing_version",
+   "published_at",
+   "review_count",
+   "verified_until"
+  ],
   "type": "object"
  },
  "GET /catalogue/categories": {
@@ -1053,6 +1077,10 @@
     "type": "object"
    }
   },
+  "required": [
+   "review_count",
+   "scores"
+  ],
   "type": "object"
  },
  "GET /catalogue/services/{id}/slots": {
@@ -1096,6 +1124,11 @@
          "type": "integer"
         }
        },
+       "required": [
+        "dates",
+        "sla",
+        "total_minor"
+       ],
        "type": "object"
       },
       "starts_at": {
@@ -1366,6 +1399,21 @@
   ],
   "type": "object"
  },
+ "GET /catalogue/storefronts/{id}/image": {
+  "properties": {
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "url": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "url"
+  ],
+  "type": "object"
+ },
  "GET /catalogue/vendors/{id}": {
   "properties": {
    "category_key": {
@@ -1456,7 +1504,105 @@
  "GET /checkouts": {
   "properties": {
    "items": {
-    "items": {},
+    "items": {
+     "properties": {
+      "adults": {
+       "type": "integer"
+      },
+      "amount_minor": {
+       "type": "integer"
+      },
+      "business_quote_id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "business_reservation_id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "business_state": {
+       "type": "string"
+      },
+      "business_version": {
+       "type": "integer"
+      },
+      "children": {
+       "type": "integer"
+      },
+      "collection_request_id": {},
+      "created_at": {
+       "format": "date-time",
+       "type": "string"
+      },
+      "currency": {
+       "type": "string"
+      },
+      "date_from": {
+       "format": "date",
+       "type": "string"
+      },
+      "date_to": {
+       "format": "date",
+       "type": "string"
+      },
+      "financial_state": {
+       "type": "string"
+      },
+      "hold_expires_at": {
+       "format": "date-time",
+       "type": "string"
+      },
+      "id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "intent_id": {},
+      "last_synced_at": {
+       "format": "date-time",
+       "type": "string"
+      },
+      "listing_id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "product_id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "property_id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "quantity": {
+       "type": "integer"
+      },
+      "quote_expires_at": {
+       "format": "date-time",
+       "type": "string"
+      },
+      "state": {
+       "type": "string"
+      },
+      "version": {
+       "type": "integer"
+      },
+      "wallet_id": {}
+     },
+     "required": [
+      "adults",
+      "business_quote_id",
+      "business_reservation_id",
+      "business_state",
+      "business_version",
+      "children",
+      "collection_request_id",
+      "created_at",
+      "financial_state",
+      "last_synced_at",
+      "quote_expires_at"
+     ],
+     "type": "object"
+    },
     "type": "array"
    }
   },
@@ -2057,6 +2203,21 @@
   "required": [
    "lines"
   ],
+  "type": "object"
+ },
+ "GET /commerce-checkouts/{id}/aftercare-preference": {
+  "properties": {
+   "order_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
   "type": "object"
  },
  "GET /commerce-checkouts/{id}/orders": {
@@ -2676,7 +2837,33 @@
  "GET /communications/contexts": {
   "properties": {
    "items": {
-    "items": {},
+    "items": {
+     "properties": {
+      "expires_at": {
+       "format": "date-time",
+       "type": "string"
+      },
+      "grant_id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "resource_id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "resource_type": {
+       "type": "string"
+      },
+      "state": {
+       "type": "string"
+      }
+     },
+     "type": "object"
+    },
     "type": "array"
    }
   },
@@ -2710,6 +2897,11 @@
     "type": "string"
    }
   },
+  "required": [
+   "contact_mode",
+   "resource_id",
+   "resource_type"
+  ],
   "type": "object"
  },
  "GET /comparisons": {
@@ -3408,7 +3600,12 @@
  },
  "GET /insurance/claims/{id}": {
   "properties": {
-   "decision_ref": {},
+   "decision_ref": {
+    "type": [
+     "string",
+     "null"
+    ]
+   },
    "history": {
     "items": {
      "properties": {
@@ -3419,7 +3616,12 @@
        "format": "date-time",
        "type": "string"
       },
-      "decision_ref": {},
+      "decision_ref": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
       "detail": {
        "type": "string"
       },
@@ -3472,6 +3674,15 @@
    },
    "work": {}
   },
+  "required": [
+   "decision_ref",
+   "incident_id",
+   "payment_receipt",
+   "policy_id",
+   "requested_remedy",
+   "settlement_ref",
+   "warranty_preserved"
+  ],
   "type": "object"
  },
  "GET /link-requests": {
@@ -3728,6 +3939,55 @@
   ],
   "type": "object"
  },
+ "GET /listings/{id}/passport": {
+  "properties": {
+   "audience": {
+    "type": "string"
+   },
+   "components": {
+    "items": {},
+    "type": "array"
+   },
+   "legal_review": {},
+   "notice": {
+    "type": "string"
+   },
+   "property_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "sections": {
+    "properties": {
+     "completed_maintenance": {
+      "type": "integer"
+     },
+     "known": {
+      "type": "boolean"
+     },
+     "ownership_verified": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "completed_maintenance",
+     "known",
+     "ownership_verified"
+    ],
+    "type": "object"
+   },
+   "source": {
+    "type": "string"
+   },
+   "synced_at": {}
+  },
+  "required": [
+   "audience",
+   "components",
+   "sections",
+   "synced_at"
+  ],
+  "type": "object"
+ },
  "GET /managers": {
   "properties": {
    "items": {
@@ -3819,6 +4079,90 @@
      "type": "object"
     },
     "type": "array"
+   }
+  },
+  "type": "object"
+ },
+ "GET /managers/{id}": {
+  "properties": {
+   "manager": {
+    "properties": {
+     "badges": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "display_name": {
+      "type": "string"
+     },
+     "emergency_coverage": {
+      "type": "boolean"
+     },
+     "languages": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "offers": {
+      "items": {
+       "properties": {
+        "currency": {
+         "type": "string"
+        },
+        "from_price_minor": {
+         "type": "integer"
+        },
+        "interval": {
+         "type": "string"
+        },
+        "model": {
+         "type": "string"
+        },
+        "price_book_id": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "property_category": {
+         "type": "string"
+        },
+        "region_code": {
+         "type": "string"
+        },
+        "service_code": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "owner_type": {
+      "type": "string"
+     },
+     "profile_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "region_codes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "source": {
+      "type": "string"
+     },
+     "specialisations": {
+      "items": {},
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "source": {
+    "type": "string"
    }
   },
   "type": "object"
@@ -4766,6 +5110,10 @@
         "deposit_minor": {
          "type": "integer"
         },
+        "destination_ref": {
+         "format": "uuid",
+         "type": "string"
+        },
         "ends_at": {
          "format": "date-time",
          "type": "string"
@@ -4805,6 +5153,9 @@
         },
         "rental_id": {
          "format": "uuid",
+         "type": "string"
+        },
+        "site_delivery_terms": {
          "type": "string"
         },
         "starts_at": {
@@ -4882,6 +5233,147 @@
    },
    "version": {
     "type": "integer"
+   }
+  },
+  "required": [
+   "policy_id",
+   "rent_minor",
+   "tax_minor",
+   "vendor_fee_minor"
+  ],
+  "type": "object"
+ },
+ "GET /resident-issues/{id}/cost-share": {
+  "properties": {
+   "currency": {
+    "type": "string"
+   },
+   "digest": {
+    "type": "string"
+   },
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "owner_fronts_minor": {
+    "type": "integer"
+   },
+   "owner_minor": {
+    "type": "integer"
+   },
+   "quote_digest": {
+    "type": "string"
+   },
+   "quote_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "request_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "request_version": {
+    "type": "integer"
+   },
+   "resident_minor": {
+    "type": "integer"
+   },
+   "scope": {
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "owner_fronts_minor",
+   "owner_minor",
+   "request_version",
+   "resident_minor"
+  ],
+  "type": "object"
+ },
+ "GET /resident-visits/{id}": {
+  "properties": {
+   "items": {
+    "items": {
+     "properties": {
+      "command_id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "complaints": {
+       "items": {
+        "properties": {
+         "created_at": {
+          "format": "date-time",
+          "type": "string"
+         },
+         "id": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "kind": {
+          "type": "string"
+         },
+         "reason": {
+          "type": "string"
+         },
+         "state": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "created_at"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "reviews": {
+       "items": {
+        "properties": {
+         "created_at": {
+          "format": "date-time",
+          "type": "string"
+         },
+         "id": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "kind": {
+          "type": "string"
+         },
+         "state": {
+          "type": "string"
+         }
+        },
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "starts_at": {
+       "format": "date-time",
+       "type": "string"
+      },
+      "state": {
+       "type": "string"
+      },
+      "version": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "command_id",
+      "complaints"
+     ],
+     "type": "object"
+    },
+    "type": "array"
    }
   },
   "type": "object"
@@ -5601,6 +6093,33 @@
          ],
          "type": "object"
         },
+        "emergency_caps": {
+         "items": {
+          "properties": {
+           "authorized_at": {
+            "format": "date-time",
+            "type": "string"
+           },
+           "cap_minor": {
+            "type": "integer"
+           },
+           "previous_cap_minor": {
+            "type": "integer"
+           },
+           "reason": {
+            "type": "string"
+           },
+           "version": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "authorized_at"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
         "history": {
          "items": {
           "properties": {
@@ -6034,7 +6553,113 @@
  "GET /service-contracts": {
   "properties": {
    "items": {
-    "items": {},
+    "items": {
+     "properties": {
+      "digest": {
+       "type": "string"
+      },
+      "id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "occurrences": {
+       "items": {
+        "properties": {
+         "alert": {
+          "type": "string"
+         },
+         "digest": {
+          "type": "string"
+         },
+         "ends_at": {
+          "format": "date-time",
+          "type": "string"
+         },
+         "id": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "missed_count": {
+          "type": "integer"
+         },
+         "payment_state": {
+          "type": "string"
+         },
+         "refunded_minor": {
+          "type": "integer"
+         },
+         "starts_at": {
+          "format": "date-time",
+          "type": "string"
+         },
+         "state": {
+          "type": "string"
+         },
+         "version": {
+          "type": "integer"
+         },
+         "visit_state": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "missed_count"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "schedule": {
+       "properties": {
+        "checklist": {
+         "type": "string"
+        },
+        "count": {
+         "type": "integer"
+        },
+        "dates": {
+         "items": {
+          "format": "date-time",
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "days": {
+         "type": "integer"
+        },
+        "frequency": {
+         "type": "string"
+        },
+        "sla": {
+         "type": "string"
+        },
+        "total_minor": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "dates",
+        "sla",
+        "total_minor"
+       ],
+       "type": "object"
+      },
+      "state": {
+       "type": "string"
+      },
+      "time_zone": {
+       "type": "string"
+      },
+      "version": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "occurrences",
+      "time_zone"
+     ],
+     "type": "object"
+    },
     "type": "array"
    }
   },
@@ -6199,6 +6824,223 @@
   },
   "type": "object"
  },
+ "GET /service-contracts/{id}/quote": {
+  "properties": {
+   "digest": {
+    "type": "string"
+   },
+   "terms": {
+    "properties": {
+     "booking_digest": {
+      "type": "string"
+     },
+     "booking_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "invoice_cycle": {
+      "type": "string"
+     },
+     "renewal": {
+      "type": "string"
+     },
+     "termination": {
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     },
+     "visit": {
+      "properties": {
+       "contract_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "property_type": {
+        "type": "string"
+       },
+       "service": {
+        "properties": {
+         "assessment_required": {
+          "type": "boolean"
+         },
+         "booking_conditions": {
+          "type": "string"
+         },
+         "capacity": {
+          "type": "integer"
+         },
+         "category_key": {
+          "type": "string"
+         },
+         "crew_size": {
+          "type": "integer"
+         },
+         "currency": {
+          "type": "string"
+         },
+         "duration_minutes": {
+          "type": "integer"
+         },
+         "exclusions": {
+          "type": "string"
+         },
+         "id": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "materials": {
+          "type": "string"
+         },
+         "materials_included": {
+          "type": "boolean"
+         },
+         "mode": {
+          "type": "string"
+         },
+         "name": {
+          "type": "string"
+         },
+         "price_model": {
+          "type": "string"
+         },
+         "property_type": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "rate_minor": {
+          "type": "integer"
+         },
+         "schema_version": {
+          "type": "integer"
+         },
+         "scope": {
+          "type": "string"
+         },
+         "service_areas": {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "service_type_id": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "version": {
+          "type": "integer"
+         },
+         "warranty_days": {
+          "type": "integer"
+         },
+         "warranty_terms": {
+          "type": "string"
+         }
+        },
+        "type": "object"
+       },
+       "slot": {
+        "properties": {
+         "ends_at": {
+          "format": "date-time",
+          "type": "string"
+         },
+         "id": {
+          "format": "uuid",
+          "type": "string"
+         },
+         "region": {
+          "type": "string"
+         },
+         "schedule": {
+          "properties": {
+           "checklist": {
+            "type": "string"
+           },
+           "count": {
+            "type": "integer"
+           },
+           "dates": {
+            "items": {
+             "format": "date-time",
+             "type": "string"
+            },
+            "type": "array"
+           },
+           "frequency": {
+            "type": "string"
+           },
+           "sla": {
+            "type": "string"
+           },
+           "total_minor": {
+            "type": "integer"
+           }
+          },
+          "type": "object"
+         },
+         "starts_at": {
+          "format": "date-time",
+          "type": "string"
+         },
+         "time_zone": {
+          "type": "string"
+         }
+        },
+        "type": "object"
+       }
+      },
+      "type": "object"
+     }
+    },
+    "type": "object"
+   }
+  },
+  "type": "object"
+ },
+ "GET /service-period-payments/{id}": {
+  "properties": {
+   "amount_minor": {
+    "type": "integer"
+   },
+   "booking_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "currency": {
+    "type": "string"
+   },
+   "deduct_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "payment_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "pool_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   },
+   "terms_digest": {
+    "type": "string"
+   }
+  },
+  "type": "object"
+ },
  "GET /service-requests": {
   "properties": {
    "items": {
@@ -6273,6 +7115,13 @@
            "type": "boolean"
           }
          },
+         "required": [
+          "assessment_mode",
+          "file_count",
+          "responsible_payer",
+          "safe_for_visit",
+          "serial_supplied"
+         ],
          "type": "object"
         },
         "urgent": {
@@ -6397,9 +7246,16 @@
               "type": "boolean"
              }
             },
+            "required": [
+             "callout_minor",
+             "safe_for_visit"
+            ],
             "type": "object"
            }
           },
+          "required": [
+           "access_requirements"
+          ],
           "type": "object"
          },
          "digest": {
@@ -6472,6 +7328,13 @@
           "type": "string"
          }
         },
+        "required": [
+         "demand",
+         "lines",
+         "revision",
+         "time_zone",
+         "total_minor"
+        ],
         "type": "object"
        },
        "type": "array"
@@ -6512,6 +7375,54 @@
   "required": [
    "scan_status"
   ],
+  "type": "object"
+ },
+ "GET /service-requests/{id}/clarifications": {
+  "properties": {
+   "items": {
+    "items": {
+     "properties": {
+      "author_role": {
+       "type": "string"
+      },
+      "created_at": {
+       "format": "date-time",
+       "type": "string"
+      },
+      "detail": {
+       "type": "string"
+      },
+      "id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "kind": {
+       "type": "string"
+      },
+      "question_id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "request_id": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "topic": {
+       "type": "string"
+      },
+      "version": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "author_role",
+      "created_at"
+     ],
+     "type": "object"
+    },
+    "type": "array"
+   }
+  },
   "type": "object"
  },
  "GET /service-warranties": {
@@ -6601,6 +7512,9 @@
           "type": "integer"
          }
         },
+        "required": [
+         "issue"
+        ],
         "type": "object"
        },
        "type": "array"
@@ -6658,6 +7572,17 @@
        "type": "integer"
       }
      },
+     "required": [
+      "claim_count",
+      "claim_eligible",
+      "incoming",
+      "issuer",
+      "offered_until",
+      "recurrent",
+      "response_hours",
+      "transfer_pending",
+      "transferable"
+     ],
      "type": "object"
     },
     "type": "array"
@@ -6769,12 +7694,29 @@
       "type": "string"
      }
     },
+    "required": [
+     "assessment_required",
+     "booking_conditions",
+     "materials_included",
+     "price_model",
+     "rate_minor",
+     "schema_version",
+     "service_areas",
+     "service_type_id"
+    ],
     "type": "object"
    },
    "unit": {
     "type": "string"
    }
   },
+  "required": [
+   "approval_required",
+   "basis",
+   "binding",
+   "quantity_thousandths",
+   "quote_required"
+  ],
   "type": "object"
  },
  "PATCH /commerce-carts/{id}": {
@@ -6892,6 +7834,104 @@
       "type": "string"
      },
      "revoked_at": {},
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "sharing": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  "type": "object"
+ },
+ "POST /account-links/{id}/restore": {
+  "properties": {
+   "link": {
+    "properties": {
+     "approved_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "can_restore": {
+      "type": "boolean"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "masked_name": {
+      "type": "string"
+     },
+     "ownesto_id": {
+      "type": "string"
+     },
+     "product": {
+      "type": "string"
+     },
+     "revoked_at": {},
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "sharing": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
+  },
+  "type": "object"
+ },
+ "POST /account-links/{id}/revoke": {
+  "properties": {
+   "link": {
+    "properties": {
+     "approved_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "can_restore": {
+      "type": "boolean"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "masked_name": {
+      "type": "string"
+     },
+     "ownesto_id": {
+      "type": "string"
+     },
+     "product": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "revoked_at": {
+      "format": "date-time",
+      "type": "string"
+     },
      "scopes": {
       "items": {
        "type": "string"
@@ -7087,6 +8127,34 @@
   },
   "type": "object"
  },
+ "POST /auth/refresh": {
+  "properties": {
+   "access_token": {
+    "type": "string"
+   },
+   "access_token_expires_at": {
+    "type": "string"
+   },
+   "account_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "refresh_token": {
+    "type": "string"
+   },
+   "refresh_token_expires_at": {
+    "type": "string"
+   },
+   "session_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "token_type": {
+    "type": "string"
+   }
+  },
+  "type": "object"
+ },
  "POST /auth/register": {
   "properties": {
    "challenge_id": {
@@ -7128,6 +8196,105 @@
   },
   "required": [
    "resend_after_seconds"
+  ],
+  "type": "object"
+ },
+ "POST /checkouts/{id}/cancel": {
+  "properties": {
+   "adults": {
+    "type": "integer"
+   },
+   "amount_minor": {
+    "type": "integer"
+   },
+   "business_quote_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "business_reservation_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "business_state": {
+    "type": "string"
+   },
+   "business_version": {
+    "type": "integer"
+   },
+   "children": {
+    "type": "integer"
+   },
+   "collection_request_id": {},
+   "created_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "currency": {
+    "type": "string"
+   },
+   "date_from": {
+    "format": "date",
+    "type": "string"
+   },
+   "date_to": {
+    "format": "date",
+    "type": "string"
+   },
+   "financial_state": {
+    "type": "string"
+   },
+   "hold_expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "intent_id": {},
+   "last_synced_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "listing_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "product_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "property_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "quantity": {
+    "type": "integer"
+   },
+   "quote_expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   },
+   "wallet_id": {}
+  },
+  "required": [
+   "adults",
+   "business_quote_id",
+   "business_reservation_id",
+   "business_state",
+   "business_version",
+   "children",
+   "collection_request_id",
+   "created_at",
+   "financial_state",
+   "last_synced_at",
+   "quote_expires_at"
   ],
   "type": "object"
  },
@@ -7412,12 +8579,29 @@
         "type": "integer"
        }
       },
+      "required": [
+       "content_digest",
+       "content_excerpt",
+       "content_reference",
+       "external_review_id",
+       "legal_hold",
+       "rating_bps",
+       "rating_scale",
+       "rating_value",
+       "response_state"
+      ],
       "type": "object"
      },
      "signals": {
       "type": "integer"
      }
     },
+    "required": [
+     "duplicate",
+     "quality_tasks",
+     "review",
+     "signals"
+    ],
     "type": "object"
    },
    "checkout_id": {
@@ -7432,6 +8616,9 @@
     "type": "string"
    }
   },
+  "required": [
+   "business"
+  ],
   "type": "object"
  },
  "POST /combined/cancel": {
@@ -8902,6 +10089,28 @@
   ],
   "type": "object"
  },
+ "POST /commerce-checkouts/{id}/aftercare-preference": {
+  "properties": {
+   "channel": {
+    "type": "string"
+   },
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "order_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "type": "object"
+ },
  "POST /commerce-checkouts/{id}/cancel": {
   "properties": {
    "hold_ref": {
@@ -9084,6 +10293,29 @@
     "type": "string"
    }
   },
+  "type": "object"
+ },
+ "POST /commerce-checkouts/{id}/delegate": {
+  "properties": {
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "shipment_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "shipment_id"
+  ],
   "type": "object"
  },
  "POST /commerce-checkouts/{id}/delivery": {
@@ -9837,6 +11069,29 @@
   ],
   "type": "object"
  },
+ "POST /commerce-checkouts/{id}/revoke-delegate": {
+  "properties": {
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "shipment_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "shipment_id"
+  ],
+  "type": "object"
+ },
  "POST /communications/contexts": {
   "properties": {
    "expires_at": {
@@ -10178,7 +11433,37 @@
   },
   "type": "object"
  },
+ "POST /insurance/claims/{id}/record-outcome": {
+  "properties": {
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "type": "object"
+ },
  "POST /insurance/claims/{id}/refer": {
+  "properties": {
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "type": "object"
+ },
+ "POST /insurance/claims/{id}/work-response": {
   "properties": {
    "id": {
     "format": "uuid",
@@ -10532,6 +11817,67 @@
     "type": "string"
    }
   },
+  "required": [
+   "created_at",
+   "duplicate",
+   "report_type"
+  ],
+  "type": "object"
+ },
+ "POST /listings/{id}/views": {
+  "properties": {
+   "recorded": {
+    "type": "boolean"
+   }
+  },
+  "required": [
+   "recorded"
+  ],
+  "type": "object"
+ },
+ "POST /occurrences/{id}/decline-reschedule": {
+  "properties": {
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "type": "object"
+ },
+ "POST /occurrences/{id}/report-missed": {
+  "properties": {
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "type": "object"
+ },
+ "POST /occurrences/{id}/reschedule": {
+  "properties": {
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
   "type": "object"
  },
  "POST /personal/shortlets/bookings": {
@@ -10682,6 +12028,21 @@
   },
   "required": [
    "guests"
+  ],
+  "type": "object"
+ },
+ "POST /pickup-permits/{id}/inspection": {
+  "properties": {
+   "shipment_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "shipment_id"
   ],
   "type": "object"
  },
@@ -10861,6 +12222,10 @@
      "deposit_minor": {
       "type": "integer"
      },
+     "destination_ref": {
+      "format": "uuid",
+      "type": "string"
+     },
      "ends_at": {
       "format": "date-time",
       "type": "string"
@@ -10900,6 +12265,9 @@
      },
      "rental_id": {
       "format": "uuid",
+      "type": "string"
+     },
+     "site_delivery_terms": {
       "type": "string"
      },
      "starts_at": {
@@ -11059,6 +12427,123 @@
   },
   "type": "object"
  },
+ "POST /rentals/{id}/accept-replacement": {
+  "properties": {
+   "accepted_replacement_digest": {
+    "type": "string"
+   },
+   "current_equipment_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "damage_minor": {
+    "type": "integer"
+   },
+   "digest": {
+    "type": "string"
+   },
+   "dispatched_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "earnings_ready": {
+    "type": "boolean"
+   },
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "received_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "refunded_minor": {
+    "type": "integer"
+   },
+   "state": {
+    "type": "string"
+   },
+   "terms": {
+    "properties": {
+     "collection_terms": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "deposit_minor": {
+      "type": "integer"
+     },
+     "destination_ref": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "ends_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "equipment_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "maximum_units": {
+      "type": "integer"
+     },
+     "minimum_units": {
+      "type": "integer"
+     },
+     "product_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "product_version": {
+      "type": "integer"
+     },
+     "rate_minor": {
+      "type": "integer"
+     },
+     "rate_unit": {
+      "type": "string"
+     },
+     "region": {
+      "type": "string"
+     },
+     "rent_minor": {
+      "type": "integer"
+     },
+     "rental_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "site_delivery_terms": {
+      "type": "string"
+     },
+     "starts_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "units": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "usage_minutes": {
+    "type": "integer"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "type": "object"
+ },
  "POST /rentals/{id}/approve-extension": {
   "properties": {
    "damage_minor": {
@@ -11134,6 +12619,128 @@
      },
      "rental_id": {
       "format": "uuid",
+      "type": "string"
+     },
+     "starts_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "units": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "collection_terms",
+     "maximum_units",
+     "minimum_units",
+     "rate_minor",
+     "rate_unit",
+     "rent_minor",
+     "rental_id"
+    ],
+    "type": "object"
+   },
+   "usage_minutes": {
+    "type": "integer"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "earnings_ready"
+  ],
+  "type": "object"
+ },
+ "POST /rentals/{id}/breakdown": {
+  "properties": {
+   "damage_minor": {
+    "type": "integer"
+   },
+   "digest": {
+    "type": "string"
+   },
+   "dispatched_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "earnings_ready": {
+    "type": "boolean"
+   },
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "received_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "refunded_minor": {
+    "type": "integer"
+   },
+   "state": {
+    "type": "string"
+   },
+   "terms": {
+    "properties": {
+     "collection_terms": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "deposit_minor": {
+      "type": "integer"
+     },
+     "destination_ref": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "ends_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "equipment_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "maximum_units": {
+      "type": "integer"
+     },
+     "minimum_units": {
+      "type": "integer"
+     },
+     "product_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "product_version": {
+      "type": "integer"
+     },
+     "rate_minor": {
+      "type": "integer"
+     },
+     "rate_unit": {
+      "type": "string"
+     },
+     "region": {
+      "type": "string"
+     },
+     "rent_minor": {
+      "type": "integer"
+     },
+     "rental_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "site_delivery_terms": {
       "type": "string"
      },
      "starts_at": {
@@ -11246,6 +12853,15 @@
       "type": "integer"
      }
     },
+    "required": [
+     "collection_terms",
+     "maximum_units",
+     "minimum_units",
+     "rate_minor",
+     "rate_unit",
+     "rent_minor",
+     "rental_id"
+    ],
     "type": "object"
    },
    "usage_minutes": {
@@ -11255,6 +12871,9 @@
     "type": "integer"
    }
   },
+  "required": [
+   "earnings_ready"
+  ],
   "type": "object"
  },
  "POST /rentals/{id}/confirm": {
@@ -11292,6 +12911,10 @@
      },
      "deposit_minor": {
       "type": "integer"
+     },
+     "destination_ref": {
+      "format": "uuid",
+      "type": "string"
      },
      "ends_at": {
       "format": "date-time",
@@ -11334,6 +12957,9 @@
       "format": "uuid",
       "type": "string"
      },
+     "site_delivery_terms": {
+      "type": "string"
+     },
      "starts_at": {
       "format": "date-time",
       "type": "string"
@@ -11345,6 +12971,15 @@
       "type": "integer"
      }
     },
+    "required": [
+     "collection_terms",
+     "maximum_units",
+     "minimum_units",
+     "rate_minor",
+     "rate_unit",
+     "rent_minor",
+     "rental_id"
+    ],
     "type": "object"
    },
    "usage_minutes": {
@@ -11354,6 +12989,9 @@
     "type": "integer"
    }
   },
+  "required": [
+   "earnings_ready"
+  ],
   "type": "object"
  },
  "POST /rentals/{id}/dispute": {
@@ -11513,6 +13151,120 @@
    },
    "state": {
     "type": "string"
+   }
+  },
+  "required": [
+   "funding_confirmed",
+   "reversed_minor"
+  ],
+  "type": "object"
+ },
+ "POST /rentals/{id}/receive": {
+  "properties": {
+   "damage_minor": {
+    "type": "integer"
+   },
+   "digest": {
+    "type": "string"
+   },
+   "dispatched_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "earnings_ready": {
+    "type": "boolean"
+   },
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "received_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "refunded_minor": {
+    "type": "integer"
+   },
+   "state": {
+    "type": "string"
+   },
+   "terms": {
+    "properties": {
+     "collection_terms": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "deposit_minor": {
+      "type": "integer"
+     },
+     "destination_ref": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "ends_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "equipment_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "maximum_units": {
+      "type": "integer"
+     },
+     "minimum_units": {
+      "type": "integer"
+     },
+     "product_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "product_version": {
+      "type": "integer"
+     },
+     "rate_minor": {
+      "type": "integer"
+     },
+     "rate_unit": {
+      "type": "string"
+     },
+     "region": {
+      "type": "string"
+     },
+     "rent_minor": {
+      "type": "integer"
+     },
+     "rental_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "site_delivery_terms": {
+      "type": "string"
+     },
+     "starts_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "units": {
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "usage_minutes": {
+    "type": "integer"
+   },
+   "version": {
+    "type": "integer"
    }
   },
   "type": "object"
@@ -11756,6 +13508,15 @@
       "type": "integer"
      }
     },
+    "required": [
+     "collection_terms",
+     "maximum_units",
+     "minimum_units",
+     "rate_minor",
+     "rate_unit",
+     "rent_minor",
+     "rental_id"
+    ],
     "type": "object"
    },
    "usage_minutes": {
@@ -11765,6 +13526,9 @@
     "type": "integer"
    }
   },
+  "required": [
+   "earnings_ready"
+  ],
   "type": "object"
  },
  "POST /rentals/{id}/reserve": {
@@ -11802,6 +13566,10 @@
      },
      "deposit_minor": {
       "type": "integer"
+     },
+     "destination_ref": {
+      "format": "uuid",
+      "type": "string"
      },
      "ends_at": {
       "format": "date-time",
@@ -11844,6 +13612,9 @@
       "format": "uuid",
       "type": "string"
      },
+     "site_delivery_terms": {
+      "type": "string"
+     },
      "starts_at": {
       "format": "date-time",
       "type": "string"
@@ -11855,6 +13626,15 @@
       "type": "integer"
      }
     },
+    "required": [
+     "collection_terms",
+     "maximum_units",
+     "minimum_units",
+     "rate_minor",
+     "rate_unit",
+     "rent_minor",
+     "rental_id"
+    ],
     "type": "object"
    },
    "usage_minutes": {
@@ -11864,6 +13644,9 @@
     "type": "integer"
    }
   },
+  "required": [
+   "earnings_ready"
+  ],
   "type": "object"
  },
  "POST /rentals/{id}/sync-payment": {
@@ -11906,6 +13689,56 @@
    "funding_confirmed",
    "reversed_minor"
   ],
+  "type": "object"
+ },
+ "POST /resident-issues/{id}": {
+  "properties": {
+   "issue_ref": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "request_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "submission_status": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "issue_ref",
+   "submission_status"
+  ],
+  "type": "object"
+ },
+ "POST /resident-issues/{id}/cost-share": {
+  "properties": {
+   "digest": {
+    "type": "string"
+   },
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   }
+  },
+  "type": "object"
+ },
+ "POST /resident-visits/{id}": {
+  "properties": {
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "kind": {
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   }
+  },
   "type": "object"
  },
  "POST /reviews": {
@@ -12650,6 +14483,43 @@
   },
   "type": "object"
  },
+ "POST /service-bookings/{id}/payment/schedule": {
+  "properties": {
+   "amount_minor": {
+    "type": "integer"
+   },
+   "booking_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "currency": {
+    "type": "string"
+   },
+   "deduct_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "payment_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "pool_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   },
+   "terms_digest": {
+    "type": "string"
+   }
+  },
+  "type": "object"
+ },
  "POST /service-bookings/{id}/payment/status": {
   "properties": {
    "amount_minor": {
@@ -12738,7 +14608,70 @@
   },
   "type": "object"
  },
+ "POST /service-bookings/{id}/visit/decline-change": {
+  "properties": {
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "type": "object"
+ },
+ "POST /service-bookings/{id}/visit/decline-return": {
+  "properties": {
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "type": "object"
+ },
  "POST /service-bookings/{id}/visit/no-show": {
+  "properties": {
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "type": "object"
+ },
+ "POST /service-bookings/{id}/visit/raise-cap": {
+  "properties": {
+   "cap_minor": {
+    "type": "integer"
+   },
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "type": "object"
+ },
+ "POST /service-bookings/{id}/visit/revoke": {
   "properties": {
    "id": {
     "format": "uuid",
@@ -12761,6 +14694,176 @@
    },
    "state": {
     "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "type": "object"
+ },
+ "POST /service-contracts/{id}/accept": {
+  "properties": {
+   "accepted_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "digest": {
+    "type": "string"
+   },
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   },
+   "terms": {
+    "properties": {
+     "contract_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "property_type": {
+      "type": "string"
+     },
+     "service": {
+      "properties": {
+       "assessment_required": {
+        "type": "boolean"
+       },
+       "booking_conditions": {
+        "type": "string"
+       },
+       "capacity": {
+        "type": "integer"
+       },
+       "category_key": {
+        "type": "string"
+       },
+       "crew_size": {
+        "type": "integer"
+       },
+       "currency": {
+        "type": "string"
+       },
+       "duration_minutes": {
+        "type": "integer"
+       },
+       "exclusions": {
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "materials": {
+        "type": "string"
+       },
+       "materials_included": {
+        "type": "boolean"
+       },
+       "mode": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "price_model": {
+        "type": "string"
+       },
+       "property_type": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "rate_minor": {
+        "type": "integer"
+       },
+       "schema_version": {
+        "type": "integer"
+       },
+       "scope": {
+        "type": "string"
+       },
+       "service_areas": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "service_type_id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "version": {
+        "type": "integer"
+       },
+       "warranty_days": {
+        "type": "integer"
+       },
+       "warranty_terms": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "slot": {
+      "properties": {
+       "ends_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "id": {
+        "format": "uuid",
+        "type": "string"
+       },
+       "region": {
+        "type": "string"
+       },
+       "schedule": {
+        "properties": {
+         "checklist": {
+          "type": "string"
+         },
+         "count": {
+          "type": "integer"
+         },
+         "dates": {
+          "items": {
+           "format": "date-time",
+           "type": "string"
+          },
+          "type": "array"
+         },
+         "frequency": {
+          "type": "string"
+         },
+         "sla": {
+          "type": "string"
+         },
+         "total_minor": {
+          "type": "integer"
+         }
+        },
+        "type": "object"
+       },
+       "starts_at": {
+        "format": "date-time",
+        "type": "string"
+       },
+       "time_zone": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     }
+    },
+    "type": "object"
    },
    "version": {
     "type": "integer"
@@ -12809,6 +14912,58 @@
    },
    "version": {
     "type": "integer"
+   }
+  },
+  "type": "object"
+ },
+ "POST /service-contracts/{id}/terminate": {
+  "properties": {
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "type": "object"
+ },
+ "POST /service-period-payments/{id}/cancel": {
+  "properties": {
+   "amount_minor": {
+    "type": "integer"
+   },
+   "booking_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "currency": {
+    "type": "string"
+   },
+   "deduct_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "payment_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "pool_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   },
+   "terms_digest": {
+    "type": "string"
    }
   },
   "type": "object"
@@ -13172,6 +15327,13 @@
         "type": "boolean"
        }
       },
+      "required": [
+       "assessment_mode",
+       "file_count",
+       "responsible_payer",
+       "safe_for_visit",
+       "serial_supplied"
+      ],
       "type": "object"
      },
      "urgent": {
@@ -13186,6 +15348,10 @@
         "type": "boolean"
        }
       },
+      "required": [
+       "callout_minor",
+       "safe_for_visit"
+      ],
       "type": "object"
      }
     },
@@ -13226,6 +15392,11 @@
       "type": "string"
      }
     },
+    "required": [
+     "callout_minor",
+     "respond_by",
+     "safety_stop"
+    ],
     "type": "object"
    },
    "id": {
@@ -13321,6 +15492,10 @@
            "type": "boolean"
           }
          },
+         "required": [
+          "callout_minor",
+          "safe_for_visit"
+         ],
          "type": "object"
         }
        },
@@ -13432,6 +15607,130 @@
   },
   "required": [
    "demand"
+  ],
+  "type": "object"
+ },
+ "POST /service-requests/{id}/cancel": {
+  "properties": {
+   "demand": {
+    "properties": {
+     "access_requirements": {
+      "type": "string"
+     },
+     "deadline": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "property_type": {
+      "type": "string"
+     },
+     "region": {
+      "type": "string"
+     },
+     "service_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "service_version": {
+      "type": "integer"
+     },
+     "triage_summary": {
+      "properties": {
+       "assessment_mode": {
+        "type": "string"
+       },
+       "asset_model": {
+        "type": "string"
+       },
+       "digest": {
+        "type": "string"
+       },
+       "fault_history": {
+        "type": "string"
+       },
+       "file_count": {
+        "type": "integer"
+       },
+       "responsible_payer": {
+        "type": "string"
+       },
+       "safe_for_visit": {
+        "type": "boolean"
+       },
+       "serial_supplied": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "assessment_mode",
+       "file_count",
+       "responsible_payer",
+       "safe_for_visit",
+       "serial_supplied"
+      ],
+      "type": "object"
+     }
+    },
+    "required": [
+     "access_requirements"
+    ],
+    "type": "object"
+   },
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "reason": {
+    "type": "string"
+   },
+   "state": {
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "demand"
+  ],
+  "type": "object"
+ },
+ "POST /service-requests/{id}/clarify": {
+  "properties": {
+   "author_role": {
+    "type": "string"
+   },
+   "created_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "detail": {
+    "type": "string"
+   },
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "kind": {
+    "type": "string"
+   },
+   "request_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "topic": {
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "author_role",
+   "created_at"
   ],
   "type": "object"
  },

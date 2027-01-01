@@ -20,6 +20,9 @@ func Validate(v any) error { return apischema.Validate(v) }
 // Schema is the JSON Schema of t, from the same tags Validate enforces.
 func Schema(t reflect.Type) map[string]any { return apischema.Schema(t) }
 
+// AnswerSchema is the JSON Schema of t as the service writes it.
+func AnswerSchema(t reflect.Type) map[string]any { return apischema.AnswerSchema(t) }
+
 // Rat parses a controlled decimal exactly.
 func Rat(s string) (*big.Rat, error) {
 	r, ok := new(big.Rat).SetString(s)

@@ -211,6 +211,7 @@ func TestVendorRentalAndVerifiedReviewRealProcess(t *testing.T) {
 	}
 	browse(maintenance["starts_at"].(time.Time), 0)
 	browse(start, 1)
+	j.lists(buyerPrefix+"/equipment", equipment, customer)
 	quote := map[string]any{"equipment_id": equipment, "starts_at": maintenance["starts_at"], "units": 1, "operator_booking_id": operator}
 	rentals := buyerPrefix + "/rentals"
 	j.request(customer, "POST", rentals+"/quote", quote, 409)

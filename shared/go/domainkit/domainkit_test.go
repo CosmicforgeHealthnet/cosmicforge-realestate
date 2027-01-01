@@ -36,6 +36,8 @@ type Kit struct {
 	inbox   *inbox
 	// session is the signed-in session the gateway delegates.
 	session ids.ID
+	// agent is the User-Agent of the next calls.
+	agent string
 }
 
 // inbox keeps every message by destination.
@@ -109,6 +111,9 @@ func (k *Kit) call(actor ids.ID, domain platform.Domain, method, path, key strin
 	raw, _ := json.Marshal(body)
 	req, _ := http.NewRequest(method, k.Server.URL+path, bytes.NewReader(raw))
 	req.Header.Set("Content-Type", "application/json")
+	if k.agent != "" {
+		req.Header.Set("User-Agent", k.agent)
+	}
 	if key != "" {
 		req.Header.Set("Idempotency-Key", key)
 	}

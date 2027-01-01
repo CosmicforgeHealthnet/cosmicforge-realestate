@@ -189,6 +189,11 @@ func (rt *Runtime) actorRoutes(r chi.Router, public func(chi.Router), actorMiddl
 				}
 				r.Get("/me", accountView)
 				r.Post("/auth/logout", rt.Accounts.logout)
+				if !rt.Accounts.OwnEmail {
+					r.Get("/auth/sessions", rt.Accounts.listSessions)
+					r.Delete("/auth/sessions/{id}", rt.Accounts.revokeSession)
+					r.Post("/auth/logout-all", rt.Accounts.logoutAll)
+				}
 				r.Post("/auth/contact", rt.Accounts.contactRequest)
 				r.Post("/auth/contact/verify", rt.Accounts.contactVerify)
 				if rt.Links != nil {

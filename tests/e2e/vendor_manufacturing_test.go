@@ -83,8 +83,6 @@ func exerciseFactoryPayment(t *testing.T, p *crossEnv, provider, buyer, other, p
 	plan := map[string]any{"order_id": id, "version": 8, "warehouse_id": warehouse, "batch": "CUSTOM-101", "starts_at": time.Now().UTC().Add(-time.Minute), "due_at": time.Now().UTC().Add(2 * time.Hour), "materials": []any{map[string]any{"lot_id": lot, "unit": "PIECE", "quantity": "2", "cost_minor": 100000}}, "route": []string{"Join panels and fit doors"}}
 	post("/production-orders", plan, 200)
 	post(prod+"/consume", map[string]any{"version": 9, "waste_by_lot": map[string]string{lot: "0"}}, 200)
-	step := map[string]any{"version": 10, "step": 1, "labour_cost_minor": 5000, "equipment_cost_minor": 1000, "operator": "Operator One", "equipment": "Router", "note": "Fitted approved panels"}
-	post(prod+"/steps", step, 200)
 	// The maker may propose another finish. Nothing changes until the
 	// customer of this order accepts exactly that proposal.
 	vary := func(finish string, accept bool) {
@@ -107,6 +105,8 @@ func exerciseFactoryPayment(t *testing.T, p *crossEnv, provider, buyer, other, p
 	}
 	vary("Matte", false)
 	vary("Brushed", true)
+	step := map[string]any{"version": version(), "step": 1, "labour_cost_minor": 5000, "equipment_cost_minor": 1000, "operator": "Operator One", "equipment": "Router", "note": "Fitted approved panels"}
+	post(prod+"/steps", step, 200)
 	check := func(outcome, report string) {
 		t.Helper()
 		post(prod+"/quality-check", map[string]any{"version": version(), "outcome": outcome, "report": report}, 200)
@@ -166,7 +166,7 @@ func exerciseFactoryPayment(t *testing.T, p *crossEnv, provider, buyer, other, p
 	}
 	say("claim", "The latch does not close", "WARRANTY_CLAIM")
 	remedy("Replacement latch")
-	say("dispute", "The wrong latch was supplied", "WARRANTY_CLAIM")
+	say("dispute", "The wrong latch was supplied", "REMEDY_DISPUTED")
 	remedy("Matching latch installed")
 	say("resolve", "The repair is accepted", "DELIVERED")
 	say("return", "The outer panel was damaged", "WARRANTY_CLAIM")

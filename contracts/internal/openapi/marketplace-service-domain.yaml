@@ -34,6 +34,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -365,6 +369,28 @@
                                 "type": "integer"
                               }
                             },
+                            "required": [
+                              "id",
+                              "reference",
+                              "area",
+                              "category",
+                              "priority",
+                              "state",
+                              "subject_kind",
+                              "subject_id",
+                              "record_id",
+                              "property_id",
+                              "statement",
+                              "outcome",
+                              "decision",
+                              "decided_at",
+                              "appeal_until",
+                              "respond_by",
+                              "version",
+                              "created_at",
+                              "updated_at",
+                              "next_actions"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -373,6 +399,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -538,6 +568,28 @@
                               "type": "integer"
                             }
                           },
+                          "required": [
+                            "id",
+                            "reference",
+                            "area",
+                            "category",
+                            "priority",
+                            "state",
+                            "subject_kind",
+                            "subject_id",
+                            "record_id",
+                            "property_id",
+                            "statement",
+                            "outcome",
+                            "decision",
+                            "decided_at",
+                            "appeal_until",
+                            "respond_by",
+                            "version",
+                            "created_at",
+                            "updated_at",
+                            "next_actions"
+                          ],
                           "type": "object"
                         },
                         "guidance": {
@@ -567,6 +619,13 @@
                                 "type": "array"
                               }
                             },
+                            "required": [
+                              "author",
+                              "kind",
+                              "body",
+                              "media",
+                              "at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -577,6 +636,14 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "case",
+                        "history",
+                        "guidance",
+                        "account_id",
+                        "assignee_id",
+                        "property_operations_case_id"
+                      ],
                       "type": "object"
                     }
                   },
@@ -724,6 +791,28 @@
                               "type": "integer"
                             }
                           },
+                          "required": [
+                            "id",
+                            "reference",
+                            "area",
+                            "category",
+                            "priority",
+                            "state",
+                            "subject_kind",
+                            "subject_id",
+                            "record_id",
+                            "property_id",
+                            "statement",
+                            "outcome",
+                            "decision",
+                            "decided_at",
+                            "appeal_until",
+                            "respond_by",
+                            "version",
+                            "created_at",
+                            "updated_at",
+                            "next_actions"
+                          ],
                           "type": "object"
                         },
                         "guidance": {
@@ -753,6 +842,13 @@
                                 "type": "array"
                               }
                             },
+                            "required": [
+                              "author",
+                              "kind",
+                              "body",
+                              "media",
+                              "at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -763,6 +859,14 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "case",
+                        "history",
+                        "guidance",
+                        "account_id",
+                        "assignee_id",
+                        "property_operations_case_id"
+                      ],
                       "type": "object"
                     }
                   },
@@ -878,7 +982,8 @@
                         "area": {
                           "enum": [
                             "FINANCE",
-                            "INSURANCE"
+                            "INSURANCE",
+                            ""
                           ],
                           "type": "string"
                         },
@@ -1007,8 +1112,25 @@
                             }
                           },
                           "required": [
+                            "min_amount_minor",
+                            "max_amount_minor",
                             "min_months",
-                            "max_months"
+                            "max_months",
+                            "annual_rate_bps",
+                            "fee_minor",
+                            "fee_bps",
+                            "required_deposit_bps",
+                            "early_settlement",
+                            "missed_payment",
+                            "cover_minor",
+                            "monthly_premium_minor",
+                            "excess_minor",
+                            "covers",
+                            "exclusions",
+                            "beneficiary",
+                            "how_to_claim",
+                            "eligibility",
+                            "documents"
                           ],
                           "type": "object"
                         },
@@ -1019,6 +1141,21 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "area",
+                        "kind",
+                        "title",
+                        "currency",
+                        "terms",
+                        "partner",
+                        "licence",
+                        "licence_checked_on",
+                        "valid_until",
+                        "can_apply",
+                        "notice",
+                        "country"
+                      ],
                       "type": "object"
                     }
                   },
@@ -1220,7 +1357,8 @@
                         "area": {
                           "enum": [
                             "FINANCE",
-                            "INSURANCE"
+                            "INSURANCE",
+                            ""
                           ],
                           "type": "string"
                         },
@@ -1349,8 +1487,25 @@
                             }
                           },
                           "required": [
+                            "min_amount_minor",
+                            "max_amount_minor",
                             "min_months",
-                            "max_months"
+                            "max_months",
+                            "annual_rate_bps",
+                            "fee_minor",
+                            "fee_bps",
+                            "required_deposit_bps",
+                            "early_settlement",
+                            "missed_payment",
+                            "cover_minor",
+                            "monthly_premium_minor",
+                            "excess_minor",
+                            "covers",
+                            "exclusions",
+                            "beneficiary",
+                            "how_to_claim",
+                            "eligibility",
+                            "documents"
                           ],
                           "type": "object"
                         },
@@ -1361,6 +1516,21 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "area",
+                        "kind",
+                        "title",
+                        "currency",
+                        "terms",
+                        "partner",
+                        "licence",
+                        "licence_checked_on",
+                        "valid_until",
+                        "can_apply",
+                        "notice",
+                        "country"
+                      ],
                       "type": "object"
                     }
                   },
@@ -1496,7 +1666,8 @@
                               "state": {
                                 "enum": [
                                   "ACTIVE",
-                                  "SUSPENDED"
+                                  "SUSPENDED",
+                                  ""
                                 ],
                                 "type": "string"
                               },
@@ -1505,13 +1676,18 @@
                               }
                             },
                             "required": [
+                              "id",
                               "name",
                               "country",
                               "area",
                               "licence_body",
                               "licence_number",
                               "licence_checked_on",
-                              "licence_until"
+                              "licence_until",
+                              "gateway",
+                              "state",
+                              "version",
+                              "connected"
                             ],
                             "type": "object"
                           },
@@ -1521,6 +1697,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -1612,7 +1792,8 @@
                         "state": {
                           "enum": [
                             "ACTIVE",
-                            "SUSPENDED"
+                            "SUSPENDED",
+                            ""
                           ],
                           "type": "string"
                         },
@@ -1621,13 +1802,18 @@
                         }
                       },
                       "required": [
+                        "id",
                         "name",
                         "country",
                         "area",
                         "licence_body",
                         "licence_number",
                         "licence_checked_on",
-                        "licence_until"
+                        "licence_until",
+                        "gateway",
+                        "state",
+                        "version",
+                        "connected"
                       ],
                       "type": "object"
                     }
@@ -1790,7 +1976,8 @@
                         "state": {
                           "enum": [
                             "ACTIVE",
-                            "SUSPENDED"
+                            "SUSPENDED",
+                            ""
                           ],
                           "type": "string"
                         },
@@ -1799,13 +1986,18 @@
                         }
                       },
                       "required": [
+                        "id",
                         "name",
                         "country",
                         "area",
                         "licence_body",
                         "licence_number",
                         "licence_checked_on",
-                        "licence_until"
+                        "licence_until",
+                        "gateway",
+                        "state",
+                        "version",
+                        "connected"
                       ],
                       "type": "object"
                     }
@@ -1927,7 +2119,8 @@
                             "REFERRAL",
                             "RENEWAL",
                             "ON_TIME_PAYMENT",
-                            "COMPLETED_STAY"
+                            "COMPLETED_STAY",
+                            ""
                           ],
                           "type": "string"
                         },
@@ -1944,7 +2137,8 @@
                         "state": {
                           "enum": [
                             "LIVE",
-                            "ENDED"
+                            "ENDED",
+                            ""
                           ],
                           "type": "string"
                         },
@@ -1958,6 +2152,21 @@
                           "type": "integer"
                         }
                       },
+                      "required": [
+                        "id",
+                        "kind",
+                        "title",
+                        "terms",
+                        "points",
+                        "newcomer_points",
+                        "yearly_limit",
+                        "benefit",
+                        "benefit_points",
+                        "starts_at",
+                        "ends_at",
+                        "state",
+                        "created_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -2119,6 +2328,15 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "id",
+                              "referrer_id",
+                              "newcomer_id",
+                              "state",
+                              "reason",
+                              "record_id",
+                              "created_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -2127,6 +2345,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -2201,6 +2423,15 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "id",
+                        "referrer_id",
+                        "newcomer_id",
+                        "state",
+                        "reason",
+                        "record_id",
+                        "created_at"
+                      ],
                       "type": "object"
                     }
                   },
@@ -2310,7 +2541,8 @@
                                 "enum": [
                                   "REQUESTED",
                                   "GIVEN",
-                                  "REFUSED"
+                                  "REFUSED",
+                                  ""
                                 ],
                                 "type": "string"
                               },
@@ -2318,6 +2550,15 @@
                                 "type": "integer"
                               }
                             },
+                            "required": [
+                              "id",
+                              "benefit",
+                              "points",
+                              "state",
+                              "reference",
+                              "version",
+                              "created_at"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -2326,6 +2567,10 @@
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "items",
+                        "next_cursor"
+                      ],
                       "type": "object"
                     }
                   },
@@ -2393,7 +2638,8 @@
                           "enum": [
                             "REQUESTED",
                             "GIVEN",
-                            "REFUSED"
+                            "REFUSED",
+                            ""
                           ],
                           "type": "string"
                         },
@@ -2401,6 +2647,15 @@
                           "type": "integer"
                         }
                       },
+                      "required": [
+                        "id",
+                        "benefit",
+                        "points",
+                        "state",
+                        "reference",
+                        "version",
+                        "created_at"
+                      ],
                       "type": "object"
                     }
                   },

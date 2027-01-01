@@ -87,10 +87,19 @@ func normalizeEmail(s string) (string, bool) {
 // StartVerifiedSession issues the usual domain tokens after a caller has
 // proved control of an active local identity.
 func (a *Accounts) StartVerifiedSession(w http.ResponseWriter, r *http.Request, id ids.ID) {
-	issued, err := a.sessions.Start(r.Context(), id, sessions.Device{UserAgent: truncate(r.UserAgent(), 300)})
+	agent := truncate(r.UserAgent(), 300)
+	unknown, err := a.newDevice(r.Context(), id, agent)
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return
+	}
+	issued, err := a.sessions.Start(r.Context(), id, sessions.Device{UserAgent: agent})
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	if unknown && a.Codes != nil {
+		a.tellOfNewDevice(r.Context(), id, issued.Session.ID)
 	}
 	a.respondTokens(w, r, id, issued)
 }
@@ -126,15 +135,6 @@ func (a *Accounts) respondTokens(w http.ResponseWriter, r *http.Request, id ids.
 func (a *Accounts) me(w http.ResponseWriter, r *http.Request) {
 	acc, _ := AccountFrom(r.Context())
 	httpx.WriteData(w, http.StatusOK, acc)
-}
-
-func (a *Accounts) logout(w http.ResponseWriter, r *http.Request) {
-	acc, _ := AccountFrom(r.Context())
-	if err := a.sessions.RevokeAll(r.Context(), acc.ID, "LOGOUT"); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
 }
 
 // SetStatus suspends or reactivates an account and revokes its sessions when

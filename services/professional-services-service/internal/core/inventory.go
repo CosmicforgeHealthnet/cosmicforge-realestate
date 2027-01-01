@@ -38,7 +38,7 @@ func Inventory(routes []Route) ([]byte, error) {
 			o.Request = Schema(r.In)
 		}
 		if r.Out != nil && r.Status != 204 {
-			o.Response = Schema(r.Out)
+			o.Response = AnswerSchema(r.Out)
 		}
 		ops = append(ops, o)
 	}

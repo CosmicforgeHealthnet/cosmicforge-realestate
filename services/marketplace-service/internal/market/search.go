@@ -530,25 +530,32 @@ func (s *Service) priceHistory(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		_, _, err = s.current(r.Context(), id)
 	}
-	type step struct {
-		At       time.Time `json:"at"`
-		Currency string    `json:"currency"`
-		Price    *int64    `json:"price_minor"`
-		Upfront  *int64    `json:"due_before_start_minor"`
-		Period   string    `json:"price_period"`
-	}
-	var steps []step
+	var steps []PriceStep
 	if err == nil {
 		var rows pgx.Rows
 		if rows, err = s.RT.Pool.Query(r.Context(), `SELECT created_at,currency,price_minor,upfront_minor,price_period FROM market_property_changes WHERE property_id=$1 AND kinds && '{NEW,PRICE_DROP,PRICE_CHANGED}' ORDER BY id DESC LIMIT 60`, id); err == nil {
-			steps, err = pgx.CollectRows(rows, pgx.RowToStructByPos[step])
+			steps, err = pgx.CollectRows(rows, pgx.RowToStructByPos[PriceStep])
 		}
 	}
 	if steps == nil {
-		steps = []step{}
+		steps = []PriceStep{}
 	}
 	s.reply(w, r, map[string]any{"items": steps, "note": "Prices since the place first appeared on Marketplace."}, err)
 }
+
+// similarPlaces compares only the nearest prices above and below: of the same
+// city and type, of the city, and of the region. A large city has thousands of
+// places of one kind, and reading them all takes seconds.
+var similarPlaces = func() string {
+	var near []string
+	for _, where := range []string{"lower(p.city)=lower($5) AND p.property_type=$7", "lower(p.city)=lower($5)", "$6<>'' AND lower(p.state_region)=lower($6)"} {
+		for _, side := range []string{">=coalesce($9::bigint,0) ORDER BY coalesce(p.price_minor,0),p.id", "<coalesce($9::bigint,0) ORDER BY coalesce(p.price_minor,0) DESC,p.id DESC"} {
+			near = append(near, "(SELECT p.id FROM market_properties p WHERE "+live+" AND p.id<>$1 AND p.journey=$2 AND p.deal=$3 AND p.currency=$4 AND "+where+" AND coalesce(p.price_minor,0)"+side+" LIMIT 60)")
+		}
+	}
+	return "SELECT " + cardFields + " FROM market_properties p WHERE p.id IN (" + strings.Join(near, " UNION ") + `)
+ ORDER BY (lower(p.city)=lower($5))::int+(p.property_type=$7)::int+(p.bedrooms IS NOT DISTINCT FROM $8)::int DESC,abs(coalesce(p.price_minor,0)-coalesce($9::bigint,0)),p.id DESC LIMIT 12`
+}()
 
 func (s *Service) similar(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r, "id")
@@ -558,8 +565,7 @@ func (s *Service) similar(w http.ResponseWriter, r *http.Request) {
 	}
 	var found []Card
 	if err == nil {
-		found, err = cards(r.Context(), s.RT.Pool, `SELECT `+cardFields+` FROM market_properties p WHERE `+live+` AND p.id<>$1 AND p.journey=$2 AND p.deal=$3 AND p.currency=$4 AND (lower(p.city)=lower($5) OR p.state_region<>'' AND lower(p.state_region)=lower($6))
- ORDER BY (lower(p.city)=lower($5))::int+(p.property_type=$7)::int+(p.bedrooms IS NOT DISTINCT FROM $8)::int DESC,abs(coalesce(p.price_minor,0)-coalesce($9::bigint,0)),p.id DESC LIMIT 12`, id, p.Journey, p.Deal, p.Currency, p.City, p.Region, p.PropertyType, p.Bedrooms, p.PriceMinor)
+		found, err = cards(r.Context(), s.RT.Pool, similarPlaces, id, p.Journey, p.Deal, p.Currency, p.City, p.Region, p.PropertyType, p.Bedrooms, p.PriceMinor)
 	}
 	s.reply(w, r, map[string]any{"items": found, "why": "Same kind of offer in the same area, closest in type, size and price."}, err)
 }

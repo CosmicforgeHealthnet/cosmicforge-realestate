@@ -6,7 +6,8 @@ The contract also says which fields go together (if, not, oneOf of required
 names). Validators need that; generators of Dart and other typed clients fail
 on it or make a class per case. This view leaves only those conditions out and
 says "or null" in the way of OpenAPI 3.0. Paths, fields, types, enumerations,
-required fields, answers and headers are the same.
+required fields, answers and headers are the same. Lists of dates or of an
+enumeration are lists of text, and a list of open records has no type of its own.
 """
 import json
 import pathlib
@@ -63,9 +64,23 @@ def plain(x, schema=False):
     if "enum" in out and "type" not in out:
         kinds = {type(v) for v in out["enum"]}
         out["type"] = {str: "string", bool: "boolean", int: "integer"}.get(kinds.pop(), "string") if len(kinds) == 1 else "string"
+    if out.get("type") == "array":
+        listed(out)
     if null:
         out["nullable"] = True
     return out
+
+
+def listed(out):
+    """Lists whose items generators name wrongly or cannot read."""
+    item = out.get("items") or {}
+    if item.get("type") == "string" and ("enum" in item or "format" in item):
+        known = f"One of {', '.join(map(str, item['enum']))}." if "enum" in item else f"Each is a {item['format']}."
+        out["items"] = {"type": "string", "description": known}
+    elif "$ref" not in item and not any(item.get(k) for k in ("properties", "anyOf", "oneOf", "allOf", "items")) and item.get("type") in (None, "object"):
+        # A list of open records: the client receives it as it came.
+        del out["type"], out["items"]
+        out["description"] = (out.get("description", "") + " A list of records.").strip()
 
 
 def main():

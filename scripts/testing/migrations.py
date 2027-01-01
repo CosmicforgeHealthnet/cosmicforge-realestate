@@ -88,8 +88,9 @@ def schema(name):
     """The schema without what differs between two dumps of the same one."""
     text = run("pg_dump", url(name), "-s", "--no-owner").stdout
     lines = [x for x in text.splitlines() if x and not x.startswith(("--", "\\restrict", "\\unrestrict"))]
-    # Columns of a table stand in the order in which they were added.
-    return sorted(x.strip().rstrip(",") for x in lines)
+    # Columns of a table stand in the order in which they were added, and a
+    # restored expression has fewer redundant parentheses than a created one.
+    return sorted(" ".join(re.sub(r"[()]", " ", x).rstrip(", ").split()) for x in lines)
 
 
 def rows(name, like=None):
@@ -142,7 +143,7 @@ def check(service):
         else:
             migrate(OLD, service, name)
     was = migrate(OLD, service, old, "version").stdout.strip()
-    before = rows(old)
+    before, before_cut = rows(old), rows(cut)
     out["filled_by"] = dump.name if dump else "migrations only"
     out["rows_before"] = sum(v[1] for v in before.values())
     began = time.monotonic()
@@ -170,7 +171,7 @@ def check(service):
     p.kill()
     p.wait()
     migrate(NEW, service, cut)
-    out["changed_by_killed_upgrade"] = compare(before, rows(cut, before))
+    out["changed_by_killed_upgrade"] = compare(before_cut, rows(cut, before_cut))
 
     file = pathlib.Path("/tmp") / f"{tag}.backup"
     back = fresh(tag + "_back")

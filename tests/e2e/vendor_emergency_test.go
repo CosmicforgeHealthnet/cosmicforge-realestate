@@ -372,7 +372,8 @@ func (j *plumbingJourney) collectVisit(id string, version, labour, callout, tota
 		t.Fatal("incorrect taxed quote", review)
 	}
 	consent := map[string]any{"payment_id": review["payment_id"], "amount_minor": review["amount_minor"], "terms_digest": review["terms_digest"], "authorize": true}
-	if callout == 0 {
+	// Only a visit of the maintenance contract is paid by period.
+	if labour == 150000 {
 		j.walletPeriod(buyer, id, consent)
 	}
 	fundProviderCharge(t, j.crossEnv, j.buyer, buyer, consent)

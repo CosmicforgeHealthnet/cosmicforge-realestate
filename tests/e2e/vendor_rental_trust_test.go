@@ -200,7 +200,7 @@ func (j *providerJourney) rentalIncidentAndAppeal(customer, other, rental, produ
 	}
 	j.request(customer, "POST", again, why, 409)
 	signal := map[string]any{"source_kind": "RENTAL", "source_id": rental, "signal": "COUNTERFEIT", "detail": "The maker's plate looks copied", "evidence_media_ids": photo(customer, "plate", 0x54)}
-	j.request(other, "POST", buyerPrefix+"/risk/report", signal, 404)
+	j.request(other, "POST", buyerPrefix+"/risk/report", signal, 403) // neither the hire nor the picture is theirs
 	if v := j.request(customer, "POST", buyerPrefix+"/risk/report", signal, 202); v["kind"] != "REPORT" || v["state"] != "PENDING" {
 		t.Fatal("risk report", v)
 	}

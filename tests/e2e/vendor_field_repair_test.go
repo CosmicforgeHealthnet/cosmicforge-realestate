@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"bytes"
+	"strings"
 	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit"
@@ -112,6 +113,14 @@ func (j *plumbingJourney) staffedRepair(request string) {
 	j.request(j.owner, "POST", field+"/offline-review", map[string]any{"record_id": conflict["id"], "decision": "DISMISSED", "reason": "Older supply note already recorded"}, 200)
 	j.request(lead.token, "POST", visit+"check-in", map[string]any{"version": 6, "code": code}, 200)
 	j.request(lead.token, "POST", visit+"check-in", map[string]any{"version": 7, "code": code}, 409)
+	// The arrival reaches the customer, and nobody else.
+	const alerts = buyerPrefix + "/service-booking-alerts"
+	eventually(t, 60*time.Second, "notice of the arrival", func() bool {
+		return strings.Contains(asText(j.request(j.buyer, "GET", alerts, nil, 200)), "CHECKED_IN")
+	})
+	if s := asText(j.request(j.other, "GET", alerts, nil, 200)); strings.Contains(s, "CHECKED_IN") {
+		t.Fatal("somebody else reads the notice", s)
+	}
 	j.privateRepairEvidence(field, first.token, lead.token)
 	matched := false
 	for _, row := range j.request(j.owner, "GET", field+"/field-status", nil, 200)["records"].([]any) {

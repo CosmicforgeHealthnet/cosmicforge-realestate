@@ -215,7 +215,7 @@ func Inventory() ([]byte, error) {
 			o.Request = apischema.Schema(r.In)
 		}
 		if r.Out != nil {
-			o.Response = apischema.Schema(r.Out)
+			o.Response = apischema.AnswerSchema(r.Out)
 		}
 		ops = append(ops, o)
 	}
