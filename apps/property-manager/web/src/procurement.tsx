@@ -577,11 +577,32 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
                     d.mandate_id === x.mandate_id && (
                       <Rows items={d.items}>
                         {(a) => (
-                          <Row
-                            key={text(a.account_id)}
-                            title={text(a.display_name)}
-                            sub={text(a.trade)}
-                          />
+                          <article key={a.account_id}>
+                            <Row
+                              title={a.display_name}
+                              state={label(a.availability)}
+                              sub={a.trades.map(label).join(" · ")}
+                            />
+                            <p>{a.regions.join(" · ")}</p>
+                            {a.skills.length > 0 && (
+                              <p>
+                                {a.skills
+                                  .map((s) => label(s.replaceAll("-", " ")))
+                                  .join(" · ")}
+                              </p>
+                            )}
+                            {a.fee_currency &&
+                              nonnegative(a.callout_fee_minor) && (
+                                <p>
+                                  Call-out fee ·{" "}
+                                  {money(a.callout_fee_minor, a.fee_currency)}
+                                </p>
+                              )}
+                            <p>
+                              Completed jobs · {a.completed_jobs} · Rework
+                              requests · {a.rework_jobs}
+                            </p>
+                          </article>
                         )}
                       </Rows>
                     )
@@ -600,7 +621,12 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
                         emergency: !!v.urgent,
                       },
                     });
-                    if (r.mandate_id === x.mandate_id) setMatches(r);
+                    if (
+                      r.mandate_id === x.mandate_id &&
+                      r.auto_commit === false
+                    )
+                      setMatches(r);
+                    else throw Error();
                   }}
                 >
                   <label>
@@ -609,21 +635,24 @@ export function Procurement({ ctx, x, edit, can, minor }: Props) {
                   </label>
                 </Action>
                 {matches && (
-                  <Rows items={matches.suggestions}>
-                    {(a) => (
-                      <article key={a.account_id}>
-                        <Row
-                          title={a.display_name}
-                          sub={"Match score · " + a.score}
-                        />
-                        {a.factors?.map((f) => (
-                          <p key={f.name}>
-                            {label(f.name)} · {f.detail}
-                          </p>
-                        ))}
-                      </article>
-                    )}
-                  </Rows>
+                  <>
+                    <p>Suggestions only. No work has been assigned.</p>
+                    <Rows items={matches.suggestions}>
+                      {(a) => (
+                        <article key={a.account_id}>
+                          <Row
+                            title={a.display_name}
+                            sub={"Match score · " + a.score}
+                          />
+                          {a.factors?.map((f) => (
+                            <p key={f.name}>
+                              {label(f.name)} · {f.detail}
+                            </p>
+                          ))}
+                        </article>
+                      )}
+                    </Rows>
+                  </>
                 )}
               </>
             ) : tab === "Vendors" ? (

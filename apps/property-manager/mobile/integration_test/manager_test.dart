@@ -488,6 +488,66 @@ void main() {
       await tap('Management authority changed');
       await tap('Open portfolio');
       await waitFor(find.text('Portfolio'));
+      Future<void> terms() async {
+        await top();
+        await tap('Offers and terms');
+        await read('Owner mandates', 'P149');
+        await read('Full management', 'P150');
+        await waitFor(find.text(property));
+      }
+
+      await terms();
+      await read('Property view', 'P153');
+      await waitFor(find.text('Property view · Allowed now'));
+      const share = 'Share an update with the owner';
+      const update = 'Front entrance confirmed for the upcoming visit';
+      await tap(share);
+      await fill('Details', update);
+      await commit(share, 'P152');
+      await terms();
+      await waitFor(find.text(update));
+      expect(find.text(update), findsOneWidget);
+      await top();
+      await tap('Offers and terms');
+
+      Future<void> keys() async {
+        await top();
+        await tap('Owner · ${property.substring(28)}');
+        await tap('Access and incidents');
+        await read('Keys', 'P120');
+      }
+
+      await keys();
+      const receive = 'Record key received';
+      for (final compromised in [false, true]) {
+        final label = compromised ? 'Side gate key' : 'Balcony key';
+        await tap(receive);
+        await fill('Label', label);
+        await tap('Kind');
+        await tap('Physical key', last: true);
+        await commit(receive, 'P121');
+        await keys();
+        await tap(label);
+        final action = compromised ? 'Report compromise' : 'Record return';
+        await tap(action);
+        await fill(
+          'Details',
+          compromised
+              ? 'Missing after site visit. Owner notified.'
+              : 'Handed back to owner on site',
+        );
+        await commit(action, compromised ? 'P122' : 'P123');
+        await keys();
+        await waitFor(
+          find.text(
+            compromised
+                ? 'Physical key · Compromised'
+                : 'Physical key · Returned',
+          ),
+        );
+      }
+      await top();
+      await tap('Owner · ${property.substring(28)}');
       const topic = 'Courtyard visit notes';
       Future<void> conversations({bool detail = true}) async {
         await top();

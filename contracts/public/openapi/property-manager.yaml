@@ -15294,6 +15294,87 @@
                       "properties": {
                         "items": {
                           "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "account_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "availability": {
+                                "enum": [
+                                  "AVAILABLE",
+                                  "LIMITED"
+                                ],
+                                "type": "string"
+                              },
+                              "callout_fee_minor": {
+                                "anyOf": [
+                                  {
+                                    "format": "int64",
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "completed_jobs": {
+                                "format": "int64",
+                                "type": "integer"
+                              },
+                              "display_name": {
+                                "type": "string"
+                              },
+                              "fee_currency": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "regions": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "rework_jobs": {
+                                "format": "int64",
+                                "type": "integer"
+                              },
+                              "skills": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "trades": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "verified": {
+                                "const": true,
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "account_id",
+                              "display_name",
+                              "trades",
+                              "regions",
+                              "skills",
+                              "availability",
+                              "callout_fee_minor",
+                              "fee_currency",
+                              "verified",
+                              "completed_jobs",
+                              "rework_jobs"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -15303,6 +15384,9 @@
                           "type": "string"
                         },
                         "source": {
+                          "enum": [
+                            "artisan-service"
+                          ],
                           "type": "string"
                         }
                       },
@@ -17363,6 +17447,306 @@
                       "properties": {
                         "items": {
                           "items": {
+                            "oneOf": [
+                              {
+                                "properties": {
+                                  "record": {
+                                    "enum": [
+                                      "COMMERCIAL_TERMS"
+                                    ],
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "unit_id",
+                                  "version_no",
+                                  "permitted_uses",
+                                  "zoning_class",
+                                  "terms",
+                                  "created_at"
+                                ]
+                              },
+                              {
+                                "properties": {
+                                  "record": {
+                                    "enum": [
+                                      "LETTER_OF_INTENT"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "status": {
+                                    "enum": [
+                                      "SUBMITTED",
+                                      "COUNTERED",
+                                      "ACCEPTED",
+                                      "DECLINED",
+                                      "WITHDRAWN",
+                                      "EXPIRED",
+                                      "CONVERTED"
+                                    ],
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "unit_id",
+                                  "listing_id",
+                                  "current_round",
+                                  "status",
+                                  "respond_by",
+                                  "created_at"
+                                ]
+                              },
+                              {
+                                "properties": {
+                                  "record": {
+                                    "enum": [
+                                      "SERVICE_CHARGE_BUDGET"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "status": {
+                                    "enum": [
+                                      "APPROVED"
+                                    ],
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "version",
+                                  "period_start",
+                                  "period_end",
+                                  "categories",
+                                  "currency",
+                                  "total_expected_minor",
+                                  "status"
+                                ]
+                              }
+                            ],
+                            "properties": {
+                              "categories": {
+                                "items": {
+                                  "properties": {
+                                    "category": {
+                                      "type": "string"
+                                    },
+                                    "expected_minor": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "category",
+                                    "expected_minor"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "currency": {
+                                "pattern": "^[A-Z]{3}$",
+                                "type": "string"
+                              },
+                              "current_round": {
+                                "type": "integer"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "listing_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "period_end": {
+                                "format": "date",
+                                "type": "string"
+                              },
+                              "period_start": {
+                                "format": "date",
+                                "type": "string"
+                              },
+                              "permitted_uses": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "record": {
+                                "enum": [
+                                  "COMMERCIAL_TERMS",
+                                  "LETTER_OF_INTENT",
+                                  "SERVICE_CHARGE_BUDGET"
+                                ],
+                                "type": "string"
+                              },
+                              "respond_by": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "status": {
+                                "enum": [
+                                  "SUBMITTED",
+                                  "COUNTERED",
+                                  "ACCEPTED",
+                                  "DECLINED",
+                                  "WITHDRAWN",
+                                  "EXPIRED",
+                                  "CONVERTED",
+                                  "APPROVED"
+                                ],
+                                "type": "string"
+                              },
+                              "terms": {
+                                "properties": {
+                                  "facilities": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "fit_out_allowed": {
+                                    "type": "boolean"
+                                  },
+                                  "floor_area_sqm": {
+                                    "type": "integer"
+                                  },
+                                  "insurance_by": {
+                                    "enum": [
+                                      "OWNER",
+                                      "TENANT",
+                                      "SHARED"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "max_fit_out_days": {
+                                    "type": "integer"
+                                  },
+                                  "max_rent_free_months": {
+                                    "type": "integer"
+                                  },
+                                  "obligations": {
+                                    "items": {
+                                      "properties": {
+                                        "code": {
+                                          "type": "string"
+                                        },
+                                        "description": {
+                                          "type": "string"
+                                        },
+                                        "first_due": {
+                                          "format": "date",
+                                          "type": "string"
+                                        },
+                                        "recurrence_months": {
+                                          "type": "integer"
+                                        },
+                                        "responsible": {
+                                          "enum": [
+                                            "OWNER",
+                                            "TENANT",
+                                            "SHARED"
+                                          ],
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "code",
+                                        "description",
+                                        "first_due",
+                                        "responsible"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "parking_spaces": {
+                                    "type": "integer"
+                                  },
+                                  "permitted_uses": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "repairs_by": {
+                                    "enum": [
+                                      "OWNER",
+                                      "TENANT",
+                                      "SHARED"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "service_charge_by": {
+                                    "enum": [
+                                      "OWNER",
+                                      "TENANT",
+                                      "SHARED"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "signage_allowed": {
+                                    "type": "boolean"
+                                  },
+                                  "subletting_allowed": {
+                                    "type": "boolean"
+                                  },
+                                  "unit_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "zoning_class": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "fit_out_allowed",
+                                  "insurance_by",
+                                  "permitted_uses",
+                                  "repairs_by",
+                                  "service_charge_by",
+                                  "signage_allowed",
+                                  "subletting_allowed"
+                                ],
+                                "type": "object"
+                              },
+                              "total_expected_minor": {
+                                "type": "integer"
+                              },
+                              "unit_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "version_no": {
+                                "type": "integer"
+                              },
+                              "zoning_class": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "record"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -17373,8 +17757,7 @@
                         },
                         "mandate_source": {
                           "enum": [
-                            "OWNER",
-                            "BUSINESS"
+                            "OWNER"
                           ],
                           "type": "string"
                         },
@@ -17404,11 +17787,10 @@
                           "format": "uuid",
                           "type": "string"
                         },
-                        "read_at": {
-                          "format": "date-time",
-                          "type": "string"
-                        },
                         "source": {
+                          "enum": [
+                            "individual-owner-service"
+                          ],
                           "type": "string"
                         }
                       },
@@ -17416,6 +17798,7 @@
                         "items",
                         "mandate_id",
                         "mandate_source",
+                        "page",
                         "property_id",
                         "source"
                       ],
@@ -38368,6 +38751,117 @@
                       "properties": {
                         "items": {
                           "items": {
+                            "properties": {
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "parcel_id": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "permitted_uses": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "terms": {
+                                "properties": {
+                                  "access_rights": {
+                                    "type": "string"
+                                  },
+                                  "development_obligations": {
+                                    "items": {
+                                      "properties": {
+                                        "deadline_months": {
+                                          "type": "integer"
+                                        },
+                                        "description": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "description"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "environmental_restrictions": {
+                                    "type": "string"
+                                  },
+                                  "evidence_media_ids": {
+                                    "items": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "lease_type": {
+                                    "enum": [
+                                      "GROUND_LEASE",
+                                      "AGRICULTURAL",
+                                      "DEVELOPMENT",
+                                      "STORAGE",
+                                      "OTHER"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "max_lease_years": {
+                                    "type": "integer"
+                                  },
+                                  "parcel_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "permitted_uses": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "restoration_required": {
+                                    "type": "boolean"
+                                  },
+                                  "restoration_terms": {
+                                    "type": "string"
+                                  },
+                                  "sublease_allowed": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "lease_type",
+                                  "permitted_uses",
+                                  "restoration_required",
+                                  "sublease_allowed"
+                                ],
+                                "type": "object"
+                              },
+                              "version_no": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "created_at",
+                              "id",
+                              "parcel_id",
+                              "permitted_uses",
+                              "terms",
+                              "version_no"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -38378,8 +38872,7 @@
                         },
                         "mandate_source": {
                           "enum": [
-                            "OWNER",
-                            "BUSINESS"
+                            "OWNER"
                           ],
                           "type": "string"
                         },
@@ -38409,11 +38902,10 @@
                           "format": "uuid",
                           "type": "string"
                         },
-                        "read_at": {
-                          "format": "date-time",
-                          "type": "string"
-                        },
                         "source": {
+                          "enum": [
+                            "individual-owner-service"
+                          ],
                           "type": "string"
                         }
                       },
@@ -38421,6 +38913,7 @@
                         "items",
                         "mandate_id",
                         "mandate_source",
+                        "page",
                         "property_id",
                         "source"
                       ],
@@ -65834,14 +66327,35 @@
                   "properties": {
                     "data": {
                       "properties": {
+                        "auto_commit": {
+                          "const": false,
+                          "type": "boolean"
+                        },
                         "candidates": {
                           "type": "integer"
+                        },
+                        "fallback_reason": {
+                          "enum": [
+                            "MODEL_UNAVAILABLE"
+                          ],
+                          "type": "string"
+                        },
+                        "generated_at": {
+                          "format": "date-time",
+                          "type": "string"
                         },
                         "mandate_id": {
                           "format": "uuid",
                           "type": "string"
                         },
                         "method": {
+                          "enum": [
+                            "DETERMINISTIC",
+                            "MODEL"
+                          ],
+                          "type": "string"
+                        },
+                        "note": {
                           "type": "string"
                         },
                         "rules_version": {
@@ -65903,9 +66417,12 @@
                         }
                       },
                       "required": [
+                        "auto_commit",
                         "candidates",
+                        "generated_at",
                         "mandate_id",
                         "method",
+                        "note",
                         "rules_version",
                         "suggestions"
                       ],

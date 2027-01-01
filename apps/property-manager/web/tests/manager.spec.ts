@@ -706,7 +706,53 @@ test.beforeAll(async () => {
     }
     if (path === "communication-contexts/" + topic.id) return send(topic);
     if (path === "commercial") {
-      if (!req.url?.includes("section=BUDGETS")) return send({ items: [] });
+      if (!req.url?.includes("section=BUDGETS"))
+        return send({
+          mandate_source: "OWNER",
+          mandate_id: mandate,
+          property_id: property,
+          source: "individual-owner-service",
+          page: { has_more: false, next_cursor: null },
+          items: [
+            {
+              id: rental,
+              record: "COMMERCIAL_TERMS",
+              unit_id: null,
+              version_no: 2,
+              permitted_uses: ["Office", "Retail"],
+              zoning_class: null,
+              created_at: "2027-01-01T10:00:00Z",
+              terms: {
+                permitted_uses: ["Office", "Retail"],
+                fit_out_allowed: false,
+                subletting_allowed: false,
+                signage_allowed: true,
+                insurance_by: "OWNER",
+                service_charge_by: "SHARED",
+                repairs_by: "TENANT",
+                obligations: [
+                  {
+                    code: "SAFETY",
+                    description: "Inspect the fire doors",
+                    first_due: "2027-03-01",
+                    recurrence_months: 6,
+                    responsible: "TENANT",
+                  },
+                ],
+              },
+            },
+            {
+              id: pumpId,
+              record: "LETTER_OF_INTENT",
+              unit_id: null,
+              listing_id: sku,
+              current_round: 3,
+              respond_by: "2027-01-10T12:00:00Z",
+              created_at: "2027-01-03T10:00:00Z",
+              status: "COUNTERED",
+            },
+          ],
+        });
       return send({
         mandate_source: "OWNER",
         mandate_id: mandate,
@@ -715,6 +761,7 @@ test.beforeAll(async () => {
           {
             id: rental,
             record: "SERVICE_CHARGE_BUDGET",
+            total_expected_minor: 500000,
             version: 2,
             status: "APPROVED",
             currency: "NGN",
@@ -2055,6 +2102,25 @@ test("OTP, guide, responsive dashboard, task readback and logout with gateway fi
     .getByLabel("Reason for cancellation")
     .selectOption("SAFETY_CONCERN");
   await expect(page.getByText(/Cancellation releases/)).toBeVisible();
+  await page.getByRole("button", { name: "Commercial", exact: true }).click();
+  await expect(page.getByText("Office, Retail", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Fit-out allowed", { exact: true }).locator(".."),
+  ).toContainText("No");
+  await expect(
+    page.getByText("Service charges paid by", { exact: true }).locator(".."),
+  ).toContainText("Shared");
+  await expect(
+    page.getByText("Inspect the fire doors", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Tenant · First due 2027-03-01 · Every 6 months", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Negotiation round", { exact: true }).locator(".."),
+  ).toContainText("3");
   await page
     .getByRole("button", { name: "Service charges", exact: true })
     .click();

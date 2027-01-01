@@ -53,6 +53,22 @@ func exercisePMArtisanMaintenance(t *testing.T, p *platformEnv, collection strin
 	t.Helper()
 	m, adopt := p.managedListingIdentity(t, "j10", "RENT_LONG_TERM", []string{"property.view", "maintenance.request", "maintenance.approve"}, 5000000)
 	artTok, artID := p.domainAccount(platform.DomainArtisan, "j10-"+ids.New().String()[24:]+"@artisan.e2e")
+	if browser {
+		// Exercise an actual region-only listing, which a country-only query loses.
+		const profile = "/api/v1/artisan/profile"
+		dataMap(t, p.asUser(artTok, "PUT", profile, map[string]any{"display_name": "Courtyard Plumbing", "trades": []string{"PLUMBING"}, "regions": []string{"NG-LA"}, "skills": []string{"pipe-fitting"}, "availability": "AVAILABLE", "callout_fee_minor": 450000, "fee_currency": "NGN", "listed": true}, ids.New().String()), 200)
+		proof := p.upload(t, artTok, "VERIFICATION_DOCUMENT", "application/pdf", "PROFESSIONAL_LICENSE", append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte("trade credential "), 200)...))
+		mustStatus(t, p.asUser(artTok, "POST", profile+"/verification", map[string]any{"media_id": proof}, ids.New().String()), 202)
+		testkit.Eventually(t, 60*time.Second, func() bool {
+			r := p.asUser(artTok, "POST", profile+"/verification/refresh", nil, ids.New().String())
+			if r.status != 200 {
+				return false
+			}
+			var out struct{ Profile struct{ State string } }
+			r.data(t, &out)
+			return out.Profile.State == "VERIFIED"
+		}, "artisan verification did not finish")
+	}
 	committed := func(action string, payload map[string]any) map[string]any {
 		t.Helper()
 		rc := p.pmCommand(t, m, action, payload, "")

@@ -144,3 +144,28 @@ func TestInspectionPositionContract(t *testing.T) {
 		t.Fatal("missing location consent constraints")
 	}
 }
+
+func TestManagedPropertyTerms(t *testing.T) {
+	for path, field := range map[string]string{"/commercial": "obligations", "/land": "development_obligations"} {
+		response := success(api.Route{Path: path, Method: "GET"})["properties"].(schema)
+		item := response["items"].(schema)["items"].(schema)
+		props := item["properties"].(schema)
+		if props["version_no"] == nil || props["permitted_uses"] == nil || response["page"] == nil {
+			t.Fatal("missing property version or paging", path)
+		}
+		terms := props["terms"].(schema)["properties"].(schema)
+		details := terms[field].(schema)["items"].(schema)["properties"].(schema)
+		if details["description"] == nil {
+			t.Fatal("missing obligation text", path)
+		}
+		if path == "/land" {
+			if terms["restoration_required"].(schema)["type"] != "boolean" || details["deadline_months"] == nil || props["parcel_id"] == nil {
+				t.Fatal("land restrictions missing")
+			}
+		} else {
+			if len(item["oneOf"].([]schema)) != 3 || props["total_expected_minor"] == nil || props["respond_by"] == nil || details["first_due"].(schema)["format"] != "date" || props["applicant_ref_id"] != nil {
+				t.Fatal("incorrect commercial terms, intent or budget schema")
+			}
+		}
+	}
+}

@@ -71,3 +71,5 @@ pm-offers-web built and linted the paged lists and profile forms. Four Chromium 
 In pm-offers-web2 Firefox the identity recovery heading was still loading at the 18 second assertion. Recovery now loads with the sign-in entry point. The remaining feature modules still load on demand.
 
 pm-live-scope Business passed in Chromium with P132 maintenance permission and P134 receipt for the selected property. The matching OPEN record was present after reload. Owner P153 returned GRANTED but selecting the activity type by its exact label timed out, so the first Owner run is recorded as failed.
+
+The first estate suite ran during memory pressure. Chromium and WebKit passed. Firefox failed three cases including a compositor allocation error. Kept separate from signed Chromium evidence. Production build and lint passed after the artisan search change.

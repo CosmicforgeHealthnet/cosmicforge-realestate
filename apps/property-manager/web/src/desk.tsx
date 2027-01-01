@@ -21,6 +21,7 @@ import {
   practitioner,
   recordTools,
   recordFacts,
+  EstateTerms,
   review,
 } from "./propertyActions";
 import { Reports } from "./reports";
@@ -908,6 +909,9 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                               sub={dateValue ? date(dateValue) : short(id)}
                             />
                             {recordFacts(r)}
+                            {(target === "P045" || target === "P125") && (
+                              <EstateTerms r={r} />
+                            )}
                             {target === "P127" && owner && (
                               <RepairUpdates
                                 record={r as Result<"P127">["items"][number]}

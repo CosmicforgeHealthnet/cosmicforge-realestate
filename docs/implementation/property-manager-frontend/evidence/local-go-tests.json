@@ -32345,5 +32345,103 @@
     "Test": "TestPropertyManagerStaffBrowserRealProcess",
     "Action": "pass",
     "Elapsed": 124.86
+  },
+  {
+    "run": "pm-native18",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerNativeJourney",
+    "Action": "pass",
+    "Elapsed": 655.75
+  },
+  {
+    "run": "pm-artisan-contract",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestGeneratedFilesAreCurrent",
+    "Action": "pass",
+    "Elapsed": 3.2
+  },
+  {
+    "run": "pm-artisan-contract",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestRoutesAreUniqueAndServed",
+    "Action": "pass",
+    "Elapsed": 0.01
+  },
+  {
+    "run": "pm-artisan-contract",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestEmittedEventsAreCatalogued",
+    "Action": "pass",
+    "Elapsed": 0.13
+  },
+  {
+    "run": "pm-artisan-contract",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestClientDefinitions",
+    "Action": "pass",
+    "Elapsed": 0.06
+  },
+  {
+    "run": "pm-artisan-contract",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestAgreementClientTerms",
+    "Action": "pass",
+    "Elapsed": 0
+  },
+  {
+    "run": "pm-artisan-contract",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestInspectionPositionContract",
+    "Action": "pass",
+    "Elapsed": 0.05
+  },
+  {
+    "run": "pm-artisan-contract",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/apidoc",
+    "Test": "TestManagedPropertyTerms",
+    "Action": "pass",
+    "Elapsed": 0
+  },
+  {
+    "run": "pm-artisan-scope",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestHandoverKeysBalancesAndLegalHolds",
+    "Action": "pass",
+    "Elapsed": 4.84
+  },
+  {
+    "run": "pm-artisan-scope",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestBusinessKeyTransferRequiresCurrentRecipientScope",
+    "Action": "pass",
+    "Elapsed": 3.17
+  },
+  {
+    "run": "pm-artisan-scope",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestProviderDiscoveryMatchingAndQuoteComparison",
+    "Action": "pass",
+    "Elapsed": 1.91
+  },
+  {
+    "run": "pm-artisan-scope",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestHandoverKeysPrivacyClosurePreferencesAndIncidents",
+    "Action": "pass",
+    "Elapsed": 4.37
+  },
+  {
+    "run": "pm-land-terms",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerSaleBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 141.14
+  },
+  {
+    "run": "pm-regional-match",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerArtisanBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 63.36
   }
 ]

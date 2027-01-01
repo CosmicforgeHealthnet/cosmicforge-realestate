@@ -101,6 +101,22 @@ try {
   }
   const visible = (name) =>
     page.getByLabel(name, { exact: true }).filter({ visible: true });
+  await click("Artisans");
+  await visible("Trade").fill("Plumbing");
+  await visible("Region code").fill("NG-LA");
+  await submit("P022", "Search artisans");
+  await expect(
+    page.getByText("Courtyard Plumbing", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(/Call-out fee.*4,500/)).toBeVisible();
+  await submit("P232", "Compare matches");
+  await expect(
+    page.getByText("Courtyard Plumbing", { exact: true }),
+  ).toHaveCount(2);
+  await expect(page.getByText(/serves NG-LA/)).toBeVisible();
+  await expect(page.getByText(/Suggestions only/)).toBeVisible();
+  await capture("regional-plumbing");
+  await click("Artisans");
   await open("Request maintenance");
   await visible("Issue").fill("Leaking kitchen pipe");
   await visible("Describe the problem").fill("Water under the sink");

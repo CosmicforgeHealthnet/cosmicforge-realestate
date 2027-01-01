@@ -194,3 +194,7 @@ pm-live-scope2 passed after targeting the activity control by name. Web now has 
 97dc49c3f47e5dabe4ab46950fd92c8f1335a28f verified on origin/staging. pm-live-company brings web to 243 distinct signed operations. Test staff key approval via a separate Owner session next, then Android live permission and key receipt, compromise and return.
 
 pm-staff-key2 and pm-key-return passed. Web signed observations now 245. Android 76 and iOS 70. Continue with native Owner permissions and custody, land and commercial contract details. Staging 97dc49c3 contract, security, architecture and image checks passed. Its Property Manager run 53112663469 was pending at the time of this check.
+
+Staging 4a091391135d4bb1e7ed57c8283cf8a2e38531fb included company editing and the inspector's personal return receipt. Android API 35 pm-native18 passed 83 distinct successful public calls in one run, 84 across runs. Local generator checks and the PostgreSQL provider and custody subset passed. Continue signed property term and artisan directory readbacks and rerun browser checks in isolation.
+
+Signed Chromium land, commercial list and regional artisan cases passed. Cumulative successful public operation observations are now 249 web, 84 Android and 70 iOS. Continue signed supply discovery and property obligation reads, then Professional Services scope and active engagement checks.

@@ -1115,6 +1115,113 @@ export function ListingSummary({ r }: { r: Data }) {
     </div>
   );
 }
+const estateTermLabels: Record<string, string> = {
+  permitted_uses: "Permitted uses",
+  lease_type: "Lease type",
+  max_lease_years: "Maximum lease in years",
+  restoration_required: "Restoration required",
+  restoration_terms: "Restoration terms",
+  sublease_allowed: "Sublease allowed",
+  access_rights: "Access rights",
+  environmental_restrictions: "Environmental restrictions",
+  zoning_class: "Zoning class",
+  floor_area_sqm: "Floor area in m²",
+  parking_spaces: "Parking spaces",
+  facilities: "Facilities",
+  fit_out_allowed: "Fit-out allowed",
+  max_fit_out_days: "Maximum fit-out days",
+  max_rent_free_months: "Maximum rent-free months",
+  signage_allowed: "Signage allowed",
+  subletting_allowed: "Subletting allowed",
+  service_charge_by: "Service charges paid by",
+  insurance_by: "Insurance paid by",
+  repairs_by: "Repairs paid by",
+};
+function estateTerm(value: unknown) {
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "string")
+    return /^[A-Z_]+$/.test(value) ? label(value) : value;
+  if (Array.isArray(value))
+    return value.filter((v) => typeof v === "string").join(", ");
+  if (Number.isSafeInteger(value)) return String(value);
+  return "";
+}
+export function EstateTerms({ r }: { r: Data }) {
+  if (r.record === "LETTER_OF_INTENT")
+    return (
+      <dl>
+        <div>
+          <dt>Negotiation round</dt>
+          <dd>{estateTerm(r.current_round)}</dd>
+        </div>
+        {typeof r.respond_by === "string" && (
+          <div>
+            <dt>Respond by</dt>
+            <dd>{date(r.respond_by)}</dd>
+          </div>
+        )}
+        <div>
+          <dt>Listing reference</dt>
+          <dd>{str(r.listing_id)}</dd>
+        </div>
+      </dl>
+    );
+  if (!r.terms || typeof r.terms !== "object" || Array.isArray(r.terms))
+    return null;
+  const terms = r.terms as Data;
+  return (
+    <>
+      <dl>
+        <div>
+          <dt>Version</dt>
+          <dd>{estateTerm(r.version_no)}</dd>
+        </div>
+        {typeof r.parcel_id === "string" && (
+          <div>
+            <dt>Parcel</dt>
+            <dd>{r.parcel_id}</dd>
+          </div>
+        )}
+        {typeof r.unit_id === "string" && (
+          <div>
+            <dt>Unit</dt>
+            <dd>{r.unit_id}</dd>
+          </div>
+        )}
+        {Object.entries(estateTermLabels).map(([field, name]) => {
+          const value = estateTerm(terms[field]);
+          return value ? (
+            <div key={field}>
+              <dt>{name}</dt>
+              <dd style={{ overflowWrap: "anywhere" }}>{value}</dd>
+            </div>
+          ) : null;
+        })}
+      </dl>
+      {[
+        ...applicationList(terms.obligations),
+        ...applicationList(terms.development_obligations),
+      ].map((o, i) => (
+        <section key={i}>
+          <strong>{str(o.description)}</strong>
+          <p>
+            {[
+              estateTerm(o.responsible),
+              o.first_due && "First due " + str(o.first_due),
+              Number.isSafeInteger(o.recurrence_months) &&
+                "Every " + estateTerm(o.recurrence_months) + " months",
+              Number.isSafeInteger(o.deadline_months) &&
+                "Within " + estateTerm(o.deadline_months) + " months",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        </section>
+      ))}
+    </>
+  );
+}
+
 export function recordFacts(r: Data) {
   return (
     <dl>

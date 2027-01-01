@@ -802,9 +802,34 @@ class _SuppliersState extends State<_Suppliers> {
                 ? const Text('Check the assignment.')
                 : records(
                     d.items.map(
-                      (a) => ListTile(
-                        title: Text(a['display_name'] ?? 'Artisan'),
-                        subtitle: Text(a['trade'] ?? ''),
+                      (a) => ExpansionTile(
+                        title: Text(a.display_name),
+                        subtitle: Text(
+                          [
+                            ...a.trades.map(title),
+                            title(a.availability),
+                          ].join(' · '),
+                        ),
+                        children: [
+                          _fact('Regions', a.regions.join(' · ')),
+                          _fact(
+                            'Skills',
+                            a.skills
+                                .map((s) => title(s.replaceAll('-', ' ')))
+                                .join(' · '),
+                          ),
+                          if (a.fee_currency != null &&
+                              a.callout_fee_minor != null)
+                            _fact(
+                              'Call-out fee',
+                              minorAmount(
+                                a.callout_fee_minor!,
+                                a.fee_currency!,
+                              ),
+                            ),
+                          _fact('Completed jobs', a.completed_jobs),
+                          _fact('Rework requests', a.rework_jobs),
+                        ],
                       ),
                     ),
                   ),
@@ -818,11 +843,13 @@ class _SuppliersState extends State<_Suppliers> {
                 'trade': search.toUpperCase(),
               }),
             );
-            if (r.mandate_id != widget.log.x.mandate_id) {
+            if (r.mandate_id != widget.log.x.mandate_id || r.auto_commit) {
               throw const GatewayError(409, 'REVIEW_AGAIN');
             }
             matches = r;
           }, () => setState(() {})),
+          if (matches != null)
+            const Text('Suggestions only. No work has been assigned.'),
           if (matches != null)
             for (final a in matches!.suggestions)
               ExpansionTile(

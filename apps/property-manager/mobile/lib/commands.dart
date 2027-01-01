@@ -396,6 +396,8 @@ class _PropertyWorkState extends State<PropertyWork> {
               children: [
                 if (id is String) SelectableText(id),
                 if (owner && section == 'Listings') ListingSummary(r),
+                if (owner && (section == 'Land' || section == 'Commercial'))
+                  EstateTerms(r),
                 for (final k in [
                   'description',
                   'scope',
@@ -2350,5 +2352,88 @@ class RepairUpdates extends StatelessWidget {
           ),
       ],
     );
+  }
+}
+
+const estateTermLabels = {
+  "permitted_uses": "Permitted uses",
+  "lease_type": "Lease type",
+  "max_lease_years": "Maximum lease in years",
+  "restoration_required": "Restoration required",
+  "restoration_terms": "Restoration terms",
+  "sublease_allowed": "Sublease allowed",
+  "access_rights": "Access rights",
+  "environmental_restrictions": "Environmental restrictions",
+  "zoning_class": "Zoning class",
+  "floor_area_sqm": "Floor area in m²",
+  "parking_spaces": "Parking spaces",
+  "facilities": "Facilities",
+  "fit_out_allowed": "Fit-out allowed",
+  "max_fit_out_days": "Maximum fit-out days",
+  "max_rent_free_months": "Maximum rent-free months",
+  "signage_allowed": "Signage allowed",
+  "subletting_allowed": "Subletting allowed",
+  "service_charge_by": "Service charges paid by",
+  "insurance_by": "Insurance paid by",
+  "repairs_by": "Repairs paid by",
+};
+
+class EstateTerms extends StatelessWidget {
+  const EstateTerms(this.record, {super.key});
+  final Json record;
+  @override
+  Widget build(BuildContext context) {
+    final terms = record['terms'];
+    if (record['record'] == 'LETTER_OF_INTENT') {
+      return Column(
+        children: [
+          _fact('Negotiation round', record['current_round']),
+          if (record['respond_by'] is String)
+            _fact('Respond by', when(record['respond_by'])),
+          _fact('Listing reference', record['listing_id']),
+        ],
+      );
+    }
+    if (terms is! Json) return const SizedBox.shrink();
+    final obligations = [
+      for (final key in ['obligations', 'development_obligations'])
+        if (terms[key] is List) ...(terms[key] as List).whereType<Json>(),
+    ];
+    return Column(
+      children: [
+        _fact('Version', record['version_no']),
+        if (record['created_at'] is String)
+          _fact('Recorded', when(record['created_at'])),
+        _fact('Parcel', record['parcel_id']),
+        _fact('Unit', record['unit_id']),
+        for (final item in estateTermLabels.entries)
+          if (terms[item.key] != null)
+            _fact(item.value, _value(terms[item.key])),
+        for (final o in obligations)
+          if (o['description'] is String)
+            Card(
+              child: ListTile(
+                title: Text(o['description']),
+                subtitle: Text(
+                  [
+                    if (o['responsible'] is String) title(o['responsible']),
+                    if (o['first_due'] is String) 'First due ${o['first_due']}',
+                    if (o['recurrence_months'] is int)
+                      'Every ${o['recurrence_months']} months',
+                    if (o['deadline_months'] is int)
+                      'Within ${o['deadline_months']} months',
+                  ].join(' · '),
+                ),
+              ),
+            ),
+      ],
+    );
+  }
+
+  String _value(dynamic v) {
+    if (v is bool) return v ? 'Yes' : 'No';
+    if (v is List) return v.whereType<String>().join(', ');
+    if (v is String && RegExp(r'^[A-Z_]+$').hasMatch(v)) return title(v);
+    return v.toString();
   }
 }

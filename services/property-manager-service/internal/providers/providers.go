@@ -13,6 +13,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -118,11 +119,82 @@ func filters(q url.Values, keys ...string) url.Values {
 	return v
 }
 
+// ArtisanEntry is the public directory projection. Contact details and
+// credential documents must never pass through from an upstream response.
+type ArtisanEntry struct {
+	AccountID       ids.ID   `json:"account_id"`
+	DisplayName     string   `json:"display_name"`
+	Trades          []string `json:"trades"`
+	Regions         []string `json:"regions"`
+	Skills          []string `json:"skills"`
+	Availability    string   `json:"availability"`
+	CalloutFeeMinor *int64   `json:"callout_fee_minor"`
+	FeeCurrency     *string  `json:"fee_currency"`
+	Verified        bool     `json:"verified"`
+	CompletedJobs   int64    `json:"completed_jobs"`
+	ReworkJobs      int64    `json:"rework_jobs"`
+}
+
+var artisanRegion = regexp.MustCompile("^[A-Z]{2}(-[A-Z0-9]{1,3})?$")
+var artisanCurrency = regexp.MustCompile("^[A-Z]{3}$")
+var artisanSkill = regexp.MustCompile("^[a-z0-9][a-z0-9_-]{1,39}$")
+
+func (m *Module) directory(ctx context.Context, md commands.Mandate, v url.Values) ([]ArtisanEntry, error) {
+	cap := "maintenance.request"
+	if md.Source == "BUSINESS" {
+		cap = "maintenance:write"
+	}
+	if !slices.Contains(md.Capabilities, cap) {
+		return nil, apperrors.PermissionDenied("Maintenance authority is required for artisan discovery.")
+	}
+	if m.rt.Now().Sub(md.SyncedAt) > commands.FreshFor {
+		return nil, apperrors.Conflict("MANDATE_STALE", "Refresh authority before searching for artisans.")
+	}
+	if m.artisans == nil {
+		return nil, apperrors.Unavailable("The artisan directory is not configured.")
+	}
+	var env struct {
+		Data struct {
+			Items []ArtisanEntry `json:"items"`
+		} `json:"data"`
+	}
+	if err := m.artisans.Do(ctx, httpx.Request{Method: http.MethodGet, Path: "/internal/v1/artisans/search", Query: v}, &env); err != nil {
+		return nil, httpx.ToAppError(err)
+	}
+	items := []ArtisanEntry{}
+	// Limit results to the requested area or a provider covering the whole country.
+	for _, a := range env.Data.Items {
+		if !a.Verified || a.AccountID == ids.Nil || strings.TrimSpace(a.DisplayName) == "" || len(a.Trades) == 0 || len(a.Regions) == 0 || (a.Availability != "AVAILABLE" && a.Availability != "LIMITED") {
+			continue
+		}
+		if trade := v.Get("trade"); trade != "" && !slices.Contains(a.Trades, trade) {
+			continue
+		}
+		if area := v.Get("region"); area != "" && (!artisanRegion.MatchString(area) || !slices.Contains(a.Regions, area) && !slices.Contains(a.Regions, area[:2])) {
+			continue
+		}
+		if s := v.Get("skill"); s != "" && !slices.Contains(a.Skills, s) {
+			continue
+		}
+		if av := v.Get("availability"); av != "" && av != a.Availability {
+			continue
+		}
+		if a.CompletedJobs < 0 || a.ReworkJobs < 0 || (a.CalloutFeeMinor == nil) != (a.FeeCurrency == nil) || a.CalloutFeeMinor != nil && (*a.CalloutFeeMinor < 0 || !artisanCurrency.MatchString(*a.FeeCurrency)) {
+			continue
+		}
+		if a.Skills == nil {
+			a.Skills = []string{}
+		}
+		items = append(items, a)
+	}
+	return items, nil
+}
+
 func (m *Module) searchArtisans(w http.ResponseWriter, r *http.Request) {
 	md, err := m.liveMandate(r.Context(), r)
-	var items []map[string]any
+	var items []ArtisanEntry
 	if err == nil {
-		items, err = m.search(r.Context(), m.artisans, "/internal/v1/artisans/search", filters(r.URL.Query(), "trade", "region", "skill", "availability"))
+		items, err = m.directory(r.Context(), md, filters(r.URL.Query(), "trade", "region", "skill", "availability"))
 	}
 	if err != nil {
 		domainkit.Fail(w, r, err)
@@ -161,7 +233,7 @@ type matchInput struct {
 
 func (m *Module) match(w http.ResponseWriter, r *http.Request) {
 	var in matchInput
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&in); err != nil || in.Trade == "" || len(in.Region) < 2 || in.BudgetMinor != nil && (*in.BudgetMinor <= 0 || in.Currency == "") {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&in); err != nil || in.Trade == "" || len(in.Trade) > 40 || !artisanRegion.MatchString(in.Region) || in.Skill != "" && !artisanSkill.MatchString(in.Skill) || in.Currency != "" && !artisanCurrency.MatchString(in.Currency) || in.BudgetMinor != nil && (*in.BudgetMinor <= 0 || in.Currency == "") {
 		domainkit.Fail(w, r, apperrors.InvalidRequest("mandate_source, mandate_id, trade and region are required; a budget needs its currency."))
 		return
 	}
@@ -169,8 +241,17 @@ func (m *Module) match(w http.ResponseWriter, r *http.Request) {
 	md, err := m.mandate(ctx, in.MandateSource, in.MandateID)
 	var candidates []map[string]any
 	if err == nil {
-		// The trade is required; region is scored, so search the country.
-		candidates, err = m.search(ctx, m.artisans, "/internal/v1/artisans/search", url.Values{"trade": {in.Trade}, "region": {in.Region[:2]}, "limit": {"50"}})
+		// The directory includes country-wide providers when a region is
+		// requested. Truncating NG-LA to NG excluded Lagos-only providers.
+		var entries []ArtisanEntry
+		entries, err = m.directory(ctx, md, url.Values{"trade": {in.Trade}, "region": {in.Region}, "limit": {"50"}})
+		if err == nil {
+			// Preserve the installed model adapter's JSON candidate format.
+			var raw []byte
+			if raw, err = json.Marshal(entries); err == nil {
+				err = json.Unmarshal(raw, &candidates)
+			}
+		}
 	}
 	if err != nil {
 		domainkit.Fail(w, r, err)

@@ -38,22 +38,35 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/property-manager/web/package-lock.json
       - name: Check client and register drift
         run: |
           python3 apps/property-manager/generate.py
           python3 docs/implementation/property-manager-frontend/coverage.py
           git diff --exit-code
-      - working-directory: apps/property-manager/web
+      - name: Install locked web dependencies
+        working-directory: apps/property-manager/web
+        run: npm ci
+      - name: Check browser session storage and rotation
+        working-directory: apps/property-manager/web
         env:
           PM_TEST_SESSION_DATABASE_URL: postgres://pmtest:local-only@127.0.0.1:${{ job.services.sessions.ports[5432] }}/pm_test_sessions
+        run: node --test sessions.test.mjs
+      - name: Build and lint the web application
+        working-directory: apps/property-manager/web
         run: |
-          npm ci
-          node --test sessions.test.mjs
-          export PM_SESSION_DATABASE_URL="$PM_TEST_SESSION_DATABASE_URL"
-          export PM_SESSION_KEY="$(openssl rand -hex 32)"
           npm run build
           npm run lint
-          npx playwright install --with-deps chromium firefox webkit
+      - name: Install Chromium, Firefox and WebKit
+        working-directory: apps/property-manager/web
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Run cross-browser workflows
+        working-directory: apps/property-manager/web
+        env:
+          PM_SESSION_DATABASE_URL: postgres://pmtest:local-only@127.0.0.1:${{ job.services.sessions.ports[5432] }}/pm_test_sessions
+        run: |
+          export PM_SESSION_KEY="$(openssl rand -hex 32)"
           npm test
       - uses: actions/upload-artifact@v4
         if: always()
@@ -211,6 +224,7 @@ jobs:
             apps/property-manager/mobile/build/ios/pm-ios-dashboard.png
             apps/property-manager/mobile/build/ios/pm-ios-listing.png
             apps/property-manager/mobile/build/ios/pm-ios-field.png
+            apps/property-manager/mobile/build/ios/pm-ios-issue.png
             apps/property-manager/mobile/build/ios/pm-ios-practice.png
           if-no-files-found: error
           retention-days: 7

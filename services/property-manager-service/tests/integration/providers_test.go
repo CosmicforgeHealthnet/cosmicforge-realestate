@@ -40,11 +40,11 @@ func (d *directoryDouble) Do(_ context.Context, req httpx.Request, out any) erro
 // is not shown.
 func TestProviderDiscoveryMatchingAndQuoteComparison(t *testing.T) {
 	artisans := &directoryDouble{items: []map[string]any{
-		{"account_id": "01a00000-0000-7000-8000-000000000001", "display_name": "Lagos Plumbing", "trades": []string{"PLUMBING"}, "regions": []string{"NG-LA"}, "skills": []string{"pipe-fitting"},
+		{"account_id": "01a00000-0000-7000-8000-000000000001", "verified": true, "email": "never-forward@example.test", "display_name": "Lagos Plumbing", "trades": []string{"PLUMBING"}, "regions": []string{"NG-LA"}, "skills": []string{"pipe-fitting"},
 			"availability": "AVAILABLE", "callout_fee_minor": 1500000, "fee_currency": "NGN", "completed_jobs": 12, "rework_jobs": 1},
-		{"account_id": "01a00000-0000-7000-8000-000000000002", "display_name": "Nationwide Fixers", "trades": []string{"PLUMBING", "ELECTRICAL"}, "regions": []string{"NG"},
+		{"account_id": "01a00000-0000-7000-8000-000000000002", "verified": true, "email": "never-forward@example.test", "display_name": "Nationwide Fixers", "trades": []string{"PLUMBING", "ELECTRICAL"}, "regions": []string{"NG"},
 			"availability": "LIMITED", "callout_fee_minor": 900000, "fee_currency": "NGN", "completed_jobs": 0, "rework_jobs": 0},
-		{"account_id": "01a00000-0000-7000-8000-000000000003", "display_name": "Sparks Only", "trades": []string{"ELECTRICAL"}, "regions": []string{"NG-LA"}, "availability": "AVAILABLE"},
+		{"account_id": "01a00000-0000-7000-8000-000000000003", "verified": true, "email": "never-forward@example.test", "display_name": "Sparks Only", "trades": []string{"ELECTRICAL"}, "regions": []string{"NG-LA"}, "availability": "AVAILABLE"},
 	}}
 	professionals := &directoryDouble{items: []map[string]any{{"account_id": ids.New().String(), "profession": "SURVEYOR", "display_name": "Ade Surveys", "verified": true}}}
 	mail := &identitytest.Capture{}
@@ -59,7 +59,7 @@ func TestProviderDiscoveryMatchingAndQuoteComparison(t *testing.T) {
 	q := "mandate_source=OWNER&mandate_id=" + mandate
 
 	r := k.Actor(mgr, "GET", "/artisans?"+q+"&trade=PLUMBING&region=NG-LA", "", nil)
-	if r.Status != 200 || len(r.Data()["items"].([]any)) != 3 || !strings.Contains(artisans.paths[0], "trade=PLUMBING") {
+	if r.Status != 200 || len(r.Data()["items"].([]any)) != 2 || strings.Contains(string(r.Raw), "never-forward") || !strings.Contains(artisans.paths[0], "trade=PLUMBING") {
 		t.Fatalf("artisan search %d %s %v", r.Status, r.Raw, artisans.paths)
 	}
 	if r := k.Actor(mgr, "GET", "/professionals?"+q, "", nil); r.Status != 403 || len(professionals.paths) != 0 {
@@ -82,6 +82,14 @@ func TestProviderDiscoveryMatchingAndQuoteComparison(t *testing.T) {
 	m := k.Actor(mgr, "POST", "/provider-matches", "", map[string]any{"mandate_source": "OWNER", "mandate_id": mandate, "trade": "PLUMBING", "region": "NG-LA", "skill": "pipe-fitting", "budget_minor": 1000000, "currency": "NGN"})
 	if m.Status != 200 || m.Data()["auto_commit"] != false || m.Data()["method"] != "DETERMINISTIC" {
 		t.Fatalf("match %d %s", m.Status, m.Raw)
+	}
+	if !strings.Contains(artisans.paths[len(artisans.paths)-1], "region=NG-LA") {
+		t.Fatal("regional providers excluded from matching")
+	}
+	for _, bad := range []string{"NG-!", "N", "ng-la"} {
+		if r := k.Actor(mgr, "POST", "/provider-matches", "", map[string]any{"mandate_source": "OWNER", "mandate_id": mandate, "trade": "PLUMBING", "region": bad}); r.Status != 400 {
+			t.Fatalf("invalid region returned %d", r.Status)
+		}
 	}
 	sug := m.Data()["suggestions"].([]any)
 	if len(sug) != 2 || sug[0].(map[string]any)["display_name"] != "Lagos Plumbing" || len(sug[0].(map[string]any)["factors"].([]any)) < 5 {

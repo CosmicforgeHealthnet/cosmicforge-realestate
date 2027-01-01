@@ -140,6 +140,25 @@ try {
     await confirmed();
     await page.getByText(/The recommendation was recorded/).waitFor();
   }
+  await submit("P125", "Land");
+  for (const field of [
+    "HORTICULTURE, STORAGE",
+    "Ground lease",
+    "North road only",
+    "Remove temporary sheds at expiry",
+    "Install perimeter drainage",
+    "Within 12 months",
+  ]) {
+    await expect(page.getByText(field, { exact: true })).toBeVisible();
+  }
+  await expect(
+    page.locator("dl > div").filter({ hasText: "Sublease allowed" }),
+  ).toContainText("No");
+  await capture("land-terms");
+  await submit("P045", "Commercial");
+  await page
+    .getByRole("heading", { name: "Commercial", exact: true })
+    .waitFor();
   await click("Buyer offers");
   await expect(page.getByText(/90,000,000/).first()).toBeVisible();
   await open("Recommend accepting");

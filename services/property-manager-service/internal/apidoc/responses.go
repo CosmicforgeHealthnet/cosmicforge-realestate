@@ -655,7 +655,9 @@ func success(rt api.Route) schema {
 	case "/privacy-requests/{request_id}/document":
 		return obj(schema{"request_id": id, "state": str, "media_id": id, "download": obj(schema{"media_id": id, "url": str, "method": api.Enum("GET"), "expires_at": timestamp})})
 	case "/provider-matches":
-		return obj(schema{"mandate_id": id, "method": str, "rules_version": str, "suggestions": array(model(providers.Suggestion{})), "candidates": n})
+		result := obj(schema{"mandate_id": id, "method": api.Enum("DETERMINISTIC", "MODEL"), "rules_version": str, "suggestions": array(model(providers.Suggestion{})), "candidates": n, "auto_commit": schema{"type": "boolean", "const": false}, "generated_at": timestamp, "note": str})
+		result["properties"].(schema)["fallback_reason"] = api.Enum("MODEL_UNAVAILABLE")
+		return result
 	case "/ratings":
 		return obj(schema{"items": array(obj(schema{"id": id, "mandate_source": str, "score": n, "comment": nullable(str), "state": str, "created_at": timestamp})), "published_count": n, "average": nullable(schema{"type": "number"}), "source": str})
 	case "/reconciliation-tasks":
@@ -690,7 +692,14 @@ func success(rt api.Route) schema {
 			"fee_currency": nullable(schema{"type": "string", "pattern": "^[A-Z]{3}$"}), "verified": boolean, "completed_appointments": schema{"type": "integer", "minimum": 0}})
 		return obj(schema{"mandate_id": id, "source": api.Enum("professional-services-service"), "items": array(item)})
 	case "/artisans":
-		return obj(schema{"mandate_id": id, "source": str, "items": array(schema{"type": "object"})})
+		item := model(providers.ArtisanEntry{})
+		fields := item["properties"].(schema)
+		fields["availability"] = api.Enum("AVAILABLE", "LIMITED")
+		fields["verified"] = schema{"type": "boolean", "const": true}
+		for _, k := range []string{"trades", "regions", "skills"} {
+			fields[k] = array(str)
+		}
+		return obj(schema{"mandate_id": id, "source": api.Enum("artisan-service"), "items": array(item)})
 	case "/applications", "/viewings", "/tenancies", "/maintenance":
 		return rentalRecords(path)
 	case "/reservations", "/guest-requests", "/night-audits":
@@ -705,7 +714,9 @@ func success(rt api.Route) schema {
 			"room_open": boolean, "access_granted": boolean, "grant_expires_at": nullable(timestamp), "shared_categories": nullable(array(api.Enum("TITLE", "SURVEY", "PLANNING", "VALUATION", "INSPECTION", "TAX", "LEGAL", "FINANCIAL", "OTHER"))),
 		})
 		return obj(schema{"mandate_id": id, "mandate_source": api.Enum("OWNER"), "property_id": id, "source": api.Enum("individual-owner-service"), "items": array(item), "page": recordPage()})
-	case "/commercial", "/deposit-obligations", "/housekeeping-tasks", "/land", "/listings", "/rent-obligations", "/supply-handovers":
+	case "/commercial", "/land":
+		return estateTerms(path)
+	case "/deposit-obligations", "/housekeeping-tasks", "/listings", "/rent-obligations", "/supply-handovers":
 		s := obj(schema{"mandate_id": id, "mandate_source": api.Enum("OWNER", "BUSINESS"), "property_id": id, "source": str, "items": array(schema{"type": "object"})})
 		s["properties"].(schema)["read_at"] = timestamp
 		if path != "/supply-handovers" {
@@ -791,6 +802,47 @@ func rentalRecords(path string) schema {
 	response := obj(schema{"page": recordPage(), "mandate_id": id, "mandate_source": api.Enum("OWNER", "BUSINESS"), "property_id": id, "source": str, "items": array(item)})
 	response["properties"].(schema)["read_at"] = ts
 	return response
+}
+
+// The Owner source returns immutable versions, including optional fields only
+// when a term was specified. Commercial lists also include letters of intent
+// and the BUDGETS section contains approved service charge budgets.
+func estateTerms(path string) schema {
+	id, n, str := api.UUID, api.Int, api.Str
+	flag := schema{"type": "boolean"}
+	ts, day := schema{"type": "string", "format": "date-time"}, schema{"type": "string", "format": "date"}
+	who := api.Enum("OWNER", "TENANT", "SHARED")
+	obligation := obj(schema{"description": str})
+	fields := obligation["properties"].(schema)
+	land := path == "/land"
+	var item schema
+	if land {
+		fields["deadline_months"] = n
+		terms := obj(schema{"permitted_uses": array(str), "lease_type": api.Enum("GROUND_LEASE", "AGRICULTURAL", "DEVELOPMENT", "STORAGE", "OTHER"), "restoration_required": flag, "sublease_allowed": flag})
+		for k, v := range (schema{"parcel_id": id, "max_lease_years": n, "restoration_terms": str, "access_rights": str, "environmental_restrictions": str, "development_obligations": array(obligation), "evidence_media_ids": array(id)}) {
+			terms["properties"].(schema)[k] = v
+		}
+		item = obj(schema{"id": id, "parcel_id": nullable(id), "version_no": n, "permitted_uses": array(str), "terms": terms, "created_at": ts})
+	} else {
+		obligation = obj(schema{"code": str, "description": str, "responsible": who, "first_due": day})
+		obligation["properties"].(schema)["recurrence_months"] = n
+		terms := obj(schema{"permitted_uses": array(str), "fit_out_allowed": flag, "signage_allowed": flag, "subletting_allowed": flag, "service_charge_by": who, "insurance_by": who, "repairs_by": who})
+		for k, v := range (schema{"unit_id": id, "zoning_class": str, "floor_area_sqm": n, "parking_spaces": n, "facilities": array(str), "max_fit_out_days": n, "max_rent_free_months": n, "obligations": array(obligation)}) {
+			terms["properties"].(schema)[k] = v
+		}
+		item = obj(schema{"id": id, "record": api.Enum("COMMERCIAL_TERMS", "LETTER_OF_INTENT", "SERVICE_CHARGE_BUDGET")})
+		for k, v := range (schema{"unit_id": nullable(id), "version_no": n, "permitted_uses": array(str), "zoning_class": nullable(str), "terms": terms, "created_at": ts,
+			"listing_id": id, "current_round": n, "respond_by": ts, "status": api.Enum("SUBMITTED", "COUNTERED", "ACCEPTED", "DECLINED", "WITHDRAWN", "EXPIRED", "CONVERTED", "APPROVED"),
+			"version": n, "period_start": day, "period_end": day, "categories": array(obj(schema{"category": str, "expected_minor": n})), "currency": schema{"type": "string", "pattern": "^[A-Z]{3}$"}, "total_expected_minor": n}) {
+			item["properties"].(schema)[k] = v
+		}
+		item["oneOf"] = []schema{
+			{"properties": schema{"record": api.Enum("COMMERCIAL_TERMS")}, "required": []string{"unit_id", "version_no", "permitted_uses", "zoning_class", "terms", "created_at"}},
+			{"properties": schema{"record": api.Enum("LETTER_OF_INTENT"), "status": api.Enum("SUBMITTED", "COUNTERED", "ACCEPTED", "DECLINED", "WITHDRAWN", "EXPIRED", "CONVERTED")}, "required": []string{"unit_id", "listing_id", "current_round", "status", "respond_by", "created_at"}},
+			{"properties": schema{"record": api.Enum("SERVICE_CHARGE_BUDGET"), "status": api.Enum("APPROVED")}, "required": []string{"version", "period_start", "period_end", "categories", "currency", "total_expected_minor", "status"}},
+		}
+	}
+	return obj(schema{"mandate_source": api.Enum("OWNER"), "mandate_id": id, "property_id": id, "source": api.Enum("individual-owner-service"), "items": array(item), "page": recordPage()})
 }
 
 func recordPage() schema {

@@ -22,6 +22,9 @@ func TestPropertyManagerSaleBrowserRealProcess(t *testing.T) {
 	p := startOwnerPlatformWith(t, nil, true, true)
 	m := p.managedListingOf(t, "pmrecommend", "SALE", []string{"property.view", "offers.manage"}, 0)
 	tok := m.tok
+	mustStatus(t, p.ifMatch(tok, "PUT", "/api/v1/owner/properties/"+m.propertyID.String()+"/land-terms", 0, map[string]any{
+		"permitted_uses": []string{"HORTICULTURE", "STORAGE"}, "lease_type": "GROUND_LEASE", "max_lease_years": 25, "restoration_required": true, "restoration_terms": "Remove temporary sheds at expiry", "sublease_allowed": false, "access_rights": "North road only", "development_obligations": []map[string]any{{"description": "Install perimeter drainage", "deadline_months": 12}},
+	}), 200)
 	pdf := func(s string) []byte { return append([]byte("%PDF-1.7\n"), bytes.Repeat([]byte(s), 200)...) }
 	title := p.upload(t, tok, "DOCUMENT", "application/pdf", "DEED_OF_ASSIGNMENT", pdf("certificate of occupancy "))
 	buyer := serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: ids.New()}

@@ -5571,10 +5571,25 @@ class P022Query {
   String? get skill => data['skill'] == null ? null : data['skill'] as String;
   String? get availability => data['availability'] == null ? null : data['availability'] as String;
 }
+class P022ResultItemsItem {
+  final Json data;
+  const P022ResultItemsItem(this.data);
+  String get account_id => data['account_id'] as String;
+  String get availability => data['availability'] as String;
+  int? get callout_fee_minor => data['callout_fee_minor'] == null ? null : data['callout_fee_minor'] as int;
+  int get completed_jobs => data['completed_jobs'] as int;
+  String get display_name => data['display_name'] as String;
+  String? get fee_currency => data['fee_currency'] == null ? null : data['fee_currency'] as String;
+  List<String> get regions => (data['regions'] as List).map<String>((item) => item as String).toList();
+  int get rework_jobs => data['rework_jobs'] as int;
+  List<String> get skills => (data['skills'] as List).map<String>((item) => item as String).toList();
+  List<String> get trades => (data['trades'] as List).map<String>((item) => item as String).toList();
+  bool get verified => data['verified'] as bool;
+}
 class P022Result {
   final Json data;
   const P022Result(this.data);
-  List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
+  List<P022ResultItemsItem> get items => (data['items'] as List).map<P022ResultItemsItem>((item) => P022ResultItemsItem(item as Json)).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get source => data['source'] as String;
 }
@@ -5909,6 +5924,62 @@ class P045Query {
   String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
   int? get limit => data['limit'] == null ? null : data['limit'] as int;
 }
+class P045ResultItemsItemCategoriesItem {
+  final Json data;
+  const P045ResultItemsItemCategoriesItem(this.data);
+  String get category => data['category'] as String;
+  int get expected_minor => data['expected_minor'] as int;
+}
+class P045ResultItemsItemTermsObligationsItem {
+  final Json data;
+  const P045ResultItemsItemTermsObligationsItem(this.data);
+  String get code => data['code'] as String;
+  String get description => data['description'] as String;
+  String get first_due => data['first_due'] as String;
+  int? get recurrence_months => data['recurrence_months'] == null ? null : data['recurrence_months'] as int;
+  String get responsible => data['responsible'] as String;
+}
+class P045ResultItemsItemTerms {
+  final Json data;
+  const P045ResultItemsItemTerms(this.data);
+  List<String>? get facilities => data['facilities'] == null ? null : (data['facilities'] as List).map<String>((item) => item as String).toList();
+  bool get fit_out_allowed => data['fit_out_allowed'] as bool;
+  int? get floor_area_sqm => data['floor_area_sqm'] == null ? null : data['floor_area_sqm'] as int;
+  String get insurance_by => data['insurance_by'] as String;
+  int? get max_fit_out_days => data['max_fit_out_days'] == null ? null : data['max_fit_out_days'] as int;
+  int? get max_rent_free_months => data['max_rent_free_months'] == null ? null : data['max_rent_free_months'] as int;
+  List<P045ResultItemsItemTermsObligationsItem>? get obligations => data['obligations'] == null ? null : (data['obligations'] as List).map<P045ResultItemsItemTermsObligationsItem>((item) => P045ResultItemsItemTermsObligationsItem(item as Json)).toList();
+  int? get parking_spaces => data['parking_spaces'] == null ? null : data['parking_spaces'] as int;
+  List<String> get permitted_uses => (data['permitted_uses'] as List).map<String>((item) => item as String).toList();
+  String get repairs_by => data['repairs_by'] as String;
+  String get service_charge_by => data['service_charge_by'] as String;
+  bool get signage_allowed => data['signage_allowed'] as bool;
+  bool get subletting_allowed => data['subletting_allowed'] as bool;
+  String? get unit_id => data['unit_id'] == null ? null : data['unit_id'] as String;
+  String? get zoning_class => data['zoning_class'] == null ? null : data['zoning_class'] as String;
+}
+class P045ResultItemsItem {
+  final Json data;
+  const P045ResultItemsItem(this.data);
+  List<P045ResultItemsItemCategoriesItem>? get categories => data['categories'] == null ? null : (data['categories'] as List).map<P045ResultItemsItemCategoriesItem>((item) => P045ResultItemsItemCategoriesItem(item as Json)).toList();
+  String? get created_at => data['created_at'] == null ? null : data['created_at'] as String;
+  String? get currency => data['currency'] == null ? null : data['currency'] as String;
+  int? get current_round => data['current_round'] == null ? null : data['current_round'] as int;
+  String get id => data['id'] as String;
+  String? get listing_id => data['listing_id'] == null ? null : data['listing_id'] as String;
+  String? get period_end => data['period_end'] == null ? null : data['period_end'] as String;
+  String? get period_start => data['period_start'] == null ? null : data['period_start'] as String;
+  List<String>? get permitted_uses => data['permitted_uses'] == null ? null : (data['permitted_uses'] as List).map<String>((item) => item as String).toList();
+  String get record => data['record'] as String;
+  String? get respond_by => data['respond_by'] == null ? null : data['respond_by'] as String;
+  String? get status => data['status'] == null ? null : data['status'] as String;
+  P045ResultItemsItemTerms? get terms => data['terms'] == null ? null : P045ResultItemsItemTerms(data['terms'] as Json);
+  int? get total_expected_minor => data['total_expected_minor'] == null ? null : data['total_expected_minor'] as int;
+  String? get unit_id => data['unit_id'] == null ? null : data['unit_id'] as String;
+  int? get version => data['version'] == null ? null : data['version'] as int;
+  int? get version_no => data['version_no'] == null ? null : data['version_no'] as int;
+  String? get zoning_class => data['zoning_class'] == null ? null : data['zoning_class'] as String;
+}
 class P045ResultPage {
   final Json data;
   const P045ResultPage(this.data);
@@ -5918,12 +5989,11 @@ class P045ResultPage {
 class P045Result {
   final Json data;
   const P045Result(this.data);
-  List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
+  List<P045ResultItemsItem> get items => (data['items'] as List).map<P045ResultItemsItem>((item) => P045ResultItemsItem(item as Json)).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
-  P045ResultPage? get page => data['page'] == null ? null : P045ResultPage(data['page'] as Json);
+  P045ResultPage get page => P045ResultPage(data['page'] as Json);
   String get property_id => data['property_id'] as String;
-  String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
 }
 class P046Query {
@@ -9538,6 +9608,37 @@ class P125Query {
   String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
   int? get limit => data['limit'] == null ? null : data['limit'] as int;
 }
+class P125ResultItemsItemTermsDevelopmentObligationsItem {
+  final Json data;
+  const P125ResultItemsItemTermsDevelopmentObligationsItem(this.data);
+  int? get deadline_months => data['deadline_months'] == null ? null : data['deadline_months'] as int;
+  String get description => data['description'] as String;
+}
+class P125ResultItemsItemTerms {
+  final Json data;
+  const P125ResultItemsItemTerms(this.data);
+  String? get access_rights => data['access_rights'] == null ? null : data['access_rights'] as String;
+  List<P125ResultItemsItemTermsDevelopmentObligationsItem>? get development_obligations => data['development_obligations'] == null ? null : (data['development_obligations'] as List).map<P125ResultItemsItemTermsDevelopmentObligationsItem>((item) => P125ResultItemsItemTermsDevelopmentObligationsItem(item as Json)).toList();
+  String? get environmental_restrictions => data['environmental_restrictions'] == null ? null : data['environmental_restrictions'] as String;
+  List<String>? get evidence_media_ids => data['evidence_media_ids'] == null ? null : (data['evidence_media_ids'] as List).map<String>((item) => item as String).toList();
+  String get lease_type => data['lease_type'] as String;
+  int? get max_lease_years => data['max_lease_years'] == null ? null : data['max_lease_years'] as int;
+  String? get parcel_id => data['parcel_id'] == null ? null : data['parcel_id'] as String;
+  List<String> get permitted_uses => (data['permitted_uses'] as List).map<String>((item) => item as String).toList();
+  bool get restoration_required => data['restoration_required'] as bool;
+  String? get restoration_terms => data['restoration_terms'] == null ? null : data['restoration_terms'] as String;
+  bool get sublease_allowed => data['sublease_allowed'] as bool;
+}
+class P125ResultItemsItem {
+  final Json data;
+  const P125ResultItemsItem(this.data);
+  String get created_at => data['created_at'] as String;
+  String get id => data['id'] as String;
+  String? get parcel_id => data['parcel_id'] == null ? null : data['parcel_id'] as String;
+  List<String> get permitted_uses => (data['permitted_uses'] as List).map<String>((item) => item as String).toList();
+  P125ResultItemsItemTerms get terms => P125ResultItemsItemTerms(data['terms'] as Json);
+  int get version_no => data['version_no'] as int;
+}
 class P125ResultPage {
   final Json data;
   const P125ResultPage(this.data);
@@ -9547,12 +9648,11 @@ class P125ResultPage {
 class P125Result {
   final Json data;
   const P125Result(this.data);
-  List<Json> get items => (data['items'] as List).map<Json>((item) => item as Json).toList();
+  List<P125ResultItemsItem> get items => (data['items'] as List).map<P125ResultItemsItem>((item) => P125ResultItemsItem(item as Json)).toList();
   String get mandate_id => data['mandate_id'] as String;
   String get mandate_source => data['mandate_source'] as String;
-  P125ResultPage? get page => data['page'] == null ? null : P125ResultPage(data['page'] as Json);
+  P125ResultPage get page => P125ResultPage(data['page'] as Json);
   String get property_id => data['property_id'] as String;
-  String? get read_at => data['read_at'] == null ? null : data['read_at'] as String;
   String get source => data['source'] as String;
 }
 class P126Query {
@@ -14640,9 +14740,13 @@ class P232ResultSuggestionsItem {
 class P232Result {
   final Json data;
   const P232Result(this.data);
+  bool get auto_commit => data['auto_commit'] as bool;
   int get candidates => data['candidates'] as int;
+  String? get fallback_reason => data['fallback_reason'] == null ? null : data['fallback_reason'] as String;
+  String get generated_at => data['generated_at'] as String;
   String get mandate_id => data['mandate_id'] as String;
   String get method => data['method'] as String;
+  String get note => data['note'] as String;
   String get rules_version => data['rules_version'] as String;
   List<P232ResultSuggestionsItem> get suggestions => (data['suggestions'] as List).map<P232ResultSuggestionsItem>((item) => P232ResultSuggestionsItem(item as Json)).toList();
 }
