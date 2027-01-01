@@ -1,7 +1,7 @@
-import { CursorPanel } from "./ui";
+import { CursorPanel, Loading } from "./ui";
 import { useState, useRef } from "react";
 import { Action, Panel, Rows, Row, StepUp, type Context } from "./ui";
-import { call, date, label, Problem } from "./api";
+import { call, date, label, Problem, useRead } from "./api";
 import type { Operations, Result } from "./models";
 const code = (
   <label>
@@ -367,42 +367,52 @@ export async function saveDocument(
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
+function PersonalForm({ ctx }: { ctx: Context }) {
+  const read = useRead("P142", {}, 0);
+  const me = read.data;
+  if (!me) return <Loading {...read} />;
+  if (me.id !== ctx.me.id)
+    return <p role="alert">Sign in again to check your account.</p>;
+  return (
+    <Action
+      name="Save personal settings"
+      done={() => location.reload()}
+      run={(v, key) =>
+        call("P143", {
+          key,
+          body: {
+            display_name: v.name,
+            locale: v.locale,
+            timezone: v.zone,
+            version: me.version,
+          },
+        })
+      }
+    >
+      <label>
+        Display name
+        <input
+          name="name"
+          defaultValue={me.display_name}
+          minLength={2}
+          required
+          maxLength={120}
+        />
+      </label>
+      <LocaleFields locale={me.locale} timezone={me.timezone} />
+    </Action>
+  );
+}
 export function AccountSettings({ ctx }: { ctx: Context }) {
-  const { me } = ctx;
+  const [editing, setEditing] = useState(false);
   return (
     <>
       <section>
         <h2>Sign-in & profile</h2>
         <StepUp />
-        <details>
+        <details onToggle={(e) => setEditing(e.currentTarget.open)}>
           <summary>Personal settings</summary>
-          <Action
-            name="Save personal settings"
-            done={() => location.reload()}
-            run={(v, key) =>
-              call("P143", {
-                key,
-                body: {
-                  display_name: v.name,
-                  locale: v.locale,
-                  timezone: v.zone,
-                  version: me.version,
-                },
-              })
-            }
-          >
-            <label>
-              Display name
-              <input
-                name="name"
-                defaultValue={me.display_name}
-                minLength={2}
-                required
-                maxLength={120}
-              />
-            </label>
-            <LocaleFields locale={me.locale} timezone={me.timezone} />
-          </Action>
+          {editing && <PersonalForm ctx={ctx} />}
         </details>
         <ChangeContact email />
         <ChangeContact email={false} />

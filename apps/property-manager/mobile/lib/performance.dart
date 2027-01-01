@@ -195,22 +195,41 @@ class _DirectoryState extends State<DirectoryCheck> {
   );
 }
 
-class PersonalSettings extends StatefulWidget {
+class PersonalSettings extends StatelessWidget {
   const PersonalSettings(this.sdk, this.me, this.updated, {super.key});
   final ManagerClient sdk;
   final P142Result me;
   final ValueChanged<P142Result> updated;
   @override
-  State<PersonalSettings> createState() => _SettingsState();
+  Widget build(BuildContext context) => ExpansionTile(
+    title: const Text('Personal settings'),
+    children: [
+      Load(() => sdk.p142(), (fresh) {
+        if (fresh.id != me.id) {
+          return const Text('Sign in again to check your account.');
+        }
+        return _PersonalForm(sdk, fresh, updated, key: ValueKey(fresh.version));
+      }),
+    ],
+  );
 }
 
-class _SettingsState extends State<PersonalSettings> {
+class _PersonalForm extends StatefulWidget {
+  const _PersonalForm(this.sdk, this.me, this.updated, {super.key});
+  final ManagerClient sdk;
+  final P142Result me;
+  final ValueChanged<P142Result> updated;
+  @override
+  State<_PersonalForm> createState() => _PersonalFormState();
+}
+
+class _PersonalFormState extends State<_PersonalForm> {
   late String name = widget.me.display_name,
       locale = widget.me.locale,
       zone = widget.me.timezone;
   @override
-  Widget build(BuildContext context) => ExpansionTile(
-    title: const Text('Personal settings'),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       TextFormField(
         initialValue: name,

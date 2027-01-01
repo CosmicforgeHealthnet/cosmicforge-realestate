@@ -737016,7 +737016,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/mandates",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/mandates?limit={{limit}}&cursor={{cursor}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -737025,6 +737025,16 @@
                     "v1",
                     "property-manager",
                     "mandates"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    }
                   ]
                 },
                 "description": "The manager's mandates."
@@ -737312,7 +737322,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/owner-mandates",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/owner-mandates?limit={{limit}}&cursor={{cursor}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -737321,6 +737331,16 @@
                     "v1",
                     "property-manager",
                     "owner-mandates"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    }
                   ]
                 },
                 "description": "Owner mandates projected from Individual Owner manager.assignment.* events naming this manager."

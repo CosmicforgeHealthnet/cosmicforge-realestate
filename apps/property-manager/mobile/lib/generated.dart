@@ -1047,7 +1047,10 @@ const routes = {
     "path": "/api/v1/property-manager/mandates",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor"
+    ]
   },
   "P130": {
     "method": "GET",
@@ -1201,7 +1204,10 @@ const routes = {
     "path": "/api/v1/property-manager/owner-mandates",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor"
+    ]
   },
   "P150": {
     "method": "GET",
@@ -9723,6 +9729,12 @@ class P128Result {
   String get request_id => data['request_id'] as String;
   String get source => data['source'] as String;
 }
+class P129Query {
+  final Json data;
+  const P129Query(this.data);
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+}
 class P129ResultItemsItem {
   final Json data;
   const P129ResultItemsItem(this.data);
@@ -9746,6 +9758,7 @@ class P129Result {
   final Json data;
   const P129Result(this.data);
   List<P129ResultItemsItem> get items => (data['items'] as List).map<P129ResultItemsItem>((item) => P129ResultItemsItem(item as Json)).toList();
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
 }
 class P130Path {
   final Json data;
@@ -10381,6 +10394,12 @@ class P148Result {
   const P148Result(this.data);
   List<P148ResultItemsItem> get items => (data['items'] as List).map<P148ResultItemsItem>((item) => P148ResultItemsItem(item as Json)).toList();
 }
+class P149Query {
+  final Json data;
+  const P149Query(this.data);
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+}
 class P149ResultItemsItem {
   final Json data;
   const P149ResultItemsItem(this.data);
@@ -10414,6 +10433,7 @@ class P149Result {
   final Json data;
   const P149Result(this.data);
   List<P149ResultItemsItem> get items => (data['items'] as List).map<P149ResultItemsItem>((item) => P149ResultItemsItem(item as Json)).toList();
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
 }
 class P150Path {
   final Json data;
@@ -17278,7 +17298,7 @@ class ManagerClient {
   Future<P126Result> p126({P126Query? query}) async => P126Result(await send('P126', query: query?.data));
   Future<P127Result> p127({P127Query? query}) async => P127Result(await send('P127', query: query?.data));
   Future<P128Result> p128({P128Query? query}) async => P128Result(await send('P128', query: query?.data));
-  Future<P129Result> p129() async => P129Result(await send('P129'));
+  Future<P129Result> p129({P129Query? query}) async => P129Result(await send('P129', query: query?.data));
   Future<P130Result> p130({P130Path? path}) async => P130Result(await send('P130', path: path?.data));
   Future<P131Result> p131({P131Path? path, P131Body? body, required String key}) async => P131Result(await send('P131', path: path?.data, body: body?.data, key: key));
   Future<P132Result> p132({P132Path? path, P132Query? query}) async => P132Result(await send('P132', path: path?.data, query: query?.data));
@@ -17298,7 +17318,7 @@ class ManagerClient {
   Future<P146Result> p146({P146Query? query}) async => P146Result(await send('P146', query: query?.data));
   Future<P147Result> p147({P147Body? body, required String key}) async => P147Result(await send('P147', body: body?.data, key: key));
   Future<P148Result> p148({P148Query? query}) async => P148Result(await send('P148', query: query?.data));
-  Future<P149Result> p149() async => P149Result(await send('P149'));
+  Future<P149Result> p149({P149Query? query}) async => P149Result(await send('P149', query: query?.data));
   Future<P150Result> p150({P150Path? path}) async => P150Result(await send('P150', path: path?.data));
   Future<P151Result> p151({P151Path? path, P151Body? body, required String key}) async => P151Result(await send('P151', path: path?.data, body: body?.data, key: key));
   Future<P152Result> p152({P152Path? path, P152Body? body, required String key}) async => P152Result(await send('P152', path: path?.data, body: body?.data, key: key));

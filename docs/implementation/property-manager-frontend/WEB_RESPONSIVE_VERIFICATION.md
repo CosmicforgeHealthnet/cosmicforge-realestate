@@ -65,3 +65,5 @@ The access changes passed production build, ESLint and all 12 Chromium, WebKit a
 pm-bind-web2 passed production build, ESLint and all 12 Chromium, WebKit and Firefox scenarios. The conflict fixture now verifies cancellation of removal leaves the sealed submission intact, then verifies explicit confirmation removes it.
 
 After the firm reconnect change, pm-bind-web3 timed out in WebKit waiting for Older emails to become stable. The unchanged twelve fixture tests passed on a new run (pm-bind-web4, 2.3 minutes, Chromium, Firefox and WebKit). Intermittent timeout cause not established. The signed conflict run used Chromium only.
+
+pm-offers-web built and linted the paged lists and profile forms. Four Chromium checks passed. Firefox timed out scrolling Verify contact into view during recovery in the shared Windows environment while Android was compiling. The run stopped before WebKit. Rerun these two engines separately.

@@ -5,6 +5,7 @@ package delegation
 import (
 	"context"
 	"errors"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/api"
 	"net/http"
 	"net/url"
 	"slices"
@@ -26,6 +27,7 @@ import (
 
 // Mandate is the manager's view of a Business management assignment.
 type Mandate struct {
+	createdAt            time.Time
 	ID                   ids.ID     `json:"id"`
 	BusinessAssignmentID ids.ID     `json:"business_assignment_id"`
 	OrganisationID       ids.ID     `json:"organisation_id"`
@@ -44,7 +46,7 @@ type Mandate struct {
 	FeeEligible bool    `json:"fee_eligible"`
 }
 
-const mandateColumns = `id,business_assignment_id,organisation_id,property_id,kind,title,capabilities,state,business_state,ends_at,accepted_at,version,agreement_id`
+const mandateColumns = `id,business_assignment_id,organisation_id,property_id,kind,title,capabilities,state,business_state,ends_at,accepted_at,version,agreement_id,created_at`
 
 // TermsStatus classifies a mandate's commercial terms (spec §6): bound to a
 // priced agreement, or a legacy mandate made before priced agreements, which
@@ -59,7 +61,7 @@ func TermsStatus(agreement *ids.ID) (string, bool) {
 
 func scanMandate(row pgx.Row) (Mandate, error) {
 	var m Mandate
-	err := row.Scan(&m.ID, &m.BusinessAssignmentID, &m.OrganisationID, &m.PropertyID, &m.Kind, &m.Title, &m.Capabilities, &m.State, &m.BusinessState, &m.EndsAt, &m.AcceptedAt, &m.Version, &m.AgreementID)
+	err := row.Scan(&m.ID, &m.BusinessAssignmentID, &m.OrganisationID, &m.PropertyID, &m.Kind, &m.Title, &m.Capabilities, &m.State, &m.BusinessState, &m.EndsAt, &m.AcceptedAt, &m.Version, &m.AgreementID, &m.createdAt)
 	m.TermsStatus, m.FeeEligible = TermsStatus(m.AgreementID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return m, apperrors.NotFound("MANDATE_NOT_FOUND", "Mandate not found.")
@@ -72,7 +74,12 @@ func (s *svc) owned(ctx context.Context, id ids.ID) (Mandate, error) {
 }
 
 func (s *svc) list(w http.ResponseWriter, r *http.Request) {
-	rows, err := s.rt.Pool.Query(r.Context(), `SELECT `+mandateColumns+` FROM mandates WHERE manager_account_id=$1 ORDER BY created_at DESC LIMIT 200`, domainkit.ActorID(r.Context()))
+	limit, at, before, err := api.BeforePage(r.URL.Query(), 200)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	rows, err := s.rt.Pool.Query(r.Context(), `SELECT `+mandateColumns+` FROM mandates WHERE manager_account_id=$1 AND ($2::timestamptz IS NULL OR (created_at,id)<($2,$3::uuid)) ORDER BY created_at DESC,id DESC LIMIT $4`, domainkit.ActorID(r.Context()), at, before, limit+1)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
@@ -87,7 +94,17 @@ func (s *svc) list(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, m)
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+	if err = rows.Err(); err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	var next *string
+	if len(out) > limit {
+		out = out[:limit]
+		last := out[limit-1]
+		next = api.BeforeCursor(last.createdAt, last.ID)
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out, "next_cursor": next})
 }
 
 // Action is a delegated action performed under a mandate.

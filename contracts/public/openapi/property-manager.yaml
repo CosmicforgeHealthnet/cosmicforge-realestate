@@ -41098,6 +41098,27 @@
       "get": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
         "operationId": "property_managerGET_mandates",
+        "parameters": [
+          {
+            "description": "Page size from 1 to 200, default 200.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Continue from the previous page next_cursor.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -41215,10 +41236,21 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "next_cursor": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
-                        "items"
+                        "items",
+                        "next_cursor"
                       ],
                       "type": "object"
                     }
@@ -44881,6 +44913,27 @@
       "get": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
         "operationId": "property_managerGET_owner_mandates",
+        "parameters": [
+          {
+            "description": "Page size from 1 to 200, default 200.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Continue from the previous page next_cursor.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -45049,10 +45102,21 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "next_cursor": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
-                        "items"
+                        "items",
+                        "next_cursor"
                       ],
                       "type": "object"
                     }

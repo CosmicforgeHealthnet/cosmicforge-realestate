@@ -184,8 +184,8 @@ class _OffersState extends State<SourceOffers> {
           ),
         if (source != '' && selected == '')
           owner
-              ? Load(
-                  () => sdk.p149(),
+              ? _CursorPages<P149Result>(
+                  (page) => sdk.p149(query: P149Query(page)),
                   (r) => records(
                     r.items.map(
                       (m) => option(
@@ -196,14 +196,18 @@ class _OffersState extends State<SourceOffers> {
                       ),
                     ),
                   ),
+                  (r) => r.next_cursor,
+                  'mandates',
                 )
-              : Load(
-                  () => sdk.p129(),
+              : _CursorPages<P129Result>(
+                  (page) => sdk.p129(query: P129Query(page)),
                   (r) => records(
                     r.items.map(
                       (m) => option(m.id, m.title, m.state, m.property_id),
                     ),
                   ),
+                  (r) => r.next_cursor,
+                  'mandates',
                 ),
         if (selected != '')
           owner

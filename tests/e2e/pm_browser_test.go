@@ -170,13 +170,14 @@ func TestPropertyManagerBrowserRealProcess(t *testing.T) {
 	}
 }
 
-func startPMBrowser(t *testing.T, addr, origin, web, gateway string) context.Context {
+func startPMBrowser(t *testing.T, addr, origin, web, gateway string, options ...string) context.Context {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	_, port, _ := net.SplitHostPort(addr)
 	server := exec.CommandContext(ctx, "node", "server.mjs")
 	server.Dir = web
 	server.Env = append(os.Environ(), "PM_GATEWAY="+gateway, "PM_ORIGIN="+origin, "PM_HOST=127.0.0.1", "PORT="+port)
+	server.Env = append(server.Env, options...)
 	if err := server.Start(); err != nil {
 		cancel()
 		t.Fatal(err)

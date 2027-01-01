@@ -16,6 +16,7 @@ package delegation
 import (
 	"context"
 	"errors"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/internal/api"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -209,7 +210,7 @@ func (s *svc) scanOwnerMandate(row pgx.Row) (OwnerMandate, error) {
 	}
 	now := s.rt.Now()
 	m.CanRespond = m.Response == nil && m.OwnerStatus == "PROPOSED" && now.Before(m.EndsAt)
-	m.CanRecordActivity = (m.OwnerStatus == "ACTIVE" || m.OwnerStatus == "EXPIRING") && now.Before(m.EndsAt)
+	m.CanRecordActivity = (m.OwnerStatus == "ACTIVE" || m.OwnerStatus == "EXPIRING") && !now.Before(m.StartsAt) && now.Before(m.EndsAt)
 	return m, err
 }
 
@@ -224,7 +225,12 @@ func (s *svc) ownedOwnerMandate(ctx context.Context, q interface {
 }
 
 func (s *svc) listOwnerMandates(w http.ResponseWriter, r *http.Request) {
-	rows, err := s.rt.Pool.Query(r.Context(), `SELECT `+ownerMandateColumns+` FROM owner_mandates WHERE manager_account_id=$1 ORDER BY created_at DESC LIMIT 200`, domainkit.ActorID(r.Context()))
+	limit, at, before, err := api.BeforePage(r.URL.Query(), 200)
+	if err != nil {
+		domainkit.Fail(w, r, err)
+		return
+	}
+	rows, err := s.rt.Pool.Query(r.Context(), `SELECT `+ownerMandateColumns+` FROM owner_mandates WHERE manager_account_id=$1 AND ($2::timestamptz IS NULL OR (created_at,id)<($2,$3::uuid)) ORDER BY created_at DESC,id DESC LIMIT $4`, domainkit.ActorID(r.Context()), at, before, limit+1)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
@@ -243,7 +249,13 @@ func (s *svc) listOwnerMandates(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+	var next *string
+	if len(out) > limit {
+		out = out[:limit]
+		last := out[limit-1]
+		next = api.BeforeCursor(last.CreatedAt, last.ID)
+	}
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out, "next_cursor": next})
 }
 
 // OwnerActivity is activity the manager recorded on an owner mandate.

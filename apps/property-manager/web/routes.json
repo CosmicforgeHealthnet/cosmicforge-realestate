@@ -1043,7 +1043,10 @@
     "path": "/api/v1/property-manager/mandates",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor"
+    ]
   },
   "P130": {
     "method": "GET",
@@ -1197,7 +1200,10 @@
     "path": "/api/v1/property-manager/owner-mandates",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor"
+    ]
   },
   "P150": {
     "method": "GET",

@@ -507,11 +507,11 @@ func success(rt api.Route) schema {
 		}
 		return model(commands.Command{})
 	case "/mandates":
-		return list(delegation.Mandate{})
+		return obj(schema{"items": array(model(delegation.Mandate{})), "next_cursor": nullable(str)})
 	case "/mandates/{id}":
 		return obj(schema{"mandate": model(delegation.Mandate{}), "actions": array(model(delegation.Action{}))})
 	case "/owner-mandates":
-		return list(delegation.OwnerMandate{})
+		return obj(schema{"items": array(model(delegation.OwnerMandate{})), "next_cursor": nullable(str)})
 	case "/owner-mandates/{id}":
 		return obj(schema{"mandate": model(delegation.OwnerMandate{}), "activities": array(model(delegation.OwnerActivity{}))})
 	case "/field-tasks":

@@ -44,14 +44,14 @@ func New(rt *domainkit.Runtime) *Module { return &Module{s: &svc{rt: rt}} }
 func (m *Module) Routes() []api.Route {
 	s := m.s
 	return []api.Route{
-		{Method: http.MethodGet, Path: "/mandates", Audience: api.Actor, Tag: tag, Summary: "The manager's mandates.", Status: 200, Handler: s.list},
+		{Method: http.MethodGet, Path: "/mandates", Audience: api.Actor, Tag: tag, Query: []api.Param{{Name: "limit", Description: "Page size from 1 to 200, default 200."}, {Name: "cursor", Description: "Continue from the previous page next_cursor."}}, Summary: "The manager's mandates.", Status: 200, Handler: s.list},
 		{Method: http.MethodGet, Path: "/mandates/{id}", Audience: api.Actor, Tag: tag, Summary: "One mandate.", Status: 200, Handler: s.get},
 		{Method: http.MethodPost, Path: "/mandates/{id}/accept", Audience: api.Actor, Tag: tag, Summary: "Accept an offered mandate (Business readback must be ACTIVE and unexpired).", Req: reasonInput{}, Status: 200, Handler: s.accept},
 		{Method: http.MethodPost, Path: "/mandates/{id}/decline", Audience: api.Actor, Tag: tag, Summary: "Decline an offered mandate.", Req: reasonInput{}, Status: 200, Handler: s.decline},
 		{Method: http.MethodGet, Path: "/mandates/{id}/authorization", Audience: api.Actor, Tag: tag, Summary: "Live Business capability decision (query: capability).",
 			Query: []api.Param{{Name: "capability", Description: "Capability to decide, e.g. maintenance:write.", Required: true}}, Status: 200, Handler: s.authorization},
 		{Method: http.MethodPost, Path: "/mandates/{id}/maintenance-requests", Audience: api.Actor, Tag: tag, Summary: "Delegated maintenance request, re-validated by Business against the live delegation.", Req: maintenanceInput{}, Status: 201, Handler: s.maintenanceRequest},
-		{Method: http.MethodGet, Path: "/owner-mandates", Audience: api.Actor, Tag: tag, Summary: "Owner mandates projected from Individual Owner manager.assignment.* events naming this manager.", Status: 200, Handler: s.listOwnerMandates},
+		{Method: http.MethodGet, Path: "/owner-mandates", Audience: api.Actor, Tag: tag, Query: []api.Param{{Name: "limit", Description: "Page size from 1 to 200, default 200."}, {Name: "cursor", Description: "Continue from the previous page next_cursor."}}, Summary: "Owner mandates projected from Individual Owner manager.assignment.* events naming this manager.", Status: 200, Handler: s.listOwnerMandates},
 		{Method: http.MethodGet, Path: "/owner-mandates/{id}", Audience: api.Actor, Tag: tag, Summary: "One owner mandate with the activity the manager recorded.", Status: 200, Handler: s.getOwnerMandate},
 		{Method: http.MethodPost, Path: "/owner-mandates/{id}/accept", Audience: api.Actor, Tag: tag, Summary: "Accept a PROPOSED owner mandate (version-checked, final); delivered to the owner as manager.mandate.responded.v1.", Req: ownerResponseInput{}, Status: 200, Handler: s.respondOwner("ACCEPT")},
 		{Method: http.MethodPost, Path: "/owner-mandates/{id}/decline", Audience: api.Actor, Tag: tag, Summary: "Decline a PROPOSED owner mandate (version-checked, final); delivered to the owner as manager.mandate.responded.v1.", Req: ownerResponseInput{}, Status: 200, Handler: s.respondOwner("DECLINE")},

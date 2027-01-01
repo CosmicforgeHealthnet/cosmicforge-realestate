@@ -92,9 +92,14 @@ func (m *Module) updateMe(w http.ResponseWriter, r *http.Request) {
 			}
 			changes["timezone"] = *in.Timezone
 		}
-		_, err = tx.Exec(ctx, `UPDATE account_profiles SET locale=coalesce($2,locale),timezone=coalesce($3,timezone),version=version+1,updated_at=now() WHERE account_id=$1`, id, in.Locale, in.Timezone)
+		tag, err := tx.Exec(ctx, `UPDATE account_profiles SET locale=coalesce($2,locale),timezone=coalesce($3,timezone),version=version+1,updated_at=now() WHERE account_id=$1 AND version=$4`, id, in.Locale, in.Timezone, in.Version)
 		if err != nil {
 			return domainkit.Change{}, apperrors.InvalidRequest("locale must look like en or en-NG.")
+		}
+		// A concurrent edit can commit between loadMe and the update.
+		// Return a conflict so this transaction also rolls back its display name.
+		if tag.RowsAffected() != 1 {
+			return domainkit.Change{}, apperrors.Conflict("VERSION_CONFLICT", "The account has changed; reload and retry.")
 		}
 		if me, err = m.loadMe(ctx, tx, id); err != nil {
 			return domainkit.Change{}, err

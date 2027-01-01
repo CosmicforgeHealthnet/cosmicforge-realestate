@@ -31351,5 +31351,61 @@
     "Test": "TestPropertyManagerLinksBrowserRealProcess",
     "Action": "pass",
     "Elapsed": 34.99
+  },
+  {
+    "run": "pm-profile-race",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestOneProfileEditPerRevision",
+    "Action": "pass",
+    "Elapsed": 1.88
+  },
+  {
+    "run": "pm-profile-race",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestOneProfileEditPerRevision",
+    "Action": "pass",
+    "Elapsed": 1.62
+  },
+  {
+    "run": "pm-profile-race",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestOneProfileEditPerRevision",
+    "Action": "pass",
+    "Elapsed": 1.62
+  },
+  {
+    "run": "pm-rotation-live",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerRotationBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 88.83
+  },
+  {
+    "run": "pm-offers",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestMandateOfferPages",
+    "Action": "pass",
+    "Elapsed": 1.76
+  },
+  {
+    "run": "pm-offers2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestMandateOfferPages",
+    "Action": "pass",
+    "Elapsed": 4.84
+  },
+  {
+    "run": "pm-offers2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestFutureOwnerActivityRejected",
+    "Action": "pass",
+    "Elapsed": 2.92
+  },
+  {
+    "run": "pm-offers2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestOneProfileEditPerRevision",
+    "Action": "pass",
+    "Elapsed": 2.61
   }
 ]

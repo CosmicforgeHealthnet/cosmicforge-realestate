@@ -1,7 +1,7 @@
 import { quoteMatches, chargesMatch } from "./quote";
 import { useState } from "react";
 import { call, label, date, money, priceFormula } from "./api";
-import { Action, Panel, Rows, Row, type Context } from "./ui";
+import { Action, Panel, CursorPanel, Rows, Row, type Context } from "./ui";
 import type { Result } from "./models";
 type Offer = Result<"P130">["mandate"] | Result<"P150">["mandate"];
 
@@ -265,7 +265,7 @@ export function SourceOffers({ ctx }: { ctx: Context }) {
             }
           </Panel>
         ) : (
-          <Panel ctx={ctx} title="Individual owners" op="P149">
+          <CursorPanel ctx={ctx} title="Individual owners" op="P149">
             {(d) => (
               <Rows items={d.items}>
                 {(m) => (
@@ -279,7 +279,7 @@ export function SourceOffers({ ctx }: { ctx: Context }) {
                 )}
               </Rows>
             )}
-          </Panel>
+          </CursorPanel>
         ))}
       {mode === "Business" &&
         (id ? (
@@ -303,7 +303,7 @@ export function SourceOffers({ ctx }: { ctx: Context }) {
             }
           </Panel>
         ) : (
-          <Panel ctx={ctx} title="Organisations" op="P129">
+          <CursorPanel ctx={ctx} title="Organisations" op="P129">
             {(d) => (
               <Rows items={d.items}>
                 {(m) => (
@@ -317,7 +317,7 @@ export function SourceOffers({ ctx }: { ctx: Context }) {
                 )}
               </Rows>
             )}
-          </Panel>
+          </CursorPanel>
         ))}
     </section>
   );

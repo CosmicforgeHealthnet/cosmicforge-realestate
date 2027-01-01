@@ -1,0 +1,71 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:property_manager/main.dart';
+import 'package:property_manager/generated.dart';
+
+void main() {
+  testWidgets(
+    'personal settings read the latest profile after verification and refuse another user',
+    (tester) async {
+      const initial = P142Result({
+        'id': 'account',
+        'version': 1,
+        'display_name': 'Old name',
+        'locale': 'en-NG',
+        'timezone': 'Africa/Lagos',
+      });
+      final updated = {
+        ...initial.data,
+        'version': 4,
+        'display_name': 'Updated name',
+        'timezone': 'Europe/Rome',
+      };
+      final calls = <String>[];
+      P142Result? saved;
+      final client = ManagerClient((ref, {body, query, path, key}) async {
+        calls.add(ref);
+        if (ref == 'P142') return updated;
+        expect(ref, 'P143');
+        expect(body, {
+          'display_name': 'Nora Ade',
+          'version': 4,
+          'locale': 'en-NG',
+          'timezone': 'Europe/Rome',
+        });
+        expect(key, isNotEmpty);
+        return {...updated, ...body!, 'version': 5};
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: PersonalSettings(client, initial, (v) => saved = v),
+            ),
+          ),
+        ),
+      );
+      expect(calls, isEmpty);
+      Future<void> toggle() async {
+        await tester.tap(find.text('Personal settings'));
+        await tester.pumpAndSettle();
+      }
+
+      await toggle();
+      expect(find.text('Updated name'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField).first, 'Nora Ade');
+      await tester.tap(find.text('Save settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+      expect(saved?.version, 5);
+      expect(saved?.display_name, 'Nora Ade');
+      await toggle();
+      updated['id'] = 'other';
+      await toggle();
+      expect(find.text('Save settings'), findsNothing);
+      expect(find.text('Updated name'), findsNothing);
+      expect(find.text('Sign in again to check your account.'), findsOneWidget);
+      expect(calls, ['P142', 'P143', 'P142']);
+    },
+  );
+}
