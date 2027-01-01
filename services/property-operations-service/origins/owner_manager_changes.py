@@ -27,6 +27,7 @@ CONTROLS = "258536a9ca415e581235c206fbcc71350894389d"
 BUDGETS = "16dc1cbfb9f5309f4f2612f981f16f3261d7183f"
 PROFESSIONAL_PRINCIPAL = "1299d6b2021814cd25c03e4d802a05337d3a53d5"
 ENDED_TERM = "177fcbc99c8af4ce0b53ad3ee2a0d4f89605c5ea"
+LAND = "eadb17f0ab82a0c7a0971731049b3d4e5b850fb8"
 CHANGES = {
     # Nobody signs an agreement whose term is over.
     "internal/usecases/manager_agreements.go": (ENDED_TERM,),
@@ -57,11 +58,13 @@ CHANGES = {
 HOTEL = "bd17d39cbb67fb03420605ff73705479e042dfb0"
 PROFESSIONAL_AGENCY = "a4e1ad0ca015d6aeb7a954ccae672565d80bcbe3"
 BUSINESS_CHANGES = {
+    # Activated land keeps its checked authority, as a property does.
+    "internal/http/inventory_changes.go": (LAND,),
     "internal/http/operational_domains_hooks.go": (PROFESSIONAL_AGENCY,),
     "internal/http/professional_client.go": (PROFESSIONAL_PRINCIPAL, PROFESSIONAL_AGENCY),
     "internal/http/commercial_manager_commands.go": (SCREENING, DEPARTURE),
     "internal/http/commercial_manager_letting.go": (SCREENING,),
-    "tests/integration/market_desk_test.go": (SCREENING, DEPARTURE),
+    "tests/integration/market_desk_test.go": (SCREENING, DEPARTURE, LAND),
     # Assignment options use active reservations and actionable inspected rooms.
     "internal/http/commercial_manager_records.go": (HOTEL, PAGED_RECORDS, HOTEL_SERVICE, SCOPED_QUOTES, OBLIGATION_VIEWS),
     "tests/integration/pms_test.go": (HOTEL,),

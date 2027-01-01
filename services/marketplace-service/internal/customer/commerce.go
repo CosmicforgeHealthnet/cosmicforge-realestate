@@ -155,7 +155,7 @@ func (s *svc) changeCommerce(action string) http.HandlerFunc {
 			}
 			var response struct{ Data domainkit.CommerceQuote }
 			body := domainkit.QuoteRequest{Coupons: input.Coupons, Buyer: domainkit.ActorID(ctx), Checkout: id, Lines: checkout.Lines, Currency: "NGN", Delivery: "UNSELECTED"}
-			err = s.deps.Artisans.Do(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/vendor-artisan/commerce/quotes", IdempotencyKey: "commerce-quote:" + id.String(), Body: body}, &response)
+			err = s.settle(ctx, httpx.Request{Method: "POST", Path: "/internal/v1/vendor-artisan/commerce/quotes", IdempotencyKey: "commerce-quote:" + id.String(), Body: body}, &response)
 			if err != nil {
 				return httpx.ToAppError(err)
 			}

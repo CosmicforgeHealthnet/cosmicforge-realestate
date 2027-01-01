@@ -117,6 +117,9 @@ type RemoteError struct {
 	Message   string
 	RequestID string
 	Details   []apperrors.Detail
+	// Replayed says that this is the stored answer to an earlier request with the
+	// same Idempotency-Key. The circumstances may have changed since.
+	Replayed bool
 }
 
 func (e *RemoteError) Error() string {
@@ -177,7 +180,7 @@ func (c *Client) Do(ctx context.Context, req Request, out any) error {
 	}
 	var lastErr error
 	for attempt := 1; attempt <= attempts; attempt++ {
-		status, body, retryAfter, err := c.once(ctx, req, payload)
+		status, body, header, err := c.once(ctx, req, payload)
 		if err == nil && status < 300 {
 			if out != nil && len(body) > 0 {
 				if err := json.Unmarshal(body, out); err != nil {
@@ -187,7 +190,9 @@ func (c *Client) Do(ctx context.Context, req Request, out any) error {
 			return nil
 		}
 		if err == nil {
-			lastErr = c.remoteError(status, body)
+			remote := c.remoteError(status, body)
+			remote.Replayed = header.Get("Idempotent-Replayed") == "true"
+			lastErr = remote
 			if !canRetry || !(status == 429 || status == 502 || status == 503 || status == 504) {
 				return lastErr
 			}
@@ -204,7 +209,7 @@ func (c *Client) Do(ctx context.Context, req Request, out any) error {
 		if attempt == attempts {
 			break
 		}
-		delay := c.backoff(attempt, retryAfter)
+		delay := c.backoff(attempt, retryAfter(header))
 		t := time.NewTimer(delay)
 		select {
 		case <-ctx.Done():
@@ -228,7 +233,7 @@ func (c *Client) backoff(attempt int, retryAfter time.Duration) time.Duration {
 	return d
 }
 
-func (c *Client) once(ctx context.Context, req Request, payload []byte) (int, []byte, time.Duration, error) {
+func (c *Client) once(ctx context.Context, req Request, payload []byte) (int, []byte, http.Header, error) {
 	actx, cancel := context.WithTimeout(ctx, c.cfg.Timeout)
 	defer cancel()
 	u := *c.base
@@ -242,7 +247,7 @@ func (c *Client) once(ctx context.Context, req Request, payload []byte) (int, []
 	}
 	hr, err := http.NewRequestWithContext(actx, req.Method, u.String(), body)
 	if err != nil {
-		return 0, nil, 0, err
+		return 0, nil, nil, err
 	}
 	hr.Header.Set("Accept", "application/json")
 	if payload != nil {
@@ -255,29 +260,30 @@ func (c *Client) once(ctx context.Context, req Request, payload []byte) (int, []
 	if c.cfg.Tokens != nil {
 		tok, err := c.cfg.Tokens.Token(ctx, c.cfg.Audience)
 		if err != nil {
-			return 0, nil, 0, fmt.Errorf("httpx: service token: %w", err)
+			return 0, nil, nil, fmt.Errorf("httpx: service token: %w", err)
 		}
 		hr.Header.Set("Authorization", "Bearer "+tok)
 	}
 	resp, err := c.http.Do(hr)
 	if err != nil {
-		return 0, nil, 0, err
+		return 0, nil, nil, err
 	}
 	defer resp.Body.Close()
 	b, err := io.ReadAll(io.LimitReader(resp.Body, c.cfg.MaxResponseBytes+1))
 	if err != nil {
-		return 0, nil, 0, err
+		return 0, nil, nil, err
 	}
 	if int64(len(b)) > c.cfg.MaxResponseBytes {
-		return 0, nil, 0, errors.New("httpx: response too large")
+		return 0, nil, nil, errors.New("httpx: response too large")
 	}
-	var ra time.Duration
-	if s := resp.Header.Get("Retry-After"); s != "" {
-		if n, err := strconv.Atoi(s); err == nil && n >= 0 {
-			ra = time.Duration(n) * time.Second
-		}
+	return resp.StatusCode, b, resp.Header, nil
+}
+
+func retryAfter(h http.Header) time.Duration {
+	if n, err := strconv.Atoi(h.Get("Retry-After")); err == nil && n >= 0 {
+		return time.Duration(n) * time.Second
 	}
-	return resp.StatusCode, b, ra, nil
+	return 0
 }
 
 func (c *Client) remoteError(status int, body []byte) *RemoteError {

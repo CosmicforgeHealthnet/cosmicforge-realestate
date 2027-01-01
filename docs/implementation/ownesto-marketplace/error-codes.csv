@@ -37,6 +37,7 @@ INVALID_QUOTE,409,Vendor could not confirm the requested lines. Start a new chec
 INVALID_TRANSITION,409,Only the current quoted checkout can be held.,services/marketplace-service/internal/customer/customer.go
 INVALID_TRIAGE_MEDIA,422,Choose a scanned private request attachment.,services/marketplace-service/internal/customer/service_triage.go
 ITEM_NOT_SHAREABLE,422,"An item is expired, under review, challenged or not yours.",services/marketplace-service/internal/market/trust.go
+JOINT_VENTURE_NOT_OFFERED,409,Nobody looks for a partner for this land.,services/marketplace-service/internal/market/deals.go
 LISTING_NOT_LIVE,409,Only a live listing can be reported.,services/marketplace-service/internal/customer/owner.go
 LIST_FULL,409,Remove an item before adding another.,services/marketplace-service/internal/customer/selections.go services/marketplace-service/internal/market/circles.go services/marketplace-service/internal/market/comparisons.go services/marketplace-service/internal/market/saved.go services/marketplace-service/internal/market/trust.go
 MAINTENANCE_PAYER_CHANGED,409,Refresh the current allocation and quote.,services/marketplace-service/internal/customer/resident_share.go

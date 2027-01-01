@@ -11,8 +11,8 @@ and the gateway. Outside providers are labelled doubles; none of our own service
 | Ownesto ID: one each in five applications, none twice under parallel registration | `TestFiveApplicationsGiveFiveIdentifiersAndNoLink`, `TestParallelRegistrationGivesOneIdentifier` |
 | Linking in both directions by ID, email and telephone; refuse, cancel, report, block, restore, revoke; a link gives no ownership or membership | `TestAccountLinksAcrossServices` |
 | Find, save, compare; a place whose proof ends disappears; fraud report and protection | `TestCustomerProtectionRealProcess`, `TestCustomerDailyLifeRealProcess` |
-| View, apply, sign, pay rent with the customer's own confirmation, live, leave, deposit | `TestCustomerRentalRealProcess` |
-| A company leases, and a colleague takes over | `TestCustomerCompanyLeaseRealProcess` |
+| View, apply, sign, pay rent with the customer's own confirmation, live, replace a roommate, leave, deposit | `TestCustomerRentalRealProcess` |
+| A company leases, a colleague takes over; company land published, offer made, joint venture proposed | `TestCustomerCompanyLeaseRealProcess` |
 | Buy land, architect, permit, contractor, milestones, materials, defects, refund, six flats, the later link, manager appointed and dismissed | `TestCustomerConstructionRealProcess` |
 | Joint buyers and a company buy | `TestCustomerBuyersRealProcess` |
 | Hotel: race for the last room, change, cancel, refund | `TestCustomerStayRealProcess`, `TestPMJ14BusinessHotelOperationsRealProcess` |

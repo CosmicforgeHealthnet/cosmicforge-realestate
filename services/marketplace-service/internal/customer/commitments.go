@@ -15,6 +15,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -71,6 +72,25 @@ func (s *svc) beginCommitment(ctx context.Context, c *commerceCheckout, action s
 		}
 	}
 	return s.sendCommitment(ctx, c)
+}
+
+// settle sends a step that must happen once whatever key the customer's request
+// has, so it has a name of its own. Its success is answered again for ever. An
+// earlier refusal is not: a wrong discount code can be corrected and an installer
+// can lose the approval later, so the step is then judged anew. A refused hold
+// does not come here; it stays refused and the customer asks for a fresh quote.
+func (s *svc) settle(ctx context.Context, step httpx.Request, out any) error {
+	err := s.deps.Artisans.Do(ctx, step, out)
+	var refused *httpx.RemoteError
+	if !errors.As(err, &refused) || refused.Status >= 500 || !refused.Replayed && refused.Code != apperrors.CodeIdempotencyConflict {
+		return err
+	}
+	again := requestcontext.From(ctx).IdempotencyKey
+	if again == "" {
+		again = ids.New().String()
+	}
+	step.IdempotencyKey = security.SHA256Hex([]byte(step.IdempotencyKey + ":" + again))
+	return s.deps.Artisans.Do(ctx, step, out)
 }
 
 func (s *svc) sendCommitment(ctx context.Context, c *commerceCheckout) error {

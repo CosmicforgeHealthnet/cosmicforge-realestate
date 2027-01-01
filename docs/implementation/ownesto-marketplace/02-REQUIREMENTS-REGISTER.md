@@ -9,9 +9,10 @@ The full words are in [specification.json](specification.json), the reviewed lin
 | Status | Requirements |
 | --- | --- |
 | CREDENTIALS_PENDING | 1 |
-| EQUIVALENT_IMPLEMENTATION_VERIFIED | 16 |
+| EQUIVALENT_IMPLEMENTATION_VERIFIED | 15 |
 | EXTERNAL_CAPABILITY_UNAVAILABLE | 17 |
-| IMPLEMENTED_AND_VERIFIED | 302 |
+| IMPLEMENTED_AND_VERIFIED | 299 |
+| INTERNAL_GAP_REMAINS | 4 |
 
 ## E01 How to use this document
 
@@ -175,7 +176,7 @@ The full words are in [specification.json](specification.json), the reviewed lin
 | 02.17 | Registration using email and password, mobile number with one-time password, and supported Google, Apple, Facebook or LinkedIn sign-in options. | CustomerAccountLinks, CustomerRentalRealProcess, AccountRecoveryRevealsNothing | EQUIVALENT_IMPLEMENTATION_VERIFIED | E01 replaces passwords and outside sign-in by codes to the proven email address or phone |
 | 02.18 | Selfie liveness and face-to-document matching. | HappyPathSynchronousProvider, ProviderTimeoutUnknownThenReadBack, ManualReviewAuthorizationAndDecision | EXTERNAL_CAPABILITY_UNAVAILABLE | a provider for liveness and face matching is not chosen |
 | 02.19 | Structured dispute categories for listings, identity, ownership, hidden fees, viewings, applications, payments, deposits, contracts, property condition, maintenance, bookings, managers, professionals, privacy and harassment. | MarketReportsPassOnFraudAndKeepSafety, MarketAccountClosesOnlyWithoutObligations | IMPLEMENTED_AND_VERIFIED | — |
-| 02.20 | Trusted-device list, active-session list, remote logout and suspicious-login alerts. | AccountRecovery, CustomerAccountLinks, AccountRecoveryIsGuarded | IMPLEMENTED_AND_VERIFIED | — |
+| 02.20 | Trusted-device list, active-session list, remote logout and suspicious-login alerts. | SigningOutEndsOneDeviceOrAll, ANewDeviceIsAnnounced, CustomerDailyLifeRealProcess | INTERNAL_GAP_REMAINS | TestSigningOutEndsOneDeviceOrAll: not run; TestANewDeviceIsAnnounced: not run; TestCustomerDailyLifeRealProcess: not run |
 | 02.21 | Two-factor authentication through authenticator application, SMS or email, with stronger verification for payments, bank changes, document access and property transfers. | StepUpConfirmsAnOlderSession, CustomerRentalRealProcess | EQUIVALENT_IMPLEMENTATION_VERIFIED | a fresh code to the proven address confirms sensitive steps of a customer; owners and companies also have an authenticator |
 | 02.22 | Verification badges with clear meaning, date, evidence level, expiry and limitations. | MarketDiscoveryFindsOwnersAndCompanies, MarketTrustPassportProvesOnlyWhatWasChecked, CustomerProtectionRealProcess | IMPLEMENTED_AND_VERIFIED | — |
 | 02.23 | Account-status centre showing pending checks, verified items, expired documents, restrictions, appeals and required actions. | MarketTrustPassportProvesOnlyWhatWasChecked, MarketAccountClosesOnlyWithoutObligations | IMPLEMENTED_AND_VERIFIED | — |
@@ -315,7 +316,7 @@ The full words are in [specification.json](specification.json), the reviewed lin
 | 12.02 | Joint agreement, individual occupant record, roommate invitation and occupant change. | MarketGroupsShareOnlyWhatTheyShould, ResidentialLeaseLifecycle | IMPLEMENTED_AND_VERIFIED | — |
 | 12.03 | Rent, deposit, utility and shared-expense splitting with individual receipts. | MarketGroupsShareOnlyWhatTheyShould | IMPLEMENTED_AND_VERIFIED | — |
 | 12.04 | Household group chat, shared notices, shared maintenance and household documents. | MarketGroupsShareOnlyWhatTheyShould | IMPLEMENTED_AND_VERIFIED | — |
-| 12.05 | Replacement roommate request, owner approval, addendum and responsibility transfer. | MarketGroupsShareOnlyWhatTheyShould, CustomerWritesAndReviews | IMPLEMENTED_AND_VERIFIED | — |
+| 12.05 | Replacement roommate request, owner approval, addendum and responsibility transfer. | RoommateIsReplacedWithTheHoldersApproval, MarketRoommateComesFromTheTenantsGroup, CustomerRentalRealProcess | INTERNAL_GAP_REMAINS | TestRoommateIsReplacedWithTheHoldersApproval: not run; TestMarketRoommateComesFromTheTenantsGroup: not run |
 | 12.06 | Privacy so occupants cannot view one another’s sensitive identity or financial documents. | MarketGroupsShareOnlyWhatTheyShould, MarketRentalApplicationIsDraftedAndSubmittedOnce | IMPLEMENTED_AND_VERIFIED | — |
 
 ## M13 Utilities, Meter and Service-Charge Features
@@ -352,7 +353,7 @@ The full words are in [specification.json](specification.json), the reviewed lin
 | 15.04 | Land inspection, surveyor appointment, boundary confirmation and encroachment report. | PS08ParcelSurveyBoundaryAndEvidence, PMJ11LandFitOutProfessionalRealProcess | IMPLEMENTED_AND_VERIFIED | — |
 | 15.05 | Lease application, development obligations, restoration, renewal, break, sublease and rent review. | AnnexDLandTitleAllocationDueDiligenceAndClosingMilestones, CommercialTermsLOIAndLandTerms, BusinessCommercialDealAndLandTransactionApprovedLifecycles | IMPLEMENTED_AND_VERIFIED | — |
 | 15.06 | Purchase offer, proof of funds, title search, charting, encumbrance, lawyer appointment, conditions, payment milestones and perfection tracking. | CustomerConstructionRealProcess, PS07TitleChainEncumbranceAndExpiry, PS06ConveyancingClosingAndNotice | IMPLEMENTED_AND_VERIFIED | — |
-| 15.07 | Joint-venture expression of interest where the owner enables it. | MarketCompanyRequestsKeepTheOffer, MarketplaceCustomerRentsFromACompany | IMPLEMENTED_AND_VERIFIED | — |
+| 15.07 | Joint-venture expression of interest where the owner enables it. | MarketJointVentureNeedsACompanyThatAsks, CustomerCompanyLeaseRealProcess | INTERNAL_GAP_REMAINS | TestMarketJointVentureNeedsACompanyThatAsks: not run |
 
 ## M16 Property Purchase and Closing
 
@@ -484,7 +485,7 @@ The full words are in [specification.json](specification.json), the reviewed lin
 | 26.02 | Privacy incident reporting and status tracking. | MarketAccountClosesOnlyWithoutObligations | IMPLEMENTED_AND_VERIFIED | — |
 | 26.03 | Purpose-based document access so owners, managers, tenants, professionals and platform staff only see information needed for the active transaction or task. | AccessControl, CustomerRentalRealProcess, BuyerReadsWhatTheSellerShares | IMPLEMENTED_AND_VERIFIED | — |
 | 26.04 | Role-specific privacy notice and clear explanation of why each category of personal information is required. | MarketAccountClosesOnlyWithoutObligations | IMPLEMENTED_AND_VERIFIED | — |
-| 26.05 | Shared-device privacy controls, automatic logout and sensitive-information masking. | AccountRecovery, CustomerAccountLinks, AccountRecoveryIsGuarded | EQUIVALENT_IMPLEMENTATION_VERIFIED | sessions end by themselves and from any device, answers to private pages are never cached, and contacts and identity numbers are masked; what a shared screen shows is decided by the app |
+| 26.05 | Shared-device privacy controls, automatic logout and sensitive-information masking. | SigningOutEndsOneDeviceOrAll, ANewDeviceIsAnnounced | INTERNAL_GAP_REMAINS | sessions end by themselves and from any device, answers to private pages are never cached, and contacts and identity numbers are masked; what a shared screen shows is decided by the app; TestSigningOutEndsOneDeviceOrAll: not run; TestANewDeviceIsAnnounced: not run |
 | 26.06 | Time-limited access to sensitive documents, dynamic watermarking, view history, download history and access revocation. | SmallAndMarkedCopies, MarksCoverThePicture, MarketTrustPassportProvesOnlyWhatWasChecked, BuyerReadsWhatTheSellerShares | EQUIVALENT_IMPLEMENTATION_VERIFIED | pictures and scanned pages carry the mark in the file; for a PDF the reference is shown over it, and every opening is recorded |
 | 26.07 | User-controlled consent, consent withdrawal, data-access request, data-correction request, data-portability request, deletion request and processing objection. | MarketAccountClosesOnlyWithoutObligations, MarketTrustPassportProvesOnlyWhatWasChecked | IMPLEMENTED_AND_VERIFIED | — |
 | 26.08 | Applicants can see why screening information is requested, correct inaccurate information, request human review of significant automated decisions and appeal an adverse outcome. | MarketTrustPassportProvesOnlyWhatWasChecked, ApplicationsScreeningDecisionsAndOffers | IMPLEMENTED_AND_VERIFIED | — |

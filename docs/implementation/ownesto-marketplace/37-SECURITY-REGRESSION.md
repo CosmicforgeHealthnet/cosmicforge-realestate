@@ -8,6 +8,7 @@ Tested by our own automated tests. **No independent penetration test has taken p
 | Organisations | A verified second company reads and changes nothing of the first | `TestCrossServiceTenantIsolationAndConcurrentInventory` |
 | Tokens of another application, forged tokens, fields nobody may set | Refused | `TestPMGatewayForgedTokensAndMassAssignmentRealProcess`, `TestServiceAuthentication`, `TestCallerAllowList` |
 | Roles | A lender, adviser, heir, resident or group member sees what was opened to them and nothing else; an ended role sees nothing | `TestCustomerDailyLifeRealProcess`, `TestMarketGroupsShareOnlyWhatTheyShould` |
+| Who lives somewhere | Only the tenant who signed asks, only the holder decides, only who joins agrees, and only to the text they read; nobody else sees it, no account number is shown | `TestRoommateIsReplacedWithTheHoldersApproval` |
 | Consent | Withdrawn consent ends sharing at once | `TestCustomerDailyLifeRealProcess`, `TestProviderPrivacyClosureRealProcess` |
 | Sessions | One device, one chosen device or all are signed out; a used refresh token ends its session | `TestSigningOutEndsOneDeviceOrAll`, `TestCustomerDailyLifeRealProcess` |
 | Codes | Wrong, old, used, too many, too soon | `TestAccountRecoveryIsGuarded`, `TestStepUpConfirmsAnOlderSession`, shared account tests |

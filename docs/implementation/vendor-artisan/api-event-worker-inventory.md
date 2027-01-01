@@ -292,7 +292,7 @@ The legacy /api/v1/artisan prefix uses the same handlers.
 | POST /auth/identity-recovery/submit | Public | Shared domain runtime | 202 | Declared |
 | POST /auth/identity-recovery/verify | Public | Shared domain runtime | 200 | Declared |
 | POST /auth/login | Public | Shared domain runtime | 202 | Declared |
-| POST /auth/logout | Account | Shared domain runtime | 200 | Required |
+| POST /auth/logout | Account | Shared domain runtime | 204 | Declared |
 | POST /auth/logout-all | Account | [revokeAllProviderSessions](../../../services/vendor-artisan-service/internal/usecases/provider_sessions.go) | 204 | Declared |
 | POST /auth/otp/request | Public | [requestEmailCode](../../../services/vendor-artisan-service/internal/usecases/email_access.go) | 202 | Declared |
 | POST /auth/otp/verify | Public | [verifyEmailCode](../../../services/vendor-artisan-service/internal/usecases/email_access.go) | 200 | Declared |

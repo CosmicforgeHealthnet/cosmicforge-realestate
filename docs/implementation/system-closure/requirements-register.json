@@ -1,12 +1,13 @@
 {
  "commit": "fbe245d7f87d557e2de95f17177797cee52f8ba9",
  "summary": {
-  "IMPLEMENTED_AND_VERIFIED": 1484,
+  "IMPLEMENTED_AND_VERIFIED": 1481,
   "CREDENTIALS_PENDING": 12,
   "EXTERNAL_CAPABILITY_UNAVAILABLE": 46,
   "DEPLOYMENT_PENDING": 5,
   "DEFERRED_SCOPE": 8,
-  "EQUIVALENT_IMPLEMENTATION_VERIFIED": 23
+  "EQUIVALENT_IMPLEMENTATION_VERIFIED": 22,
+  "INTERNAL_GAP_REMAINS": 4
  },
  "requirements": [
   {
@@ -4191,13 +4192,13 @@
     ],
     "authorization": "The person themselves; Verification decides about proofs",
     "tests": [
-      "TestAccountRecovery",
-      "TestCustomerAccountLinks",
-      "TestAccountRecoveryIsGuarded"
+      "TestSigningOutEndsOneDeviceOrAll",
+      "TestANewDeviceIsAnnounced",
+      "TestCustomerDailyLifeRealProcess"
     ],
-    "result": "3 of 3 passed",
-    "status": "IMPLEMENTED_AND_VERIFIED",
-    "remaining": ""
+    "result": "0 of 3 passed",
+    "status": "INTERNAL_GAP_REMAINS",
+    "remaining": "TestSigningOutEndsOneDeviceOrAll: not run; TestANewDeviceIsAnnounced: not run; TestCustomerDailyLifeRealProcess: not run"
   },
   {
     "id": "OM-02.21",
@@ -6321,22 +6322,26 @@
     "source": "Ownesto Marketplace Specification v1.0",
     "requirement": "Replacement roommate request, owner approval, addendum and responsibility transfer.",
     "responsible": "marketplace-service",
-    "participating": [],
+    "participating": [
+      "property-operations-service"
+    ],
     "implementation": [
-      "services/marketplace-service/internal/market/circles.go"
+      "services/marketplace-service/internal/market/occupancy.go",
+      "services/property-operations-service/internal/projects/occupancy.go"
     ],
     "api_or_event": [
-      "/api/v1/marketplace/group-invitations",
-      "/api/v1/marketplace/groups"
+      "/api/v1/marketplace/groups",
+      "/api/v1/marketplace/occupancy-changes"
     ],
-    "authorization": "A member within the permissions shown",
+    "authorization": "The tenant who signed asks; the holder decides; who joins agrees to the addendum",
     "tests": [
-      "TestMarketGroupsShareOnlyWhatTheyShould",
-      "TestCustomerWritesAndReviews"
+      "TestRoommateIsReplacedWithTheHoldersApproval",
+      "TestMarketRoommateComesFromTheTenantsGroup",
+      "TestCustomerRentalRealProcess"
     ],
-    "result": "2 of 2 passed",
-    "status": "IMPLEMENTED_AND_VERIFIED",
-    "remaining": ""
+    "result": "1 of 3 passed",
+    "status": "INTERNAL_GAP_REMAINS",
+    "remaining": "TestRoommateIsReplacedWithTheHoldersApproval: not run; TestMarketRoommateComesFromTheTenantsGroup: not run"
   },
   {
     "id": "OM-12.06",
@@ -6887,29 +6892,25 @@
     "id": "OM-15.07",
     "source": "Ownesto Marketplace Specification v1.0",
     "requirement": "Joint-venture expression of interest where the owner enables it.",
-    "responsible": "property-operations-service (business)",
+    "responsible": "marketplace-service",
     "participating": [
-      "property-operations-service",
-      "professional-services-service"
+      "property-operations-service (business)"
     ],
     "implementation": [
-      "services/property-operations-service/origins/business/internal/http/market_offers.go",
-      "services/property-operations-service/internal/passport",
-      "services/professional-services-service/internal/usecases"
+      "services/marketplace-service/internal/market/deals.go",
+      "services/property-operations-service/origins/business/internal/http/market_desk.go"
     ],
     "api_or_event": [
-      "/api/v1/marketplace/acquisitions",
-      "/api/v1/marketplace/letters-of-intent",
-      "/api/v1/marketplace/purchase-offers"
+      "/api/v1/marketplace/joint-ventures"
     ],
-    "authorization": "The buyer or lessee; professionals within their mandate",
+    "authorization": "Any customer, where the company asks for a partner",
     "tests": [
-      "TestMarketCompanyRequestsKeepTheOffer",
-      "TestMarketplaceCustomerRentsFromACompany"
+      "TestMarketJointVentureNeedsACompanyThatAsks",
+      "TestCustomerCompanyLeaseRealProcess"
     ],
-    "result": "2 of 2 passed",
-    "status": "IMPLEMENTED_AND_VERIFIED",
-    "remaining": ""
+    "result": "1 of 2 passed",
+    "status": "INTERNAL_GAP_REMAINS",
+    "remaining": "TestMarketJointVentureNeedsACompanyThatAsks: not run"
   },
   {
     "id": "OM-16.01",
@@ -8952,13 +8953,12 @@
     ],
     "authorization": "The person themselves",
     "tests": [
-      "TestAccountRecovery",
-      "TestCustomerAccountLinks",
-      "TestAccountRecoveryIsGuarded"
+      "TestSigningOutEndsOneDeviceOrAll",
+      "TestANewDeviceIsAnnounced"
     ],
-    "result": "3 of 3 passed",
-    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
-    "remaining": "sessions end by themselves and from any device, answers to private pages are never cached, and contacts and identity numbers are masked; what a shared screen shows is decided by the app"
+    "result": "0 of 2 passed",
+    "status": "INTERNAL_GAP_REMAINS",
+    "remaining": "sessions end by themselves and from any device, answers to private pages are never cached, and contacts and identity numbers are masked; what a shared screen shows is decided by the app; TestSigningOutEndsOneDeviceOrAll: not run; TestANewDeviceIsAnnounced: not run"
   },
   {
     "id": "OM-26.06",

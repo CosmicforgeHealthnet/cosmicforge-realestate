@@ -1,5 +1,8 @@
 # Performance and resilience
 
+Measured on 31 December 2026. The retest of January 2027, with more operations and on a slower machine,
+where search missed its target, is in [35](35-PERFORMANCE-AND-RESILIENCE-RETEST.md).
+
 ## Measured
 
 `TestMarketplaceLoad`: one Marketplace process and one PostgreSQL 16 on a shared machine with

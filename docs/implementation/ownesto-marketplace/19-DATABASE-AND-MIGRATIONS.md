@@ -29,6 +29,7 @@ The Backend workflow applies all migrations to an empty database, and the migrat
 | `00014_customer_projects.sql` | `property_operations.works_permissions`, `property_operations.customer_projects`, `property_operations.customer_project_consents`, `property_operations.customer_project_people`, `property_operations.customer_project_units`, `property_operations.customer_project_works`, `property_operations.customer_project_schedules`, `property_operations.customer_project_milestones`, `property_operations.customer_project_files`, `property_operations.customer_project_changes`, `property_operations.customer_project_aftercare`, `property_operations.customer_project_events` | Building work that a Marketplace customer commissions. It needs no account here: the authority is a bought place whose title was cleared and whose right to build was confirmed, or the holder's permission to a tenant. |
 | `00015_customer_relations.sql` | `property_operations.customer_threads`, `property_operations.customer_thread_messages`, `property_operations.customer_calls`, `property_operations.place_reviews`, `property_operations.place_review_events` | What a customer and the holder of a place say to each other. A conversation belongs to one record of the customer and ends with it. |
 | `00016_customer_access.sql` | `property_operations.access_passes`, `property_operations.access_pass_events`, `property_operations.deal_files`, `property_operations.deal_file_reads`, `property_operations.remedies`, `property_operations.remedy_events`, `property_operations.financing_statuses` | How a customer gets into a place for one record of theirs. The holder of the place operates the locks; this is the permission, its limits and its history. It ends with the record, whatever the lock still accepts. |
+| `00017_occupancy_changes.sql` | `property_operations.occupancy_changes` | leaves, another one joins. The tenant asks, the holder of the place decides, and who joins agrees to the words of the addendum. The tenancy stays with whoever signed it. |
 
 ## `services/property-operations-service/origins/owner/migrations`
 
@@ -142,6 +143,7 @@ The states that the database itself allows in the new tables.
 | `property_operations.access_passes` | `state` | ISSUED, USED, COMPROMISED, REVOKED, ENDED |
 | `property_operations.remedies` | `state` | ASKED, OFFERED, ACCEPTED, REFUSED, DONE, CONFIRMED, ESCALATED, WITHDRAWN |
 | `property_operations.financing_statuses` | `status` | PENDING, MET, NOT_MET, NO_LONGER_SHARED |
+| `property_operations.occupancy_changes` | `state` | REQUESTED, APPROVED, REFUSED, WITHDRAWN, DECLINED, AGREED |
 | `customer_collections` | `state` | OPEN, DIVIDED, LEFT_TO_OWNER, ENDED |
 | `ended_collections` | `state` | VERIFIED_FAILURE, CANCELLED |
 | `ownesto_accounts` | `state` | ACTIVE, SUSPENDED, RETIRED |

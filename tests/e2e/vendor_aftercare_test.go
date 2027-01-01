@@ -347,7 +347,9 @@ func (a aftercare) installationStopped() {
 	id := a.request(a.owner, "POST", root, map[string]any{"workspace_id": a.workspace, "goods": map[string]any{"product_id": v.product, "product_version": 1, "variant_id": v.sku, "quantity": "2", "unit": "PIECE"}, "service_id": v.service, "service_version": 1, "name": "Pair with installation", "cancellation_terms": "Cancel together before payment."}, 201)["id"].(string)
 	a.request(a.owner, "POST", root+"/"+id+"/publish", map[string]int{"version": 1}, 200)
 	a.lists(buyerPrefix+"/combined/packages", id, a.buyer)
-	slot := a.request(a.owner, "POST", providerPrefix+"/artisan/services/"+v.service+"/slots", map[string]any{"version": 1, "starts_at": time.Now().UTC().Add(4 * time.Hour), "time_zone": "Africa/Lagos", "region": "NG-LA"}, 201)["id"]
+	// After earlier sales the next free hour of collection is some hours away;
+	// the visit follows it.
+	slot := a.request(a.owner, "POST", providerPrefix+"/artisan/services/"+v.service+"/slots", map[string]any{"version": 1, "starts_at": time.Now().UTC().Add(16 * time.Hour), "time_zone": "Africa/Lagos", "region": "NG-LA"}, 201)["id"]
 	made := a.request(a.buyer, "POST", buyerPrefix+"/combined/quotes", map[string]any{"package_id": id, "package_version": 1, "slot_id": slot, "property_type": "RESIDENTIAL"}, 201)
 	q := made["quote"].(map[string]any)
 	c := &solarPurchase{providerJourney: a.providerJourney, buyer: a.buyer, other: a.stranger, id: made["id"].(string), digest: q["digest"].(string), booking: q["visit"].(map[string]any)["booking_id"].(string), version: 2, amount: 253000}
@@ -374,7 +376,9 @@ func (a aftercare) takenOver(c *solarPurchase, kept, given, invitation string) {
 	a.stepUp()
 	a.next.stepUp()
 	version := a.request(a.owner, "GET", workspace, nil, 200)["version"]
-	closing := providerPrefix + "/privacy/requests/" + a.request(a.owner, "POST", workspace+"/closure-requests", map[string]any{"version": version, "detail": "Closing this shop"}, 202)["id"].(string)
+	request := a.request(a.owner, "POST", workspace+"/closure-requests", map[string]any{"version": version, "detail": "Closing this shop"}, 202)["id"].(string)
+	a.decideCase(a.openCase("PRIVACY_REQUEST", "provider-privacy:"+request), "APPROVED")
+	closing := providerPrefix + "/privacy/requests/" + request
 	eventually(t, 2*time.Minute, "the open commitments of the shop", func() bool { return a.request(a.owner, "GET", closing, nil, 200)["state"] == "BLOCKED" })
 	hand := func(warranty string) {
 		t.Helper()

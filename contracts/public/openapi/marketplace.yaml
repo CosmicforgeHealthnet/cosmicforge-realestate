@@ -8364,7 +8364,9 @@
                                 "type": "array"
                               },
                               "skills": {
-                                "items": {},
+                                "items": {
+                                  "type": "string"
+                                },
                                 "type": "array"
                               },
                               "trades": {
@@ -8374,10 +8376,6 @@
                                 "type": "array"
                               }
                             },
-                            "required": [
-                              "profile_id",
-                              "trades"
-                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -8439,9 +8437,6 @@
                           "type": "integer"
                         }
                       },
-                      "required": [
-                        "resend_after_seconds"
-                      ],
                       "type": "object"
                     }
                   },
@@ -9243,6 +9238,9 @@
                           "type": "integer"
                         }
                       },
+                      "required": [
+                        "resend_after_seconds"
+                      ],
                       "type": "object"
                     }
                   },
@@ -9693,6 +9691,43 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "current": {
+                                "type": "boolean"
+                              },
+                              "expires_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "last_refreshed_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "user_agent": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "created_at",
+                              "current",
+                              "last_refreshed_at"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -10767,11 +10802,6 @@
                               "type": "string"
                             }
                           },
-                          "required": [
-                            "experience_years",
-                            "hours",
-                            "team_size"
-                          ],
                           "type": "object"
                         },
                         "gallery_count": {
@@ -10809,15 +10839,6 @@
                           "type": "integer"
                         }
                       },
-                      "required": [
-                        "category_type_id",
-                        "gallery_count",
-                        "has_logo",
-                        "listing_version",
-                        "published_at",
-                        "review_count",
-                        "verified_until"
-                      ],
                       "type": "object"
                     }
                   },
@@ -11016,6 +11037,12 @@
                         "items": {
                           "items": {
                             "properties": {
+                              "allow_warranty_handover": {
+                                "type": "boolean"
+                              },
+                              "allow_warranty_transfer": {
+                                "type": "boolean"
+                              },
                               "brand": {
                                 "type": "string"
                               },
@@ -11098,8 +11125,7 @@
                                     }
                                   },
                                   "required": [
-                                    "in_stock",
-                                    "price_minor"
+                                    "in_stock"
                                   ],
                                   "type": "object"
                                 },
@@ -11409,8 +11435,7 @@
                               }
                             },
                             "required": [
-                              "in_stock",
-                              "price_minor"
+                              "in_stock"
                             ],
                             "type": "object"
                           },
@@ -12531,10 +12556,6 @@
                           "type": "object"
                         }
                       },
-                      "required": [
-                        "review_count",
-                        "scores"
-                      ],
                       "type": "object"
                     }
                   },
@@ -12626,11 +12647,6 @@
                                     "type": "integer"
                                   }
                                 },
-                                "required": [
-                                  "dates",
-                                  "sla",
-                                  "total_minor"
-                                ],
                                 "type": "object"
                               },
                               "starts_at": {
@@ -12817,9 +12833,7 @@
                               "gallery_count",
                               "has_logo",
                               "listing_version",
-                              "published_at",
-                              "review_count",
-                              "verified_until"
+                              "review_count"
                             ],
                             "type": "object"
                           },
@@ -13070,9 +13084,7 @@
                         "gallery_count",
                         "has_logo",
                         "listing_version",
-                        "published_at",
-                        "review_count",
-                        "verified_until"
+                        "review_count"
                       ],
                       "type": "object"
                     }
@@ -13134,9 +13146,6 @@
                           "type": "string"
                         }
                       },
-                      "required": [
-                        "url"
-                      ],
                       "type": "object"
                     }
                   },
@@ -14220,7 +14229,10 @@
                               "type": "boolean"
                             },
                             "quality_tasks": {
-                              "items": {},
+                              "items": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
                               "type": "array"
                             },
                             "review": {
@@ -14289,29 +14301,12 @@
                                   "type": "integer"
                                 }
                               },
-                              "required": [
-                                "content_digest",
-                                "content_excerpt",
-                                "content_reference",
-                                "external_review_id",
-                                "legal_hold",
-                                "rating_bps",
-                                "rating_scale",
-                                "rating_value",
-                                "response_state"
-                              ],
                               "type": "object"
                             },
                             "signals": {
                               "type": "integer"
                             }
                           },
-                          "required": [
-                            "duplicate",
-                            "quality_tasks",
-                            "review",
-                            "signals"
-                          ],
                           "type": "object"
                         },
                         "checkout_id": {
@@ -14326,9 +14321,6 @@
                           "type": "string"
                         }
                       },
-                      "required": [
-                        "business"
-                      ],
                       "type": "object"
                     }
                   },
@@ -14453,13 +14445,8 @@
                               "type": "string"
                             },
                             "component_categories": {
-                              "properties": {
-                                "01a2d1ba-323e-716d-b050-1965dabb84fa": {
-                                  "type": "string"
-                                },
-                                "labour-01a2d1bb-9440-7339-b303-b3e6197d8115": {
-                                  "type": "string"
-                                }
+                              "additionalProperties": {
+                                "type": "string"
                               },
                               "type": "object"
                             },
@@ -14483,6 +14470,12 @@
                             "lines": {
                               "items": {
                                 "properties": {
+                                  "allow_warranty_handover": {
+                                    "type": "boolean"
+                                  },
+                                  "allow_warranty_transfer": {
+                                    "type": "boolean"
+                                  },
                                   "delivery_terms": {
                                     "type": "string"
                                   },
@@ -14804,6 +14797,11 @@
                               "type": "integer"
                             }
                           },
+                          "required": [
+                            "labour_minor",
+                            "service_fee_minor",
+                            "tax_minor"
+                          ],
                           "type": "object"
                         },
                         "lines": {
@@ -14823,6 +14821,11 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "goods_minor",
+                              "seller_fee_minor",
+                              "tax_minor"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -14877,6 +14880,9 @@
                               "type": "string"
                             }
                           },
+                          "required": [
+                            "groups"
+                          ],
                           "type": "object"
                         },
                         "policy": {
@@ -14994,6 +15000,13 @@
                               "type": "string"
                             }
                           },
+                          "required": [
+                            "contract_type",
+                            "policy_id",
+                            "product",
+                            "requires_custody",
+                            "schedules"
+                          ],
                           "type": "object"
                         },
                         "quote_digest": {
@@ -15003,6 +15016,11 @@
                           "type": "integer"
                         }
                       },
+                      "required": [
+                        "lines",
+                        "pickup",
+                        "policy"
+                      ],
                       "type": "object"
                     }
                   },
@@ -15135,20 +15153,9 @@
                               "type": "string"
                             },
                             "component_categories": {
-                              "properties": {
-                                "01a2d1ba-323e-716d-b050-1965dabb84fa": {
-                                  "type": "string"
-                                },
-                                "labour-01a2d1bb-9440-7339-b303-b3e6197d8115": {
-                                  "type": "string"
-                                },
-                                "labour-01a2d1bb-97be-7262-aefb-0ce8ff4f3963": {
-                                  "type": "string"
-                                }
+                              "additionalProperties": {
+                                "type": "string"
                               },
-                              "required": [
-                                "01a2d1ba-323e-716d-b050-1965dabb84fa"
-                              ],
                               "type": "object"
                             },
                             "currency": {
@@ -15171,6 +15178,12 @@
                             "lines": {
                               "items": {
                                 "properties": {
+                                  "allow_warranty_handover": {
+                                    "type": "boolean"
+                                  },
+                                  "allow_warranty_transfer": {
+                                    "type": "boolean"
+                                  },
                                   "delivery_terms": {
                                     "type": "string"
                                   },
@@ -15496,7 +15509,167 @@
                     "data": {
                       "properties": {
                         "items": {
-                          "items": {},
+                          "items": {
+                            "properties": {
+                              "cancellation_terms": {
+                                "type": "string"
+                              },
+                              "dependency": {
+                                "type": "string"
+                              },
+                              "goods": {
+                                "properties": {
+                                  "allow_warranty_handover": {
+                                    "type": "boolean"
+                                  },
+                                  "allow_warranty_transfer": {
+                                    "type": "boolean"
+                                  },
+                                  "delivery_terms": {
+                                    "type": "string"
+                                  },
+                                  "pricing_mode": {
+                                    "type": "string"
+                                  },
+                                  "product_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "product_version": {
+                                    "type": "integer"
+                                  },
+                                  "quantity": {
+                                    "type": "string"
+                                  },
+                                  "return_terms": {
+                                    "type": "string"
+                                  },
+                                  "return_window_days": {
+                                    "type": "integer"
+                                  },
+                                  "subtotal_minor": {
+                                    "type": "integer"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "unit": {
+                                    "type": "string"
+                                  },
+                                  "variant_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "variant_label": {
+                                    "type": "string"
+                                  },
+                                  "warranty_days": {
+                                    "type": "integer"
+                                  },
+                                  "warranty_issuer": {
+                                    "type": "string"
+                                  },
+                                  "warranty_terms": {
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "service": {
+                                "properties": {
+                                  "assessment_required": {
+                                    "type": "boolean"
+                                  },
+                                  "booking_conditions": {
+                                    "type": "string"
+                                  },
+                                  "capacity": {
+                                    "type": "integer"
+                                  },
+                                  "category_key": {
+                                    "type": "string"
+                                  },
+                                  "crew_size": {
+                                    "type": "integer"
+                                  },
+                                  "currency": {
+                                    "type": "string"
+                                  },
+                                  "duration_minutes": {
+                                    "type": "integer"
+                                  },
+                                  "exclusions": {
+                                    "type": "string"
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "materials": {
+                                    "type": "string"
+                                  },
+                                  "materials_included": {
+                                    "type": "boolean"
+                                  },
+                                  "mode": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "price_model": {
+                                    "type": "string"
+                                  },
+                                  "property_type": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "rate_minor": {
+                                    "type": "integer"
+                                  },
+                                  "schema_version": {
+                                    "type": "integer"
+                                  },
+                                  "scope": {
+                                    "type": "string"
+                                  },
+                                  "service_areas": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "service_type_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "version": {
+                                    "type": "integer"
+                                  },
+                                  "warranty_days": {
+                                    "type": "integer"
+                                  },
+                                  "warranty_terms": {
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
                           "type": "array"
                         },
                         "next_before": {}
@@ -15593,23 +15766,9 @@
                               "type": "string"
                             },
                             "component_categories": {
-                              "properties": {
-                                "01a2d1ba-323e-716d-b050-1965dabb84fa": {
-                                  "type": "string"
-                                },
-                                "labour-01a2d1bb-9440-7339-b303-b3e6197d8115": {
-                                  "type": "string"
-                                },
-                                "labour-01a2d1bb-954b-731b-83f0-3e38afc3e961": {
-                                  "type": "string"
-                                },
-                                "labour-01a2d1bb-97be-7262-aefb-0ce8ff4f3963": {
-                                  "type": "string"
-                                }
+                              "additionalProperties": {
+                                "type": "string"
                               },
-                              "required": [
-                                "01a2d1ba-323e-716d-b050-1965dabb84fa"
-                              ],
                               "type": "object"
                             },
                             "currency": {
@@ -15632,6 +15791,12 @@
                             "lines": {
                               "items": {
                                 "properties": {
+                                  "allow_warranty_handover": {
+                                    "type": "boolean"
+                                  },
+                                  "allow_warranty_transfer": {
+                                    "type": "boolean"
+                                  },
                                   "delivery_terms": {
                                     "type": "string"
                                   },
@@ -16087,6 +16252,26 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "amount_minor": {
+                          "type": "integer"
+                        },
+                        "booking_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "checkout_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "return_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -17066,6 +17251,12 @@
                             "lines": {
                               "items": {
                                 "properties": {
+                                  "allow_warranty_handover": {
+                                    "type": "boolean"
+                                  },
+                                  "allow_warranty_transfer": {
+                                    "type": "boolean"
+                                  },
                                   "delivery_terms": {
                                     "type": "string"
                                   },
@@ -17841,6 +18032,12 @@
                             "lines": {
                               "items": {
                                 "properties": {
+                                  "allow_warranty_handover": {
+                                    "type": "boolean"
+                                  },
+                                  "allow_warranty_transfer": {
+                                    "type": "boolean"
+                                  },
                                   "delivery_terms": {
                                     "type": "string"
                                   },
@@ -18561,6 +18758,12 @@
                             "lines": {
                               "items": {
                                 "properties": {
+                                  "allow_warranty_handover": {
+                                    "type": "boolean"
+                                  },
+                                  "allow_warranty_transfer": {
+                                    "type": "boolean"
+                                  },
                                   "delivery_terms": {
                                     "type": "string"
                                   },
@@ -18883,6 +19086,35 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "amount_minor": {
+                          "type": "integer"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "line_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "order_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "refunded_minor": {
+                          "type": "integer"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -19243,6 +19475,12 @@
                                     },
                                     "product": {
                                       "properties": {
+                                        "allow_warranty_handover": {
+                                          "type": "boolean"
+                                        },
+                                        "allow_warranty_transfer": {
+                                          "type": "boolean"
+                                        },
                                         "delivery_terms": {
                                           "type": "string"
                                         },
@@ -19481,6 +19719,12 @@
                                     },
                                     "product": {
                                       "properties": {
+                                        "allow_warranty_handover": {
+                                          "type": "boolean"
+                                        },
+                                        "allow_warranty_transfer": {
+                                          "type": "boolean"
+                                        },
                                         "delivery_terms": {
                                           "type": "string"
                                         },
@@ -20375,6 +20619,12 @@
                             "lines": {
                               "items": {
                                 "properties": {
+                                  "allow_warranty_handover": {
+                                    "type": "boolean"
+                                  },
+                                  "allow_warranty_transfer": {
+                                    "type": "boolean"
+                                  },
                                   "delivery_terms": {
                                     "type": "string"
                                   },
@@ -21100,9 +21350,6 @@
                           "type": "string"
                         }
                       },
-                      "required": [
-                        "shipment_id"
-                      ],
                       "type": "object"
                     }
                   },
@@ -21223,6 +21470,11 @@
                               "type": "integer"
                             }
                           },
+                          "required": [
+                            "labour_minor",
+                            "service_fee_minor",
+                            "tax_minor"
+                          ],
                           "type": "object"
                         },
                         "lines": {
@@ -21498,6 +21750,25 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "decision": {
+                          "type": "string"
+                        },
+                        "extension_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "terms_digest": {
+                          "type": "string"
+                        },
+                        "warranty_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "extension_id"
+                      ],
                       "type": "object"
                     }
                   },
@@ -21599,6 +21870,22 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "accept": {
+                          "type": "boolean"
+                        },
+                        "handover_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "terms_digest": {
+                          "type": "string"
+                        },
+                        "warranty_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -21698,6 +21985,33 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "expires_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "invitation_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "recipient_account_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "terms_digest": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        },
+                        "warranty_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "recipient_account_id"
+                      ],
                       "type": "object"
                     }
                   },
@@ -21985,6 +22299,37 @@
                           "format": "uuid",
                           "type": "string"
                         },
+                        "provider_display": {
+                          "properties": {
+                            "contact_preference": {
+                              "type": "string"
+                            },
+                            "languages": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "logo_position": {
+                              "type": "integer"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "profile_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "logo_position",
+                            "profile_id"
+                          ],
+                          "type": "object"
+                        },
                         "resource_id": {
                           "format": "uuid",
                           "type": "string"
@@ -22057,6 +22402,22 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "consent_version": {
+                          "type": "integer"
+                        },
+                        "grant_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "consent_version"
+                      ],
                       "type": "object"
                     }
                   },
@@ -25118,7 +25479,53 @@
                     "data": {
                       "properties": {
                         "items": {
-                          "items": {},
+                          "items": {
+                            "properties": {
+                              "custom": {
+                                "type": "boolean"
+                              },
+                              "delayed_at": {},
+                              "due_at": {},
+                              "finish": {},
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "pending_variation": {},
+                              "product_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "product_version": {
+                                "type": "integer"
+                              },
+                              "quantity": {
+                                "type": "string"
+                              },
+                              "sample_reference": {},
+                              "sku_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "specification_digest": {},
+                              "state": {
+                                "type": "string"
+                              },
+                              "steps_done": {},
+                              "steps_total": {},
+                              "unit": {
+                                "type": "string"
+                              },
+                              "updated_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
                           "type": "array"
                         },
                         "next_before": {}
@@ -26195,6 +26602,21 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "digest": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -26282,6 +26704,21 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "digest": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -26369,6 +26806,21 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "digest": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -26460,6 +26912,21 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "digest": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -26955,6 +27422,21 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "digest": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -27351,6 +27833,21 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "digest": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -27438,6 +27935,21 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "digest": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -27701,7 +28213,58 @@
                     "data": {
                       "properties": {
                         "items": {
-                          "items": {},
+                          "items": {
+                            "properties": {
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "inspected_until": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "operator_required": {
+                                "type": "boolean"
+                              },
+                              "product_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "region": {
+                                "type": "string"
+                              },
+                              "terms": {
+                                "properties": {
+                                  "collection_terms": {
+                                    "type": "string"
+                                  },
+                                  "currency": {
+                                    "type": "string"
+                                  },
+                                  "deposit_minor": {
+                                    "type": "integer"
+                                  },
+                                  "maximum_units": {
+                                    "type": "integer"
+                                  },
+                                  "minimum_units": {
+                                    "type": "integer"
+                                  },
+                                  "rate_minor": {
+                                    "type": "integer"
+                                  },
+                                  "rate_unit": {
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
                           "type": "array"
                         },
                         "next_before": {}
@@ -28017,7 +28580,54 @@
                     "data": {
                       "properties": {
                         "items": {
-                          "items": {},
+                          "items": {
+                            "properties": {
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "interval_days": {
+                                "type": "integer"
+                              },
+                              "line": {
+                                "properties": {
+                                  "product_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "product_version": {
+                                    "type": "integer"
+                                  },
+                                  "quantity": {
+                                    "type": "string"
+                                  },
+                                  "unit": {
+                                    "type": "string"
+                                  },
+                                  "variant_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "model": {
+                                "type": "string"
+                              },
+                              "occurrences": {
+                                "type": "integer"
+                              },
+                              "starts_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
                           "type": "array"
                         }
                       },
@@ -28064,6 +28674,53 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "interval_days": {
+                          "type": "integer"
+                        },
+                        "line": {
+                          "properties": {
+                            "product_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "product_version": {
+                              "type": "integer"
+                            },
+                            "quantity": {
+                              "type": "string"
+                            },
+                            "unit": {
+                              "type": "string"
+                            },
+                            "variant_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "model": {
+                          "type": "string"
+                        },
+                        "occurrences": {
+                          "type": "integer"
+                        },
+                        "starts_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "substitution": {
+                          "type": "boolean"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -28190,6 +28847,124 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "interval_days": {
+                          "type": "integer"
+                        },
+                        "line": {
+                          "properties": {
+                            "product_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "product_version": {
+                              "type": "integer"
+                            },
+                            "quantity": {
+                              "type": "string"
+                            },
+                            "unit": {
+                              "type": "string"
+                            },
+                            "variant_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "model": {
+                          "type": "string"
+                        },
+                        "occurrences": {
+                          "type": "integer"
+                        },
+                        "offer": {
+                          "properties": {
+                            "expires_at": {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            "goods_ceiling_minor": {
+                              "type": "integer"
+                            },
+                            "line": {
+                              "properties": {
+                                "product_id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                "product_version": {
+                                  "type": "integer"
+                                },
+                                "quantity": {
+                                  "type": "string"
+                                },
+                                "unit": {
+                                  "type": "string"
+                                },
+                                "variant_id": {
+                                  "format": "uuid",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "goods_ceiling_minor"
+                          ],
+                          "type": "object"
+                        },
+                        "releases": {
+                          "items": {
+                            "properties": {
+                              "checkout_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "ends_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "occurrence": {
+                                "type": "integer"
+                              },
+                              "starts_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "starts_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "substitution": {
+                          "type": "boolean"
+                        },
+                        "terms_digest": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "interval_days",
+                        "occurrences",
+                        "substitution"
+                      ],
                       "type": "object"
                     }
                   },
@@ -28246,6 +29021,47 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "checkout_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "line": {
+                          "properties": {
+                            "product_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "product_version": {
+                              "type": "integer"
+                            },
+                            "quantity": {
+                              "type": "string"
+                            },
+                            "unit": {
+                              "type": "string"
+                            },
+                            "variant_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "occurrence": {
+                          "type": "integer"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "terms_digest": {
+                          "type": "string"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -35842,6 +36658,12 @@
                         "items": {
                           "items": {
                             "properties": {
+                              "amenities": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
                               "availability_observed_at": {
                                 "format": "date-time",
                                 "type": "string"
@@ -35855,6 +36677,9 @@
                               "currency": {
                                 "type": "string"
                               },
+                              "from_nightly_minor": {
+                                "type": "integer"
+                              },
                               "listing_id": {
                                 "format": "uuid",
                                 "type": "string"
@@ -35863,6 +36688,14 @@
                                 "type": "string"
                               },
                               "pricing_version_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "product_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "property_id": {
                                 "format": "uuid",
                                 "type": "string"
                               },
@@ -35882,6 +36715,10 @@
                                 "type": "string"
                               }
                             },
+                            "required": [
+                              "availability_observed_at",
+                              "price_authority"
+                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -36570,7 +37407,9 @@
                                 "type": "string"
                               },
                               "specialisations": {
-                                "items": {},
+                                "items": {
+                                  "type": "string"
+                                },
                                 "type": "array"
                               }
                             },
@@ -36696,7 +37535,9 @@
                               "type": "string"
                             },
                             "specialisations": {
-                              "items": {},
+                              "items": {
+                                "type": "string"
+                              },
                               "type": "array"
                             }
                           },
@@ -41759,9 +42600,6 @@
                           "type": "string"
                         }
                       },
-                      "required": [
-                        "shipment_id"
-                      ],
                       "type": "object"
                     }
                   },
@@ -42735,9 +43573,18 @@
                                         "type": "string"
                                       }
                                     },
+                                    "required": [
+                                      "bps",
+                                      "rounding"
+                                    ],
                                     "type": "object"
                                   }
                                 },
+                                "required": [
+                                  "base",
+                                  "bearer",
+                                  "component"
+                                ],
                                 "type": "object"
                               },
                               "type": "array"
@@ -42763,9 +43610,18 @@
                                         "type": "string"
                                       }
                                     },
+                                    "required": [
+                                      "bps",
+                                      "rounding"
+                                    ],
                                     "type": "object"
                                   }
                                 },
+                                "required": [
+                                  "base",
+                                  "bearer",
+                                  "component"
+                                ],
                                 "type": "object"
                               },
                               "type": "array"
@@ -42806,6 +43662,13 @@
                               "type": "string"
                             }
                           },
+                          "required": [
+                            "contract_type",
+                            "policy_id",
+                            "product",
+                            "requires_custody",
+                            "schedules"
+                          ],
                           "type": "object"
                         },
                         "sale": {
@@ -42857,6 +43720,9 @@
                                         "type": "integer"
                                       }
                                     },
+                                    "required": [
+                                      "backorder"
+                                    ],
                                     "type": "object"
                                   },
                                   "title": {
@@ -42882,6 +43748,11 @@
                                     "type": "string"
                                   }
                                 },
+                                "required": [
+                                  "pricing_mode",
+                                  "subtotal_minor",
+                                  "variant_label"
+                                ],
                                 "type": "object"
                               },
                               "type": "array"
@@ -42895,12 +43766,24 @@
                               "type": "string"
                             }
                           },
+                          "required": [
+                            "goods_minor",
+                            "lines",
+                            "payment_id"
+                          ],
                           "type": "object"
                         },
                         "terms_digest": {
                           "type": "string"
                         }
                       },
+                      "required": [
+                        "authorize",
+                        "components",
+                        "payment_id",
+                        "policy",
+                        "sale"
+                      ],
                       "type": "object"
                     }
                   },
@@ -43070,6 +43953,31 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "amount_minor": {
+                          "type": "integer"
+                        },
+                        "checkout_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "intent_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "payment_state": {
+                          "type": "string"
+                        },
+                        "receipt_number": {
+                          "type": "integer"
+                        },
+                        "state": {
+                          "type": "string"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -43954,6 +44862,213 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "access": {
+                          "type": "string"
+                        },
+                        "claims": {
+                          "items": {
+                            "properties": {
+                              "batch": {
+                                "type": "string"
+                              },
+                              "decision": {
+                                "type": "string"
+                              },
+                              "diagnosis": {
+                                "type": "string"
+                              },
+                              "history": {
+                                "items": {
+                                  "properties": {
+                                    "at": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "detail": {
+                                      "type": "string"
+                                    },
+                                    "state": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "at"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "issue": {
+                                "type": "string"
+                              },
+                              "remedy": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "submitted_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "visits": {
+                                "items": {
+                                  "properties": {
+                                    "claim_version": {
+                                      "type": "integer"
+                                    },
+                                    "ends_at": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "id": {
+                                      "format": "uuid",
+                                      "type": "string"
+                                    },
+                                    "purpose": {
+                                      "type": "string"
+                                    },
+                                    "starts_at": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "state": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "ends_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "expires_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "extensions": {
+                          "items": {
+                            "properties": {
+                              "expires_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "issuer": {
+                                "type": "string"
+                              },
+                              "new_end": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "prior_end": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "scope": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "terms_digest": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "issuer",
+                              "new_end",
+                              "prior_end"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "handover": {
+                          "properties": {
+                            "handover_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "servicing_name": {
+                              "type": "string"
+                            },
+                            "terms_digest": {
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "invitation_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "issuer": {
+                          "type": "string"
+                        },
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "batch": {
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "original_ends_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "starts_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "terms": {
+                          "type": "string"
+                        },
+                        "terms_digest": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "issuer"
+                      ],
                       "type": "object"
                     }
                   },
@@ -44010,6 +45125,19 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "warranty_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -44153,6 +45281,22 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "accept": {
+                          "type": "boolean"
+                        },
+                        "handover_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "terms_digest": {
+                          "type": "string"
+                        },
+                        "warranty_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -44257,6 +45401,18 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "decision": {
+                          "type": "string"
+                        },
+                        "invitation_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "terms_digest": {
+                          "type": "string"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -44354,6 +45510,22 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "claim_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "claim_version": {
+                          "type": "integer"
+                        },
+                        "decision": {
+                          "type": "string"
+                        },
+                        "visit_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -96647,15 +97819,6 @@
                               "type": "integer"
                             }
                           },
-                          "required": [
-                            "collection_terms",
-                            "maximum_units",
-                            "minimum_units",
-                            "rate_minor",
-                            "rate_unit",
-                            "rent_minor",
-                            "rental_id"
-                          ],
                           "type": "object"
                         },
                         "usage_minutes": {
@@ -96665,9 +97828,6 @@
                           "type": "integer"
                         }
                       },
-                      "required": [
-                        "earnings_ready"
-                      ],
                       "type": "object"
                     }
                   },
@@ -97044,15 +98204,6 @@
                               "type": "integer"
                             }
                           },
-                          "required": [
-                            "collection_terms",
-                            "maximum_units",
-                            "minimum_units",
-                            "rate_minor",
-                            "rate_unit",
-                            "rent_minor",
-                            "rental_id"
-                          ],
                           "type": "object"
                         },
                         "usage_minutes": {
@@ -97062,9 +98213,6 @@
                           "type": "integer"
                         }
                       },
-                      "required": [
-                        "earnings_ready"
-                      ],
                       "type": "object"
                     }
                   },
@@ -98338,15 +99486,6 @@
                               "type": "integer"
                             }
                           },
-                          "required": [
-                            "collection_terms",
-                            "maximum_units",
-                            "minimum_units",
-                            "rate_minor",
-                            "rate_unit",
-                            "rent_minor",
-                            "rental_id"
-                          ],
                           "type": "object"
                         },
                         "usage_minutes": {
@@ -98356,9 +99495,6 @@
                           "type": "integer"
                         }
                       },
-                      "required": [
-                        "earnings_ready"
-                      ],
                       "type": "object"
                     }
                   },
@@ -98978,10 +100114,6 @@
                           "type": "string"
                         }
                       },
-                      "required": [
-                        "issue_ref",
-                        "submission_status"
-                      ],
                       "type": "object"
                     }
                   },
@@ -99644,7 +100776,63 @@
                     "data": {
                       "properties": {
                         "items": {
-                          "items": {},
+                          "items": {
+                            "properties": {
+                              "appealed": {
+                                "type": "boolean"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "detail": {
+                                "type": "string"
+                              },
+                              "dimensions": {
+                                "properties": {
+                                  "quality": {
+                                    "type": "integer"
+                                  },
+                                  "safety": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "type": "object"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "listing_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "parent_id": {
+                                "format": "uuid",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "role": {
+                                "type": "string"
+                              },
+                              "signal": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "appealed",
+                              "created_at"
+                            ],
+                            "type": "object"
+                          },
                           "type": "array"
                         },
                         "next_before": {}
@@ -99819,6 +101007,18 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -101520,7 +102720,25 @@
                     "data": {
                       "properties": {
                         "items": {
-                          "items": {},
+                          "items": {
+                            "properties": {
+                              "restricted_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "source_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "source_kind": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          },
                           "type": "array"
                         },
                         "next_before": {}
@@ -101581,6 +102799,18 @@
                   "type": "object",
                   "properties": {
                     "data": {
+                      "properties": {
+                        "id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        }
+                      },
                       "type": "object"
                     }
                   },
@@ -103468,7 +104698,32 @@
                     "data": {
                       "properties": {
                         "items": {
-                          "items": {},
+                          "items": {
+                            "properties": {
+                              "booking_id": {
+                                "format": "uuid",
+                                "type": "string"
+                              },
+                              "created_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "expires_at": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "created_at"
+                            ],
+                            "type": "object"
+                          },
                           "type": "array"
                         }
                       },
@@ -108803,16 +110058,9 @@
                                               "type": "boolean"
                                             }
                                           },
-                                          "required": [
-                                            "callout_minor",
-                                            "safe_for_visit"
-                                          ],
                                           "type": "object"
                                         }
                                       },
-                                      "required": [
-                                        "access_requirements"
-                                      ],
                                       "type": "object"
                                     },
                                     "digest": {
@@ -108885,13 +110133,6 @@
                                       "type": "string"
                                     }
                                   },
-                                  "required": [
-                                    "demand",
-                                    "lines",
-                                    "revision",
-                                    "time_zone",
-                                    "total_minor"
-                                  ],
                                   "type": "object"
                                 },
                                 "type": "array"
@@ -109851,13 +111092,6 @@
                                   "type": "boolean"
                                 }
                               },
-                              "required": [
-                                "assessment_mode",
-                                "file_count",
-                                "responsible_payer",
-                                "safe_for_visit",
-                                "serial_supplied"
-                              ],
                               "type": "object"
                             },
                             "urgent": {
@@ -109872,10 +111106,6 @@
                                   "type": "boolean"
                                 }
                               },
-                              "required": [
-                                "callout_minor",
-                                "safe_for_visit"
-                              ],
                               "type": "object"
                             }
                           },
@@ -109916,11 +111146,6 @@
                               "type": "string"
                             }
                           },
-                          "required": [
-                            "callout_minor",
-                            "respond_by",
-                            "safety_stop"
-                          ],
                           "type": "object"
                         },
                         "id": {
@@ -110016,10 +111241,6 @@
                                         "type": "boolean"
                                       }
                                     },
-                                    "required": [
-                                      "callout_minor",
-                                      "safe_for_visit"
-                                    ],
                                     "type": "object"
                                   }
                                 },
@@ -110272,19 +111493,9 @@
                                   "type": "boolean"
                                 }
                               },
-                              "required": [
-                                "assessment_mode",
-                                "file_count",
-                                "responsible_payer",
-                                "safe_for_visit",
-                                "serial_supplied"
-                              ],
                               "type": "object"
                             }
                           },
-                          "required": [
-                            "access_requirements"
-                          ],
                           "type": "object"
                         },
                         "id": {
@@ -110301,9 +111512,6 @@
                           "type": "integer"
                         }
                       },
-                      "required": [
-                        "demand"
-                      ],
                       "type": "object"
                     }
                   },
@@ -110521,10 +111729,6 @@
                           "type": "integer"
                         }
                       },
-                      "required": [
-                        "author_role",
-                        "created_at"
-                      ],
                       "type": "object"
                     }
                   },
@@ -110716,9 +111920,6 @@
                                       "type": "integer"
                                     }
                                   },
-                                  "required": [
-                                    "issue"
-                                  ],
                                   "type": "object"
                                 },
                                 "type": "array"
@@ -110776,17 +111977,6 @@
                                 "type": "integer"
                               }
                             },
-                            "required": [
-                              "claim_count",
-                              "claim_eligible",
-                              "incoming",
-                              "issuer",
-                              "offered_until",
-                              "recurrent",
-                              "response_hours",
-                              "transfer_pending",
-                              "transferable"
-                            ],
                             "type": "object"
                           },
                           "type": "array"
@@ -111065,29 +112255,12 @@
                               "type": "string"
                             }
                           },
-                          "required": [
-                            "assessment_required",
-                            "booking_conditions",
-                            "materials_included",
-                            "price_model",
-                            "rate_minor",
-                            "schema_version",
-                            "service_areas",
-                            "service_type_id"
-                          ],
                           "type": "object"
                         },
                         "unit": {
                           "type": "string"
                         }
                       },
-                      "required": [
-                        "approval_required",
-                        "basis",
-                        "binding",
-                        "quantity_thousandths",
-                        "quote_required"
-                      ],
                       "type": "object"
                     }
                   },

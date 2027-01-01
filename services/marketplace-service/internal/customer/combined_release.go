@@ -260,7 +260,7 @@ func (s *svc) installationReview(w http.ResponseWriter, r *http.Request) {
 		if terms.Policy.Key != "MIXED_GOODS_SERVICES" || terms.QuoteDigest != c.Quote.Digest || l == nil || l.Booking != input.Booking || l.Amount+l.Tax != input.Amount {
 			return checkoutChanged()
 		}
-		if e = s.deps.Artisans.Do(ctx, httpx.Request{Method: "POST", Path: mixedBase + "transactions/" + id.String() + "/installation-review", Body: input, IdempotencyKey: "installation-review-" + id.String()}, &reply); e != nil {
+		if e = s.settle(ctx, httpx.Request{Method: "POST", Path: mixedBase + "transactions/" + id.String() + "/installation-review", Body: input, IdempotencyKey: "installation-review-" + id.String()}, &reply); e != nil {
 			return httpx.ToAppError(e)
 		}
 		d := reply.Data

@@ -288,6 +288,7 @@ def main():
                     expected = expected.replace(old, new)
             if name in {
                 "internal/http/operational_domains_hooks.go",
+                "internal/http/inventory_changes.go",
                 "internal/http/commercial_manager_records.go",
                 "internal/http/commercial_manager_commands.go",
                 "internal/http/commercial_manager_letting.go",

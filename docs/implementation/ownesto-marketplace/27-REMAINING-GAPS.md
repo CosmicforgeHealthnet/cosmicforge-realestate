@@ -6,7 +6,12 @@
 
 Work that we could do ourselves and that is not done or not proved.
 
-None.
+| ID | Requirement | What remains |
+| --- | --- | --- |
+| 02.20 | Trusted-device list, active-session list, remote logout and suspicious-login alerts. | TestSigningOutEndsOneDeviceOrAll: not run; TestANewDeviceIsAnnounced: not run; TestCustomerDailyLifeRealProcess: not run |
+| 12.05 | Replacement roommate request, owner approval, addendum and responsibility transfer. | TestRoommateIsReplacedWithTheHoldersApproval: not run; TestMarketRoommateComesFromTheTenantsGroup: not run |
+| 15.07 | Joint-venture expression of interest where the owner enables it. | TestMarketJointVentureNeedsACompanyThatAsks: not run |
+| 26.05 | Shared-device privacy controls, automatic logout and sensitive-information masking. | sessions end by themselves and from any device, answers to private pages are never cached, and contacts and identity numbers are masked; what a shared screen shows is decided by the app; TestSigningOutEndsOneDeviceOrAll: not run; TestANewDeviceIsAnnounced: not run |
 
 ## Waiting for an account or key
 

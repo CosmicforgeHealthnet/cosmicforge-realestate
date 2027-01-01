@@ -28,13 +28,20 @@ func TestMarketplaceLoad(t *testing.T) {
 	m := newMarket(t)
 	ctx := context.Background()
 	m.ownerSays("PUBLISHED", home(ids.New(), 1, 200_000_000))
-	if _, err := m.RT.Pool.Exec(ctx, `INSERT INTO market_properties(id,source,listing_id,property_id,version,occurred_at,state,journey,deal,category,property_type,title,description,city,state_region,country_code,area_label,latitude,longitude,
+	var one ids.ID
+	if err := m.RT.Pool.QueryRow(ctx, `SELECT id FROM market_properties`).Scan(&one); err != nil {
+		t.Fatal(err)
+	}
+	// In parts, as the connection ends a statement that takes too long.
+	for first := 1; first <= places; first += 10_000 {
+		if _, err := m.RT.Pool.Exec(ctx, `INSERT INTO market_properties(id,source,listing_id,property_id,version,occurred_at,state,journey,deal,category,property_type,title,description,city,state_region,country_code,area_label,latitude,longitude,
  bedrooms,bathrooms,floor_area_sqm,currency,price_minor,price_period,monthly_minor,upfront_minor,price_sqm_minor,features,furnishing,pets_allowed,parking_spaces,min_term_months,availability,confirmed_at,verified,verified_at,verified_until,verification_level,published_at,detail)
 SELECT overlay(gen_random_uuid()::text placing '7' from 15 for 1)::uuid,source,gen_random_uuid(),gen_random_uuid(),1,occurred_at,'LIVE',(ARRAY['RENT','RENT','BUY'])[1+n%3],(ARRAY['RENT','RENT','SALE'])[1+n%3],category,property_type,
  (ARRAY['Bright','Quiet','Large','Small','Modern'])[1+n%5]||' home '||n,description,(ARRAY['Ibadan','Lagos','Abuja','Enugu','Kano','Jos','Benin','Uyo'])[1+n%8],state_region,country_code,(ARRAY['Bodija','Lekki','Wuse','Yaba'])[1+n%4],4+(n%900)/100.0,3+(n%1100)/100.0,
  1+n%5,1+n%4,40+n%200,currency,(500000+n%5000*1000)*100::bigint,price_period,(50000+n%5000*90)*100::bigint,(600000+n%5000*1100)*100::bigint,(10000+n%700)*100::bigint,CASE WHEN n%2=0 THEN features ELSE '{borehole}' END,(ARRAY['FURNISHED','UNFURNISHED'])[1+n%2],n%2=0,n%4,12,availability,
- now()-n%500*interval '1 hour',verified,verified_at,now()+interval '1 year',verification_level,now()-n*interval '1 minute',detail FROM market_properties,generate_series(1,$1::int) n`, places); err != nil {
-		t.Fatal(err)
+ now()-n%500*interval '1 hour',verified,verified_at,now()+interval '1 year',verification_level,now()-n*interval '1 minute',detail FROM market_properties,generate_series($1::int,$1::int+9999) n WHERE id=$2`, first, one); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if _, err := m.RT.Pool.Exec(ctx, `VACUUM ANALYZE market_properties`); err != nil {
 		t.Fatal(err)

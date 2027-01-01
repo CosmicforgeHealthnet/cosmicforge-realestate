@@ -101,7 +101,7 @@ class Shape:
             out["items"] = self.item.schema(name, loose) if self.item else TEXTS.get(name, {})
         if kind == "object":
             keys = list(self.fields)
-            if name in OPEN or keys and all(UUID.match(k) or re.fullmatch(r"[A-Z][A-Z0-9_]+", k) for k in keys):
+            if name in OPEN or keys and all(UUID.match(re.sub(r"^[a-z]+-", "", k, count=1) if len(k) > 36 else k) or re.fullmatch(r"[A-Z][A-Z0-9_]+", k) for k in keys):
                 every = Shape()
                 for s in self.fields.values():
                     every.merge(s)
