@@ -15,6 +15,7 @@ import 'models.dart';
 part 'dashboard_data.dart';
 part 'business_analytics.dart';
 part 'stock_gateway.dart';
+part 'stay_desk_gateway.dart';
 part 'register_gateway.dart';
 part 'listing_market_gateway.dart';
 part 'listing_media.dart';
@@ -301,6 +302,7 @@ abstract class GatewayTransport {
         if (status == 429) throw Problem.limited;
         if (status == 401) throw authError ?? Problem.expired;
         if (status == 403 || status == 404) throw authError ?? Problem.denied;
+        if (code == 'OUTCOME_NOT_RECORDED') throw Problem.outcomeMissing;
         if (status == 409 || status == 412) {
           throw authError == Problem.linking
               ? Problem.linking

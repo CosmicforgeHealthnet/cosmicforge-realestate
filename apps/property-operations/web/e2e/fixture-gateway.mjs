@@ -448,6 +448,22 @@ export const fixture=createServer(async (req, res) => {
       res.writeHead(200, {"Content-Type":"application/json"});
       return res.end(JSON.stringify({data:records,page:{has_more:more,next_cursor:more?"second":null}}));
     }
+    const desk=root+"/business/stay-desk/requests";
+    if(path===desk||path.startsWith(desk+"/")){
+      assert.equal(auth,"Bearer scope-"+companyA);
+      res.setHeader("X-Canonical-Property-ID",propertyA);
+      const current=state.ticket??={id:uuid(7860),property_id:uuid(981),reservation_id:uuid(7861),kind:"CHANGE_DATES",state:"OPEN",statement:"Stay until Friday",created_at:"2026-03-05T13:30:00Z",version:1,details:{date_from:"2026-03-12",date_to:"2026-03-13"},answer:"",outcome_reference:""};
+      if(path===desk){
+        assert.equal(url.searchParams.get("property_id"),propertyA);
+        assert.equal(url.searchParams.get("limit"),"20");
+        return output(200,{items:url.searchParams.has("view")||current.state!=="DECLINED"?[current]:[],limit:20,offset:0});
+      }
+      assert.equal(path,desk+"/"+current.id+"/answer");
+      assert.ok(req.headers["idempotency-key"]);
+      assert.equal(input.version,current.version);
+      if(input.state==="DONE")return output(409,"OUTCOME_NOT_RECORDED");
+      return output(200,state.ticket={...current,...input,version:current.version+1});
+    }
     if(path===root+"/workspaces/"+companyA+"/properties/origins"){
       assert.equal(auth,"Bearer scope-"+companyA);
       return output(200,{items:[{origin:"BUSINESS",source_property_id:uuid(981),property_id:propertyA,name:"Marina Tower"}]});
@@ -949,7 +965,7 @@ export const fixture=createServer(async (req, res) => {
       if(auth==="Bearer fixture-lagoon")return output(200,{account_id:uuid(390),role_name:"Guest services",status:"ACTIVE",grants:[]});
       assert.equal(auth,"Bearer fixture-company-token");
       return output(200,{staff_id:uuid(37),account_id:uuid(380),role_name:"Company representative",status:"ACTIVE",grants:
-        ["property:read","maintenance:read","maintenance:write","finance:read","finance:write","professional:read","policies:read",...(state.approver?["policies:write"]:[]),"approvals:read","approvals:decide","approvals:create","finance:approve","hierarchy:read","hierarchy:write","staff:read","staff:write"].map(capability=>({
+        ["property:read","pms:read","pms:write","maintenance:read","maintenance:write","finance:read","finance:write","professional:read","policies:read",...(state.approver?["policies:write"]:[]),"approvals:read","approvals:decide","approvals:create","finance:approve","hierarchy:read","hierarchy:write","staff:read","staff:write"].map(capability=>({
           capability,scope_id:uuid(101),scope_kind:"COMPANY",inherit:true,deny:false,require_mfa:true,effective_at:"2025-01-01T00:00:00Z",
           ...(capability==="finance:approve"&&!state.approver?{amount_limit_minor:5000000,currency:"NGN"}:{})
         }))});

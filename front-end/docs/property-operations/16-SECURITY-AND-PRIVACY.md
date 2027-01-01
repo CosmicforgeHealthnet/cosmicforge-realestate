@@ -105,3 +105,5 @@ Management billing rechecks the amount, currency, obligation state, agreement ve
 The signed customer file workflow reproduced EVIDENCE_NOT_FOUND for a scanned seller upload. The command now delegates the proven origin uploader and organisation to Media using the same scoped context as message attachments. Outer audit identity and property authorisation stay intact.
 
 Opening a construction document requires current visibility in the property passport. Response source, canonical property header, project and file are checked. Storage receives no workspace bearer from the Flutter download client.
+
+The guest queue and answer routes were present in the OpenAPI contract and route table but absent from canonical dispatch. TestStayDeskCanonicalBindings failed for both templates before the fix. An exact route match and organisation-bound record lookup now enforce canonical permissions. Client checks cover the property header, source, reservation, version, state and reply identity.

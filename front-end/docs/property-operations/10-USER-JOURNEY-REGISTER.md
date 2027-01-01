@@ -142,3 +142,5 @@ J08 and J23 follow-up on both clients covers pass issue, return and end, documen
 J05 preflight and switch response must agree on role, workspace kind and membership version. J11 and J26 track a requested appointment and a reviewed report separately. J16 includes an authorised construction file read from a completed project.
 
 J05 and J06 recheck the selected canonical property before reading the matching source records. Utility accounts open account-specific readings or bills. Property events use server cursors. Inventory summary and hierarchy have separate sources. Company inventory remains fixture-only for these screens.
+
+J19 guest requests. The hotel responds from Customer inbox in the authorised workspace. The booking stays unchanged until the underlying reservation action has been recorded. The recipient can check the answer through Marketplace. Tests cover a premature completion, acknowledgement, stale version, all requests and guest withdrawal.

@@ -111,3 +111,5 @@ Report and invoice reads require manager.assign read access. The report comment 
 Customer records require the holder or business pms:read on the selected property and pms:write to make changes. Media validates the holder's verified origin uploader and organisation after the property and deal checks.
 
 Personal records verify the selected canonical mapping and original property identity. The source checks property.view or the specific ownership, assets or utilities read policy. Company inventory honours structure, property and descendant permissions, with no parent name lookups outside the visible page.
+
+Guest requests require current business membership, a mapped property and pms:read. Sending also requires pms:write. The gateway translates the canonical property filter. For an answer the service looks up the stored request in the same organisation, checks the property grant, then delegates to the existing booking rules.

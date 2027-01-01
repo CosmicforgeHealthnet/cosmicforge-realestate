@@ -71,3 +71,5 @@ POST:personal/transactions/sales/{sale_id}/data-room/documents
 POST:personal/transactions/sales/{sale_id}/data-room/grants
 POST:personal/transactions/sales/{sale_id}/data-room/grants/{grant_id}/revoke
 POST:personal/transactions/sales/{sale_id}/due-diligence
+GET:business/stay-desk/requests
+POST:business/stay-desk/requests/{id}/answer

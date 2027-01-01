@@ -6,7 +6,8 @@ import {customerRecords,recordActions} from "./customer-records";
 import {identityData} from "./verification-data";
 
 const attachments=["customer-upload","customer-upload-complete","customer-file"];
-export const customerActions=new Set([...recordActions,"deal-upload","deal-upload-complete","deal-file",...attachments,"tenant-works","tenant-works-file","tenant-works-answer","customer-properties","customer-conversations","customer-reviews","customer-answer","customer-thread","customer-change","customer-download"]);
+import {stayDesk} from "./stay-desk";
+export const customerActions=new Set(["guest-queue","guest-answer",...recordActions,"deal-upload","deal-upload-complete","deal-file",...attachments,"tenant-works","tenant-works-file","tenant-works-answer","customer-properties","customer-conversations","customer-reviews","customer-answer","customer-thread","customer-change","customer-download"]);
 const time=z.iso.datetime({offset:true}),rev=z.number().int().positive();
 const thread=z.object({
  id,record_id:id,property_id:id,title:z.string(),customer_name:z.string(),kind:z.string(),unread:z.int().nonnegative(),
@@ -106,6 +107,10 @@ export async function customerData(action:string,value:unknown,scope:{workspace:
      records:permits(member,"pms:read",r.source_property_id),chat:permits(member,"support:read",r.source_property_id),reviews:permits(member,"reviews:read",r.source_property_id)}))};
  }
  const {propertyId}=property.strip().parse(value);
+ if(action==="guest-queue"||action==="guest-answer"){
+   if(!member||!permits(member,"pms:read",propertyId))throw deny();
+   return stayDesk(action,value,scope.access_token,permits(member,"pms:write",propertyId));
+ }
  if(recordActions.has(action)||action.startsWith("deal-")){
    if(!permits(member,"pms:read",propertyId))throw deny();
    const write=permits(member,"pms:write",propertyId);

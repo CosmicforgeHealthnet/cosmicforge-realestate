@@ -13,13 +13,14 @@ import (
 type Work string
 
 const (
-	Appointment    Work = "appointment"     // a professional appointment
-	Project        Work = "project"         // a project authorization
-	ProjectRef     Work = "project_ref"     // the project such an authorization created
-	Sale           Work = "sale"            // a sale transaction
-	DataRoom       Work = "data_room"       // a company data room
-	DueDiligence   Work = "due_diligence"   // a company due-diligence item
-	SourceProperty Work = "source_property" // the origin's own property ID
+	Appointment     Work = "appointment"       // a professional appointment
+	Project         Work = "project"           // a project authorization
+	ProjectRef      Work = "project_ref"       // the project such an authorization created
+	Sale            Work = "sale"              // a sale transaction
+	DataRoom        Work = "data_room"         // a company data room
+	DueDiligence    Work = "due_diligence"     // a company due-diligence item
+	StayDeskRequest Work = "stay_desk_request" // a guest request for one reservation
+	SourceProperty  Work = "source_property"   // the origin's own property ID
 )
 
 // Each query proves that the record belongs to this owner ($2) or company
@@ -34,12 +35,13 @@ var workProperties = map[Origin]map[Work]string{
  WHERE s.id=$1 AND p.owner_account_id=$2 AND $3::uuid IS NULL`,
 	},
 	Business: {
-		Appointment:  `SELECT property_id FROM po_business.professional_appointments WHERE id=$1 AND $2::uuid IS NOT NULL AND organisation_id=$3`,
-		Project:      `SELECT property_id FROM po_business.business_project_authorizations WHERE id=$1 AND $2::uuid IS NOT NULL AND organisation_id=$3`,
-		ProjectRef:   `SELECT property_id FROM po_business.business_project_authorizations WHERE project_id=$1 AND $2::uuid IS NOT NULL AND organisation_id=$3`,
-		Sale:         `SELECT property_id FROM po_business.sale_transactions WHERE id=$1 AND $2::uuid IS NOT NULL AND organisation_id=$3`,
-		DueDiligence: `SELECT property_id FROM po_business.due_diligence_items WHERE id=$1 AND $2::uuid IS NOT NULL AND organisation_id=$3`,
-		DataRoom:     `SELECT property_id FROM po_business.data_rooms WHERE id=$1 AND $2::uuid IS NOT NULL AND organisation_id=$3`,
+		Appointment:     `SELECT property_id FROM po_business.professional_appointments WHERE id=$1 AND $2::uuid IS NOT NULL AND organisation_id=$3`,
+		Project:         `SELECT property_id FROM po_business.business_project_authorizations WHERE id=$1 AND $2::uuid IS NOT NULL AND organisation_id=$3`,
+		ProjectRef:      `SELECT property_id FROM po_business.business_project_authorizations WHERE project_id=$1 AND $2::uuid IS NOT NULL AND organisation_id=$3`,
+		Sale:            `SELECT property_id FROM po_business.sale_transactions WHERE id=$1 AND $2::uuid IS NOT NULL AND organisation_id=$3`,
+		DueDiligence:    `SELECT property_id FROM po_business.due_diligence_items WHERE id=$1 AND $2::uuid IS NOT NULL AND organisation_id=$3`,
+		StayDeskRequest: `SELECT property_id FROM po_business.stay_desk_requests WHERE id=$1 AND $2::uuid IS NOT NULL AND organisation_id=$3`,
+		DataRoom:        `SELECT property_id FROM po_business.data_rooms WHERE id=$1 AND $2::uuid IS NOT NULL AND organisation_id=$3`,
 	},
 }
 

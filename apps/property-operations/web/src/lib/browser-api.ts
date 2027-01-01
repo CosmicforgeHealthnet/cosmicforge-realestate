@@ -71,6 +71,7 @@ export class ApiProblem extends Error {
     if (this.code === "SLOT_OVERLAP") return "This time overlaps an open slot. Refresh the schedule and choose another time.";
     if (this.code === "LISTING_NOT_LIVE") return "Check the listing status. Only published or paused listings can open viewing slots.";
     if (this.code === "STEP_UP_REQUIRED") return "Confirm your identity to continue.";
+    if (this.code === "OUTCOME_NOT_RECORDED") return "The booking does not show that change. Update it first, then reload the request.";
     if (this.code === "MEMBERSHIP_CHANGED") return "Your workspace access changed. Refresh workspaces and check your current role.";
     if (this.code === "SESSION_CHANGED") return "Your account changed in another tab. Reload Ownesto to continue.";
     if (this.code === "INVITATION_UNAVAILABLE") return "This invitation is unavailable. Ask your company for a new one.";

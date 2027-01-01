@@ -129,3 +129,5 @@ Customer records still need a signed remedy decision with an eligible delay case
 Signed construction handover file download, on-device guide and private file workflows and broader module walkthroughs remain open. No signed iOS membership test.
 
 Business inventory needs a signed journey with a real company property and authorised children. Source inventory lists apply permission filtering after pagination and expose no total. Empty pages may therefore precede accessible records. The UI keeps paging available up to the source offset ceiling. The new personal and company screens still require device verification.
+
+Customer inbox guest requests have client fixture tests and separate service coverage. A signed end-to-end client test from hotel login through guest reply remains outstanding. Guest replies never amend a reservation.

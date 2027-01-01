@@ -362,6 +362,9 @@ enum Problem implements Exception {
     'Verify your account and set up two-step sign-in with your original service. '
     'If this sign-in is new here, create an account or link it from your existing account.',
   ),
+  outcomeMissing(
+    'The booking does not show that change. Update it first, then reload the request.',
+  ),
   conflict('The request conflicts with an existing or updated record.'),
   methodUnavailable(
     'This method is unavailable for this sign-in. Choose another security method.',

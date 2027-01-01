@@ -9,6 +9,7 @@ import type {Workspace} from "@/lib/contracts";
 import type {WorksRequest,Conversation,ConversationPage,CustomerReview,InboxProperties} from "@/lib/customer-data";
 import {Button,Field,Problem} from "./ui";
 import {AgreementFile} from "./agreements";
+import type {DeskPage,GuestAsk} from "@/lib/stay-desk";
 import {CustomerRecords} from "./customer-records";
 import {words} from "./dashboard";
 
@@ -42,6 +43,7 @@ function useSend(){
 
 export function CustomerInbox({workspace:w}:{workspace:Workspace}){
  const workspaceId=w.id;
+ const [guests,desk]=useState(false);
  const [records,manage]=useState(false);
  const [works,showWorks]=useState(false);
  const [cursors,move]=useState<string[]>([]),[place,select]=useState<Place>();
@@ -49,6 +51,7 @@ export function CustomerInbox({workspace:w}:{workspace:Workspace}){
  const result=useQuery({queryKey:["inbox-places",workspaceId,after],enabled:!place&&!works,gcTime:0,
    queryFn:({signal})=>call<InboxProperties>("customer-properties",{workspaceId,after},signal)});
  if(works)return <Works workspace={w} back={()=>showWorks(false)}/>;
+ if(place&&guests)return <StayDesk place={place} workspace={w} back={()=>{desk(false);select(undefined);}}/>;
  if(place&&records)return <CustomerRecords key={w.id+place.source_property_id} workspace={w} propertyId={place.source_property_id} title={label(place)} back={()=>{select(undefined);manage(false);}}/>;
  if(place)return <Mailbox key={place.source_property_id} place={place} workspaceId={workspaceId} back={()=>{select(undefined);}}/>;
  const p=result.data;
@@ -62,6 +65,7 @@ export function CustomerInbox({workspace:w}:{workspace:Workspace}){
    {p.items.map(v=><div className="split customer-row" key={v.source_property_id}>
     <div><h3><Building2 size={17} aria-hidden/> {label(v)}</h3><p className="caption muted">{v.source_property_id}</p></div>
     <div className="cluster">
+    {v.records&&w.kind==="BUSINESS"&&v.property_id&&<Button variant="secondary" aria-label={"Guest requests for "+label(v)} onClick={()=>{desk(true);select(v);}}>Guest requests</Button>}
     {v.records&&<Button variant="secondary" aria-label={"Customer records for "+label(v)} onClick={()=>{manage(true);select(v);}}>Customer records</Button>}
     {v.chat||v.reviews?<Button aria-label={"Open "+label(v)} onClick={()=>select(v)}>Open inbox</Button>:!v.records&&<span>Customer access required</span>}
     </div>
@@ -299,4 +303,77 @@ function WorksDecision({workspaceId,record:r,reload}:{workspaceId:string;record:
    </div>
   </fieldset>}
  </article>;
+}
+
+type DeskKey={workspaceId:string;propertyId:string;canonical:string;offset:number;all:boolean};
+function StayDesk({place,workspace,back}:{place:Place;workspace:Workspace;back:()=>void}){
+ const [all,view]=useState(false),[offset,go]=useState(0),[selected,choose]=useState<GuestAsk>(),[confirmed,receipt]=useState<GuestAsk>();
+ const target={workspaceId:workspace.id,propertyId:place.source_property_id,canonical:place.property_id!,offset,all};
+ const queue=useQuery({queryKey:["guest-queue",target],gcTime:0,enabled:!selected&&!confirmed,refetchOnWindowFocus:false,
+   queryFn:({signal})=>call<DeskPage>("guest-queue",target,signal)});
+ const show=(mode:boolean)=>{view(mode);go(0);choose(undefined);receipt(undefined);};
+ const result=queue.isFetching||queue.isError?undefined:queue.data;
+ if(selected)return <GuestAnswer key={selected.id} target={target} title={label(place)} item={selected}
+    back={()=>choose(undefined)} saved={r=>{choose(undefined);receipt(r);}}/>;
+ return <section className="panel stack">
+  <div className="split"><div><p className="caption muted">{workspace.name}</p><h2>{label(place)} · Guest requests</h2></div>
+    <Button variant="ghost" onClick={back}>Back to properties</Button></div>
+  {confirmed?<div className="stack"><p role="status">Guest response recorded</p><GuestDetails r={confirmed}/>
+    <div><Button onClick={()=>show(all)}>Return to queue</Button></div></div>:<>
+   <div className="cluster record-tabs">
+    <Button aria-pressed={!all} variant={all?"ghost":"primary"} onClick={()=>show(false)}>Waiting</Button>
+    <Button aria-pressed={all} variant={all?"primary":"ghost"} onClick={()=>show(true)}>All requests</Button>
+    <Button disabled={queue.isFetching} variant="secondary" onClick={()=>queue.refetch()}>Refresh requests</Button>
+   </div>
+   {queue.isFetching&&<p role="status">Checking current requests…</p>}
+   <Problem value={queue.error}/>
+   {result&&<>
+    {!result.items.length&&<p>No guest requests on this page.</p>}
+    <ul className="section-list">{result.items.map(r=><li className="stack" key={r.id}>
+     <GuestDetails r={r}/>
+     {result.write&&(r.state==="OPEN"||r.state==="ACKNOWLEDGED")&&<div>
+      <Button onClick={()=>choose(r)}>Respond to {words(r.kind)}</Button></div>}
+    </li>)}</ul>
+    <div className="cluster">
+     <Button variant="secondary" disabled={!offset} onClick={()=>go(offset-20)}>Previous requests</Button>
+     <span>Page {offset/20+1}</span>
+     <Button variant="secondary" disabled={result.items.length<20||offset>=100000} onClick={()=>go(offset+20)}>Next requests</Button>
+    </div>
+   </>}
+  </>}
+ </section>;
+}
+function GuestDetails({r}:{r:GuestAsk}){
+ return <article className="stack">
+  <div className="split"><h3 className="stock-name">{words(r.kind)}</h3><span>{words(r.state)}</span></div>
+  {r.kind==="EMERGENCY"&&<p role="alert" className="alert">Follow the property’s emergency procedure immediately.</p>}
+  <p>{r.statement}</p>
+  {r.details&&<p>{[r.details.date_from&&"From "+r.details.date_from,r.details.date_to&&"To "+r.details.date_to,r.details.rooms&&"Rooms · "+r.details.rooms].filter(Boolean).join(" · ")}</p>}
+  <p className="caption muted">{date(r.created_at)} · Reservation <code>{r.reservation_id}</code></p>
+  {r.answer&&<p>Last answer · {r.answer}</p>}
+  {r.outcome_reference&&<p>Outcome · {r.outcome_reference}</p>}
+  {r.guest_request_id&&<p>House task · <code>{r.guest_request_id}</code></p>}
+ </article>;
+}
+function GuestAnswer({target,title,item,back,saved}:{target:DeskKey;title:string;item:GuestAsk;back:()=>void;saved:(r:GuestAsk)=>void}){
+ const [state,decide]=useState(""),[answer,edit]=useState(""),[outcome,reference]=useState(""),[review,confirm]=useState(false);
+ const {send,busy,error}=useSend();
+ const valid=!!state&&length(answer)<=2000&&(state==="ACKNOWLEDGED"||answer.trim().length>=3)&&length(outcome)<=300;
+ return <section className="panel stack">
+  <div className="split"><h2>{title} · Respond</h2><Button variant="ghost" disabled={busy} onClick={back}>Reload queue</Button></div>
+  <GuestDetails r={item}/>
+  <fieldset className="stack" disabled={busy} onChange={()=>confirm(false)}>
+    <label className="field">Response<select value={state} onChange={e=>decide(e.target.value)}>
+     <option value="">Choose a response</option>
+     {item.state==="OPEN"&&<option value="ACKNOWLEDGED">Acknowledge</option>}
+     <option value="DONE">Completed</option><option value="DECLINED">Decline</option></select></label>
+    <label className="field">Message to guest<textarea value={answer} maxLength={2000} onChange={e=>edit(e.target.value)}/></label>
+    <Field label="Outcome reference (optional)" value={outcome} maxLength={300} onChange={e=>reference(e.target.value)}/>
+  </fieldset>
+  <p>Update the booking separately before confirming changes. Accepting a room service request can create a task for staff.</p>
+  {!valid&&state&&<p>Use at least three characters for a final answer. The message and reference limits are 2,000 and 300 bytes.</p>}
+  <label className="check-label"><input type="checkbox" checked={review} disabled={busy||!valid} onChange={e=>confirm(e.target.checked)}/>I checked the reservation and guest response.</label>
+  <Problem value={error}/>
+  <div><Button disabled={!review||!valid||busy} onClick={()=>send<GuestAsk>("guest-answer",{...target,requestId:item.id,reservation:item.reservation_id,version:item.version,state,answer:answer.trim(),outcome:outcome.trim()},saved)}>{busy?"Sending…":"Send response"}</Button></div>
+ </section>;
 }

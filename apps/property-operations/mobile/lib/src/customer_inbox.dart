@@ -11,6 +11,7 @@ import 'session_controller.dart';
 import 'security_proof.dart';
 
 part 'customer_records.dart';
+part 'stay_desk.dart';
 
 class CustomerInbox extends StatefulWidget {
   const CustomerInbox({
@@ -953,14 +954,15 @@ class _InboxState extends State<CustomerInbox> {
     ];
   }
 
-  InboxProperty? operating;
+  InboxProperty? operating, guestPlace;
   void closeRecords() {
-    setState(() => operating = null);
+    setState(() => operating = guestPlace = null);
     properties(after);
   }
 
   @override
   Widget build(BuildContext context) {
+    if (guestPlace != null) return _GuestDesk(this, guestPlace!);
     if (operating != null) return _CustomerRecords(this, operating!);
     final p = place;
     return ListView(
@@ -1033,6 +1035,17 @@ class _InboxState extends State<CustomerInbox> {
                                   : null,
                               onTap: () => list(item, !support),
                             ),
+                            if (operations &&
+                                widget.workspace.kind ==
+                                    WorkspaceKind.business &&
+                                item.canonical != null)
+                              OutlinedButton.icon(
+                                icon: const Icon(Icons.hotel_outlined),
+                                label: Text('Guest requests for ${item.label}'),
+                                onPressed: busy
+                                    ? null
+                                    : () => setState(() => guestPlace = item),
+                              ),
                             if (operations)
                               OutlinedButton.icon(
                                 icon: const Icon(Icons.key_outlined),

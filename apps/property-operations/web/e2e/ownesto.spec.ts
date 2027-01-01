@@ -2533,3 +2533,36 @@ test("registered personal records preserve property, history and meter scope",as
  await button("Back to passport").click();
  await expect(page.getByText("Ownership evidence verified")).toBeVisible();
 });
+
+test("guest desk refuses unrecorded booking changes and confirms replies independently",async({page},run)=>{
+ const button=(name:string)=>page.getByRole("button",{name,exact:true});
+ await enter(page);await confirm(page);
+ await page.getByRole("button",{name:/^Iroko Estates Company/}).click();
+ await button("Customer inbox").click();
+ await button("Guest requests for Marina Tower").click();
+ await expect(page.getByText("Stay until Friday")).toBeVisible();
+ await page.getByRole("button",{name:/Respond to/i}).click();
+ const send=button("Send response"),review=page.getByLabel("I checked the reservation and guest response.");
+ await page.getByRole("combobox",{name:"Response",exact:true}).selectOption("DONE");
+ await page.getByLabel("Message to guest").fill("Your booking has changed.");
+ await expect(send).toBeDisabled();
+ await review.check();await send.click();
+ await expect(page.getByText(/The booking does not show/)).toBeVisible();
+ await expect(page.getByText("Guest response recorded")).toHaveCount(0);
+ await page.getByRole("combobox",{name:"Response",exact:true}).selectOption("ACKNOWLEDGED");
+ await expect(review).not.toBeChecked();
+ await page.getByLabel("Message to guest").fill("We are checking availability.");
+ await review.check();await send.click();
+ await expect(page.getByText("Guest response recorded")).toBeVisible();
+ await button("Return to queue").click();
+ await page.getByRole("button",{name:/Respond to/i}).click();
+ await expect(page.locator("option[value=ACKNOWLEDGED]")).toHaveCount(0);
+ await page.getByRole("combobox",{name:"Response",exact:true}).selectOption("DECLINED");
+ await page.getByLabel("Message to guest").fill("No room available for Friday.");
+ await review.check();await send.click();await button("Return to queue").click();
+ await expect(page.getByText("No guest requests on this page.")).toBeVisible();
+ await button("All requests").click();
+ await expect(page.getByText("Last answer · No room available for Friday.")).toBeVisible();
+ await capture(page,run.project.name+"-guest-desk");
+ await expect(page.getByRole("button",{name:/Respond to/i})).toHaveCount(0);
+});

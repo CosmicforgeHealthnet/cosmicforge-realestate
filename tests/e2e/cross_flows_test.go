@@ -851,6 +851,55 @@ func verifyHotelStay(t *testing.T, p *crossEnv, b *bizEnv, customer string, chec
 	// The hotel cannot say that the dates changed while the booking did not.
 	longer := dataOf[request](t, mustStatus(t, p.as(customer, "POST", path+"/requests", map[string]any{"kind": "CHANGE_DATES", "statement": "One day later please", "details": map[string]any{"date_from": b.dateTo, "date_to": nextDay(t, b.dateTo)}}), 201))
 	b.must(b.owner, "POST", "/stay-desk/requests/"+longer.ID.String()+"/answer", map[string]any{"version": longer.Version, "state": "DONE", "answer": "Moved"}, 409)
+	if consolidatePropertyOperations() {
+		// Check the representative using only the scoped token at the public desk.
+		b.stepUp(b.owner)
+		const base = reviewPOPrefix
+		post := func(access, route string, body any) response {
+			t.Helper()
+			return mustStatus(t, p.as(access, "POST", base+route, body), 200)
+		}
+		type auth struct {
+			Access string `json:"access_token"`
+		}
+		user := b.owner.current(p)
+		workspace := dataOf[bizNode](t, post(user, "/workspaces/import-origin", fields{"origin": "BUSINESS"}))
+		ws := "/workspaces/" + workspace.ID.String()
+		scoped := dataOf[auth](t, post(user, ws+"/switch", nil)).Access
+		property := dataOf[bizNode](t, post(scoped, ws+"/properties/import-origin", fields{"origin": "BUSINESS", "source_property_id": b.property})).ID.String()
+		if property == b.property.String() {
+			t.Fatal("expected a canonical property")
+		}
+		for _, kind := range []string{"rooms", "room-types", "units", "facilities"} {
+			result := mustStatus(t, p.as(scoped, "GET", base+"/business/properties/"+property+"/"+kind+"?limit=50&offset=0", nil), 200)
+			if result.header.Get("X-Canonical-Property-ID") != property {
+				t.Fatalf("missing property binding for %s", kind)
+			}
+		}
+		const desk = base + "/business/stay-desk/requests"
+		queue := desk + "?property_id=" + property + "&offset=0&limit=20"
+		mustStatus(t, p.as(scoped, "GET", desk+"?property_id="+b.property.String(), nil), 404)
+		waiting := mustStatus(t, p.as(scoped, "GET", queue, nil), 200)
+		if waiting.header.Get("X-Canonical-Property-ID") != property || !strings.Contains(string(waiting.body), longer.ID.String()) || strings.Contains(string(waiting.body), asked.ID.String()) {
+			t.Fatal("unbound desk queue or answered request in waiting list")
+		}
+		answer := desk + "/" + longer.ID.String() + "/answer"
+		blocked := mustStatus(t, p.as(scoped, "POST", answer, fields{"state": "DONE", "answer": "Moved", "version": longer.Version}), 409)
+		if !strings.Contains(string(blocked.body), "OUTCOME_NOT_RECORDED") {
+			t.Fatal("expected a booking outcome conflict")
+		}
+		ack := mustStatus(t, p.as(scoped, "POST", answer, fields{"state": "ACKNOWLEDGED", "answer": "Checking dates", "version": longer.Version}), 200)
+		updated := dataOf[request](t, ack)
+		if ack.header.Get("X-Canonical-Property-ID") != property || updated.ID != longer.ID || updated.State != "ACKNOWLEDGED" || updated.Version != longer.Version+1 {
+			t.Fatal("invalid acknowledgement")
+		}
+		mustStatus(t, p.as(scoped, "POST", answer, fields{"state": "DECLINED", "answer": "Outdated answer", "version": longer.Version}), 409)
+		all := mustStatus(t, p.as(scoped, "GET", queue+"&view=ALL", nil), 200)
+		if !strings.Contains(string(all.body), asked.ID.String()) {
+			t.Fatal("missing answered request")
+		}
+		longer = updated
+	}
 	mustStatus(t, p.as(customer, "POST", path+"/requests/"+longer.ID.String()+"/withdraw", map[string]any{"version": longer.Version}), 200)
 }
 

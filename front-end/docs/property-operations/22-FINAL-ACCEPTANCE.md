@@ -152,3 +152,5 @@ Customer records add ten web and Flutter mappings. Nine added signed browser res
 Registered membership preflight and the construction passport file operation bring both clients to 643 mapped operations. Gateway evidence is separate. Neither fixture coverage nor operation mapping certifies device parity.
 
 Sixteen property reads mapped to both clients. Ten new signed browser reads. Previous customer release [5b1551fb frontend CI](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/53118821882) passed web, contract, Android and iOS checks. Internal acceptance remains open.
+
+J19 guest desk checkpoint. INTERNAL_BLOCKER_REMAINS. All 5,017 declarations classified, 1,920 required, 661 mapped on each client, 1,259 unmapped and 432 with some gateway evidence. Browser, native and cross-service acceptance remain distinct.

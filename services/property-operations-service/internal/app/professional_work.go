@@ -90,6 +90,21 @@ func professionalRule(route legacyview.Route) (rule workRule, record string, ok 
 	}
 	base := Prefix + "/" + string(route.Origin) + "/"
 	template := strings.TrimPrefix(route.Template, base)
+	// Queue reads name a canonical property. Answers must instead prove
+	// the property of the stored request in the selected organisation.
+	if route.Origin == legacyview.Business {
+		switch route.Method + " " + template {
+		case "GET stay-desk/requests":
+			return workRule{fields: propertyReference}, "", true
+		case "POST stay-desk/requests/{id}/answer":
+			path, found := strings.CutPrefix(route.LegacyPath, "/api/v1/business/stay-desk/requests/")
+			id, end := strings.CutSuffix(path, "/answer")
+			if !found || !end || id == "" || strings.Contains(id, "/") {
+				return rule, "", false
+			}
+			return workRule{record: authority.StayDeskRequest}, id, true
+		}
+	}
 	for family, rule := range workRules[route.Origin] {
 		rest, found := strings.CutPrefix(template, family)
 		if !found || rest != "" && rest[0] != '/' {
