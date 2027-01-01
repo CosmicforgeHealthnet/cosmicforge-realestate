@@ -287,6 +287,7 @@ def main():
                         raise ValueError("review the business manager approval expiry check")
                     expected = expected.replace(old, new)
             if name in {
+                "internal/http/operational_domains_hooks.go",
                 "internal/http/commercial_manager_records.go",
                 "internal/http/commercial_manager_commands.go",
                 "internal/http/commercial_manager_letting.go",

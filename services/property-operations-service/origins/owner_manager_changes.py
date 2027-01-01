@@ -52,8 +52,10 @@ CHANGES = {
 
 
 HOTEL = "bd17d39cbb67fb03420605ff73705479e042dfb0"
+PROFESSIONAL_AGENCY = "a4e1ad0ca015d6aeb7a954ccae672565d80bcbe3"
 BUSINESS_CHANGES = {
-    "internal/http/professional_client.go": (PROFESSIONAL_PRINCIPAL,),
+    "internal/http/operational_domains_hooks.go": (PROFESSIONAL_AGENCY,),
+    "internal/http/professional_client.go": (PROFESSIONAL_PRINCIPAL, PROFESSIONAL_AGENCY),
     "internal/http/commercial_manager_commands.go": (SCREENING, DEPARTURE),
     "internal/http/commercial_manager_letting.go": (SCREENING,),
     "tests/integration/market_desk_test.go": (SCREENING, DEPARTURE),
