@@ -46,6 +46,7 @@ part 'staff_transition_gateway.dart';
 part 'professional_gateway.dart';
 part 'property_advice_gateway.dart';
 part 'company_work_gateway.dart';
+part 'company_offers_gateway.dart';
 part 'company_approval_terms.dart';
 part 'delivered_gateway.dart';
 part 'room_gateway.dart';
@@ -278,6 +279,11 @@ abstract class GatewayTransport {
         }
         if (code == 'DEPOSIT_SETTLEMENT_PENDING') throw Problem.depositPending;
         if (code == 'TENANT_ACK_EVIDENCE_REQUIRED') throw Problem.ackMissing;
+        if (code == 'PUBLICATION_PROOF_REQUIRED') throw Problem.offerProof;
+        if (code == 'OFFER_INCOMPLETE') throw Problem.incompleteOffer;
+        if (code == 'PROPERTY_NOT_AVAILABLE') throw Problem.placeTaken;
+        if (code == 'MEDIA_NOT_READY') throw Problem.scanning;
+        if (code == 'MEDIA_NOT_USABLE') throw Problem.offerMedia;
         if (code == 'SIGNED_REPORT') throw Problem.signedReport;
         if (code == 'REPLACEMENT_REQUIRED') throw Problem.replacementRequired;
         if (code == 'ACCESS_NOT_ALLOWED') throw Problem.noCustomerAccess;

@@ -160,3 +160,5 @@ Personal advice checkpoint. INTERNAL_BLOCKER_REMAINS. All 5,017 declarations cla
 Company advice checkpoint · INTERNAL_BLOCKER_REMAINS. All 5,017 declarations classified, 1,899 required including 11 background operations. Each client maps 686, with 1,213 unmapped and 456 rows carrying gateway evidence. Sixteen verified duplicate origin routes now refer to the canonical appointment, finding, access and data room operations. Signed service tests do not certify UI or device acceptance.
 
 J12/J21 checkpoint · INTERNAL_BLOCKER_REMAINS. 459 rows have gateway evidence including property approval evaluation, request and decision. The 1,213 unmapped rows, signed client parity and final acceptance remain open.
+
+Company offers checkpoint · INTERNAL_BLOCKER_REMAINS. All 231 required property-operations.v1 operations have both client mappings and 146 carry signed evidence. Across the 5,017 declarations, 1,899 are required, 696 have both client mappings, 1,203 remain unmapped and 469 have gateway evidence including the two inventory selectors. 968 of the 1,203 unmapped operations are in business-operations.

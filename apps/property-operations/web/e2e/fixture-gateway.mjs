@@ -310,6 +310,36 @@ export const fixture=createServer(async (req, res) => {
       assert.equal(auth,"Bearer scope-"+companyA);
       return output(200,{id:propertyA,state:"DRAFT",version:1});
     }
+    if(path==="/api/v1/business/parcels"||path==="/api/v1/business/developments"){
+     assert.equal(auth,"Bearer fixture-company-token");
+     const land=path.endsWith("parcels"),offset=Number(url.searchParams.get("offset"));
+     return output(200,{items:offset?[]:[{organisation_id:uuid(101),id:uuid(land?4120:4121),name:land?"Orchid plot":"Eko Gardens",kind:land?"PARCEL":"DEVELOPMENT"}],limit:20,offset});
+    }
+    const offerRoot=root+"/business/"+(path.includes("development-offers")?"development-offers":"market-offers");
+    if(path===offerRoot||path.startsWith(offerRoot+"/")){
+     assert.equal(auth,"Bearer scope-"+companyA);
+     const items=chatState.offers??=[];
+     const row=items.find(r=>path.startsWith(offerRoot+"/"+r.id));
+     const place=row?.scope_id??input.scope_id??url.searchParams.get("scope_id");
+     const kind=place===uuid(4120)?"PARCEL":place===uuid(4121)?"DEVELOPMENT":"PROPERTY";
+     assert.equal(offerRoot.endsWith("development-offers"),kind==="DEVELOPMENT");
+     if(kind==="PROPERTY")res.setHeader("X-Canonical-Property-ID",propertyA);
+     if(req.method==="GET"&&row)return output(200,{record:row,history:[]});
+     const source=kind==="PROPERTY"?uuid(981):place;
+     if(req.method==="GET")return output(200,{items:items.filter(i=>i.scope_id===source),limit:20,offset:0});
+     assert.ok(req.headers["idempotency-key"]);
+     if(row){
+      assert.equal(input.version,row.version);
+      assert.ok(["SUBMIT","WITHDRAW"].includes(input.action));
+      if(input.action==="SUBMIT"){assert.equal(input.attributes.media.length,1);assert.equal(input.attributes.terms,undefined);}
+      Object.assign(row.attributes,input.attributes);
+      row.state=input.action==="SUBMIT"?"IN_REVIEW":"WITHDRAWN";row.version++;return output(200,row);
+     }
+     if(kind==="PROPERTY")assert.equal(input.scope_id,propertyA);
+     assert.equal(input.amount_minor,3500099);
+     const draft={...input,scope_kind:kind,scope_id:source,property_id:kind==="PROPERTY"?source:null,id:uuid(4130+items.length),version:1,state:"DRAFT",last_actor_id:uuid(380),created_at:"2026-03-01T10:00:00Z"};
+     items.push(draft);return output(201,draft);
+    }
     const graphPath=root+"/business/inventory-nodes/"+propertyA+"/";
     const placePath=root+"/business/properties/"+propertyA;
     if(path.startsWith(graphPath)||path===placePath||path.startsWith(placePath+"/")&&!path.includes("/passport")){
@@ -965,7 +995,7 @@ export const fixture=createServer(async (req, res) => {
       if(auth==="Bearer fixture-lagoon")return output(200,{account_id:uuid(390),role_name:"Guest services",status:"ACTIVE",grants:[]});
       assert.equal(auth,"Bearer fixture-company-token");
       return output(200,{staff_id:uuid(37),account_id:uuid(380),role_name:"Company representative",status:"ACTIVE",grants:
-        ["property:read","pms:read","pms:write","maintenance:read","maintenance:write","finance:read","finance:write","professional:read","policies:read",...(state.approver?["policies:write","professional:write","data_room:grant","sales:read","sales:write"]:[]),"approvals:read","approvals:decide","approvals:create","finance:approve","hierarchy:read","hierarchy:write","staff:read","staff:write"].map(capability=>({
+        ["property:read","pms:read","pms:write","maintenance:read","maintenance:write","finance:read","finance:write","professional:read","policies:read",...(state.approver?["policies:write","content:read","content:write","publication:approve","parcel:read","development:read","professional:write","data_room:grant","sales:read","sales:write"]:[]),"approvals:read","approvals:decide","approvals:create","finance:approve","hierarchy:read","hierarchy:write","staff:read","staff:write"].map(capability=>({
           capability,scope_id:uuid(101),scope_kind:"COMPANY",inherit:true,deny:false,require_mfa:true,effective_at:"2025-01-01T00:00:00Z",
           ...(capability==="finance:approve"&&!state.approver?{amount_limit_minor:5000000,currency:"NGN"}:{})
         }))});

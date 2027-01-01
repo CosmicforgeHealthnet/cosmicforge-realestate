@@ -337,6 +337,16 @@ enum Problem implements Exception {
   documentPending(
     'The document is still being prepared. Request it again shortly.',
   ),
+  offerProof(
+    'Check company authority, property passport and legal review before publishing.',
+  ),
+  incompleteOffer(
+    'Check the public description, address, area and media before submitting.',
+  ),
+  placeTaken(
+    'Check the active tenancy, sale or development allocation for this place.',
+  ),
+  offerMedia('Choose a photo or plan belonging to this company.'),
   scanning(
     'Evidence is still being checked. Wait before submitting again, or replace the file.',
   ),

@@ -12,6 +12,12 @@ enum WorkspaceTool {
     "sale lease rental history availability market media cost",
     "personal",
   ),
+  offers(
+    "Company offers",
+    "Review and publish property, land and off-plan offers",
+    "property rent sale land parcel lease development unit commercial listings marketplace",
+    "business",
+  ),
   inquiries(
     "Enquiries",
     "Qualify leads, record notes and plan follow-ups",

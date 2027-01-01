@@ -5780,6 +5780,7 @@
           {
             "name": "scope_id",
             "in": "query",
+            "required": true,
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -5793,7 +5794,7 @@
             }
           }
         ],
-        "description": "Requires an active company membership with content permission on the exact place."
+        "description": "Requires an active company membership with content permission on the exact place. Send a canonical property ID for a property, or the company inventory ID for a parcel or development. Property responses name the canonical ID in X-Canonical-Property-ID and retain source IDs in records."
       },
       "post": {
         "operationId": "CreateBusinessMarketOffer",
@@ -5864,7 +5865,7 @@
             }
           }
         ],
-        "description": "Requires an active company membership with content permission on the exact place."
+        "description": "Requires an active company membership with content permission on the exact place. Send a canonical property ID for a property, or the company inventory ID for a parcel or development. Property responses name the canonical ID in X-Canonical-Property-ID and retain source IDs in records."
       }
     },
     "/api/v1/property-operations/business/market-offers/{id}": {
@@ -5925,7 +5926,7 @@
             }
           }
         ],
-        "description": "Requires an active company membership with content permission on the exact place."
+        "description": "Requires an active company membership with content permission on the exact place. Send a canonical property ID for a property, or the company inventory ID for a parcel or development. Property responses name the canonical ID in X-Canonical-Property-ID and retain source IDs in records."
       }
     },
     "/api/v1/property-operations/business/market-offers/{id}/transitions": {
@@ -6007,7 +6008,7 @@
             }
           }
         ],
-        "description": "Requires an active company membership with content permission on the exact place."
+        "description": "Requires an active company membership with content permission on the exact place. Send a canonical property ID for a property, or the company inventory ID for a parcel or development. Property responses name the canonical ID in X-Canonical-Property-ID and retain source IDs in records."
       }
     },
     "/api/v1/property-operations/business/development-offers": {
@@ -6078,6 +6079,7 @@
           {
             "name": "scope_id",
             "in": "query",
+            "required": true,
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -6091,7 +6093,7 @@
             }
           }
         ],
-        "description": "Requires an active company membership with content permission on the exact place."
+        "description": "Requires an active company membership with content permission on the exact place. Send a canonical property ID for a property, or the company inventory ID for a parcel or development. Property responses name the canonical ID in X-Canonical-Property-ID and retain source IDs in records."
       },
       "post": {
         "operationId": "CreateBusinessDevelopmentOffer",
@@ -6162,7 +6164,7 @@
             }
           }
         ],
-        "description": "Requires an active company membership with content permission on the exact place."
+        "description": "Requires an active company membership with content permission on the exact place. Send a canonical property ID for a property, or the company inventory ID for a parcel or development. Property responses name the canonical ID in X-Canonical-Property-ID and retain source IDs in records."
       }
     },
     "/api/v1/property-operations/business/development-offers/{id}": {
@@ -6223,7 +6225,7 @@
             }
           }
         ],
-        "description": "Requires an active company membership with content permission on the exact place."
+        "description": "Requires an active company membership with content permission on the exact place. Send a canonical property ID for a property, or the company inventory ID for a parcel or development. Property responses name the canonical ID in X-Canonical-Property-ID and retain source IDs in records."
       }
     },
     "/api/v1/property-operations/business/development-offers/{id}/transitions": {
@@ -6305,7 +6307,7 @@
             }
           }
         ],
-        "description": "Requires an active company membership with content permission on the exact place."
+        "description": "Requires an active company membership with content permission on the exact place. Send a canonical property ID for a property, or the company inventory ID for a parcel or development. Property responses name the canonical ID in X-Canonical-Property-ID and retain source IDs in records."
       }
     },
     "/api/v1/property-operations/business/stay-desk/requests": {

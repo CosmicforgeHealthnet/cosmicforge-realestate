@@ -10,6 +10,12 @@ export class ApiProblem extends Error {
   }
 
   get hint() {
+    if(this.code==="OFFER_PRICE")return "Check the amount and decimal places for the selected currency.";
+    if(this.code==="OFFER_INCOMPLETE")return "Add the description, location, land area where applicable and distinct photo or plan references before submitting.";
+    if(this.code==="PUBLICATION_PROOF_REQUIRED")return "Check company authority, the property passport and legal review before publishing.";
+    if(this.code==="PROPERTY_NOT_AVAILABLE")return "Check the active tenancy, sale or development allocation for this place.";
+    if(this.code==="MEDIA_NOT_USABLE"||this.code==="MEDIA_NOT_READY")return "Use company photos or plans and wait for media scanning to finish.";
+    if(this.code==="UNIT_REQUIRED")return "Select a unit before submitting a rental offer.";
     if(this.code==="SIGNED_REPORT")return "Open the signed report in Professional records on this passport.";
     if(this.code==="REPLACEMENT_REQUIRED")return "Give the resident another working way in through the same end date before revoking this pass.";
     if(this.code==="ACCESS_NOT_ALLOWED")return "Choose an agreed viewing, active stay or tenancy that has not ended.";

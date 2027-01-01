@@ -15,6 +15,13 @@ export const tools = [
     "scope": "personal"
   },
   {
+    "key": "offers",
+    "title": "Company offers",
+    "detail": "Review and publish property, land and off-plan offers",
+    "keywords": "property rent sale land parcel lease development unit commercial listings marketplace",
+    "scope": "business"
+  },
+  {
     "key": "inquiries",
     "title": "Enquiries",
     "detail": "Qualify leads, record notes and plan follow-ups",

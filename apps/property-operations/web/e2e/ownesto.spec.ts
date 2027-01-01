@@ -2573,6 +2573,40 @@ test("registered personal records preserve property, history and meter scope",as
  await expect(page.getByText("Ownership evidence verified")).toBeVisible();
 });
 
+test("company offers keep property, parcel and development reviews separate",async({page},run)=>{
+ const click=(name:string)=>page.getByRole("button",{name,exact:true}).click();
+ await enter(page,"approver@example.test");await confirm(page);
+ await page.getByRole("button",{name:/^Iroko Estates Company/}).click();
+ await click("All tools");
+ await page.getByRole("dialog",{name:"All tools"}).getByRole("searchbox").fill("Company offers");
+ await page.keyboard.press("Enter");
+ const confirmAction=async(name:string)=>{
+  await page.getByLabel("Audit reason").fill("Reviewed with estate team");
+  await page.getByLabel(/I confirm the offer details/).check();await click(name);
+ };
+ for(const [index,name] of ["Marina Tower","Orchid plot","Eko Gardens"].entries()){
+  if(index)await click(index===1?"Land parcels":"Developments");
+  await click("Offers for "+name);await click("New offer");
+  await page.getByLabel("Public title").fill(name+" opportunity");
+  if(index!==1)await page.getByLabel("Unit reference").fill("0193bc5e-f780-7000-8000-000000000426");
+  else await page.getByLabel(/Land area/).fill("402");
+  await page.getByLabel("Price in major units").fill("35000.99");
+  await page.getByLabel("Description",{exact:true}).fill("A waterfront location with private access to the marina and a quiet outlook.");
+  await page.getByLabel("Property type").fill(index===1?"Land":"Flat");
+  await page.getByLabel("Town or city").fill("Ikoyi");
+  await page.getByLabel("State or region").fill("Lagos");
+  await page.getByLabel(/Company photo or plan/).fill("0193bc5e-f780-7000-8000-000000000427");
+  await confirmAction("Save draft");
+  await expect(page.getByText(name+" opportunity · Draft")).toBeVisible();
+  await click("Submit for review");await confirmAction("Confirm submit for review");
+  await expect(page.getByText(/independent colleague must publish/i)).toBeVisible();
+  await expect(page.getByRole("button",{name:"Publish on Marketplace"})).toHaveCount(0);
+  if(!index)await capture(page,run.project.name+"-company-offer");
+  await click("Withdraw offer");await confirmAction("Confirm withdraw offer");
+  await expect(page.getByText(name+" opportunity · Withdrawn")).toBeVisible();
+  await click("All offers");await click("Choose another place");
+ }
+});
 test("room approval previews current policy and leaves access closed",async({page})=>{
  const click=(name:string)=>page.getByRole("button",{name,exact:true}).click();
  await enter(page,"approver@example.test");await confirm(page);

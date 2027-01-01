@@ -21,12 +21,14 @@ func TestCustomerCompanyLeaseRealProcess(t *testing.T) {
 	p.takes("COMMERCIAL_LEASE")
 	p.opens("COMMERCIAL_LEASE", "COMMERCIAL_LEASE", "RENT", "ONE_TIME", "EXECUTED_LEASE")
 	b := onboardBusinessAs(t, p, "Marina Places", "RC7654321", "leasing:read", "leasing:write", "finance:read", "finance:write", "content:read", "content:write")
-	b.supplyBusiness()
+	var development ids.ID
+	b.supplyBusinessSite(nil, &development)
 	ada, eve := p.shopper("ada.trades@lease.cross"), p.shopper("eve.trades@lease.cross")
 
 	// The company offers the space. Another person of the company approves it.
 	const rent = 2400000
 	photo := p.upload(b.owner.access, "DOCUMENT", "plan.pdf", "application/pdf", pdf("floor plan"), fields{"document_type": "FLOOR_PLAN"})
+	checkUnifiedOffers(t, b, development, photo)
 	offer := b.opsCreate(b.owner, "/market-offers", fields{"scope_id": b.property, "subject_id": b.unit, "kind": "COMMERCIAL_LEASE", "title": "Showroom on the marina", "amount_minor": rent, "currency": "NGN",
 		"attributes": fields{"description": "A bright showroom on the ground floor, with parking and a loading bay behind.", "property_type": "SHOWROOM", "city": "Lagos", "state_region": "Lagos", "country_code": "NG",
 			"media": []ids.ID{photo}, "terms": fields{"frequency": "ANNUAL", "term_months": 24, "permitted_use": []string{"RETAIL"}}}})
@@ -131,5 +133,79 @@ func TestCustomerCompanyLeaseRealProcess(t *testing.T) {
 	if err := p.paymentDB.Pool.QueryRow(t.Context(), `SELECT count(DISTINCT i.intent_id),count(DISTINCT l.wallet_id) FROM payment_intents i JOIN locked_quotes q ON q.quote_id=i.locked_quote_id JOIN allocation_snapshots a ON a.intent_id=i.intent_id JOIN allocation_lines l ON l.allocation_id=a.allocation_id WHERE q.business_ref=$1 AND l.wallet_id<>i.wallet_id`,
 		"financial_obligation:"+owed.ID.String()+":1").Scan(&intents, &wallets); err != nil || intents != 1 || wallets != 1 {
 		t.Fatalf("%d payments to %d wallets: %v", intents, wallets, err)
+	}
+}
+
+// checkUnifiedOffers exercises both offer families without publishing drafts.
+// The commercial lease above independently checks public distribution.
+func checkUnifiedOffers(t *testing.T, b *bizEnv, development, photo ids.ID) {
+	t.Helper()
+	actor := &unified{member: member{p: b.p}, who: b.owner}
+	firm := actor.adopt("BUSINESS", "REPRESENTATIVE")
+	actor.in(firm, "business")
+	property := idIn(b.p.canonical(actor.token, "POST", "/workspaces/"+firm+"/properties/import-origin", fields{"origin": "BUSINESS", "source_property_id": b.property}, 200))
+	if property == b.property.String() {
+		t.Fatal("missing canonical property")
+	}
+	parcel := dataOf[bizNode](t, b.must(b.owner, "POST", "/parcels", fields{"parent_id": development, "code": "SITE-ANNEX", "name": "Annex land"}, 201))
+	for path, target := range map[string]ids.ID{"/parcels": parcel.ID, "/developments": development} {
+		inventory := dataOf[fields](t, b.must(b.owner, "GET", path+"?offset=0&limit=20", nil, 200))
+		if len(list(inventory)) != 1 || idIn(list(inventory)[0].(fields)) != target.String() || list(inventory)[0].(fields)["organisation_id"] != b.owner.org.String() {
+			t.Fatal("wrong inventory selector data for " + path)
+		}
+	}
+	const ordinary = "/market-offers"
+	const offplan = "/development-offers"
+	actor.refused(400, "", "GET", ordinary+"?scope_id="+property+"&property_id="+development.String(), nil)
+	actor.refused(404, "", "GET", ordinary+"?scope_id="+b.property.String(), nil)
+	actor.refused(404, "", "GET", offplan+"?scope_id="+property, nil)
+	for _, c := range []struct{ path, other, kind, scope, source, header string }{
+		{ordinary, offplan, "SALE", property, b.property.String(), property},
+		{offplan, ordinary, "OFF_PLAN", development.String(), development.String(), ""},
+		{ordinary, offplan, "LAND_SALE", parcel.ID.String(), parcel.ID.String(), ""},
+	} {
+		body := fields{"scope_id": c.scope, "subject_id": b.unit, "kind": c.kind, "title": "Review floor plans", "amount_minor": 420000000, "currency": "NGN", "reason": "Prepare an offer for review",
+			"attributes": fields{"description": "A bright suite with a separate living room and balcony overlooking the bay.", "property_type": "APARTMENT", "city": "Lagos", "state_region": "Lagos", "country_code": "NG", "media": []ids.ID{photo}, "terms": fields{"frequency": "ONE_TIME"}}}
+		if c.kind == "LAND_SALE" {
+			delete(body, "subject_id")
+			attrs := body["attributes"].(fields)
+			attrs["land_area_sqm"] = 450
+			attrs["property_type"] = "LAND"
+			attrs["description"] = "A rectangular waterfront plot next to the development site entrance."
+		}
+		visit := func(method, path string, body any, status int) fields {
+			t.Helper()
+			res := mustStatus(t, actor.do(method, path, body), status)
+			if res.header.Get("X-Canonical-Property-ID") != c.header {
+				t.Fatalf("incorrect canonical property for %s", path)
+			}
+			return dataOf[fields](t, res)
+		}
+		draft := visit("POST", c.path, body, 201)
+		if draft["scope_id"] != c.source || draft["kind"] != c.kind || draft["state"] != "DRAFT" {
+			t.Fatal("incorrect company draft")
+		}
+		id := idIn(draft)
+		listPage := visit("GET", c.path+"?scope_id="+c.scope+"&offset=0&limit=20&state=DRAFT", nil, 200)
+		if len(list(listPage)) != 1 || idIn(list(listPage)[0].(fields)) != id {
+			t.Fatal("offer list diverged from draft")
+		}
+		actor.refused(404, "", "GET", c.other+"/"+id, nil)
+		detail := visit("GET", c.path+"/"+id, nil, 200)["record"].(fields)
+		if idIn(detail) != id || detail["scope_id"] != c.source {
+			t.Fatal("incorrect company offer")
+		}
+		action := fields{"version": detail["version"], "action": "SUBMIT", "reason": "Review verified plans"}
+		actor.refused(404, "", "POST", c.other+"/"+id+"/transitions", action)
+		path := c.path + "/" + id + "/transitions"
+		reviewed := visit("POST", path, action, 200)
+		if reviewed["state"] != "IN_REVIEW" {
+			t.Fatal("missing independent review")
+		}
+		actor.confirms()
+		actor.refused(403, "", "POST", path, fields{"version": reviewed["version"], "action": "PUBLISH", "reason": "Cannot publish own submission"})
+		if visit("POST", path, fields{"version": reviewed["version"], "action": "WITHDRAW", "reason": "Keep these plans private"}, 200)["state"] != "WITHDRAWN" {
+			t.Fatal("withdrawal failed")
+		}
 	}
 }

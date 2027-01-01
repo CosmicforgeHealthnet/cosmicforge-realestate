@@ -177,3 +177,7 @@ Professionals → Property and sale advice lists recent personal appointments an
 On web and Flutter, open Professionals, choose Company advice and diligence and select a registered company property. The appointment record opens its access grants and findings. Data rooms and transaction conditions have separate status filters and pages. Start a request from a directory service with a current practitioner.
 
 J12/J21 · Company advice → Appointment → Document access → Grant document access → Request a new approval. Select the access level, room and expiry. Check the current policy and confirm a second time to send. Pending requests show the reference and decision deadline. Granting access still requires independent approval and step-up.
+
+### Company offers · web and Flutter
+
+Open All tools → Company offers. Choose Properties, Land parcels or Developments, then select an authorised site. Search company parcel or development inventory by name or code. Page through offers and filter by state. New offer captures the purpose, unit where applicable, currency and charges, public description, country, region, type, area, media references and terms. Review shows price, frequency, references, public information, status and history. Submit for review allows changes to presentation fields. Publication is independent and requires step-up. Return, pause, resume, withdrawal and completion depend on the current state and authority.

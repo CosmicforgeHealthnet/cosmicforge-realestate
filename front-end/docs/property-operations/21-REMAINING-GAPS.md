@@ -137,3 +137,5 @@ Personal property advice still needs signed client and device acceptance includi
 Company advice still needs signed client coverage, initiating approval from the room grant form, file selection for findings and non-property condition scopes. The four business origin due diligence operations remain required for parcels. Investigate canonical market and development offer dispatch before exposing them.
 
 Access approval initiation is now connected on web and Flutter. Follow up signed client tests, attachment selection, parcel scope and iOS runner diagnosis.
+
+Company offers still need integrated file upload and unit lookup within the draft, full optional presentation and commercial terms, richer inventory grant inheritance and signed native/browser coverage. Input currently uses unit and media references. The directory entry is business-scoped, with access checked again when opening the module. Native UI, performance, accessibility and provider acceptance are open.

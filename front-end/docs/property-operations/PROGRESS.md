@@ -407,3 +407,7 @@ Parent 4156137af5ba195fd43fc828e7e88212e122442a. Separated iOS runner setup from
 ### Reconcile assignment-scoped changes
 
 Merged staging 47b0caee and iOS timeout split 7cfa2652 in 315c4007e2fb83224cb6fa97b5c3627c8e48800a. Regenerated the public register after changes to 59 revisions across three public contracts. Zero method/path additions or removals. Inventory and directory checks passed. Check new managed professional assignment decisions and dispute/appeal fields against the clients. Existing acceptance status unchanged. CI follow-up, company offers and the remaining matrix are open.
+
+### Company listings and offer isolation · J07
+
+Parent 745fdfc0f9a2671558c8ae500f81c1f1c7887591. Resolve delivery with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/lib/company-offers.ts`. Fixed eight missing canonical bindings, connected company offers plus the two supporting inventory selectors and refreshed both local previews. See 19 for the signed service checks and exact limitations. All 231 required unified core operations now have client mappings. Across all contracts, 5,017 classified, 1,899 required, 696 per client, 1,203 unmapped and 469 with gateway evidence. Verify delivery CI. Next address company inventory and offer attachments, remaining business domains, approved assignment scope in professional services and all other open matrix items. Device, performance, accessibility and staging certification remain open.

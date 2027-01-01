@@ -93,6 +93,29 @@ func professionalRule(route legacyview.Route) (rule workRule, record string, ok 
 	// Queue reads name a canonical property. Answers must instead prove
 	// the property of the stored request in the selected organisation.
 	if route.Origin == legacyview.Business {
+		// Both families share a table. Prove the stored kind on detail and
+		// transition routes so a development offer cannot be opened as a sale.
+		for _, family := range []struct {
+			path         string
+			place, offer authority.Work
+		}{
+			{"market-offers", authority.MarketScope, authority.MarketOffer},
+			{"development-offers", authority.DevelopmentScope, authority.DevelopmentOffer},
+		} {
+			switch route.Method + " " + template {
+			case "GET " + family.path, "POST " + family.path:
+				return workRule{fields: references{"scope_id": family.place, "property_id": family.place}}, "", true
+			case "GET " + family.path + "/{id}", "POST " + family.path + "/{id}/transitions":
+				part, found := strings.CutPrefix(route.LegacyPath, "/api/v1/business/"+family.path+"/")
+				if route.Method == "POST" && found {
+					part, found = strings.CutSuffix(part, "/transitions")
+				}
+				if !found || part == "" || strings.Contains(part, "/") {
+					return rule, "", false
+				}
+				return workRule{record: family.offer}, part, true
+			}
+		}
 		switch route.Method + " " + template {
 		case "GET stay-desk/requests":
 			return workRule{fields: propertyReference}, "", true
@@ -149,6 +172,17 @@ func (k *work) resolve(ctx context.Context, kind authority.Work, value string) (
 	if err != nil || id.String() != value {
 		return "", apperrors.InvalidRequest("Use the ID of a property in this workspace.")
 	}
+	switch kind {
+	case authority.MarketScope, authority.DevelopmentScope, authority.MarketOffer, authority.DevelopmentOffer:
+		if k.origin != authority.Business {
+			return "", authority.ErrUnavailable
+		}
+		source, property, err := k.store.OfferReference(ctx, k.session, k.workspace, k.scope, kind, id)
+		if err == nil && !property.IsZero() {
+			k.saw(property)
+		}
+		return source.String(), err
+	}
 	if kind == canonicalProperty {
 		scope, err := k.store.WorkProperty(ctx, k.session, k.workspace, id, k.origin, k.scope)
 		if err == nil {
@@ -171,6 +205,18 @@ func (k *work) rewrite(w http.ResponseWriter, r *http.Request, fields references
 		return apperrors.InvalidRequest("Send a valid query.")
 	}
 	changed := false
+	if fields["scope_id"] == authority.MarketScope || fields["scope_id"] == authority.DevelopmentScope {
+		// Reject the origin's secondary property_id alias. Otherwise the
+		// selected place and the final filter could disagree.
+		for key, vs := range query {
+			if r.Method != "GET" || len(vs) != 1 || (key != "scope_id" && key != "state" && key != "limit" && key != "offset") {
+				return apperrors.InvalidRequest("Use the documented company offer filters.")
+			}
+		}
+		if r.Method == "GET" && query.Get("scope_id") == "" {
+			return apperrors.InvalidRequest("Choose a company inventory record.")
+		}
+	}
 	for name, values := range query {
 		kind, exact, named := fields.find(name)
 		if !named || scoped {

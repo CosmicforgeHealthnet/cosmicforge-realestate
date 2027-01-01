@@ -85,6 +85,7 @@ class PortfolioHome extends StatefulWidget {
     this.sales,
     this.claims,
     this.reports,
+    this.offers,
     this.authority,
     this.supply,
     this.projects,
@@ -105,6 +106,7 @@ class PortfolioHome extends StatefulWidget {
       transfers,
       sales,
       claims,
+      offers,
       authority,
       inbox,
       supply,
@@ -217,6 +219,8 @@ class _PortfolioHomeState extends State<PortfolioHome> {
     if (widget.projects != null) WorkspaceTool.projects: widget.projects!,
     if (widget.passports != null) WorkspaceTool.passports: widget.passports!,
     if (widget.inbox != null) WorkspaceTool.inbox: widget.inbox!,
+    if (!personal && widget.offers != null)
+      WorkspaceTool.offers: widget.offers!,
     if (!personal && widget.authority != null)
       WorkspaceTool.authority: widget.authority!,
     if (widget.professionals != null)

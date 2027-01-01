@@ -5,8 +5,12 @@ GET:business/approvals
 GET:business/approvals/{id}
 GET:business/data-rooms
 GET:business/data-rooms/{id}
+GET:business/development-offers
+GET:business/development-offers/{id}
 GET:business/due-diligence
 GET:business/due-diligence/{id}
+GET:business/market-offers
+GET:business/market-offers/{id}
 GET:business/professional-appointments
 GET:business/professional-appointments/{id}
 GET:business/professional-appointments/{id}/data-room-grants
@@ -18,6 +22,7 @@ GET:business/project-authorizations/{id}/handover
 GET:business/project-authorizations/{id}/handover/aftercare
 GET:business/project-authorizations/{id}/handover/defects
 GET:business/project-authorizations/{id}/schedule
+GET:business/stay-desk/requests
 GET:personal/professional-appointments
 GET:personal/professional-appointments/{appointment_id}
 GET:personal/project-authorizations/{id}
@@ -40,8 +45,12 @@ POST:business/approvals/{id}/decision
 POST:business/approvals/{id}/submit
 POST:business/data-rooms
 POST:business/data-rooms/{id}/transitions
+POST:business/development-offers
+POST:business/development-offers/{id}/transitions
 POST:business/due-diligence
 POST:business/due-diligence/{id}/transitions
+POST:business/market-offers
+POST:business/market-offers/{id}/transitions
 POST:business/professional-appointments
 POST:business/professional-appointments/{id}/data-room-grants
 POST:business/professional-appointments/{id}/data-room-grants/{record_id}/transitions
@@ -56,6 +65,7 @@ POST:business/project-authorizations/{id}/handover/defects
 POST:business/project-authorizations/{id}/handover/evidence
 POST:business/project-authorizations/{id}/revoke
 POST:business/project-authorizations/{id}/schedule
+POST:business/stay-desk/requests/{id}/answer
 POST:personal/professional-appointments
 POST:personal/professional-appointments/{appointment_id}/findings/{finding_id}/use
 POST:personal/project-authorizations
@@ -71,5 +81,3 @@ POST:personal/transactions/sales/{sale_id}/data-room/documents
 POST:personal/transactions/sales/{sale_id}/data-room/grants
 POST:personal/transactions/sales/{sale_id}/data-room/grants/{grant_id}/revoke
 POST:personal/transactions/sales/{sale_id}/due-diligence
-GET:business/stay-desk/requests
-POST:business/stay-desk/requests/{id}/answer

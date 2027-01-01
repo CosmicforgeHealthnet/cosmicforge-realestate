@@ -276,14 +276,14 @@ def market_paths():
     key = {"name": "Idempotency-Key", "in": "header", "required": True, "schema": {"type": "string", "minLength": 1, "maxLength": 255}}
     record = {"name": "id", "in": "path", "required": True, "schema": UUID}
     page = [{"name": "limit", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 100}}, {"name": "offset", "in": "query", "schema": {"type": "integer", "minimum": 0}},
-            {"name": "scope_id", "in": "query", "schema": UUID}, {"name": "state", "in": "query", "schema": {"type": "string"}}]
+            {"name": "scope_id", "in": "query", "required": True, "schema": UUID}, {"name": "state", "in": "query", "schema": {"type": "string"}}]
     for kind in ("Market", "Development"):
         base = "/business/" + kind.lower() + "-offers"
         for method, path, name, status, result, body, parameters in (
                 ("get", "", "List", 200, "MarketOffers", None, page), ("post", "", "Create", 201, "MarketOffer", kind + "Offer", [key]),
                 ("get", "/{id}", "Get", 200, "MarketOfferDetail", None, [record]), ("post", "/{id}/transitions", "Move", 200, "MarketOffer", "OfferTransition", [record, key])):
             spec = operation(name + "Business" + kind + "Offer" + ("s" if name == "List" else ""), ref(result), {"$ref": MARKET_SCHEMA + "#/$defs/" + body} if body else None, parameters=parameters)
-            spec["description"] = "Requires an active company membership with content permission on the exact place."
+            spec["description"] = "Requires an active company membership with content permission on the exact place. Send a canonical property ID for a property, or the company inventory ID for a parcel or development. Property responses name the canonical ID in X-Canonical-Property-ID and retain source IDs in records."
             spec["responses"][str(status)] = spec["responses"].pop("200")
             spec["responses"]["409"] = {"description": "The offer changed, the place is taken or a proof is missing; `details` names each missing proof"}
             paths.setdefault(base + path, {})[method] = spec
@@ -556,11 +556,11 @@ def professional_work_paths():
     with its own request and answer, for the selected canonical workspace."""
     documents = {"personal": ("/api/v1/owner/", ("individual-owner-domain.yaml", "individual-owner.yaml")),
                  "business": ("/api/v1/business/", ("business-operations.yaml",))}
-    # The canonical desk uses the same workspace resolver as professional
+    # Company offers and the guest desk share the workspace resolver with professional
     # work, but its contract is defined in market_paths, not an origin spec.
     market = market_paths()
     desk = {method.upper() + ":" + path.lstrip("/")
-            for path, operations in market.items() if path.startswith("/business/stay-desk/")
+            for path, operations in market.items() if path.startswith("/business/")
             for method in operations}
     loaded, paths = {}, {}
     for line in WORK.read_text(encoding="utf-8").split():
@@ -595,7 +595,7 @@ def professional_work_paths():
             out["requestBody"] = {"$ref": at + "/requestBody"}
         paths.setdefault("/" + name, {})[method.lower()] = out
     if desk:
-        raise SystemExit("Unreviewed canonical guest routes: " + ", ".join(sorted(desk)))
+        raise SystemExit("Unreviewed canonical marketplace routes: " + ", ".join(sorted(desk)))
     return paths
 
 
