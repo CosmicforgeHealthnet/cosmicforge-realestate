@@ -86,10 +86,14 @@ try {
       throw error;
     });
   });
+  let actionCount = 0;
   page.on("response", async (response) => {
     const path = new URL(response.url()).pathname;
     if (/^\/api\/ownesto\/[a-z-]+$/.test(path)) {
       lastAction = path.slice("/api/ownesto/".length) + " HTTP " + response.status();
+    }
+    if (/^\/api\/ownesto\/[a-z-]+$/.test(path) && ++actionCount % 100 === 0) {
+      console.info("Browser checkpoint", actionCount, lastAction);
     }
     if (path.startsWith("/api/ownesto/") && !response.ok()) {
       const code = (await response.json().catch(() => null))?.error?.code;
@@ -1841,12 +1845,18 @@ try {
     assert.equal(accepted.agreement.digest,agreement.digest);
     assert.equal(accepted.assignment_ids.length,1);
     const untilActive=async(expectedDigest)=>{
-      for(let attempt=0;attempt<30;attempt++){
+      // Binding and effective amendments run in separate service workers.
+      // Poll the read path only, for the same window as the PM journey.
+      let observed="unread";
+      for(const end=Date.now()+60_000;Date.now()<end;){
         const g=(await throughGateway("Refresh agreement","pm-agreement")).data;
+        assert.equal(g.id,agreement.id);
+        observed=g.state;
         if(g.state==="ACTIVE"&&g.digest===expectedDigest)return;
-        await delay(800);
+        await delay(1500);
       }
-      assert.fail("manager agreement version did not activate");
+      const stage=expectedDigest===agreement.digest?"initial":"amended";
+      assert.fail(stage+" manager agreement version did not activate, last state "+observed);
     };
     await untilActive(agreement.digest);
     const discarded=await decision("Propose amendment","pm-amend","Review shorter term",8);
@@ -1860,8 +1870,54 @@ try {
     assert.equal(approved.id,offer.id);
     await throughGateway("Return to agreement","pm-agreement");
     await untilActive(offer.digest);
+    assert.equal((await fetch(capture+"/manager-report",{method:"POST",body:agreement.id})).status,201);
+    const charges=(await throughGateway("Review management fees","pm-fees")).data;
+    const service=charges.find(f=>f.charge_type==="ADDITIONAL_SERVICE");
+    assert.equal(service.state,"AWAITING_APPROVAL");
+    const invoice=(await throughGateway("Review invoice · "+service.id.slice(-8),"pm-invoice")).data;
+    assert.equal(invoice.obligation.amount_minor,300000);
+    const confirmChoice=async(label,action)=>{
+      const section=page.getByText(label,{exact:true}).locator("..");
+      await section.getByLabel(/I confirm this action in my personal workspace/).check();
+      return (await throughGateway("Confirm "+label.toLowerCase(),action)).data;
+    };
+    await page.getByText("Review additional service",{exact:true}).click();
+    await page.getByRole("combobox",{name:"Decision",exact:true}).selectOption("APPROVE");
+    assert.equal((await confirmChoice("Review additional service","pm-decision")).state,"DUE");
+    const refreshed=(await throughGateway("Refresh fees","pm-invoice")).data;
+    assert.equal(refreshed.payments?.length??0,0);
+    await page.getByText("Dispute fee",{exact:true}).click();
+    await page.getByLabel("Reason",{exact:true}).fill("Check this synthetic invoice.");
+    assert.equal((await confirmChoice("Dispute fee","pm-dispute")).state,"DISPUTED");
+    await throughGateway("Back","pm-agreement");
     const ended=await decision("End agreement","pm-end","Test only. Revoke authority.");
     assert.deepEqual(ended.revoked_assignment_ids,accepted.assignment_ids);
+    await throughGateway("Back to manager requests","pm-search");
+    await throughGateway("Back to assignments","managers-assignments");
+    await throughGateway("Choose property","owner-properties");
+    await throughGateway("Manage Ownesto Browser Test Apartment","managers-proposals");
+    const delivered=(await throughGateway("Manager reports","pm-reports")).data;
+    assert.equal(delivered.length,1);
+    const note=(await throughGateway(/^Read report · /,"pm-report")).data;
+    assert.equal(note.state,"SUBMITTED");
+    await page.getByText("Respond to report",{exact:true}).click();
+    await page.getByRole("combobox",{name:"Response",exact:true}).selectOption("ACKNOWLEDGEMENT");
+    await page.getByLabel("Message",{exact:true}).fill("Received the synthetic inspection report");
+    assert.equal((await confirmChoice("Respond to report","pm-comment")).state,"ACKNOWLEDGED");
+    await throughGateway("Back","managers-proposals");
+    await throughGateway("Assignments","managers-assignments");
+    const relation=(await throughGateway("Review Ikeja Lettings package","managers-assignment")).data;
+    assert.equal(relation.id,accepted.assignment_ids[0]);
+    await button("Rate or report manager").click();
+    await page.getByText("Publish rating",{exact:true}).click();
+    await page.getByRole("combobox",{name:"Score out of five",exact:true}).selectOption("4");
+    assert.equal((await confirmChoice("Publish rating","pm-rate")).score,4);
+    await throughGateway("Back","managers-assignment");
+    await button("Rate or report manager").click();
+    await page.getByText("File complaint",{exact:true}).click();
+    await page.getByRole("combobox",{name:"Issue",exact:true}).selectOption("SERVICE_QUALITY");
+    await page.getByLabel("What happened?").fill("Test only. Check the synthetic handover file.");
+    assert.equal((await confirmChoice("File complaint","pm-complain")).state,"OPEN");
   }
   {
     const current=(await throughGateway("Disputes","case-list")).data;

@@ -23,6 +23,7 @@ class _ManagementTermsState extends State<_ManagementTerms> {
   List<dynamic> assignments = [];
   String? issue, key, last;
   AgreementChoice? decision;
+  bool billing = false;
   bool confirmed = false;
   DateTime? effective;
 
@@ -331,6 +332,11 @@ class _ManagementTermsState extends State<_ManagementTerms> {
           'Review proposed change',
           () => load(change: r['open_amendment_id']),
         ),
+      if (['SIGNED', 'ACTIVE', 'EXPIRED', 'TERMINATED'].contains(state))
+        p.button(
+          'Review management fees',
+          () => setState(() => billing = true),
+        ),
       if (!owner && state == 'PENDING_SIGNATURES' && role != null)
         action(AgreementChoice.sign),
       if (state == 'ACTIVE' &&
@@ -346,6 +352,12 @@ class _ManagementTermsState extends State<_ManagementTerms> {
 
   @override
   Widget build(BuildContext context) {
+    if (billing) {
+      return _ManagerOversight(p, () {
+        setState(() => billing = false);
+        load();
+      }, agreement: item);
+    }
     final children = <Widget>[
       Wrap(
         spacing: 8,

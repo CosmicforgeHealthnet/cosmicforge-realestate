@@ -99,3 +99,5 @@ Management commands require explicit confirmation. Changes re-read records and u
 J11 · Directory reads carry no account credentials. Locked quote and appointment identifiers and versions are checked before changing state. Failed or revoked access clears the active review. No checkout or payment initiation.
 
 Management acceptance checks the current digest and version and binds the quote to the reviewed terms. Timestamp comparison preserves PostgreSQL microseconds. A one-microsecond change invalidates consent. The fixture manager signs through a separate authenticated test actor.
+
+Management billing rechecks the amount, currency, obligation state, agreement version and beneficiary on checkout. Duplicate clicks are locked during submission. Refresh an uncertain invoice before retrying. Checkout redirects never imply settlement. A PDF link must match the report, use HTTPS and be unexpired. Feedback and invoice decisions require explicit confirmation.

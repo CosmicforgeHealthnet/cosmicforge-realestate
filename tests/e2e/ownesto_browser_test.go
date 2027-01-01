@@ -73,7 +73,7 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	}
 	proposal := make(chan professionalStep)
 	otp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPost && (r.URL.Path == "/professional-offer" || r.URL.Path == "/professional-change" || r.URL.Path == "/successor-offer" || r.URL.Path == "/successor-begin" || r.URL.Path == "/manager-sign" || r.URL.Path == "/manager-amend") {
+		if r.Method == http.MethodPost && (r.URL.Path == "/professional-offer" || r.URL.Path == "/professional-change" || r.URL.Path == "/successor-offer" || r.URL.Path == "/successor-begin" || r.URL.Path == "/manager-sign" || r.URL.Path == "/manager-amend" || r.URL.Path == "/manager-report") {
 			raw, err := io.ReadAll(io.LimitReader(r.Body, 37))
 			id, parseErr := ids.ParseV7(string(raw))
 			if err != nil || parseErr != nil {
@@ -264,7 +264,10 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	}))
 	t.Cleanup(otp.Close)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	// The single browser exercises account recovery and cross-service lifecycles
+	// on two Next workers. Bound the entire suite independently of the shorter
+	// deadlines on each interaction and service call.
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 	logFile, err := os.Create(filepath.Join(t.TempDir(), "ownesto-next.log"))
 	if err != nil {
@@ -333,6 +336,20 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 				managerAgreement = accepted["agreement_id"].(string)
 				agreement := pm("GET", "/agreements/"+managerAgreement, nil)
 				pm("POST", "/agreements/"+managerAgreement+"/accept", fields{"digest": agreement["digest"]})
+			} else if step.path == "/manager-report" {
+				if managerAgreement == "" || step.id != managerAgreement {
+					t.Fatal("manager agreement mismatch")
+				}
+				var mandate map[string]any
+				testkit.Eventually(t, 45*time.Second, func() bool {
+					mandate = firstItem(t, p.as(manager, "GET", "/api/v1/property-manager/owner-mandates", nil))
+					return mandate != nil && mandate["agreement_id"] == managerAgreement
+				}, "active mandate did not reach the manager")
+				now := time.Now().UTC()
+				report := dataMap(t, p.as(manager, "POST", "/api/v1/property-manager/reports", fields{"mandate_source": "OWNER", "mandate_id": mandate["id"], "kind": "MONTHLY",
+					"window_start": now.Add(-30 * 24 * time.Hour), "window_end": now, "summary": "Review the synthetic inspection record"}), 201)
+				pm("POST", "/reports/"+report["id"].(string)+"/submit", fields{"version": report["version"]})
+				dataMap(t, p.as(manager, "POST", "/api/v1/property-manager/fees/additional-services", fields{"agreement_id": managerAgreement, "description": "Synthetic inspection", "currency": "NGN", "amount_minor": 300000}), 201)
 			} else if step.path == "/manager-amend" {
 				if managerAgreement == "" {
 					t.Fatal("missing manager agreement")

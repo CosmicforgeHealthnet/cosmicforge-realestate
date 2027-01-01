@@ -74,6 +74,7 @@ class _ManagerState extends State<ManagerPanel> {
           e == Problem.revoked ||
           e == Problem.conflict) {
         reset();
+        oversight = null;
         finding = false;
         selected = record = null;
         sites = [];
@@ -477,6 +478,12 @@ class _ManagerState extends State<ManagerPanel> {
         title: const Text('Permission history'),
         children: [for (final v in r['permission_history']) limit(v)],
       ),
+      if (!['PROPOSED', 'DECLINED'].contains(r['status']) &&
+          r['manager_domain'] == 'property-manager')
+        button(
+          'Rate or report manager',
+          () => setState(() => oversight = 'feedback'),
+        ),
       button('Assignment activity', () => load('activity')),
       if (allowed.isNotEmpty)
         button('Change authority', () => begin(ManagerOperation.edit, r)),
@@ -518,6 +525,10 @@ class _ManagerState extends State<ManagerPanel> {
         children: [
           button('Proposals', () => load('proposals')),
           button('Manager approvals', () => load('approvals')),
+          button(
+            'Manager reports',
+            () => setState(() => oversight = 'reports'),
+          ),
         ],
       ),
     ],
@@ -747,6 +758,7 @@ class _ManagerState extends State<ManagerPanel> {
     ];
   }
 
+  String? oversight;
   bool finding = false;
   Workspace get finderWorkspace => widget.workspace;
   SessionController get finderSession => widget.session;
@@ -758,6 +770,17 @@ class _ManagerState extends State<ManagerPanel> {
   @override
   Widget build(BuildContext context) {
     if (!active) return const SizedBox.shrink();
+    if (oversight != null) {
+      return _ManagerOversight(
+        this,
+        () {
+          setState(() => oversight = null);
+          load(screen);
+        },
+        assignment: oversight == 'feedback' ? record : null,
+        property: oversight == 'reports' ? site : null,
+      );
+    }
     if (finding) return _ManagerFinder(this);
     final children = <Widget>[
       Text(

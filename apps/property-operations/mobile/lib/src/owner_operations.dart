@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:url_launcher/url_launcher.dart' show launchUrl, LaunchMode;
 import 'owner_grants.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:flutter/material.dart';
@@ -22,6 +23,7 @@ part 'rights.dart';
 part 'managers.dart';
 part 'manager_directory.dart';
 part 'manager_agreements.dart';
+part 'manager_oversight.dart';
 part 'disputes.dart';
 part 'utility_ledger.dart';
 part 'service_charges.dart';

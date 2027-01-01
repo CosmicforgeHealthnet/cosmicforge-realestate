@@ -121,3 +121,5 @@ J11 active mandate, manager-side acceptance, positive approval decisions, native
 J11 · Signed manager discovery and appointment cancellation covered in Chromium. Native end-to-end coverage, signing, amendments, billing, dispute and reporting follow-up still pending.
 
 J11 agreement lifecycle still needs Android and iOS gateway evidence and co-owner signature scenarios. Manager reporting, feedback and fees are tracked separately.
+
+J11 manager PDF and checkout tests use fixtures. Signed issuance of a private document URL, approved sandbox collection, settlement and native manager journeys still need verification. No live checkout or real transfer was attempted.

@@ -67,6 +67,7 @@ part 'rights_gateway.dart';
 part 'management_gateway.dart';
 part 'manager_directory_gateway.dart';
 part 'manager_agreements_gateway.dart';
+part 'manager_oversight_gateway.dart';
 part 'dispute_gateway.dart';
 part 'tenancy_gateway.dart';
 part 'deposit.dart';
@@ -269,6 +270,7 @@ abstract class GatewayTransport {
         }
         if (code == 'DEPOSIT_SETTLEMENT_PENDING') throw Problem.depositPending;
         if (code == 'TENANT_ACK_EVIDENCE_REQUIRED') throw Problem.ackMissing;
+        if (code == 'DOCUMENT_NOT_READY') throw Problem.documentPending;
         if (code == 'EVIDENCE_NOT_READY') throw Problem.scanning;
         if (code == 'INVALID_RECOVERY') throw Problem.recoveryEnded;
         if (code == 'INVITATION_UNAVAILABLE') throw Problem.invitation;

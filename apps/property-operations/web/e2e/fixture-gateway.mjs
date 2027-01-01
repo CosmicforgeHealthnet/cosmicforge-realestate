@@ -125,6 +125,49 @@ export const fixture=createServer(async (req, res) => {
       }
       return output(404,"NOT_FOUND");
     }
+    const obligations="/api/v1/owner/manager-fees/"+uuid(9471);
+    const reports="/api/v1/owner/properties/"+draft.id+"/manager-reports";
+    if(path.startsWith(obligations)||path.startsWith(reports)||path==="/api/v1/owner/manager-agreements/"+uuid(9461)+"/fees"){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      if(req.method==="POST")assert.ok(req.headers["idempotency-key"]);
+      const now="2027-01-03T10:00:00Z";
+      state.report??={id:uuid(9472),property_id:draft.id,kind:"MONTHLY",state:"SUBMITTED",freshness:"CURRENT",
+        window_start:"2026-12-01T10:00:00Z",window_end:now,summary:"Review the inspection record",submitted_at:now,
+        content:{observations:["Review the gate lock"]},content_digest:"test",version:1};
+      const report=state.report;
+      if(path===reports)return output(200,{items:[report]});
+      if(path===reports+"/"+report.id)return output(200,report);
+      if(path===reports+"/"+report.id+"/comments"){
+        report.comments=[{...input,author_party:"OWNER",created_at:now}];
+        if(input.kind==="ACKNOWLEDGEMENT")report.state="ACKNOWLEDGED";
+        report.version++;
+        return output(201,report);
+      }
+      if(path===reports+"/"+report.id+"/document")return output(200,{state:"READY",report_id:report.id,media_id:uuid(9473),download:{media_id:uuid(9473),method:"GET",expires_at:"2035-09-10T09:30:00Z",url:"https://media.example.test/report"}});
+      state.invoice??={obligation:{id:uuid(9471),agreement_id:uuid(9461),agreement_version_id:uuid(9463),charge_type:"ADDITIONAL_SERVICE",currency:"NGN",amount_minor:300000,
+        period_start:"2027-01-01",period_end:"2027-01-02",due_on:"2027-01-10",state:"AWAITING_APPROVAL",version:1},component_ref:"fee-test",
+        beneficiary:{role:"MANAGER",account_id:uuid(9474),wallet_id:uuid(9475),state:"VERIFIED"},payable:false,payments:[]};
+      const f=state.invoice.obligation;
+      if(path.endsWith("/fees"))return output(200,{items:[f]});
+      if(path===obligations)return output(200,state.invoice);
+      if(path===obligations+"/service-decision"){
+       assert.equal(input.decision,"APPROVE");
+       state.invoice.payable=true;f.state="DUE";f.version++;
+       return output(200,f);
+      }
+      if(path===obligations+"/dispute"){
+       assert.ok(input.reason);
+       state.invoice.payable=false;f.state="DISPUTED";f.version++;
+       return output(200,f);
+      }
+      if(path===obligations+"/checkout"){
+       assert.equal(input.payer_email,"owner@example.test");
+       assert.equal(state.invoice.payments.length,0);
+       const result={id:uuid(9476),obligation_id:f.id,agreement_id:f.agreement_id,intent_id:uuid(9477),amount_minor:f.amount_minor,currency:f.currency,state:"CHECKOUT_PENDING",created_at:now,checkout_url:"https://checkout.example.test/isolated"};
+       state.invoice.payments.push(result);state.invoice.payable=false;f.state="COLLECTION_PENDING";f.version++;
+       return output(200,result);
+      }
+    }
     if(path.startsWith("/api/v1/owner/manager-agreements/")){
       assert.equal(auth,"Bearer fixture-owner-token");
       const agreement=uuid(9461),change=uuid(9462),version=uuid(9463);

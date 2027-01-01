@@ -4,6 +4,7 @@ import {v7} from "uuid";
 import {ApiProblem,call} from "@/lib/browser-api";
 import type {ManagementAgreement,ManagementChange,Termination,Acceptance} from "@/lib/manager-agreements";
 import {initialGrants,serviceRoles} from "@/lib/owner-grants";
+import {ManagerOversight} from "./manager-oversight";
 import {Button,Field,Problem} from "./ui";
 import {ContactStepUp} from "./account-security";
 import {words} from "./dashboard";
@@ -49,6 +50,7 @@ function Terms({item}:{item:RecordView}){
 }
 
 export function ManagerAgreementReview({workspaceId,initial,back}:{workspaceId:string;initial:string;back:()=>void}){
+ const [billing,fees]=useState(false);
  const [item,open]=useState<RecordView>(),[ended,finish]=useState<Termination>(),[assignments,show]=useState<string[]>([]);
  const [busy,work]=useState(!!initial),[error,fail]=useState<unknown>(),[note,tell]=useState("");
  const attempt=useRef({key:"",id:""}),pending=useRef<AbortController|null>(null);
@@ -111,6 +113,7 @@ export function ManagerAgreementReview({workspaceId,initial,back}:{workspaceId:s
    </form>
   </details>;
  }
+ if(billing&&item&&"current_version_id" in item)return <ManagerOversight type="fees" workspaceId={workspaceId} agreementId={item.id} payer={item.terms.parties.source_party_id} sites={item.terms.scope.items.map(s=>s.property_id)} back={()=>{fees(false);void lookup(item.id);}}/>;
  return <section className="panel stack" style={{overflowWrap:"anywhere"}}>
   <div className="cluster">
    <Button variant="ghost" disabled={busy} onClick={back}>Back to manager requests</Button>
@@ -134,6 +137,7 @@ export function ManagerAgreementReview({workspaceId,initial,back}:{workspaceId:s
    {assignments.map(s=><p key={s}>Assigned · {s}</p>)}
    {"current_version_id" in item&&<>
     {item.termination_requested_by&&<p>Termination requested by {words(item.termination_requested_by)} · {item.termination_effective_on}<br/>{item.termination_reason}</p>}
+    {["SIGNED","ACTIVE","EXPIRED","TERMINATED"].includes(item.state)&&<Button disabled={busy} onClick={()=>fees(true)}>Review management fees</Button>}
     {item.handover_case_id&&<p>Handover · {item.handover_case_id}</p>}
     {item.open_amendment_id&&<Button disabled={busy} onClick={()=>lookup(item.id,item.open_amendment_id!)}>Review proposed change</Button>}
     {!owner&&item.state==="PENDING_SIGNATURES"&&Object.hasOwn(serviceRoles,item.terms.service.service_code)&&confirm("pm-sign","Accept agreement")}

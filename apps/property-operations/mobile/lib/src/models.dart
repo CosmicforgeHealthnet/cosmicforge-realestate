@@ -325,6 +325,9 @@ enum Problem implements Exception {
     'Wait for the payment service to confirm settlement before completing move-out.',
   ),
   ackMissing('Attach the signed tenant checklist before submitting.'),
+  documentPending(
+    'The document is still being prepared. Request it again shortly.',
+  ),
   scanning(
     'Evidence is still being checked. Wait before submitting again, or replace the file.',
   ),

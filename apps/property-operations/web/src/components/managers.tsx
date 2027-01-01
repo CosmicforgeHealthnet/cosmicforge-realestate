@@ -5,6 +5,7 @@ import {v7} from "uuid";
 import {ApiProblem,call} from "@/lib/browser-api";
 import type {ManagementProposal as Proposal,ManagementAssignment as Assignment,ManagerActivity,ManagerDecision,ManagerPage} from "@/lib/management-data";
 import type {PersonalProperty} from "@/lib/portfolio-contracts";
+import {ManagerOversight} from "./manager-oversight";
 import {ManagerDirectory} from "./manager-directory";
 import {managerRoles} from "@/lib/owner-grants";
 import {ContactStepUp} from "./account-security";
@@ -35,7 +36,7 @@ function Review({value:v}:{value:ManagerDecision}){
   <p>Action digest · {v.digest}</p></>;
 }
 export function Managers({workspaceId}:{workspaceId:string}){
- const [finding,find]=useState(false);
+ const [finding,find]=useState(false),[oversight,reviewWork]=useState<"reports"|"feedback">();
  const [screen,navigate]=useState<Screen>("assignments"),[pages,move]=useState<string[]>([]),[site,pick]=useState<PersonalProperty>();
  const [record,select]=useState<Assignment>(),[proposal,choose]=useState<Proposal>(),[decision,review]=useState<ManagerDecision>(),[task,edit]=useState<Task>();
  const [role,setRole]=useState<keyof typeof managerRoles>("INSPECTION_ONLY"),[fee,setFee]=useState("NONE");
@@ -43,7 +44,7 @@ export function Managers({workspaceId}:{workspaceId:string}){
  const attempt=useRef({key:"",id:""}),pending=useRef<AbortController|null>(null);
  useEffect(()=>()=>pending.current?.abort(),[]);
  const scope={workspaceId},cursor=pages.at(-1),config={retry:false,refetchOnWindowFocus:false,gcTime:0};
- const results=useQuery({...config,queryKey:["manager-office",workspaceId,screen,site?.id,record?.id,cursor],enabled:!task&&!finding,queryFn:async({signal})=>{
+ const results=useQuery({...config,queryKey:["manager-office",workspaceId,screen,site?.id,record?.id,cursor],enabled:!task&&!finding&&!oversight,queryFn:async({signal})=>{
    const propertyId=site?.id,assignmentId=record?.id;
    switch(screen){
     case "assignments":return {assignments:await call<ManagerPage<Assignment>>("managers-assignments",{...scope,cursor},signal)};
@@ -100,6 +101,8 @@ export function Managers({workspaceId}:{workspaceId:string}){
  const detail=data?.detail,p=task==="edit"?record?.permissions:undefined;
  const available=task==="assign"?proposal!.capabilities:managerRoles[task==="edit"?record!.role_type:role];
  const selected=p?.capabilities??proposal?.capabilities??[];
+ if(oversight==="reports"&&site)return <ManagerOversight type="reports" title={site.title} propertyId={site.id} workspaceId={workspaceId} back={()=>reviewWork(undefined)}/>;
+ if(oversight==="feedback"&&record)return <ManagerOversight type="feedback" title={record.manager_display_name} assignmentId={record.id} workspaceId={workspaceId} back={()=>reviewWork(undefined)}/>;
  if(finding)return <ManagerDirectory workspaceId={workspaceId} back={()=>{find(false);go("assignments");}}/>;
  return <section className="panel stack">
   {!task&&<>
@@ -112,7 +115,7 @@ export function Managers({workspaceId}:{workspaceId:string}){
    {site&&(screen==="proposals"||screen==="approvals")&&<>
     <h2>{site.title}</h2><p>{site.id}</p>
     <div className="cluster"><Button variant="secondary" onClick={()=>go("proposals")}>Proposals</Button>
-    <Button variant="secondary" onClick={()=>go("approvals")}>Manager approvals</Button></div>
+    <Button variant="secondary" onClick={()=>go("approvals")}>Manager approvals</Button><Button variant="secondary" onClick={()=>reviewWork("reports")}>Manager reports</Button></div>
    </>}
    {results.isFetching?<p role="status">Loading management records…</p>:results.isError?<Problem value={results.error}/>:<>
     {data?.assignments&&<>
@@ -153,6 +156,7 @@ export function Managers({workspaceId}:{workspaceId:string}){
      <Limits value={detail.permissions}/>
      <details><summary>Permission history</summary>{detail.permission_history.map(v=><Limits key={v.version_no} value={v}/>)}</details>
      <div className="cluster"><Button variant="secondary" onClick={()=>go("activity")}>Assignment activity</Button>
+      {!["PROPOSED","DECLINED"].includes(detail.status)&&detail.manager_domain==="property-manager"&&<Button variant="secondary" onClick={()=>{select(detail);reviewWork("feedback");}}>Rate or report manager</Button>}
       {!!detail.allowed_next_statuses.length&&<Button onClick={()=>begin("edit")}>Change authority</Button>}
       {detail.allowed_next_statuses.includes("SUSPENDED")&&<Button variant="secondary" onClick={()=>begin("suspend")}>Suspend access</Button>}
       {detail.status==="SUSPENDED"&&detail.allowed_next_statuses.includes("ACTIVE")&&<Button onClick={()=>begin("resume")}>Resume access</Button>}
