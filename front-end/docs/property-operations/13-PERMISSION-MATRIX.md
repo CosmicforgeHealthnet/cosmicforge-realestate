@@ -101,3 +101,5 @@ Privacy uses the signed-in personal owner's origin access. ActPrivacyRequest cov
 Disputes require personal OWNER context. The service verifies ActAccountDispute and record ownership for existing cases. Creating a property case requires CapDisputesManage on its resolved property. Only personal account and payout targets use ActAccountDispute on creation.
 
 Manager proposals and assignment writes use manager.assign and co-owner consent where required by the service. Generate the five role ceilings from delegation.go and intersect with the 30 delegable permissions in frontend_grants.py. Empty selections are invalid. Review requests use their current property, version and digest.
+
+J11 · Search and profile via owner ActManagerSearch or published directory with no bearer. Owner quotes and appointment decisions require manager.assign across the attested scope. Server rechecks mutable property on appointment.

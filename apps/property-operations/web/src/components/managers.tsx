@@ -5,6 +5,7 @@ import {v7} from "uuid";
 import {ApiProblem,call} from "@/lib/browser-api";
 import type {ManagementProposal as Proposal,ManagementAssignment as Assignment,ManagerActivity,ManagerDecision,ManagerPage} from "@/lib/management-data";
 import type {PersonalProperty} from "@/lib/portfolio-contracts";
+import {ManagerDirectory} from "./manager-directory";
 import {managerRoles} from "@/lib/owner-grants";
 import {ContactStepUp} from "./account-security";
 import {words} from "./dashboard";
@@ -34,6 +35,7 @@ function Review({value:v}:{value:ManagerDecision}){
   <p>Action digest · {v.digest}</p></>;
 }
 export function Managers({workspaceId}:{workspaceId:string}){
+ const [finding,find]=useState(false);
  const [screen,navigate]=useState<Screen>("assignments"),[pages,move]=useState<string[]>([]),[site,pick]=useState<PersonalProperty>();
  const [record,select]=useState<Assignment>(),[proposal,choose]=useState<Proposal>(),[decision,review]=useState<ManagerDecision>(),[task,edit]=useState<Task>();
  const [role,setRole]=useState<keyof typeof managerRoles>("INSPECTION_ONLY"),[fee,setFee]=useState("NONE");
@@ -41,7 +43,7 @@ export function Managers({workspaceId}:{workspaceId:string}){
  const attempt=useRef({key:"",id:""}),pending=useRef<AbortController|null>(null);
  useEffect(()=>()=>pending.current?.abort(),[]);
  const scope={workspaceId},cursor=pages.at(-1),config={retry:false,refetchOnWindowFocus:false,gcTime:0};
- const results=useQuery({...config,queryKey:["manager-office",workspaceId,screen,site?.id,record?.id,cursor],enabled:!task,queryFn:async({signal})=>{
+ const results=useQuery({...config,queryKey:["manager-office",workspaceId,screen,site?.id,record?.id,cursor],enabled:!task&&!finding,queryFn:async({signal})=>{
    const propertyId=site?.id,assignmentId=record?.id;
    switch(screen){
     case "assignments":return {assignments:await call<ManagerPage<Assignment>>("managers-assignments",{...scope,cursor},signal)};
@@ -98,9 +100,11 @@ export function Managers({workspaceId}:{workspaceId:string}){
  const detail=data?.detail,p=task==="edit"?record?.permissions:undefined;
  const available=task==="assign"?proposal!.capabilities:managerRoles[task==="edit"?record!.role_type:role];
  const selected=p?.capabilities??proposal?.capabilities??[];
+ if(finding)return <ManagerDirectory workspaceId={workspaceId} back={()=>{find(false);go("assignments");}}/>;
  return <section className="panel stack">
   {!task&&<>
    <div className="cluster">
+    <Button variant="secondary" onClick={()=>find(true)}>Find a manager</Button>
     <Button variant={screen==="assignments"?"primary":"secondary"} onClick={()=>{pick(undefined);go("assignments");}}>Assignments</Button>
     <Button variant="secondary" onClick={()=>{pick(undefined);go("properties");}}>Choose property</Button>
     <Button variant="ghost" disabled={results.isFetching} onClick={()=>results.refetch()}>Refresh</Button>

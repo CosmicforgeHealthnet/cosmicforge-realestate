@@ -81,6 +81,50 @@ export const fixture=createServer(async (req, res) => {
       assert.deepEqual(input,{recovery_token:"fixture-only".repeat(4)});
       return output(200,{status:"EVIDENCE_NEEDED"});
     }
+    const directory="/api/v1/property-manager/directory",managers="/api/v1/owner/managers",
+      quotes="/api/v1/owner/manager-quotes",appointments="/api/v1/owner/manager-appointments";
+    if(path.startsWith(directory)||path.startsWith(managers+"/")||path.startsWith(quotes)||path.startsWith(appointments)){
+      assert.equal(auth,path.startsWith(directory)?undefined:"Bearer fixture-owner-token");
+      const coverage={region_code:"NG-LA",service_code:"LONG_LET_MANAGEMENT",property_category:"RESIDENTIAL"};
+      const rule={model:"FIXED_PER_UNIT",interval:"MONTHLY",currency:"NGN",unit_amount_minor:1200000};
+      const profile={profile_id:uuid(9451),profile_version_id:uuid(9452),display_name:"Ikeja Lettings",bio:"Residential letting and care in Lagos.",years_experience:8,
+        languages:["en","yo"],region_codes:["NG-LA"],emergency_coverage:false,emergency_hours:"",
+        offers:[{...coverage,...rule,price_book_id:uuid(9453),package_id:uuid(9455),capacity_available:true,from_price_minor:1200000}]};
+      const service={...coverage,name:"Lagos care",package_id:uuid(9455),package_version_id:uuid(9456),description:"Monthly property management",
+        terms:"Monthly inspections and rent statements",price_books:[{price_book_id:uuid(9453),price_book_version_id:uuid(9454),region_code:"NG-LA",currency:"NGN",
+          version:{id:uuid(9454),number:1,rule,state:"PUBLISHED",effective_from:"2026-07-01T10:00:00Z"}}]};
+      if(path===directory||path===managers+"/search")return output(200,{items:[profile]});
+      if([directory,managers].some(prefix=>path===prefix+"/"+profile.profile_id))return output(200,profile);
+      if(path===directory+"/"+profile.profile_id+"/packages")return output(200,{items:[service]});
+      if(path===directory+"/"+profile.profile_id+"/availability")return output(200,{items:[{...coverage,units_available:2}]});
+      if(req.method==="POST")assert.ok(req.headers["idempotency-key"]);
+      const expires_at="2035-09-10T09:30:00Z";
+      if(path===quotes&&req.method==="POST"){
+        assert.equal(input.property_id,draft.id);
+        assert.equal(input.expected_price_book_version_id,uuid(9454));
+        assert.equal(input.profile_id,profile.profile_id);
+        state.locked={...input,price_book_version_id:uuid(9454),id:uuid(9457),package_id:service.package_id,
+          scope_digest:"fixture-limit",scope:[{...coverage,property_id:draft.id,unit_ids:[draft.id]}],unit_count:1,
+          ...rule,estimated:false,formula:"1 unit at the published rate",gross_minor:1200000,tax_minor:0,total_minor:1200000,
+          lines:[{kind:"UNIT",description:"Management",quantity:1,unit_amount_minor:1200000,amount_minor:1200000}],state:"LOCKED",expires_at};
+        return output(201,state.locked);
+      }
+      if(path===quotes+"/"+uuid(9457))return output(200,state.locked);
+      if(path===appointments&&req.method==="POST"){
+        assert.deepEqual(input,{quote_id:state.locked.id});
+        assert.equal(state.locked.state,"LOCKED");
+        state.locked.state="ACCEPTED";
+        state.appt={id:uuid(9458),profile_id:profile.profile_id,quote_id:state.locked.id,state:"REQUESTED",version:1,expires_at,quote:state.locked};
+        return output(201,state.appt);
+      }
+      if(path===appointments+"/"+uuid(9458))return output(200,state.appt);
+      if(path===appointments+"/"+uuid(9458)+"/cancel"){
+        assert.equal(input.reason,"Release the hold");
+        state.appt={...state.appt,state:"CANCELLED",version:2,reason:input.reason};
+        return output(200,state.appt);
+      }
+      return output(404,"NOT_FOUND");
+    }
     if (!auth) return output(401, "SIGN_IN_REQUIRED");
     if(path===root+"/auth/step-up/challenge"){
       assert.equal(auth,"Bearer fixture-account-token");

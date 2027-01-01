@@ -74,6 +74,7 @@ class _ManagerState extends State<ManagerPanel> {
           e == Problem.revoked ||
           e == Problem.conflict) {
         reset();
+        finding = false;
         selected = record = null;
         sites = [];
         rows = [];
@@ -494,6 +495,13 @@ class _ManagerState extends State<ManagerPanel> {
     Wrap(
       spacing: 8,
       children: [
+        button(
+          'Find a manager',
+          () => setState(() {
+            reset();
+            finding = true;
+          }),
+        ),
         button('Assignments', () => load('assignments')),
         button('Choose property', () => load('properties')),
       ],
@@ -739,9 +747,18 @@ class _ManagerState extends State<ManagerPanel> {
     ];
   }
 
+  bool finding = false;
+  Workspace get finderWorkspace => widget.workspace;
+  SessionController get finderSession => widget.session;
+  void leaveFinder() {
+    setState(() => finding = false);
+    load('assignments');
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!active) return const SizedBox.shrink();
+    if (finding) return _ManagerFinder(this);
     final children = <Widget>[
       Text(
         'Property managers',

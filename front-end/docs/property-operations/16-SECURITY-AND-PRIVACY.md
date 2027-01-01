@@ -95,3 +95,5 @@ Privacy choices are separate from message delivery preferences. Compare the late
 Dispute evidence is append-only. Check clean media completion and reject duplicate references. Refresh the case before changing it, reject stale versions or closed states, and use idempotency keys for retries. The origin update contract does not offer an atomic If-Match precondition. Reviewer decisions remain service-controlled.
 
 Management commands require explicit confirmation. Changes re-read records and use If-Match for patching. Revoke a proposed assignment to terminate it. Approvals target the single manager command, with no payment initiation by the guide or client.
+
+J11 · Directory reads carry no account credentials. Locked quote and appointment identifiers and versions are checked before changing state. Failed or revoked access clears the active review. No checkout or payment initiation.

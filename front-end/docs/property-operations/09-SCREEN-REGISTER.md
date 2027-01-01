@@ -155,3 +155,5 @@ Settings → Privacy on both clients shows personal owner consents, expiry, a ve
 Personal → Disputes on both clients includes status filtering, new cases across 15 supported target types, reviewer questions, private evidence history, additional information, withdrawal and decision details. Property selection is paged. Other record types use exact source references, and the account target is resolved on the server.
 
 Personal → Property managers lists assignments and activity with cursor navigation, immutable permission history, proposal and decision registers by property, terms, spending limits and status actions.
+
+J11 · Property managers → Find a manager on web and Flutter. Search by service, category, location, language, capacity or starting price. Open a published profile, capacity and prices, choose a property and optional units, review service extras, lock a quote, consent to the appointment or track and cancel by reference.

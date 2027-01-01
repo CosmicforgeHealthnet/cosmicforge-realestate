@@ -130,3 +130,5 @@ J02 privacy extension. Select a purpose and review the configured notice before 
 J23 owners raise a concern against their own record, add a note or clean files, respond to a reviewer and follow the outcome or withdraw. Only an authorised operator may resolve or reject. Signed coverage ends at withdrawal.
 
 J11 owner delegation. Select a property, enter an exact manager reference and choose explicit responsibilities within a role. Withdraw the proposal or submit assignment terms. Inspect permission versions, edit limits and term, review activity, suspend, resume or revoke where allowed. A proposed assignment remains inactive until the manager responds.
+
+J11 · Personal owner discovery to cancellation. The signed browser uses a separate verified manager, published package and Lagos price book. Confirmed quote scope and version, owner consent, reference read and release. Separate agreement acceptance and subsequent handover remain open.

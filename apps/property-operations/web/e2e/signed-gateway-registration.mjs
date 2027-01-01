@@ -1770,6 +1770,39 @@ try {
     await wait(heading("Test inspector · Terminated"));
   }
   {
+    const found=(await throughGateway("Find a manager","pm-search")).data;
+    const listed=found.items.find(m=>m.display_name==="Ikeja Lettings");
+    assert.ok(listed);
+    const profile=(await throughGateway("View Ikeja Lettings","pm-profile")).data;
+    assert.equal(profile.profile_id,listed.profile_id);
+    await throughGateway("Find a manager","pm-search");
+    await page.getByLabel(/Use the public directory for search and profiles/).check();
+    const external=(await throughGateway("Search managers","pm-search")).data;
+    assert.ok(external.items.some(m=>m.profile_id===profile.profile_id));
+    assert.equal((await throughGateway("View Ikeja Lettings","pm-profile")).data.profile_id,profile.profile_id);
+    const capacity=(await throughGateway("Check capacity","pm-capacity")).data;
+    assert.ok(capacity.some(c=>c.region_code==="NG-LA"&&c.units_available===20));
+    const catalogue=(await throughGateway("Packages and prices","pm-packages")).data;
+    const price=catalogue[0].price_books[0];
+    await throughGateway("Choose property for Ikeja Lettings package · NG-LA","owner-properties");
+    await button("Quote for Ownesto Browser Test Apartment").click();
+    await page.getByLabel("Billing start").fill(new Date().toISOString().slice(0,10));
+    const locked=(await throughGateway("Lock quote","pm-lock")).data;
+    assert.equal(locked.price_book_version_id,price.price_book_version_id);
+    assert.equal(locked.total_minor,5000000*locked.unit_count);
+    assert.equal((await throughGateway("Refresh quote","pm-quote")).data.id,locked.id);
+    await page.getByLabel(/I agree to the quoted terms/).check();
+    const requested=(await throughGateway("Request appointment","pm-request")).data;
+    assert.equal(requested.quote_id,locked.id);
+    assert.equal((await throughGateway("Refresh appointment","pm-appointment")).data.id,requested.id);
+    await page.getByText("Cancel appointment",{exact:true}).click();
+    await page.getByLabel("Reason for cancellation").fill("Test only. Release the capacity.");
+    await page.getByLabel(/Release this capacity/).check();
+    const cancelled=(await throughGateway("Confirm cancellation","pm-cancel")).data;
+    assert.equal(cancelled.id,requested.id);
+    assert.equal(cancelled.state,"CANCELLED");
+  }
+  {
     const current=(await throughGateway("Disputes","case-list")).data;
     assert.deepEqual(current,[]);
     const check=()=>page.getByLabel("I confirm this case action").check();

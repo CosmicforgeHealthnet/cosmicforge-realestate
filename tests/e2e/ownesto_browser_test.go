@@ -48,6 +48,8 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	secret := hex.EncodeToString(security.RandomBytes(32))
 	email := "ownesto-" + ids.New().String() + "@browser.cross"
 	market := p.linker(platform.DomainMarketplace, "linked-"+email)
+	manager, _ := p.domainUser(platform.DomainPropertyManager, "pm-"+email)
+	publishManagerProfile(t, p, manager, "Ikeja Lettings")
 	visitor := serviceauth.Delegation{ActorDomain: platform.DomainMarketplace, ActorID: ids.New()}
 	// Only the isolated administrative fixture can publish a template. The
 	// browser must still upload a scanned document for the draft and each signer.
