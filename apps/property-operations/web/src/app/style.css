@@ -250,3 +250,15 @@ code { overflow-wrap: anywhere; }
 .tender-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 260px),1fr)); gap:16px; }
 .tender-line { min-inline-size:0; margin:0; padding:16px; border:1px solid var(--oe-border); border-radius:12px; background:var(--oe-raised); overflow-wrap:anywhere; }
 .tender-line legend { padding-inline:8px; font-weight:700; }
+
+.advice-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding-block-start:18px; border-block-start:1px solid var(--line); }
+.advice-head h3 { font:700 clamp(22px,3vw,30px)/1.25 var(--ownesto-title); margin-top:4px; }
+.advice-head strong { font-size:14px; color:var(--oe-accent); padding:5px 12px; background:var(--oe-raised); border-radius:6px; }
+.advice-quote { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr)); gap:16px; background:var(--oe-raised); padding:18px; border-radius:10px; }
+.advice-quote dt,.advice-refs p { color:var(--oe-muted); font-size:14px; }
+.advice-quote dd { font-weight:700; font-size:18px; font-variant-numeric:tabular-nums; }
+.advice-quote time { font-size:16px; }
+.advice-refs summary { cursor:pointer; padding-block:8px; color:var(--oe-accent); font-weight:700; }
+.advice-decision { border-block-start:1px solid var(--line); padding-block-start:18px; }
+.advice-decision h3 { font-weight:700; font-size:20px; }
+.advice-decision label:not(.field) { display:flex; align-items:center; gap:10px; min-height:44px; }

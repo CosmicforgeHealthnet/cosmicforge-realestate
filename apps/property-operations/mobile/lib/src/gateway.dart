@@ -43,6 +43,7 @@ part 'privacy_gateway.dart';
 part 'hierarchy_gateway.dart';
 part 'staff_transition_gateway.dart';
 part 'professional_gateway.dart';
+part 'property_advice_gateway.dart';
 part 'delivered_gateway.dart';
 part 'room_gateway.dart';
 part 'handover_gateway.dart';

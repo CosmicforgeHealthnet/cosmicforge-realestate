@@ -9,7 +9,10 @@ sealed class ProfessionalItem {
 
 class Offering extends ProfessionalItem {
   Offering(Map<String, dynamic> raw)
-    : name = _text(raw, 'provider_name'),
+    : people = raw['practitioners'] == null
+          ? <Practitioner>[]
+          : _leaseList(raw['practitioners']).map(Practitioner._).toList(),
+      name = _text(raw, 'provider_name'),
       title = _text(raw, 'title'),
       description = _optional(raw, 'description'),
       notice = _optional(raw, 'notice'),
@@ -22,6 +25,7 @@ class Offering extends ProfessionalItem {
       throw Problem.contract;
     }
   }
+  final List<Practitioner> people;
   final String name, title, description, notice;
   final bool verified, accepting;
   final List<String> regions, modes;

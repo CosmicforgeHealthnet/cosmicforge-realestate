@@ -1,5 +1,6 @@
 "use client";
 
+import {PropertyAdvice} from "./property-advice";
 import {PracticeCalendar,PracticeTimeline} from "./practice-calendar";
 import {ProfessionalQuality} from "./professional-quality";
 import {DeliveredReports} from "./delivered-reports";
@@ -18,6 +19,7 @@ import {ReportConsents} from "./report-consents";
 
 export function Professionals({ accountId, workspace }: { accountId: string; workspace: Workspace }) {
   const [view, setView] = useState<"directory" | "requests">("directory");
+  const [advice,showAdvice]=useState(false);
   const [agenda,open]=useState<"visits"|"timeline">();
   const [cases,showCases]=useState(false);
   const [consents,showConsents]=useState(false);
@@ -33,9 +35,10 @@ export function Professionals({ accountId, workspace }: { accountId: string; wor
       view === "directory" ? "professional-directory" : "professional-requests",
       { workspaceId: workspace.id, jurisdiction: jurisdiction || undefined, cursor }, signal,
     ),
-    enabled: !selected && !review && !mandates && !reports && !consents && !cases && !agenda,
+    enabled: !advice && !selected && !review && !mandates && !reports && !consents && !cases && !agenda,
   });
 
+  if(advice)return <PropertyAdvice workspace={workspace} back={()=>showAdvice(false)}/>;
   if(agenda==="visits")return <PracticeCalendar workspace={workspace} back={()=>open(undefined)}/>;
   if(agenda==="timeline")return <PracticeTimeline workspace={workspace} back={()=>open(undefined)}/>;
   if(cases)return <ProfessionalQuality workspace={workspace} back={()=>showCases(false)}/>;
@@ -57,6 +60,7 @@ export function Professionals({ accountId, workspace }: { accountId: string; wor
     </div>
     <div className="cluster">
       <Button variant="secondary" onClick={()=>open("visits")}>Professional appointments</Button>
+      {workspace.kind==="INDIVIDUAL"&&workspace.role==="OWNER"&&<Button variant="secondary" onClick={()=>showAdvice(true)}>Property and sale advice</Button>}
       <Button variant="secondary" onClick={()=>open("timeline")}>Work timeline</Button>
       <Button variant="secondary" onClick={()=>showCases(true)}>My complaints</Button>
       <Button variant="secondary" onClick={()=>showConsents(true)}>Report consent</Button>
@@ -99,6 +103,7 @@ export function Professionals({ accountId, workspace }: { accountId: string; wor
 function ProfessionalDetail({ accountId, workspace, id, close }: {
   accountId: string; workspace: Workspace; id: string; close: (requested: boolean) => void;
 }) {
+  const [advice,showAdvice]=useState(false);
   const [form, setForm] = useState(false);
   const [cursor, setCursor] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -116,6 +121,7 @@ function ProfessionalDetail({ accountId, workspace, id, close }: {
     enabled: form,
   });
   const card = selected.data;
+  if(advice&&card)return <PropertyAdvice workspace={workspace} card={card} back={()=>showAdvice(false)}/>;
   return <section className="panel stack">
     <div className="split">
       <h2>{card?.title ?? "Professional service"}</h2>
@@ -127,6 +133,8 @@ function ProfessionalDetail({ accountId, workspace, id, close }: {
       <p className="muted">{card.provider_name}{card.verified_firm ? " · Firm verified" : ""}</p>
       <p>{card.description}</p>
       <p className="caption muted">{card.jurisdictions.join(", ")} · {card.consultation_modes.map(words).join(", ")}</p>
+      {card.practitioners.map((p,i)=><div key={i}><strong>{p.name} · {words(p.profession)}</strong><p className="caption muted">{p.issuing_body} · {p.region} · Credential expires {p.valid_until.slice(0,10)}</p></div>)}
+      {!form&&card.accepting&&card.practitioners.length>0&&workspace.kind==="INDIVIDUAL"&&workspace.role==="OWNER"&&<div><Button variant="secondary" onClick={()=>showAdvice(true)}>Request property or sale advice</Button></div>}
       {card.notice && <p className="caption muted">{card.notice}</p>}
       {card.accepting && !form && <div><Button data-professional-step="brief" onClick={() => setForm(true)}>Request a quote</Button></div>}
       {form && <>

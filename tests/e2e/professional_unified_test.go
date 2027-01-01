@@ -74,7 +74,8 @@ func TestProfessionalUnifiedIdentityRealProcess(t *testing.T) {
 	if !consolidatePropertyOperations() {
 		t.Skip("requires the unified Property Operations sign-in")
 	}
-	p := startCrossPlatform(t)
+	// The final sign-in verifies both contacts. Capture email and SMS locally.
+	p := startCrossPlatformWithDelivery(t, true, "", true)
 	p.professionalFees()
 	law := p.expert("unified@law.cross")
 	law.qualify("LAWYER")
@@ -273,6 +274,10 @@ func TestProfessionalUnifiedIdentityRealProcess(t *testing.T) {
 	ada.in(home, "personal")
 	ada.confirms()
 	visit := idIn(ada.ok("POST", "/professional-appointments", fields{"property_id": house, "purpose": "VALUATION", "scope": "Market valuation", "professional_ref": architectID, "professional_label": "Unified valuers"}))
+	queue := mustStatus(t, p.as(ada.token, "GET", ada.base+"/professional-appointments?status=REQUESTED&limit=20", nil), 200)
+	if !strings.Contains(string(queue.body), visit) || !strings.Contains(string(queue.body), houseSource.String()) {
+		t.Fatal("missing owner appointment or incorrect property")
+	}
 	var engagement string
 	eventually(t, 60*time.Second, "the personal appointment reaches the professional", func() bool {
 		e := firstItem(t, p.as(architect, "GET", own+"/owner-engagements", nil))

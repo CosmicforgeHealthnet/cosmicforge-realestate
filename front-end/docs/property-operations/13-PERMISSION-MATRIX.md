@@ -113,3 +113,5 @@ Customer records require the holder or business pms:read on the selected propert
 Personal records verify the selected canonical mapping and original property identity. The source checks property.view or the specific ownership, assets or utilities read policy. Company inventory honours structure, property and descendant permissions, with no parent name lookups outside the visible page.
 
 Guest requests require current business membership, a mapped property and pms:read. Sending also requires pms:write. The gateway translates the canonical property filter. For an answer the service looks up the stored request in the same organisation, checks the property grant, then delegates to the existing booking rules.
+
+Personal advice requires the active OWNER workspace. The service uses portfolio read for the register and the property professional capability for appointment decisions. Both clients recheck the selected practitioner and current appointment. The service enforces property and sale authority, version and grant lifetime. Professionals retain their own sign-in.

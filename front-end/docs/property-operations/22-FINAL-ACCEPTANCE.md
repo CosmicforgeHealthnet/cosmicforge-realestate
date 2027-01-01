@@ -154,3 +154,5 @@ Registered membership preflight and the construction passport file operation bri
 Sixteen property reads mapped to both clients. Ten new signed browser reads. Previous customer release [5b1551fb frontend CI](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/53118821882) passed web, contract, Android and iOS checks. Internal acceptance remains open.
 
 J19 guest desk checkpoint. INTERNAL_BLOCKER_REMAINS. All 5,017 declarations classified, 1,920 required, 661 mapped on each client, 1,259 unmapped and 432 with some gateway evidence. Browser, native and cross-service acceptance remain distinct.
+
+Personal advice checkpoint. INTERNAL_BLOCKER_REMAINS. All 5,017 declarations classified, 1,915 required after reconciling five owner aliases, 666 mapped on each client, 1,249 unmapped, 436 with some signed gateway evidence. Native review and full CI on this change still pending.

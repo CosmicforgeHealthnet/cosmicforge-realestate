@@ -144,3 +144,5 @@ J05 preflight and switch response must agree on role, workspace kind and members
 J05 and J06 recheck the selected canonical property before reading the matching source records. Utility accounts open account-specific readings or bills. Property events use server cursors. Inventory summary and hierarchy have separate sources. Company inventory remains fixture-only for these screens.
 
 J19 guest requests. The hotel responds from Customer inbox in the authorised workspace. The booking stays unchanged until the underlying reservation action has been recorded. The recipient can check the answer through Marketplace. Tests cover a premature completion, acknowledgement, stale version, all requests and guest withdrawal.
+
+J12 personal advice links an identified practitioner to a property or a sale. The owner can request, appoint, cancel, grant or revoke access, accept or dispute a report, rate and link a finding to an existing maintenance request or due diligence item. A link does not resolve an issue. The collection choice records fee terms. It does not authorise a payment.

@@ -387,3 +387,7 @@ Parent 7d7d1c79a5469fe6c09f150b8a0904bcb9420994. Resolve delivery with `git log 
 ### Guest desk contract reconciliation
 
 Fast-forwarded to d94f16b0. Updated the two upstream manager schema references. Regenerated the inventory and verified directory and inventory checks. The contract generator now reconciles both dedicated guest routes against the reviewed workspace dispatch list. The frontend Android, web and inventory jobs passed on 0ab5d6ce. iOS and broader CI are pending.
+
+### Personal advice and Windows SMS verification · J12
+
+Parent 1a3b6ba9. Resolve delivery with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/lib/property-advice.ts`. Connected five personal appointment routes in Next and Flutter and reconciled five duplicate paths against exact generated references and dispatch. Signed Professional Services test passed after enabling local SMS delivery. See 19 for timings and the scope of the evidence. Both previews refreshed. Register now has 5,017 classified, 1,915 required, 666 web and Flutter mappings each, 1,249 unmapped and 436 with gateway evidence. Next are company appointments, access grants, findings, data rooms, sale due diligence, business offers and the remaining matrix. Check frontend and platform CI. Full device acceptance, accessibility, performance and deployment remain open.

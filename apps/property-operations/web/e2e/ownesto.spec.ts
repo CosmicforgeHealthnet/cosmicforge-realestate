@@ -183,6 +183,45 @@ test("creates a listing draft and shows a blocked publication checklist", async 
   await expect(page.getByRole("region", {name: "Listing tools"}).getByRole("alert")).toHaveText("Choose an end date on or after the start date.");
 });
 
+test("personal advice binds the practitioner, conflict and signed finding",async({page},run)=>{
+  await enter(page);
+  await confirm(page);
+  const click=(name:string)=>page.getByRole("button",{name,exact:true}).click();
+  await page.getByRole("button",{name:"Personal Personal"}).click();
+  await page.getByRole("navigation",{name:"Workspace"}).getByRole("button",{name:"Professionals"}).click();
+  await click("View service Test valuation service");
+  await click("Request property or sale advice");
+  await page.getByRole("combobox",{name:"Practitioner"}).selectOption({index:1});
+  await page.getByRole("combobox",{name:"Property record"}).selectOption({index:1});
+  await page.getByLabel("Reason for advice").selectOption("VALUATION");
+  await page.getByLabel("Scope of advice").fill("Assess the market value");
+  await click("Send advice request");
+  await expect(page.getByText("Recorded · Requested")).toBeVisible();
+  await click("Back to service");
+  await click("Back to directory");
+  await click("Property and sale advice");
+  const items=page.getByRole("button",{name:"Review appointment Test surveyor"});
+  await items.first().click();
+  await expect(page.getByText(/Prior work for the developer/)).toBeVisible();
+  await click("Appoint");
+  await page.getByLabel("Fee collection").selectOption("OFF_PLATFORM");
+  await page.getByLabel(/I have reviewed this action/).check();
+  await capture(page,run.project.name+"-advice-quote");
+  await click("Confirm appointment");
+  await expect(page.getByLabel(/I acknowledge the declared conflict/)).not.toBeChecked();
+  await page.getByLabel(/I acknowledge the declared conflict/).check();
+  await page.getByLabel(/I have reviewed this action/).check();
+  await click("Confirm appointment");
+  await expect(page.getByText("Recorded · Appointed")).toBeVisible();
+  await click("Back to advice");
+  await items.last().click();
+  await click("Link finding");
+  await page.getByLabel("Record reference on this property").fill("0193bc5e-f780-7000-8000-000000000001");
+  await page.getByLabel(/I have reviewed this action/).check();
+  await click("Confirm link");
+  await expect(page.getByText(/Maintenance request · 0193bc5e/)).toBeVisible();
+});
+
 test("finds a professional and sends a property-scoped quote request", async ({ page },run) => {
   await enter(page);
   await confirm(page);

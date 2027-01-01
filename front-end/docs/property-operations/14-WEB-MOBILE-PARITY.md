@@ -77,3 +77,5 @@ Account security, push device review and removal, and personal check history are
 Android API 35 · Signed reads confirmed the professional report register, complaint register, client bookings and timeline on an empty workspace. The company journey opened My authority and created, listed and reopened a region. This is Android emulator evidence only.
 
 Web and Flutter now include the customer inbox, tenant works and notification quiet hours. Native and company workflow certification remains pending. Earlier commit f8fd49dd passed all four Ownesto frontend jobs in [run 52825485467](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/52825485467), including the iPhone startup check.
+
+Web and Flutter now present personal professional appointment requests, decisions and findings. Web shows recent records in groups of 20. Flutter builds rows as they come into view. The service currently caps the result at the latest 200 matches and returns no continuation cursor.

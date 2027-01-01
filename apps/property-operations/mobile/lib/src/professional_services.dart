@@ -20,6 +20,7 @@ part 'room_documents.dart';
 part 'file_handover.dart';
 part 'service_feedback.dart';
 part 'practice_schedule.dart';
+part 'property_advice.dart';
 
 class ProfessionalServices extends StatefulWidget {
   const ProfessionalServices({
@@ -55,6 +56,9 @@ class _ProfessionalServicesState extends State<ProfessionalServices>
   OwnerPage<PropertySummary>? properties;
   PropertySummary? property;
   bool? showTimeline;
+  bool advice = false;
+  bool get personalOwner =>
+      workspace.kind == WorkspaceKind.individual && workspace.role == 'OWNER';
   bool consents = false, cases = false, reports = false, mandates = false;
   QuoteRequest? receipt, review;
   Gateway get api => widget.api;
@@ -277,6 +281,11 @@ class _ProfessionalServicesState extends State<ProfessionalServices>
       onPressed: () => setState(() => reports = true),
       child: const Text('Delivered reports'),
     ),
+    if (personalOwner)
+      OutlinedButton(
+        onPressed: () => setState(() => advice = true),
+        child: const Text('Property and sale advice'),
+      ),
     if (!requests) ...[
       TextField(
         controller: filter,
@@ -353,6 +362,19 @@ class _ProfessionalServicesState extends State<ProfessionalServices>
     if (item.verified) const Text('Firm verified'),
     Text(item.description),
     Text(item.modes.map(displayWords).join(' · ')),
+    for (final p in item.people)
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(p.name),
+        subtitle: Text(
+          '${displayWords(p.profession)} · ${p.issuer} · ${p.region} · Credential expires ${p.expiry.toIso8601String().split("T").first}',
+        ),
+      ),
+    if (!form && personalOwner && item.people.isNotEmpty && item.accepting)
+      OutlinedButton(
+        onPressed: () => setState(() => advice = true),
+        child: const Text('Request property or sale advice'),
+      ),
     if (item.notice.isNotEmpty) Text(item.notice),
     if (!item.accepting || item.regions.isEmpty)
       const Text('This service is currently unavailable for quote requests.')
@@ -451,7 +473,9 @@ class _ProfessionalServicesState extends State<ProfessionalServices>
         TaskGuideBar(tour, workspace.role == 'STAFF'),
     ],
   );
-  Widget body(BuildContext context) => showTimeline != null
+  Widget body(BuildContext context) => advice
+      ? _Advice(widget, offering, () => setState(() => advice = false))
+      : showTimeline != null
       ? _PracticeSchedule(
           area: widget,
           history: showTimeline!,

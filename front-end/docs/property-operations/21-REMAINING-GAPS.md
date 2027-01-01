@@ -131,3 +131,5 @@ Signed construction handover file download, on-device guide and private file wor
 Business inventory needs a signed journey with a real company property and authorised children. Source inventory lists apply permission filtering after pagination and expose no total. Empty pages may therefore precede accessible records. The UI keeps paging available up to the source offset ceiling. The new personal and company screens still require device verification.
 
 Customer inbox guest requests have client fixture tests and separate service coverage. A signed end-to-end client test from hotel login through guest reply remains outstanding. Guest replies never amend a reservation.
+
+Personal property advice still needs signed client and device acceptance including report decisions, grant lifecycle and finding linkage. The owner query ListAppointmentsForAccount limits each status to 200 rows and its handler ignores cursor. The UI discloses the limit. Report references are visible. Secure inline preview needs an authorised read contract for these report files.

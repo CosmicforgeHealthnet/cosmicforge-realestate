@@ -1646,7 +1646,38 @@ export const fixture=createServer(async (req, res) => {
         }
       }
     }
+    const advice=root+"/personal/professional-appointments";
+    if(path===advice||path.startsWith(advice+"/")){
+     assert.equal(auth,"Bearer scope-"+home);
+     res.setHeader("X-Canonical-Property-ID",propertyB);
+     const make=(status,n)=>({id:uuid(n),version:3,professional_ref:uuid(933),professional_label:"Test surveyor",property_id:draft.id,
+      purpose:"VALUATION",scope:"Assess the market value",status,quote_amount_minor:520000,currency:"NGN",paid_minor:0,
+      quote_valid_until:"2035-09-10T00:00:00Z",licence_ref:"Survey test",conflict_declared:true,conflict_note:"Prior work for the developer",
+      report_signed:false,findings:[],created_at:"2026-03-01T10:00:00Z"});
+     const quote=make("QUOTING",934);
+     const report={...make("REPORT_SUBMITTED",935),report_signed:true,report_media_id:uuid(936),
+       findings:[{id:uuid(937),category:"SURVEY",severity:"HIGH",summary:"Check the north boundary"}]};
+     if(req.method!=="GET")assert.ok(req.headers["idempotency-key"]);
+     if(path===advice){
+      if(req.method==="GET")return collection([quote,report]);
+      assert.equal(input.property_id,propertyB);
+      assert.equal(input.professional_ref,uuid(933));
+      assert.equal(input.professional_label,"Test surveyor");
+      return output(201,{...make("REQUESTED",938),quote_amount_minor:null,scope:input.scope});
+     }
+     if(req.method==="GET")return output(200,path.endsWith(report.id)?report:quote);
+     if(path.endsWith("/use")){
+      assert.equal(path,advice+"/"+report.id+"/findings/"+uuid(937)+"/use");
+      assert.equal(input.target_type,"maintenance_request");
+      return output(200,{...report,findings:[{...report.findings[0],used_in_type:input.target_type,used_in_id:input.target_id}]});
+     }
+     assert.equal(req.method,"PATCH");
+     assert.equal(req.headers["if-match"],'"3"');
+     assert.deepEqual(input,{action:"APPOINT",fee_collection:"OFF_PLATFORM",acknowledge_conflict:true});
+     return output(200,{...quote,fee_collection:input.fee_collection,version:4,status:"APPOINTED"});
+    }
     const offering = {
+      practitioners:[{account_id:uuid(933),name:"Test surveyor",issuing_body:"Survey board",profession:"SURVEYOR",region:"NG",valid_until:"2035-05-01T00:00:00Z"}],
       id: uuid(44), provider_name: "Test Valuers", verified_firm: false, service: "VALUATION",
       title: "Test valuation service", description: "A fixture valuation for browser review.",
       jurisdictions: ["NG"], consultation_modes: ["WRITTEN"], accepting: true, turnaround_days: 10,
