@@ -37,7 +37,14 @@ func TestCustomerAccessEndsWithTheTenancy(t *testing.T) {
 	b.must(404, owner, "POST", base, in(ids.New(), "OCCUPANCY", "KEY", "", 30))
 	b.must(403, other, "POST", base, in(tenancy, "OCCUPANCY", "KEY", "", 30))
 	b.must(404, other, "POST", "/workspaces/"+other.OrganizationID.String()+"/customer-access", in(tenancy, "OCCUPANCY", "KEY", "", 30))
-	given := b.must(201, owner, "POST", base, in(tenancy, "OCCUPANCY", "CODE", "4711", 30))
+	// The holder names the property as their workspace shows it.
+	shown := in(tenancy, "OCCUPANCY", "CODE", "4711", 30)
+	var canonical ids.ID
+	if err := b.rt.Pool.QueryRow(t.Context(), `SELECT property_id FROM property_operations.property_origins WHERE source_property_id=$1`, home).Scan(&canonical); err != nil || canonical == home {
+		t.Fatal("the property has no number of its workspace", err)
+	}
+	shown["property_id"] = canonical
+	given := b.must(201, owner, "POST", base, shown)
 	if strings.Contains(given.raw, "4711") || strings.Contains(given.raw, ada.ActorID.String()) {
 		t.Fatalf("the holder's answer says too much: %s", given.raw)
 	}
@@ -52,6 +59,12 @@ func TestCustomerAccessEndsWithTheTenancy(t *testing.T) {
 		return b.signed(want, platform.MarketplaceService, ada, method, "/desk/access"+path, body)
 	}
 	b.signed(404, platform.MarketplaceService, eve, "POST", "/desk/access/"+id+"/code", map[string]any{})
+	if items := desk(200, "", "GET", nil)["items"].([]any); len(items) != 1 || obj(items[0])["id"] != id {
+		t.Fatalf("the customer's access %v", items)
+	}
+	if items := b.signed(200, platform.MarketplaceService, eve, "GET", "/desk/access", nil)["items"].([]any); len(items) != 0 {
+		t.Fatalf("somebody else's access %v", items)
+	}
 	if code := desk(200, "/"+id+"/code", "POST", map[string]any{}); code["code"] != "4711" {
 		t.Fatalf("code %v", code)
 	}

@@ -96,7 +96,7 @@ func passes(ctx context.Context, q database.Querier, p Party, now time.Time, whe
 
 // Passes are the passes of a customer, or of one place for its holder.
 func Passes(ctx context.Context, q database.Querier, p Party, property ids.ID, now time.Time) ([]Pass, error) {
-	return passes(ctx, q, p, now, `($6::uuid='00000000-0000-0000-0000-000000000000' OR p.property_id=$6) ORDER BY p.id DESC LIMIT 200`, property)
+	return passes(ctx, q, p, now, `($6::uuid IS NULL OR p.property_id=$6) ORDER BY p.id DESC LIMIT 200`, property)
 }
 
 // FindPass is one pass with its history.

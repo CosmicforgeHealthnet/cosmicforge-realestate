@@ -198,6 +198,10 @@ func TestCustomerRentalRealProcess(t *testing.T) {
 	p.opens("RESIDENTIAL_DEPOSIT", "RESIDENTIAL_LEASE", "SECURITY_DEPOSIT", "ONE_TIME", "MOVE_OUT", "APPROVED_CLAIM", "DISPUTE_DECISION")
 	admin := serviceauth.Delegation{ActorDomain: platform.DomainAdmin, ActorID: ids.New()}
 	ada, eve := p.shopper("ada.rents@home.cross"), p.shopper("eve.looks@home.cross")
+	// Eve invited Ada. Both get points when Ada's first lease runs.
+	programme := p.staffAt(ids.New(), 201, "POST", "/rewards/programmes", fields{"kind": "REFERRAL", "title": "Bring a friend", "terms": "Paid once after the other side confirmed the first deal.", "points": 100, "newcomer_points": 20, "yearly_limit": 5, "benefit": "A month of free alerts", "benefit_points": 90,
+		"starts_at": time.Now().UTC().Add(-time.Hour), "ends_at": time.Now().UTC().AddDate(0, 1, 0)})
+	ada.call(201, "POST", "/rewards/referrals", fields{"code": eve.call(200, "POST", "/rewards/referral-code", fields{})["referral_code"]})
 	home, adopt := p.managedListingIdentity(t, "home", "RENT_LONG_TERM", []string{"property.view", "tenancy.manage"}, 0)
 	owner := func(path string, body any) fields { t.Helper(); return p.ownerCommand(home.tok, path, body) }
 	place, placeVersion := ada.seen("RENT", home)
@@ -310,7 +314,16 @@ func TestCustomerRentalRealProcess(t *testing.T) {
 	if len(repairs) != 1 {
 		t.Fatalf("repairs of the owner %v", repairs)
 	}
-	ada.livesThere(adopt(), idIn(ada.matter("TENANCY", "tenancy", "ACTIVE")), eve)
+	space := adopt()
+	ada.livesThere(space, idIn(ada.matter("TENANCY", "tenancy", "ACTIVE")), eve)
+	ada.runsTheHome(home, space, idIn(ada.matter("TENANCY", "tenancy", "ACTIVE")), tenancy, eve)
+	use := fields{"programme_id": idIn(programme)}
+	eventually(t, 2*time.Minute, "the points of the invitation", func() bool { return eve.call(200, "GET", "/rewards", nil)["balance"] == 100.0 })
+	ada.call(409, "POST", "/rewards/uses", use)
+	if v := eve.call(201, "POST", "/rewards/uses", use); v["balance"] != 10.0 {
+		t.Fatalf("points after the use %v", v)
+	}
+	eve.call(409, "POST", "/rewards/uses", use)
 	ada.stepUp()
 	ada.call(409, "POST", "/account-closure-requests", fields{"reason": "Moving away", "confirm": "CLOSE_MY_ACCOUNT"})
 

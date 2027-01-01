@@ -34,6 +34,7 @@ import (
 	"github.com/johannesboyne/gofakes3"
 	"github.com/johannesboyne/gofakes3/backend/s3mem"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
@@ -469,6 +470,7 @@ func startCrossPlatformWithDelivery(t *testing.T, withOwner bool, browserOrigin 
 		waitReady(t, "http://"+addrs[s][1])
 	}
 	p.gateway = "http://" + gwAddr
+	domaintest.ThroughGateway(p.gateway)
 	gk := p.keys[platform.APIGateway]
 	gw := map[string]string{"APP_ENV": "test", "LOG_LEVEL": "warn", "HTTP_ADDR": gwAddr, "REDIS_ADDR": redisAddr, "GATEWAY_TRUSTED_ISSUERS": string(issuersJSON),
 		"SERVICE_AUTH_KEY_ID": gk.kid, "SERVICE_AUTH_PRIVATE_KEY": security.EncodeEd25519Seed(gk.priv),

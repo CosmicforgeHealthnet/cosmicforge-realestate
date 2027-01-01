@@ -33,6 +33,13 @@ func (s *shopper) plansWith(partner *shopper, purchase string) {
 	project := s.call(201, "POST", "/projects", fields{"acquisition_id": purchase, "title": "Two houses", "kind": "NEW_BUILD", "budget_minor": 10_000_000_00, "starts_on": onDay(0), "ends_on": onDay(200), "brief": fields{"purpose": "A house for each of us", "storeys": 1}})
 	path := "/projects/" + idIn(project)
 	partner.call(200, "POST", path+"/consents", fields{"plan_version": project["plan_version"], "agree": true})
+	plan := fields{"version": s.call(200, "GET", path, nil)["version"], "title": "Two houses and a wall", "kind": "NEW_BUILD", "budget_minor": 12_000_000_00, "starts_on": onDay(0), "ends_on": onDay(220), "brief": fields{"purpose": "A house for each of us", "storeys": 1}}
+	stranger := s.p.shopper("hal.looks@buyers.cross")
+	stranger.call(404, "PATCH", path+"/brief", plan)
+	project = s.call(200, "PATCH", path+"/brief", plan)
+	s.call(409, "PATCH", path+"/brief", plan)
+	s.call(409, "POST", path+"/start", fields{"version": project["version"]}) // the other buyer agrees again
+	partner.call(200, "POST", path+"/consents", fields{"plan_version": project["plan_version"], "agree": true})
 	family := s.call(201, "POST", "/groups", fields{"kind": "FAMILY", "name": "Helpers"})["circle"].(fields)
 	invite := s.call(201, "POST", "/groups/"+idIn(family)+"/invitations", fields{"name": "Fay", "role": "REPRESENTATIVE", "permissions": []string{"VIEW"}})
 	fay := s.p.shopper("fay.helps@buyers.cross")
@@ -97,6 +104,10 @@ func TestCustomerBuyersRealProcess(t *testing.T) {
 		}
 	}
 	eve.call(404, "GET", path, nil)
+	eve.call(404, "GET", path+"/history", nil)
+	if n := len(ben.items(path + "/history")); n == 0 {
+		t.Fatal("the purchase has no history")
+	}
 	ada.cleared(purchase)
 	ada.plansWith(ben, purchase)
 
@@ -122,6 +133,24 @@ func TestCustomerBuyersRealProcess(t *testing.T) {
 			t.Fatalf("one owner reads the other's contact: %s", parties.body)
 		}
 	}
+
+	// Somebody is named as the buyer of a plot and says that it is not theirs.
+	// The consent to share it can be taken back, and the purchase is held.
+	gil := p.shopper("gil.regrets@buyers.cross")
+	wrong := "/acquisitions/" + gil.buys(p.managedListingOf(t, "regretted", "SALE", []string{"property.view"}, 0))
+	gil.call(200, "POST", wrong+"/sharing-consents", fields{"consent_text_version": "2026-12-purchase-sharing"})
+	eve.call(404, "DELETE", wrong+"/sharing-consents", nil)
+	gil.call(200, "DELETE", wrong+"/sharing-consents", nil)
+	regret := gil.opensSpace(p.linker(platform.DomainPropertyOperations, "gil.keeps@buyers.cross"))
+	if n := len(regret.candidates(p)); n != 0 {
+		t.Fatalf("%d purchases offered without a consent", n)
+	}
+	eve.call(404, "POST", wrong+"/disputes", fields{"statement": "Mine"})
+	gil.call(200, "POST", wrong+"/disputes", fields{"statement": "I never signed for this plot."})
+	if v := gil.call(200, "GET", wrong, nil); v["state"] != "HELD" {
+		t.Fatalf("a disputed purchase is %v", v["state"])
+	}
+	gil.call(409, "POST", wrong+"/disputes", fields{"statement": "I never signed for this plot."})
 
 	// One person buys for a company, which is not that person.
 	dee := p.shopper("dee.signs@buyers.cross")

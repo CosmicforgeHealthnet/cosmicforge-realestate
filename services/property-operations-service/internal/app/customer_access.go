@@ -122,6 +122,9 @@ func (h propertyClaims) mountHolderAccess(r chi.Router, listed func(capability s
 			if p, err = party(ctx); err != nil {
 				return err
 			}
+			if in.Property, err = h.originProperty(ctx, p, in.Property); err != nil {
+				return err
+			}
 			return may(ctx, p, "pms:write", in.Property)
 		}, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 			v, customer, err := relations.GivePass(ctx, tx, p, h.personal, in, h.rt.Now())
@@ -293,6 +296,9 @@ func (h propertyClaims) mountHolderDeals(r chi.Router, listed func(capability st
 		var p relations.Party
 		h.rt.CommandWithPre(w, r, "customer_file.share", &in, func(ctx context.Context) (err error) {
 			if p, err = party(ctx); err != nil {
+				return err
+			}
+			if in.Property, err = h.originProperty(ctx, p, in.Property); err != nil {
 				return err
 			}
 			if err = may(ctx, p, "pms:write", in.Property); err != nil {

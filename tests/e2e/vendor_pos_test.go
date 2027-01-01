@@ -85,6 +85,26 @@ func exerciseElectronicRegister(t *testing.T, p *crossEnv, owner, cashier, buyer
 	}
 	cart["local_id"], cart["occurred_at"], cart["mode"] = ids.New(), time.Now().UTC(), "CASH"
 	post(cashier, "sales", cart, 409)
+	// A second charge is kept: the customer releases it after the handover.
+	kept := providerRoute(t, p, owner, "POST", vendor+"/inventory/receive", map[string]any{"warehouse_id": warehouse, "sku_id": sku, "batch": "REGISTER-2", "qty": "1", "unit": "BAG", "owner_ref": "VENDOR"}, 201)["lot_id"]
+	line["lot_id"], cart["mode"], cart["local_id"], cart["occurred_at"] = kept, "ELECTRONIC", ids.New(), time.Now().UTC()
+	second := post(cashier, "electronic", map[string]any{"cart": cart, "buyer_ref": buyerID}, 201)
+	charge := second["payment_id"].(string)
+	post(owner, "electronic/"+charge+"/earnings", map[string]any{"agreement_digest": second["agreement_digest"]}, 200)
+	path = "/api/v1/marketplace/pos-charges/" + charge
+	terms = providerRoute(t, p, buyer, "GET", path, nil, 200)
+	consent = map[string]any{"payment_id": charge, "terms_digest": terms["terms_digest"], "amount_minor": terms["amount_minor"], "authorize": true}
+	providerRoute(t, p, buyer, "POST", path+"/release", consent, 409)
+	fundProviderCharge(t, p, buyer, path, consent)
+	eventually(t, 90*time.Second, "second register receipt", func() bool {
+		return providerRoute(t, p, cashier, "GET", vendor+"/pos/electronic/"+charge, nil, 200)["state"] == "SETTLED"
+	})
+	providerRoute(t, p, other, "POST", path+"/release", consent, 404)
+	providerRoute(t, p, buyer, "POST", path+"/release", map[string]any{"payment_id": charge, "terms_digest": terms["terms_digest"], "amount_minor": 1, "authorize": true}, 409)
+	if v := providerRoute(t, p, buyer, "POST", path+"/release", consent, 200); v["state"] != "RELEASED" {
+		t.Fatal("released register charge", v)
+	}
+	line["lot_id"] = lot
 	count := map[string]any{"counted_minor": 850400}
 	closing := post(cashier, "shifts/"+shift+"/close", count, 200)
 	if closing["variance_minor"] != -100.0 || closing["state"] != "VARIANCE" {

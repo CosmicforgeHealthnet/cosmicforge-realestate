@@ -7893,7 +7893,16 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "CHARGES",
+                "COMPLAINTS",
+                "DOCUMENTS",
+                "MANDATES",
+                "REPORTS",
+                "REQUESTS",
+                "REVIEWS"
+              ]
             }
           },
           {
@@ -25493,7 +25502,16 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "CHARGES",
+                "COMPLAINTS",
+                "DOCUMENTS",
+                "MANDATES",
+                "REPORTS",
+                "REQUESTS",
+                "REVIEWS"
+              ]
             }
           },
           {
@@ -43181,7 +43199,16 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "CHARGES",
+                "COMPLAINTS",
+                "DOCUMENTS",
+                "MANDATES",
+                "REPORTS",
+                "REQUESTS",
+                "REVIEWS"
+              ]
             }
           },
           {
@@ -60781,7 +60808,16 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "CHARGES",
+                "COMPLAINTS",
+                "DOCUMENTS",
+                "MANDATES",
+                "REPORTS",
+                "REQUESTS",
+                "REVIEWS"
+              ]
             }
           },
           {

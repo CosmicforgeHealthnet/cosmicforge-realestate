@@ -55,6 +55,9 @@ type svc struct {
 
 // New composes the artisan service.
 func New(rt *domainkit.Runtime) domainkit.App {
+	if insurerFactory != nil {
+		return NewWithInsurer(rt, insurerFactory(rt))
+	}
 	return NewWithInsurer(rt, nil)
 }
 

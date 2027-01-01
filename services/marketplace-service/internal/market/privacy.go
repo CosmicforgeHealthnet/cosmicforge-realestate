@@ -376,19 +376,7 @@ func (s *Service) closeAccount(ctx context.Context, tx pgx.Tx, id, account ids.I
 }
 
 // confirmed asks for a recent proof of who is there.
-func (s *Service) confirmed(ctx context.Context, c *Call) error {
-	if s.RT.Links == nil || s.RT.Links.Accounts == nil {
-		return nil
-	}
-	at, _, ok, err := s.RT.Links.Accounts.Confirmed(ctx, c.Account, domainkit.ActorSession(ctx))
-	if err != nil {
-		return err
-	}
-	if !ok || s.RT.Now().Sub(at) > 15*time.Minute {
-		return apperrors.New(403, "STEP_UP_REQUIRED", "Confirm it is you before this action.")
-	}
-	return nil
-}
+func (s *Service) confirmed(ctx context.Context, c *Call) error { return s.RT.Recent(ctx, c.Account) }
 
 // AppealInput asks for a review of a restricted account, without signing in.
 type AppealInput struct {

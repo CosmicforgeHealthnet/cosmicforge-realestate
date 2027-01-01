@@ -138,6 +138,11 @@ func TestForwardKeepsUsersApart(t *testing.T) {
 	check("path trick", code, 400)
 	code, _ = do(h, "GET", "/mine/my-data/..%2F..%2Fx", "", "")
 	check("section trick", code, 400)
+	code, _ = do(h, "GET", "/mine/my-data/WORK_ENTRIES?cursor=x", "", "")
+	check("section", code, 200)
+	if c := ps.last(); c.Path != "/professionals/my-data/WORK_ENTRIES" || c.Query != "cursor=x" {
+		t.Fatalf("section %+v", c)
+	}
 	code, _ = do(h, "POST", "/mine/requests", "k", `{"a":1}`)
 	check("write", code, 200)
 	first := ps.last()

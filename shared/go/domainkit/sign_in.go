@@ -379,6 +379,22 @@ func (a *Accounts) ProveStepUp(ctx context.Context, account, session, challenge 
 	})
 }
 
+// Recent asks for a proof, not older than fifteen minutes, of who is using this
+// session: a fresh sign-in or a step-up.
+func (rt *Runtime) Recent(ctx context.Context, account ids.ID) error {
+	if rt.Links == nil || rt.Links.Accounts == nil {
+		return nil
+	}
+	at, _, ok, err := rt.Links.Accounts.Confirmed(ctx, account, ActorSession(ctx))
+	if err != nil {
+		return err
+	}
+	if !ok || rt.Now().Sub(at) > linkFresh {
+		return errLinkStepUp
+	}
+	return nil
+}
+
 // stepUpRequest and stepUpVerify confirm who is using a session before a
 // sensitive action, without signing in again.
 func (a *Accounts) stepUpRequest(w http.ResponseWriter, r *http.Request) {

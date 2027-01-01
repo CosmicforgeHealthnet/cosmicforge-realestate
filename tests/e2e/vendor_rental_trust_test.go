@@ -186,6 +186,24 @@ func (j *providerJourney) rentalIncidentAndAppeal(customer, other, rental, produ
 		}
 		return cleared == 2
 	})
+	// Without an insurer, asking for the outcome only asks: nothing is decided.
+	j.request(other, "POST", path+"/record-outcome", map[string]any{"version": 3}, 404)
+	if v := j.request(customer, "POST", path+"/record-outcome", map[string]any{"version": 3}, 202); v["state"] != pending || v["version"] != 3.0 {
+		t.Fatal("outcome without an insurer", v)
+	}
+	// The author of a report that staff closed may ask for another look, once.
+	again := buyerPrefix + "/reviews/" + fraud + "/challenge"
+	why := map[string]any{"detail": "The serial plate shows two different numbers"}
+	j.request(other, "POST", again, why, 404)
+	if v := j.request(customer, "POST", again, why, 202); v["kind"] != "APPEAL" || v["state"] != "PENDING" {
+		t.Fatal("challenge of a closed report", v)
+	}
+	j.request(customer, "POST", again, why, 409)
+	signal := map[string]any{"source_kind": "RENTAL", "source_id": rental, "signal": "COUNTERFEIT", "detail": "The maker's plate looks copied", "evidence_media_ids": photo(customer, "plate", 0x54)}
+	j.request(other, "POST", buyerPrefix+"/risk/report", signal, 404)
+	if v := j.request(customer, "POST", buyerPrefix+"/risk/report", signal, 202); v["kind"] != "REPORT" || v["state"] != "PENDING" {
+		t.Fatal("risk report", v)
+	}
 	if j.request(customer, "GET", path, nil, 200)["state"] != pending {
 		t.Fatal("appeal changed an independent insurance claim")
 	}

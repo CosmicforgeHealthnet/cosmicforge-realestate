@@ -1537,7 +1537,7 @@ def openapi(domain, cfg):
         params = [{"name": p, "in": "path", "required": True, "schema": {"type": "string", "enum": ["VENDOR", "ARTISAN"]} if p == "role" else UUID} for p in re.findall(r"\{(\w+)\}", path)]
         source = PROFESSIONAL.get((domain, method, path))
         if source:
-            params = [{**p, "schema": S} if p["name"] == "section" else p for p in params]
+            params = [{**p, "schema": client_operations.SECTION if domain == "marketplace" else S} if p["name"] == "section" else p for p in params]
             params += [{"name": q["name"], "in": "query", "description": q["description"], "schema": S} for q in source.get("query", [])]
         if domain == "marketplace" and method == "GET" and path in ("/listings", "/listings/{id}"):
             params.append({"name": "source", "in": "query", "schema": {"type": "string", "enum": ["BUSINESS", "OWNER"], "default": "BUSINESS"}})
@@ -2036,6 +2036,27 @@ def merge_registry(domain, reg, public, internal, folder):
         doc["paths"] = dict(sorted(doc["paths"].items()))
 
 
+def marketplace_answers(doc):
+    """Gives every Marketplace operation the shape of its answer: that of the
+    owning registry, else the one recorded from the real services."""
+    recorded = json.loads((ROOT / "contracts/registry/marketplace-answers.json").read_text(encoding="utf-8"))
+    for path, item in doc["paths"].items():
+        for method, op in item.items():
+            short = (method.upper(), path.removeprefix("/api/v1/marketplace"))
+            source = PROFESSIONAL.get(("marketplace", *short)) or {}
+            data = source.get("response") or recorded.get(" ".join(short))
+            if short[1].startswith("/professional-services/client/charges/{id}/"):
+                data = {"pay": client_operations.CHECKOUT, "sync-payment": client_operations.PAID}.get(short[1].rsplit("/", 1)[1], data)
+            for status, answer in op["responses"].items():
+                if status == "204":
+                    answer.pop("content", None)
+                elif status.startswith("2") and data:
+                    envelope = answer["content"]["application/json"]["schema"]
+                    if envelope["properties"].get("data") == {"type": "object"}:
+                        envelope["properties"]["data"] = data
+    return client_operations.modern(doc)
+
+
 def main():
     check_unique_keys(Path(__file__).read_text(encoding="utf-8-sig"))
     check = "--check" in sys.argv
@@ -2078,6 +2099,8 @@ def main():
             merge_registry(domain, reg, public_doc, internal_doc, folder)
             documented = {(m, p) for m, p, *_ in account_routes(cfg) + cfg["routes"]}
             total += sum(op["audience"] == "internal" or (op["method"], op["path"]) not in documented for op in reg["operations"])
+        if domain == "marketplace":
+            public_doc = marketplace_answers(public_doc)
         outputs[ROOT / "contracts/public/openapi" / (domain + ".yaml")] = json.dumps(public_doc, indent=2) + "\n"
         if internal_doc:
             outputs[ROOT / "contracts/internal/openapi" / (cfg["service"] + "-domain.yaml")] = json.dumps(internal_doc, indent=2) + "\n"

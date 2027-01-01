@@ -40,6 +40,7 @@ func exerciseFactoryPayment(t *testing.T, p *crossEnv, provider, buyer, other, p
 		return providerRoute(t, p, buyer, "POST", customer+"/"+action, body, status)
 	}
 	detail := func() map[string]any { t.Helper(); return providerRoute(t, p, buyer, "GET", customer, nil, 200) }
+	version := func() int { t.Helper(); return int(detail()["version"].(float64)) }
 	providerRoute(t, p, other, "GET", customer, nil, 404)
 	design := map[string]any{"version": 1, "width_mm": 1600, "height_mm": 1000, "depth_mm": 660, "material": "White oak", "finish": "Smooth", "sample_reference": "OAK-01", "design": "Custom fitted cabinet"}
 	digest := post(root+"/specifications", design, 200)["digest"]
@@ -80,33 +81,100 @@ func exerciseFactoryPayment(t *testing.T, p *crossEnv, provider, buyer, other, p
 	post(prod+"/consume", map[string]any{"version": 9, "waste_by_lot": map[string]string{lot: "0"}}, 200)
 	step := map[string]any{"version": 10, "step": 1, "labour_cost_minor": 5000, "equipment_cost_minor": 1000, "operator": "Operator One", "equipment": "Router", "note": "Fitted approved panels"}
 	post(prod+"/steps", step, 200)
-	post(prod+"/quality-check", map[string]any{"version": 11, "outcome": "REJECT", "report": "Rough cabinet edge"}, 200)
-	finish := map[string]any{"version": 12, "reason": "Factory finish", "serial": "CAB-101"}
+	// The maker may propose another finish. Nothing changes until the
+	// customer of this order accepts exactly that proposal.
+	vary := func(finish string, accept bool) {
+		t.Helper()
+		before := detail()
+		proposal := map[string]any{"version": version(), "specification_digest": before["specification_digest"], "finish": finish, "sample_reference": "OAK-02", "reason": "The approved lacquer is out of stock", "due_at": time.Now().UTC().Add(3 * time.Hour).Truncate(time.Second), "valid_until": time.Now().UTC().Add(time.Hour)}
+		offered := post(root+"/variations", proposal, 200)["digest"]
+		choice := map[string]any{"version": version(), "digest": offered, "accept": accept}
+		providerRoute(t, p, other, "POST", customer+"/decide-variation", choice, 404)
+		act("decide-variation", map[string]any{"version": version(), "digest": before["specification_digest"], "accept": true}, 409)
+		act("decide-variation", choice, 200)
+		act("decide-variation", choice, 409)
+		want := before["finish"]
+		if accept {
+			want = finish
+		}
+		if d := detail(); d["finish"] != want || d["pending_variation"] != nil {
+			t.Fatal("finish after the decision", d)
+		}
+	}
+	vary("Matte", false)
+	vary("Brushed", true)
+	check := func(outcome, report string) {
+		t.Helper()
+		post(prod+"/quality-check", map[string]any{"version": version(), "outcome": outcome, "report": report}, 200)
+	}
+	check("REJECT", "Rough cabinet edge")
+	finish := map[string]any{"version": version(), "reason": "Factory finish", "serial": "CAB-101"}
 	post(prod+"/complete", finish, 409)
-	step["version"], step["note"] = 12, "Polished cabinet edge"
+	step["version"], step["note"] = version(), "Polished cabinet edge"
 	post(prod+"/steps", step, 200)
-	post(prod+"/quality-check", map[string]any{"version": 13, "outcome": "PASS", "report": "Finish approved"}, 200)
-	act("inspect", map[string]any{"version": 14, "digest": detail()["digest"]}, 200)
-	finish["version"] = 15
+	check("PASS", "Finish approved")
+	// The customer inspects what passed, finds a defect, and gets it repaired.
+	defect := map[string]any{"version": version(), "reason": "One door does not close flush"}
+	providerRoute(t, p, other, "POST", customer+"/defects", defect, 404)
+	if d := act("defects", defect, 200); d["state"] != "REWORK" {
+		t.Fatal("reported defect", d)
+	}
+	act("defects", defect, 409)
+	step["version"], step["note"] = version(), "Aligned the door"
+	post(prod+"/steps", step, 200)
+	check("PASS", "Doors close flush")
+	act("inspect", map[string]any{"version": version(), "digest": detail()["digest"]}, 200)
+	finish["version"] = version()
 	post(prod+"/complete", finish, 200)
 	post(prod+"/complete", finish, 409)
-	proof := map[string]any{"version": 16, "tracking_reference": "dispatch-21", "valid_until": time.Now().UTC().Add(time.Hour), "code": "0e10e01100aaa777"}
+	proof := map[string]any{"version": version(), "tracking_reference": "dispatch-21", "valid_until": time.Now().UTC().Add(time.Hour), "code": "0e10e01100aaa777"}
 	post(root+"/dispatch", proof, 409)
-	if first == pay("balance", "PAID", 16, 190000) {
+	if first == pay("balance", "PAID", version(), 190000) {
 		t.Fatal("installments shared an intent")
 	}
-	proof["version"] = 19
+	proof["version"] = version()
 	post(root+"/dispatch", proof, 200)
-	act("receive", map[string]any{"version": 20, "code": "4444444444444444"}, 409)
-	act("receive", map[string]any{"version": 20, "code": proof["code"]}, 200)
-	act("receive", map[string]any{"version": 21, "code": proof["code"]}, 409)
+	act("receive", map[string]any{"version": version(), "code": "4444444444444444"}, 409)
+	act("receive", map[string]any{"version": version(), "code": proof["code"]}, 200)
+	act("receive", map[string]any{"version": version(), "code": proof["code"]}, 409)
 	if d := detail(); d["state"] != "DELIVERED" || d["delivery"].(map[string]any)["warranty_until"] == nil || d["delivery"].(map[string]any)["serial"] != "CAB-101" {
 		t.Fatal("missing delivery warranty", d)
 	}
 	if v := providerRoute(t, p, provider, "GET", owner+"/inventory/"+lot+"/reconciliation", nil, 200); v["balanced"] != true {
 		t.Fatal("unbalanced material consumption", v)
 	}
-	act("installation", map[string]any{"version": 21, "booking_id": installation}, 200)
-	act("installation", map[string]any{"version": 22, "booking_id": installation}, 409)
+	act("installation", map[string]any{"version": version(), "booking_id": installation}, 200)
+	act("installation", map[string]any{"version": version(), "booking_id": installation}, 409)
+	// Claim, disputed repair and return stay with the order until the
+	// customer says that they are settled.
+	say := func(action, reason, state string) {
+		t.Helper()
+		body := map[string]any{"version": version(), "reason": reason}
+		providerRoute(t, p, other, "POST", customer+"/"+action, body, 404)
+		if d := act(action, body, 200); d["state"] != state {
+			t.Fatal(action, d)
+		}
+		act(action, body, 409)
+	}
+	remedy := func(reason string) {
+		t.Helper()
+		post(root+"/remedy", map[string]any{"version": version(), "reason": reason}, 200)
+	}
+	say("claim", "The latch does not close", "WARRANTY_CLAIM")
+	remedy("Replacement latch")
+	say("dispute", "The wrong latch was supplied", "WARRANTY_CLAIM")
+	remedy("Matching latch installed")
+	say("resolve", "The repair is accepted", "DELIVERED")
+	say("return", "The outer panel was damaged", "WARRANTY_CLAIM")
+	remedy("Panel repaired on site")
+	say("resolve", "The repair is accepted", "DELIVERED")
+	// An order that nobody paid for can be cancelled by its customer.
+	unwanted := providerRoute(t, p, buyer, "POST", orders, brief, 201)["id"].(string)
+	stop := map[string]any{"version": 1, "reason": "No longer required"}
+	providerRoute(t, p, other, "POST", orders+"/"+unwanted+"/cancel", stop, 404)
+	if d := providerRoute(t, p, buyer, "POST", orders+"/"+unwanted+"/cancel", stop, 200); d["state"] != "CANCELLED" {
+		t.Fatal("cancelled order", d)
+	}
+	providerRoute(t, p, buyer, "POST", orders+"/"+unwanted+"/cancel", stop, 409)
 	t.Log("Custom cabinet delivered with a separate installation booking")
 }

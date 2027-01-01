@@ -3,6 +3,7 @@ package integration
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -30,7 +31,8 @@ func TestCustomersReachProfessionals(t *testing.T) {
 	})
 	remote, _ := k.NewRecorder(platform.ProfessionalServicesService, func(domaintest.Call) (int, any) { return 200, map[string]any{"items": []any{}} })
 	to.Store(http.Handler(remote))
-	ada, ben := k.Account("ada@customer.test"), k.Account("ben@customer.test")
+	first, other := signedIn(k, "ada@customer.test"), signedIn(k, "ben@customer.test")
+	ada := first.Account
 	if r := k.Actor(ids.Nil, "GET", "/professional-services/offerings?service=TITLE_SEARCH", "", nil); r.Status != 200 {
 		t.Fatalf("discovery %d %s", r.Status, r.Raw)
 	}
@@ -44,8 +46,9 @@ func TestCustomersReachProfessionals(t *testing.T) {
 		t.Fatal("an anonymous request was passed on")
 	}
 	keys := map[string]bool{}
-	for _, who := range []ids.ID{ada, ben} {
-		if r := k.Actor(who, "POST", "/professional-services/client/quotes/"+ids.New().String()+"/accept", "same-key", map[string]any{"digest": "x"}); r.Status != 200 {
+	for _, person := range []domainkit.LinkActor{first, other} {
+		who := person.Account
+		if r := k.ActorSession(who, person.Session, "POST", "/professional-services/client/quotes/"+ids.New().String()+"/accept", "same-key", map[string]any{"digest": "x"}); r.Status != 200 {
 			t.Fatalf("accept %d %s", r.Status, r.Raw)
 		}
 		calls := remote.Calls()
@@ -54,6 +57,23 @@ func TestCustomersReachProfessionals(t *testing.T) {
 			t.Fatalf("acted as %+v", p)
 		}
 		keys[p.Key] = true
+	}
+	// An old sign-in reads and asks, but binds nobody until the customer
+	// confirms who they are.
+	if _, err := k.RT.Pool.Exec(t.Context(), `UPDATE auth_sessions SET created_at=created_at-interval '1 hour',step_up_at=NULL WHERE account_id=$1`, ada); err != nil {
+		t.Fatal(err)
+	}
+	passed := len(remote.Calls())
+	for _, path := range []string{"/quotes/%/accept", "/tenders/%/award", "/approvals/%/decide", "/charges/%/answer", "/external-payments/%/confirm", "/mandates/%/terminate"} {
+		if r := k.ActorSession(ada, first.Session, "POST", "/professional-services/client"+strings.Replace(path, "%", ids.New().String(), 1), "old-"+path[1:4]+"-key", map[string]any{"digest": "x"}); r.Status != 403 || !strings.Contains(string(r.Raw), "STEP_UP_REQUIRED") {
+			t.Fatalf("%s with an old sign-in: %d %s", path, r.Status, r.Raw)
+		}
+	}
+	if n := len(remote.Calls()); n != passed {
+		t.Fatalf("%d unconfirmed steps were passed on", n-passed)
+	}
+	if r := k.Actor(ada, "GET", "/professional-services/client/mandates", "", nil); r.Status != 200 {
+		t.Fatalf("reading with an old sign-in %d %s", r.Status, r.Raw)
 	}
 	// A customer never claims to own a property or to run a project they do not.
 	home, before := ids.New(), len(remote.Calls())

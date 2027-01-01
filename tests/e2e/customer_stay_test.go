@@ -26,7 +26,7 @@ func TestCustomerStayRealProcess(t *testing.T) {
 	}
 	p.takes("RESIDENTIAL_INITIAL")
 	p.opens("SHORT_LET", "SHORTLET_BOOKING", "ACCOMMODATION", "ONE_TIME", "CHECK_IN", "STAY_COMPLETE", "CHECK_OUT")
-	home := p.managedListingOf(t, "stay", "SHORT_LET", []string{"property.view", "shortlet.manage", "shortlet.bookings"}, 0)
+	home, adopt := p.managedListingIdentity(t, "stay", "SHORT_LET", []string{"property.view", "shortlet.manage", "shortlet.bookings"}, 0)
 	settings := "/api/v1/owner/listings/" + home.listingID.String() + "/shortlet/settings"
 	p.checked(p.ifMatch(home.tok, "PUT", settings, 0, fields{"max_guests": 2, "min_nights": 1, "max_nights": 30, "check_in_time": "00:00", "check_out_time": "11:00", "instant_book": true,
 		"guest_verification_required": false, "payment_collection": "PLATFORM", "cancellation_policy": "FLEXIBLE", "turnover_buffer_days": 1}), 200)
@@ -92,6 +92,30 @@ func TestCustomerStayRealProcess(t *testing.T) {
 	ada.call(201, "POST", "/place-reviews", fields{"record_id": left["id"], "overall": 5, "cleanliness": 4, "body": "Quiet and clean"})
 	if said := eve.items("/properties/" + place + "/reviews"); len(said) != 1 || said[0].(fields)["overall"] != 5.0 {
 		t.Fatalf("reviews of the place %v", said)
+	}
+
+	// The holder calls the review wrong, staff take it down, Ada appeals and
+	// somebody else decides.
+	space := adopt()
+	desk := "/api/v1/property-operations/workspaces/" + space.workspace.String() + "/customer-reviews"
+	said := list(p.checked(p.as(space.access, "GET", desk+"?property_id="+space.property.String(), nil), 200))[0].(fields)
+	said = p.checked(p.as(space.access, "POST", desk+"/"+idIn(said)+"/answer", fields{"version": said["version"], "action": "CHALLENGE", "reason": "FACTUALLY_WRONG", "text": "The place was never that quiet."}), 200)
+	first, second := ids.New(), ids.New()
+	said = p.asStaff(first, "POST", "/reviews/"+idIn(said)+"/decision", fields{"version": said["version"], "decision": "REMOVE", "reason": "It looks like another place."}, 200)
+	if n := len(eve.items("/properties/" + place + "/reviews")); n != 0 {
+		t.Fatalf("%d reviews after the removal", n)
+	}
+	appeal := fields{"version": said["version"], "statement": "I stayed there and it was quiet."}
+	eve.call(404, "POST", "/place-reviews/"+idIn(said)+"/appeal", appeal)
+	said = ada.call(200, "POST", "/place-reviews/"+idIn(said)+"/appeal", appeal)
+	if said["state"] != "APPEALED" {
+		t.Fatalf("appeal %v", said)
+	}
+	keep := fields{"version": said["version"], "decision": "KEEP", "reason": "The booking shows that they stayed there."}
+	p.asStaff(first, "POST", "/reviews/"+idIn(said)+"/decision", keep, 403)
+	p.asStaff(second, "POST", "/reviews/"+idIn(said)+"/decision", keep, 200)
+	if n := len(eve.items("/properties/" + place + "/reviews")); n != 1 {
+		t.Fatalf("%d reviews after the appeal", n)
 	}
 
 	// Eve books other nights, pays and cancels in time. The refund is

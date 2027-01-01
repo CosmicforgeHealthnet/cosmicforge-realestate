@@ -118,7 +118,7 @@ func threads(ctx context.Context, q database.Querier, p Party, where string, arg
 // holder names the property; a company's staff see only those of a property
 // they may work on.
 func Threads(ctx context.Context, q database.Querier, p Party, property ids.ID, limit int) ([]Thread, error) {
-	return threads(ctx, q, p, `($5::uuid='00000000-0000-0000-0000-000000000000' OR t.property_id=$5) ORDER BY t.updated_at DESC,t.id LIMIT $6`, property, limit)
+	return threads(ctx, q, p, `($5::uuid IS NULL OR t.property_id=$5) ORDER BY t.updated_at DESC,t.id LIMIT $6`, property, limit)
 }
 
 var errNoThread = apperrors.NotFound("CONVERSATION_NOT_FOUND", "There is no such conversation, or your access to it ended.")

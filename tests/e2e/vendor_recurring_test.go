@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"maps"
 	"regexp"
 	"strings"
 	"time"
@@ -171,10 +172,15 @@ func (j *plumbingJourney) recurringMaintenance() {
 	start := now.AddDate(0, 0, 1)
 	j.request(j.owner, "POST", providerPrefix+"/artisan/bookings/"+missed+"/visit/propose-return", map[string]any{"version": 3, "starts_at": start, "detail": "Replacement visit at no extra charge"}, 200)
 	offer := visit(missed)
+	refused := map[string]any{"version": 4, "digest": offer.ReturnDigest, "detail": "Nobody is at home that day"}
+	j.request(j.other, "POST", customer+"decline-return", refused, 404)
+	j.request(j.buyer, "POST", customer+"decline-return", refused, 200)
+	j.request(j.owner, "POST", providerPrefix+"/artisan/bookings/"+missed+"/visit/propose-return", map[string]any{"version": 5, "starts_at": start, "detail": "Replacement visit at no extra charge"}, 200)
+	offer = visit(missed)
 	if offer.ReturnDigest == "" || offer.ReturnStart == nil || !offer.ReturnStart.Equal(start) {
 		t.Fatal("replacement unavailable", offer)
 	}
-	replacement := domainkit.VisitInput{Version: 4, Digest: strings.Repeat("a", 64), Detail: "Return appointment accepted"}
+	replacement := domainkit.VisitInput{Version: 6, Digest: strings.Repeat("a", 64), Detail: "Return appointment accepted"}
 	j.request(j.buyer, "POST", customer+"accept-return", replacement, 409)
 	replacement.Digest = offer.ReturnDigest
 	j.request(j.buyer, "POST", customer+"accept-return", replacement, 200)
@@ -190,6 +196,127 @@ func (j *plumbingJourney) recurringMaintenance() {
 	}
 	if n := j.contractStatus(next.ID.String(), false); n.Previous == nil || *n.Previous != c.ID || n.State != "ACTIVE" {
 		t.Fatal("renewal overwritten", n)
+	}
+	j.movedOccurrences(next)
+	j.quotedContract(now.AddDate(0, 0, 40).In(lagos))
+}
+
+// movedOccurrences is one visit of a series moved with the consent of the
+// customer, and one that nobody came to.
+func (j *plumbingJourney) movedOccurrences(c domainkit.ServiceContract) {
+	t := j.t
+	t.Helper()
+	visit := func(i int) domainkit.RecurringVisit {
+		for _, v := range j.contractStatus(c.ID.String(), false).Visits {
+			if v.ID == c.Visits[i].ID {
+				return v
+			}
+		}
+		t.Fatal("occurrence lost")
+		return domainkit.RecurringVisit{}
+	}
+	id := c.Visits[1].ID.String()
+	mine, theirs := buyerPrefix+"/occurrences/"+id, providerPrefix+"/artisan/occurrences/"+id
+	moved := visit(1).Start.Add(4 * time.Hour)
+	propose := func() domainkit.RecurringVisit {
+		t.Helper()
+		j.request(j.owner, "POST", theirs+"/reschedule", map[string]any{"version": visit(1).Version, "starts_at": moved, "detail": "Four hours later on the same day"}, 200)
+		return visit(1)
+	}
+	decide := func(who, step, digest string, want int) {
+		t.Helper()
+		j.request(who, "POST", mine+"/"+step, map[string]any{"version": visit(1).Version, "digest": digest, "detail": "The customer decided"}, want)
+	}
+	decide(j.buyer, "report-missed", "", 409)
+	first := propose()
+	decide(j.other, "reschedule", first.ReturnDigest, 404)
+	decide(j.buyer, "decline-reschedule", first.ReturnDigest, 200)
+	second := propose()
+	decide(j.buyer, "reschedule", first.ReturnDigest, 409)
+	decide(j.buyer, "reschedule", second.ReturnDigest, 200)
+	if v := visit(1); !v.Start.Equal(moved) || v.Digest != c.Visits[1].Digest {
+		t.Fatal("the moved visit", v)
+	}
+	lost := c.Visits[2].ID.String()
+	j.visitWindow(lost, true)
+	report := map[string]any{"version": visit(2).Version, "detail": "Nobody came to the house"}
+	j.request(j.other, "POST", buyerPrefix+"/occurrences/"+lost+"/report-missed", report, 404)
+	j.request(j.buyer, "POST", buyerPrefix+"/occurrences/"+lost+"/report-missed", report, 200)
+	if v := visit(2); v.Visit != "NO_SHOW" {
+		t.Fatal("the missed visit", v)
+	}
+}
+
+// quotedContract is a series whose terms the artisan quotes first. The
+// customer accepts that quote and no other, and later ends the contract.
+func (j *plumbingJourney) quotedContract(start time.Time) {
+	t := j.t
+	t.Helper()
+	slot := j.request(j.owner, "POST", providerPrefix+"/artisan/services/"+j.maintenance+"/slots", map[string]any{"version": 1, "starts_at": start, "region": "NG-LA", "time_zone": "Africa/Lagos", "repeat": domainkit.RepeatRule{Count: 3, Frequency: "WEEKLY", Checklist: "Inspect the valves", SLA: "Within a day"}}, 201)
+	held := j.request(j.buyer, "POST", buyerPrefix+"/service-bookings/hold", map[string]any{"service_id": j.maintenance, "service_version": 1, "slot_id": slot["id"], "property_type": "RESIDENTIAL"}, 200)
+	id := held["id"].(string)
+	path := buyerPrefix + "/service-contracts/" + id
+	j.request(j.buyer, "GET", path+"/quote", nil, 404)
+	j.request(j.owner, "POST", providerPrefix+"/artisan/contracts/quote", map[string]any{"booking_id": id, "version": 1, "booking_digest": held["digest"], "invoice_cycle": "MONTHLY"}, 201)
+	j.request(j.other, "GET", path+"/quote", nil, 404)
+	quote := j.request(j.buyer, "GET", path+"/quote", nil, 200)
+	consent := map[string]any{"version": 1, "digest": held["digest"], "contract_quote_digest": quote["digest"]}
+	j.request(j.other, "POST", path+"/accept", consent, 404)
+	j.request(j.buyer, "POST", path+"/accept", map[string]any{"version": 1, "digest": held["digest"], "contract_quote_digest": strings.Repeat("d", 64)}, 409)
+	if v := j.request(j.buyer, "POST", path+"/accept", consent, 200); v["state"] != "CONFIRMED" {
+		t.Fatal("accepted contract", v)
+	}
+	c := j.contractStatus(id, false)
+	if c.Approval == nil || c.Approval.Digest != quote["digest"] {
+		t.Fatal("the contract lost its quote", c.Approval)
+	}
+	end := domainkit.ContractAction{Version: c.Version, Digest: c.Digest, Reason: "The house is sold"}
+	j.request(j.other, "POST", path+"/terminate", end, 404)
+	j.request(j.buyer, "POST", path+"/terminate", end, 200)
+	j.request(j.buyer, "POST", path+"/terminate", end, 409)
+	c = j.contractStatus(id, false)
+	for _, v := range c.Visits {
+		if v.State != "CANCELLED" {
+			t.Fatal("a visit outlived its contract", v)
+		}
+	}
+	if c.State != "TERMINATED" {
+		t.Fatal("ended contract", c.State)
+	}
+}
+
+// walletPeriod schedules the payment of one accepted visit from the wallet of
+// the customer, and takes that back before it is due. Nothing was paid.
+func (j *plumbingJourney) walletPeriod(path, booking string, consent map[string]any) {
+	t := j.t
+	t.Helper()
+	db, err := pgx.Connect(t.Context(), j.dbs[platform.PaymentService])
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close(t.Context())
+	var pool, policy ids.ID
+	if err = db.QueryRow(t.Context(), "SELECT (SELECT pool_id FROM custody_pools LIMIT 1),policy_id FROM financial_policies WHERE policy_key='ARTISAN_RECURRING' AND active").Scan(&pool, &policy); err != nil {
+		t.Fatal(err)
+	}
+	j.paymentCommand("remedy-policies", map[string]any{"policy_id": policy, "approval_ref": "test-period", "claim_seconds": 3600, "challenge_seconds": 3600, "review_seconds": 3600, "refund_seconds": 3600, "escalation_seconds": 3600, "reserve_extension_seconds": 3600, "notice_seconds": 3600, "cooling_seconds": 60, "dual_above_minor": 1, "allow_uncontested": true, "wallet_spend": true, "refund_strategies": []string{"WALLET_CREDIT"}, "evidence_services": []string{string(platform.ArtisanService)}})
+	plan := map[string]any{"pool_id": pool, "currency": "NGN", "deduct_at": time.Now().UTC().Add(5 * time.Minute), "expires_at": time.Now().UTC().Add(8 * time.Minute)}
+	maps.Copy(plan, consent)
+	j.request(j.other, "POST", path+"/schedule", plan, 404)
+	wrong := maps.Clone(plan)
+	wrong["amount_minor"] = 1
+	j.request(j.buyer, "POST", path+"/schedule", wrong, 409)
+	if v := j.request(j.buyer, "POST", path+"/schedule", plan, 200); v["state"] != "SCHEDULED" || v["amount_minor"] != consent["amount_minor"] {
+		t.Fatal("scheduled payment", v)
+	}
+	at := buyerPrefix + "/service-period-payments/" + consent["payment_id"].(string)
+	j.request(j.other, "GET", at, nil, 404)
+	if v := j.request(j.buyer, "GET", at, nil, 200); v["state"] != "SCHEDULED" || v["allocation_id"] != nil {
+		t.Fatal("scheduled payment", v)
+	}
+	j.request(j.other, "POST", at+"/cancel", map[string]any{"booking_id": booking}, 404)
+	if v := j.request(j.buyer, "POST", at+"/cancel", map[string]any{"booking_id": booking}, 200); v["state"] != "CANCELLED" || v["allocation_id"] != nil {
+		t.Fatal("cancelled payment", v)
 	}
 }
 

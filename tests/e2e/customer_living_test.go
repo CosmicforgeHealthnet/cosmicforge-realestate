@@ -119,6 +119,126 @@ func (s *shopper) livesThere(owner personalAlias, tenancy string, stranger *shop
 	s.call(200, "DELETE", "/trust-passport/items/"+idIn(item), nil)
 }
 
+// runsTheHome is the rest of a tenancy: the door, the meters, a shared repair,
+// papers of the owner, and a promise that was not kept. source is the lease as
+// the owner knows it.
+func (s *shopper) runsTheHome(home managedListing, owner personalAlias, tenancy, source string, stranger *shopper) {
+	p, t := s.p, s.p.t
+	t.Helper()
+	desk := "/api/v1/property-operations/workspaces/" + owner.workspace.String()
+	holder := func(want int, method, path string, body any) fields {
+		t.Helper()
+		return p.checked(p.as(owner.access, method, desk+path, body), want)
+	}
+	s.opensTheDoor(owner, stranger, source, "tenancy", "OCCUPANCY", time.Now().UTC().AddDate(0, 0, 30))
+
+	// The owner asks for a call and the tenant answers.
+	talk := "/conversations/" + idIn(s.items("/conversations")[0].(fields))
+	calls := holder(200, "POST", talk+"/calls", fields{"mode": "VIDEO", "starts_at": time.Now().UTC().Add(48 * time.Hour), "topic": "The garden"})["calls"].([]any)
+	for _, x := range calls {
+		if c := x.(fields); c["topic"] == "The garden" {
+			answer := fields{"version": c["version"], "decision": "AGREE"}
+			stranger.call(404, "POST", talk+"/calls/"+idIn(c)+"/answer", answer)
+			if page := s.call(200, "POST", talk+"/calls/"+idIn(c)+"/answer", answer); !strings.Contains(asText(page["calls"]), "AGREED") {
+				t.Fatalf("calls %v", page["calls"])
+			}
+			s.call(409, "POST", talk+"/calls/"+idIn(c)+"/answer", answer)
+		}
+	}
+
+	// A meter with its readings and a bill, that is paid and disputed.
+	meter := "/utilities/" + idIn(s.call(201, "POST", "/utilities", fields{"record_id": tenancy, "kind": "ELECTRICITY", "supplier": "Eko Electricity", "billing": "SHARED", "who_pays": "SHARED", "my_share_bps": 5000, "number_ends_with": "4821"}))
+	stranger.call(404, "GET", meter, nil)
+	reading := fields{"purpose": "MOVE_IN", "value": "100", "unit": "kWh", "read_on": onDay(-20)}
+	stranger.call(404, "POST", meter+"/readings", reading)
+	s.call(201, "POST", meter+"/readings", reading)
+	page := s.call(201, "POST", meter+"/readings", fields{"purpose": "PERIODIC", "value": "140.5", "unit": "kWh", "read_on": onDay(-1)})
+	if used := page["readings"].([]any)[0].(fields)["used_since_previous"]; used != "40.500" {
+		t.Fatalf("used %v", used)
+	}
+	s.call(422, "POST", meter+"/readings", fields{"purpose": "PERIODIC", "value": "90", "unit": "kWh", "read_on": onDay(0)})
+	bill := fields{"kind": "BILL", "reference": "INV-9", "period_from": onDay(-20), "period_to": onDay(-1), "total_minor": 10000, "currency": "NGN", "estimated": true, "due_on": onDay(5)}
+	stranger.call(404, "POST", meter+"/bills", bill)
+	sent := s.call(201, "POST", meter+"/bills", bill)["bills"].([]any)[0].(fields)
+	s.call(409, "POST", meter+"/bills", bill)
+	if sent["my_part_minor"] != 5000.0 {
+		t.Fatalf("my part %v", sent)
+	}
+	at := "/utility-bills/" + idIn(sent)
+	stranger.call(404, "POST", at+"/payments", fields{"amount_minor": 1000, "version": sent["version"]})
+	s.call(409, "POST", at+"/payments", fields{"amount_minor": 6000, "version": sent["version"]})
+	s.call(200, "POST", at+"/payments", fields{"amount_minor": 1000, "version": sent["version"]})
+	stranger.call(404, "POST", at+"/dispute", fields{"statement": "An estimate"})
+	s.call(201, "POST", at+"/dispute", fields{"statement": "This is an estimate, not my meter"})
+	if b := s.call(200, "GET", meter, nil)["bills"].([]any)[0].(fields); b["state"] != "DISPUTED" || b["case_id"] == nil {
+		t.Fatalf("a disputed bill %v", b)
+	}
+
+	// A repair whose cost the owner and the tenant share. The tenant agrees to
+	// exactly the offer that was shown.
+	issue := fields{"issue_ref": ids.New(), "relationship": "TENANT", "category": "PLUMBING", "priority": "HIGH", "description": "The bath leaks into the hall"}
+	stranger.call(404, "POST", "/resident-issues/"+source, issue)
+	repair := s.call(202, "POST", "/resident-issues/"+source, issue)["request_id"].(string)
+	work := "/api/v1/owner/maintenance/" + repair
+	m := p.checked(p.as(home.tok, "GET", work, nil), 200)
+	p.checked(p.ifMatch(home.tok, "PATCH", work, versionOf(m), fields{"priority": "HIGH", "responsibility": "SHARED"}), 200)
+	p.ownerCommand(home.tok, "/maintenance/"+repair+"/request-quotes", fields{"sourcing": "SELF_SOURCED"})
+	m = p.checked(p.as(home.tok, "POST", work+"/quotes", fields{"provider_display_name": "The plumber next door", "scope": "Replace the bath seal", "amount_minor": 10000, "currency": "NGN"}), 201)
+	quote := m["quotes"].([]any)[0].(fields)
+	offer := func(part int) {
+		t.Helper()
+		m = p.checked(p.as(home.tok, "GET", work, nil), 200)
+		p.checked(p.as(home.tok, "POST", work+"/cost-share", fields{"request_version": m["version"], "quote_id": quote["id"], "owner_minor": part, "expires_at": time.Now().UTC().Add(time.Hour)}), 200)
+	}
+	share := "/resident-issues/" + repair + "/cost-share"
+	offer(5000)
+	stranger.call(404, "GET", share, nil)
+	first := s.call(200, "GET", share, nil)
+	if first["resident_minor"] != 5000.0 || strings.Contains(asText(first), "plumber next door") {
+		t.Fatalf("the offer to share %v", first)
+	}
+	offer(7000)
+	s.call(409, "POST", share, fields{"decision": "ACCEPTED", "digest": first["digest"]})
+	next := s.call(200, "GET", share, nil)
+	stranger.call(404, "POST", share, fields{"decision": "ACCEPTED", "digest": next["digest"]})
+	if v := s.call(200, "POST", share, fields{"decision": "ACCEPTED", "digest": next["digest"]}); v["state"] != "ACCEPTED" || v["resident_minor"] != 3000.0 {
+		t.Fatalf("the agreed share %v", v)
+	}
+
+	// The owner shares a paper of this lease and sees that it was read.
+	plan := p.upload(owner.access, "DOCUMENT", "plan.pdf", "application/pdf", pdf("floor plan"), fields{"document_type": "FLOOR_PLAN"})
+	file := holder(201, "POST", "/customer-files", fields{"kind": "tenancy", "record_id": source, "property_id": owner.property, "media_id": plan, "category": "SPECIFICATION", "title": "Floor plan", "expires_at": time.Now().UTC().AddDate(0, 1, 0)})
+	matter := "/transactions/" + tenancy
+	stranger.call(404, "GET", matter+"/progress", nil)
+	seen := s.call(200, "GET", matter+"/progress", nil)
+	if len(seen["files"].([]any)) != 1 {
+		t.Fatalf("papers of the lease %v", seen)
+	}
+	link := matter + "/files/" + idIn(file) + "/link"
+	stranger.call(404, "GET", link, nil)
+	opensLink(t, s.call(200, "GET", link, nil))
+	if read := asText(holder(200, "GET", "/customer-files?property_id="+owner.property.String(), nil)); !strings.Contains(read, `"reads":1`) {
+		t.Fatalf("the owner does not see that the paper was read: %s", read)
+	}
+	holder(200, "POST", "/customer-files/"+idIn(file)+"/withdraw", fields{})
+	s.call(404, "GET", link, nil)
+
+	// A promise that was not kept: asked, offered, accepted, done, confirmed.
+	ask := fields{"record_id": tenancy, "reason": "UNMET_CONDITION", "wanted": "COMPENSATION", "statement": "The bath was promised to be new."}
+	stranger.call(404, "POST", "/remedies", ask)
+	wanted := s.call(201, "POST", "/remedies", ask)
+	s.call(409, "POST", "/remedies", ask)
+	step := "/remedies/" + idIn(wanted) + "/steps"
+	holder(200, "POST", step, fields{"version": wanted["version"], "action": "OFFER", "amount_minor": 5000, "currency": "NGN", "note": "A part of the rent comes back"})
+	s.answers(s.matter("REMEDY", "remedy", "OFFERED"), "ACCEPT", nil)
+	now := holder(200, "GET", "/remedies?property_id="+owner.property.String(), nil)["items"].([]any)[0].(fields)
+	holder(200, "POST", step, fields{"version": now["version"], "action": "DONE", "reference": "Credit note 1", "note": "Taken off the next rent"})
+	s.answers(s.matter("REMEDY", "remedy", "DONE"), "CONFIRM", nil)
+	if list := s.items("/remedies"); len(list) != 1 || list[0].(fields)["state"] != "CONFIRMED" {
+		t.Fatalf("remedies %v", list)
+	}
+}
+
 // looksAround is what somebody does before they decide on a place.
 func (s *shopper) looksAround(place string) {
 	t := s.p.t

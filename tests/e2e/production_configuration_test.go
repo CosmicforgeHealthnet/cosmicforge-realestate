@@ -26,6 +26,7 @@ import (
 	"github.com/johannesboyne/gofakes3/backend/s3mem"
 	"github.com/nats-io/nats-server/v2/server"
 
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 	testkit "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/testing"
@@ -155,6 +156,7 @@ func TestProductionConfigurationStarts(t *testing.T) {
 			p.start(name, bin, env)
 			if name == "api-gateway" {
 				p.gateway = "http://" + env["HTTP_ADDR"]
+				domaintest.ThroughGateway(p.gateway)
 			}
 		}
 		if len(started) == before {

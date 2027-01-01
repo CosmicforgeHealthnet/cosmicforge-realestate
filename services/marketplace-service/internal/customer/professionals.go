@@ -39,6 +39,10 @@ func (s *svc) professionals() professionalclient.Gateway {
 	g := professionalclient.Gateway{Payment: s.deps.Payment, Now: s.rt.Now, Bind: s.customerWork,
 		Authorize: func(r *http.Request, k professionalclient.Kind) (professionalclient.Party, error) {
 			p := professionalclient.Party{Domain: platform.DomainMarketplace, Account: domainkit.ActorID(r.Context())}
+			if k == professionalclient.Commit {
+				// A contract, an award or an amount binds the customer.
+				return p, s.rt.Recent(r.Context(), p.Account)
+			}
 			if k != professionalclient.Pay {
 				return p, nil
 			}

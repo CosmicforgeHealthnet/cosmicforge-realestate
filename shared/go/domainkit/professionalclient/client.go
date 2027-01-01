@@ -153,7 +153,7 @@ func path(r *http.Request, pattern string) (string, error) {
 		}
 		v := chi.URLParam(r, strings.Trim(part, "{}"))
 		if part == "{section}" {
-			if v == "" || strings.Trim(v, "abcdefghijklmnopqrstuvwxyz_-") != "" {
+			if v == "" || strings.Trim(v, "ABCDEFGHIJKLMNOPQRSTUVWXYZ_") != "" {
 				return "", apperrors.InvalidRequest("A section name is required.")
 			}
 		} else if _, err := ids.ParseV7(v); err != nil {

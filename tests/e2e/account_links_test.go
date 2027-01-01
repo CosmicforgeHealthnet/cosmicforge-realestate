@@ -267,6 +267,108 @@ func TestAccountLinksAcrossServices(t *testing.T) {
 		}
 	})
 
+	t.Run("the customer withdraws, refuses, reports and ends links", func(t *testing.T) {
+		ends := func(l *linker, want int, path string, v fields, more fields) fields {
+			t.Helper()
+			in := fields{"version": v["version"]}
+			for k, x := range more {
+				in[k] = x
+			}
+			r := p.linkCall(l, "POST", path, in, "e2e-"+ids.New().String())
+			if r.status != want {
+				t.Fatalf("%s returned %d, want %d: %s", path, r.status, want, r.body)
+			}
+			out := fields{}
+			if want < 300 {
+				r.data(t, &out)
+			}
+			return out
+		}
+		in := func(l *linker, direction string, id any) fields {
+			t.Helper()
+			for _, r := range p.linkList(l, "/link-requests?direction="+direction) {
+				if id == nil && r["state"] == "PENDING" || id != nil && r["id"] == id {
+					return r
+				}
+			}
+			return nil
+		}
+		cara := p.linker(platform.DomainMarketplace, "cara@links.cross")
+		shop := p.linker(platform.DomainArtisan, "cara.works@links.cross")
+		nosy := p.linker(platform.DomainArtisan, "nosy@links.cross")
+
+		// A request is withdrawn by who sent it, once.
+		p.link(cara, "POST", "/link-requests", toOther(shop, "id"), 202)
+		sent := in(cara, "outgoing", nil)
+		path := "/link-requests/" + idIn(sent)
+		ends(nosy, 404, path+"/cancel", sent, nil)
+		ends(shop, 403, path+"/cancel", sent, nil)
+		ends(cara, 200, path+"/cancel", sent, nil)
+		if again := ends(cara, 200, path+"/cancel", in(cara, "outgoing", sent["id"]), nil); again["request"].(fields)["state"] != "CANCELLED" {
+			t.Fatalf("a second cancel changed something: %v", again)
+		}
+		if r := p.linkCall(shop, "POST", path+"/approve", fields{"version": sent["version"], "consent_hash": sent["consent_hash"]}, "e2e-"+ids.New().String()); r.status < 400 {
+			t.Fatalf("approved what was withdrawn: %s", r.body)
+		}
+
+		// The customer refuses one request and reports the next one.
+		p.link(nosy, "POST", "/link-requests", toOther(cara, "id"), 202)
+		asked := p.asked(cara, nosy.id)
+		ends(cara, 200, "/link-requests/"+idIn(asked)+"/reject", asked, nil)
+		p.link(shop, "POST", "/link-requests", toOther(cara, "id"), 202)
+		friend := p.asked(cara, shop.id)
+		linked := p.link(cara, "POST", "/link-requests/"+idIn(friend)+"/approve", fields{"version": friend["version"], "consent_hash": friend["consent_hash"]}, 200)["link"].(fields)
+		pest := p.linker(platform.DomainProfessionalServices, "pest@links.cross")
+		p.link(pest, "POST", "/link-requests", toOther(cara, "id"), 202)
+		asked = p.asked(cara, pest.id)
+		ends(nosy, 404, "/link-requests/"+idIn(asked)+"/report", asked, fields{"reason": "NOT_ME"})
+		ends(cara, 200, "/link-requests/"+idIn(asked)+"/report", asked, fields{"reason": "NOT_ME"})
+		p.linkCall(pest, "POST", "/link-requests", toOther(cara, "id"), "e2e-"+ids.New().String())
+		for _, r := range p.linkList(cara, "/link-requests?direction=incoming") {
+			if r["ownesto_id"] == pest.id && r["state"] == "PENDING" {
+				t.Fatal("a reported account asks again")
+			}
+		}
+
+		// A reported link is suspended for both, comes back only after staff
+		// looked into it, and ends when the customer says so.
+		at := "/account-links/" + idIn(linked)
+		state := func(l *linker) fields {
+			t.Helper()
+			for _, v := range p.linkList(l, "/account-links?ended=true") {
+				if v["id"] == linked["id"] {
+					return v
+				}
+			}
+			t.Fatal("the link is not listed")
+			return nil
+		}
+		ends(nosy, 404, at+"/report", linked, fields{"reason": "NOT_ME"})
+		ends(cara, 200, at+"/report", state(cara), fields{"reason": "NOT_ME"})
+		for _, l := range []*linker{cara, shop} {
+			if v := state(l); v["state"] != "SUSPENDED" {
+				t.Fatalf("a reported link is %v for %s", v["state"], l.email)
+			}
+		}
+		if r := p.linkCall(cara, "POST", at+"/restore", fields{"version": state(cara)["version"]}, "e2e-"+ids.New().String()); r.status < 400 {
+			t.Fatalf("restored before the review: %s", r.body)
+		}
+		mustStatus(t, adminRequest(t, p.gateway, staff, "POST", "/account-links/"+idIn(linked)+"/decision", map[string]any{"decision": "CLEAR", "reason": "PERSON_CONFIRMED"}, factor.code(t), "e2e-"+ids.New().String()), 200)
+		// Only the person who reported it may bring it back.
+		ends(shop, 409, at+"/restore", state(shop), nil)
+		ends(cara, 200, at+"/restore", state(cara), nil)
+		if v := state(shop); v["state"] != "ACTIVE" {
+			t.Fatalf("the restored link is %v", v["state"])
+		}
+		ends(cara, 200, at+"/revoke", state(cara), nil)
+		if n := len(p.linkList(shop, "/account-links")); n != 0 {
+			t.Fatalf("%d links after the end", n)
+		}
+		if r := p.linkCall(cara, "POST", at+"/restore", fields{"version": state(cara)["version"]}, "e2e-"+ids.New().String()); r.status < 400 {
+			t.Fatalf("an ended link came back: %s", r.body)
+		}
+	})
+
 	t.Run("a message waits for the notification service", func(t *testing.T) {
 		p.link(manager, "POST", "/link-requests", toOther(owner, "id"), 202)
 		p.stopAPI(platform.NotificationService)

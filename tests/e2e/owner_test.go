@@ -23,6 +23,7 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/auth"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
@@ -345,6 +346,7 @@ func startOwnerWithBrowser(t *testing.T, overrides map[string]string, withProduc
 		"jwks_url": p.internal[platform.IndividualOwnerService] + ownerJWKS}}, domainIssuers...))
 	gwAddr := freeAddr(t)
 	p.gateway = "http://" + gwAddr
+	domaintest.ThroughGateway(p.gateway)
 	gk := keys[platform.APIGateway]
 	gwEnv := map[string]string{"APP_ENV": "test", "LOG_LEVEL": "warn", "HTTP_ADDR": gwAddr,
 		"REDIS_ADDR": redisAddr, "GATEWAY_TRUSTED_ISSUERS": string(issuers),

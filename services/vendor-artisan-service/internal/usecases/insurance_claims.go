@@ -23,6 +23,10 @@ import (
 type Insurer interface {
 	Reconcile(context.Context, Referral) (InsurerDecision, error)
 }
+
+// insurerFactory is set only by the build of the isolated process stack.
+var insurerFactory func(*domainkit.Runtime) Insurer
+
 type Referral struct {
 	Claim, Incident, Policy, Verification ids.ID
 	Digest                                string

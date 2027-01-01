@@ -35,6 +35,7 @@ import (
 	"github.com/johannesboyne/gofakes3/backend/s3mem"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/auth"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/domaintest"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/jwt"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
@@ -106,6 +107,11 @@ func TestMain(m *testing.M) {
 	code := func() int {
 		if os.Getenv("CF_TEST_POSTGRES_URL") == "" {
 			return m.Run() // tests skip (or fail under CF_REQUIRE_INTEGRATION)
+		}
+		// Parts of the suite that run side by side share one set of binaries,
+		// built before by scripts/testing/e2e-binaries.sh.
+		if binDir = os.Getenv("CF_E2E_BINARIES"); binDir != "" {
+			return m.Run()
 		}
 		dir, err := os.MkdirTemp("", "cf-e2e-bin-")
 		if err != nil {
@@ -409,6 +415,7 @@ func startPlatform(t *testing.T) *platformEnv {
 
 	gwAddr := freeAddr(t)
 	p.gateway = "http://" + gwAddr
+	domaintest.ThroughGateway(p.gateway)
 	gk := keys[platform.APIGateway]
 	p.start("api-gateway", "api-gateway-api", map[string]string{"APP_ENV": "test", "LOG_LEVEL": "warn", "HTTP_ADDR": gwAddr,
 		"REDIS_ADDR": redisAddr, "GATEWAY_TRUSTED_ISSUERS": string(issuers),

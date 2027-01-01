@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -120,6 +121,14 @@ func (j *plumbingJourney) emergencyRepair() string {
 	if listing["incident"] != "PIPE_LEAK" || listing["response_target_minutes"] != 15.0 || listing["rate_minor"] != 150000.0 || listing["public_emergency_guidance"] == nil {
 		t.Fatal("missing emergency terms", listing)
 	}
+	check := map[string]any{"incident": "PIPE_LEAK", "immediate_danger": "NO", "hazard_present": "NO", "safe_access": "YES"}
+	calm := j.request(j.buyer, "POST", root+"/safety-check", check, 200)
+	check["immediate_danger"] = "YES"
+	if danger := j.request(j.buyer, "POST", root+"/safety-check", check, 200); danger["step"] == calm["step"] || danger["step"] != "PUBLIC_EMERGENCY" {
+		t.Fatal("the advice does not depend on the danger", calm, danger)
+	}
+	j.request(j.buyer, "POST", root+"/safety-check", map[string]any{"incident": "PIPE_LEAK", "contact": "private"}, 400)
+	j.scopeQuestions()
 	now := time.Now().UTC()
 	request := domainkit.JobDemand{Service: ids.MustParse(j.emergency), Revision: 1, Region: "NG-LA", Property: "RESIDENTIAL", Description: "Repair leaking pipe", Access: "Ground floor", Budget: 180000, Deadline: now.Add(4 * time.Hour), Urgent: &domainkit.UrgentRepair{Incident: "PIPE_LEAK", Callout: 150000}}
 	j.request(j.buyer, "POST", root, request, 409)
@@ -184,7 +193,7 @@ func (j *plumbingJourney) emergencyRepair() string {
 	j.request(j.buyer, "POST", root, follow, 404)
 	j.stepUp()
 	j.fieldVisit(booking, 1, true)
-	j.collectVisit(booking, 10, 25000, 150000, 176750)
+	j.collectVisit(booking, 15, 25000, 150000, 176750)
 	j.request(j.other, "POST", root, follow, 404)
 	intake := j.permanentRepairTriage(follow)
 	j.request(j.other, "POST", root, intake, 422)
@@ -203,6 +212,39 @@ func (j *plumbingJourney) emergencyRepair() string {
 	}
 	t.Fatal("missing approved emergency request")
 	return ""
+}
+
+// scopeQuestions is a request that is talked about before a price, and then
+// withdrawn. Contact details do not pass, and a stranger sees nothing.
+func (j *plumbingJourney) scopeQuestions() {
+	t := j.t
+	t.Helper()
+	const root = buyerPrefix + "/service-requests"
+	preview := buyerPrefix + "/services/" + j.maintenance + "/price-preview?region=NG-LA&property_type=RESIDENTIAL"
+	j.request(j.buyer, "GET", preview+"&service_version=2", nil, 409)
+	if v := j.request(j.buyer, "GET", preview+"&service_version=1", nil, 200); v["binding"] != false || v["estimate_minor"] != 150000.0 {
+		t.Fatal("price preview", v)
+	}
+	demand := domainkit.JobDemand{Service: ids.MustParse(j.followUp), Revision: 1, Region: "NG-LA", Property: "RESIDENTIAL", Description: "Replace the kitchen union", Access: "Ground floor", Deadline: time.Now().UTC().AddDate(0, 0, 5)}
+	id := j.request(j.buyer, "POST", root, j.permanentRepairTriage(demand), 200)["id"].(string)
+	path := root + "/" + id
+	question := map[string]any{"version": 1, "topic": "MATERIALS", "detail": "Is the union made of brass?"}
+	j.request(j.other, "POST", path+"/clarify", question, 404)
+	j.request(j.other, "GET", path+"/clarifications", nil, 404)
+	j.request(j.buyer, "POST", path+"/clarify", map[string]any{"version": 1, "topic": "MATERIALS", "detail": "Call me on 0803 123 4567"}, 422)
+	asked := j.request(j.buyer, "POST", path+"/clarify", question, 200)
+	j.request(j.buyer, "POST", path+"/clarify", question, 409)
+	j.request(j.owner, "POST", providerPrefix+"/artisan/job-requests/"+id+"/clarify", map[string]any{"version": asked["version"], "topic": "MATERIALS", "detail": "Yes, brass with a new seal", "question_id": asked["id"]}, 200)
+	said := j.request(j.buyer, "GET", path+"/clarifications", nil, 200)["items"].([]any)
+	if len(said) != 2 || said[0].(map[string]any)["kind"] != "QUESTION" || said[1].(map[string]any)["kind"] != "ANSWER" {
+		t.Fatal("clarifications", said)
+	}
+	stop := map[string]any{"version": said[1].(map[string]any)["version"], "reason": "The union holds after all"}
+	j.request(j.other, "POST", path+"/cancel", stop, 404)
+	if v := j.request(j.buyer, "POST", path+"/cancel", stop, 200); v["state"] != "CANCELLED" {
+		t.Fatal("withdrawn request", v)
+	}
+	j.request(j.buyer, "POST", path+"/clarify", map[string]any{"version": 4, "topic": "TIMING", "detail": "Can you still come?"}, 409)
 }
 
 // Advance only the appointment window in the disposable test database.
@@ -230,11 +272,13 @@ func (j *plumbingJourney) fieldVisit(id string, v int, urgent bool) {
 	const appointments = buyerPrefix + "/service-bookings"
 	owner := providerPrefix + "/artisan/bookings/" + id + "/visit/"
 	customer := appointments + "/" + id + "/visit/"
+	agreed := ""
 	inspect := func() domainkit.Visit {
 		var list struct{ Items []domainkit.Appointment }
 		mustStatus(t, j.asUser(j.buyer, "GET", appointments, nil, ""), 200).data(t, &list)
 		for _, a := range list.Items {
 			if a.ID.String() == id {
+				agreed = a.Digest
 				return a.Visit
 			}
 		}
@@ -245,6 +289,15 @@ func (j *plumbingJourney) fieldVisit(id string, v int, urgent bool) {
 		return []string{j.workspaceUpload(kind+"-"+id+".png", "SERVICE_"+kind, "", "", id)}
 	}
 	code := strings.ReplaceAll(ids.New().String(), "-", "")[:16]
+	if urgent {
+		// The first code was told to the wrong person and is taken back.
+		j.request(j.buyer, "POST", customer+"authorize", map[string]any{"version": v, "code": code}, 200)
+		j.request(j.other, "POST", customer+"revoke", map[string]any{"version": v + 1}, 404)
+		j.request(j.buyer, "POST", customer+"revoke", map[string]any{"version": v + 1}, 200)
+		j.request(j.owner, "POST", owner+"check-in", map[string]any{"version": v + 2, "code": code}, 409)
+		code = strings.ReplaceAll(ids.New().String(), "-", "")[:16]
+		v += 2
+	}
 	j.request(j.buyer, "POST", customer+"authorize", map[string]any{"version": v, "code": code}, 200)
 	j.request(j.owner, "POST", owner+"check-in", map[string]any{"version": v + 1, "code": code}, 200)
 	j.request(j.owner, "POST", owner+"start", map[string]any{"version": v + 2, "media_ids": evidence("BEFORE"), "detail": "Checked access and isolated pipe"}, 200)
@@ -254,14 +307,31 @@ func (j *plumbingJourney) fieldVisit(id string, v int, urgent bool) {
 		j.request(j.owner, "POST", owner+"pause", map[string]any{"version": v, "detail": "Additional coupling required"}, 200)
 		extra := map[string]any{"version": v + 1, "addition_minor": 11000, "detail": "Fit temporary coupling", "media_ids": evidence("CHANGE")}
 		j.request(j.owner, "POST", owner+"propose-change", extra, 409)
-		extra["addition_minor"] = 5000
+		// The customer raises the limit, sees the price and says no to it.
+		inspect()
+		limit := map[string]any{"version": v + 1, "digest": agreed, "detail": "More may be needed", "previous_cap_minor": 180000, "cap_minor": 185000, "authorize_cap": true}
+		j.request(j.other, "POST", customer+"raise-cap", limit, 404)
+		limit["authorize_cap"] = false
+		j.request(j.buyer, "POST", customer+"raise-cap", limit, 409)
+		limit["authorize_cap"] = true
+		if raised := j.request(j.buyer, "POST", customer+"raise-cap", limit, 200); raised["cap_minor"] != 185000.0 {
+			t.Fatal("raised limit", raised)
+		}
+		j.request(j.buyer, "POST", customer+"raise-cap", limit, 409)
+		extra["version"] = v + 2
 		j.request(j.owner, "POST", owner+"propose-change", extra, 200)
-		changes := inspect().Changes
+		refused := map[string]any{"version": v + 3, "detail": "Too much for a coupling", "digest": inspect().Changes[0].Digest}
+		j.request(j.other, "POST", customer+"decline-change", refused, 404)
+		j.request(j.buyer, "POST", customer+"decline-change", refused, 200)
+		v += 3
+		extra["version"], extra["addition_minor"], extra["media_ids"] = v+1, 5000, evidence("CHANGE")
+		j.request(j.owner, "POST", owner+"propose-change", extra, 200)
+		changes := slices.DeleteFunc(inspect().Changes, func(c domainkit.PriceChange) bool { return c.State != "PENDING" })
 		if len(changes) != 1 || changes[0].Revised != 175000 {
 			t.Fatal("proposed emergency charge", changes)
 		}
 		j.request(j.buyer, "POST", customer+"approve-change", map[string]any{"version": v + 2, "detail": "Approved temporary repair", "digest": changes[0].Digest}, 200)
-		extra["version"], extra["addition_minor"], extra["media_ids"] = v+3, 6000, []string{j.workspaceUpload("second-change.png", "SERVICE_CHANGE", "", "", id)}
+		extra["version"], extra["addition_minor"], extra["media_ids"] = v+3, 11000, []string{j.workspaceUpload("second-change.png", "SERVICE_CHANGE", "", "", id)}
 		j.request(j.owner, "POST", owner+"propose-change", extra, 409)
 		j.request(j.owner, "POST", owner+"resume", map[string]any{"version": v + 3, "detail": "Coupling installed"}, 200)
 		v += 4
@@ -302,6 +372,9 @@ func (j *plumbingJourney) collectVisit(id string, version, labour, callout, tota
 		t.Fatal("incorrect taxed quote", review)
 	}
 	consent := map[string]any{"payment_id": review["payment_id"], "amount_minor": review["amount_minor"], "terms_digest": review["terms_digest"], "authorize": true}
+	if callout == 0 {
+		j.walletPeriod(buyer, id, consent)
+	}
 	fundProviderCharge(t, j.crossEnv, j.buyer, buyer, consent)
 	eventually(t, 90*time.Second, "confirmed visit funding", func() bool { return j.request(j.owner, "GET", path+"/payment", nil, 200)["state"] == "FUNDED" })
 	if j.request(j.buyer, "POST", buyer+"/release", consent, 200)["state"] != "RELEASED" {

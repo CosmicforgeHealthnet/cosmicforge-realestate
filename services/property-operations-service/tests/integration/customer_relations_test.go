@@ -46,6 +46,13 @@ func TestCustomerAndOwnerTalk(t *testing.T) {
 	thread := obj(desk(201, ada, "POST", "", open)["conversation"])
 	id := thread["id"].(string)
 	desk(404, eve, "GET", "/"+id, nil)
+	// Customers see their own conversations without naming a property.
+	if items := desk(200, ada, "GET", "", nil)["items"].([]any); len(items) != 1 || obj(items[0])["id"] != id {
+		t.Fatalf("the customer's conversations %v", items)
+	}
+	if items := desk(200, eve, "GET", "", nil)["items"].([]any); len(items) != 0 {
+		t.Fatalf("somebody else's conversations %v", items)
+	}
 	base := "/workspaces/" + owner.OrganizationID.String() + "/conversations"
 	b.must(400, owner, "GET", base, nil)
 	list := b.must(200, owner, "GET", base+"?property_id="+home.String(), nil)

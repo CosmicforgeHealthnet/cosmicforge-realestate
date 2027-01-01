@@ -30,6 +30,7 @@ func TestCustomerCompanyLeaseRealProcess(t *testing.T) {
 	photo := p.upload(b.owner.access, "DOCUMENT", "plan.pdf", "application/pdf", pdf("floor plan"), fields{"document_type": "FLOOR_PLAN"})
 	checkUnifiedOffers(t, b, development, photo)
 	checkInventoryDrafts(t, b)
+	eve.reservesUnit(ada, b, development, photo)
 	offer := b.opsCreate(b.owner, "/market-offers", fields{"scope_id": b.property, "subject_id": b.unit, "kind": "COMMERCIAL_LEASE", "title": "Showroom on the marina", "amount_minor": rent, "currency": "NGN",
 		"attributes": fields{"description": "A bright showroom on the ground floor, with parking and a loading bay behind.", "property_type": "SHOWROOM", "city": "Lagos", "state_region": "Lagos", "country_code": "NG",
 			"media": []ids.ID{photo}, "terms": fields{"frequency": "ANNUAL", "term_months": 24, "permitted_use": []string{"RETAIL"}}}})
@@ -134,6 +135,35 @@ func TestCustomerCompanyLeaseRealProcess(t *testing.T) {
 	if err := p.paymentDB.Pool.QueryRow(t.Context(), `SELECT count(DISTINCT i.intent_id),count(DISTINCT l.wallet_id) FROM payment_intents i JOIN locked_quotes q ON q.quote_id=i.locked_quote_id JOIN allocation_snapshots a ON a.intent_id=i.intent_id JOIN allocation_lines l ON l.allocation_id=a.allocation_id WHERE q.business_ref=$1 AND l.wallet_id<>i.wallet_id`,
 		"financial_obligation:"+owed.ID.String()+":1").Scan(&intents, &wallets); err != nil || intents != 1 || wallets != 1 {
 		t.Fatalf("%d payments to %d wallets: %v", intents, wallets, err)
+	}
+}
+
+// reservesUnit holds one unit of a development for a few days. Nobody else
+// can hold it meanwhile.
+func (s *shopper) reservesUnit(other *shopper, b *bizEnv, development, photo ids.ID) {
+	t := s.p.t
+	t.Helper()
+	offer := b.opsCreate(b.owner, "/development-offers", fields{"scope_id": development, "subject_id": b.unit, "kind": "OFF_PLAN", "title": "Suite with a view, off plan", "amount_minor": 420000000, "currency": "NGN",
+		"attributes": fields{"description": "A bright suite with a separate living room and balcony overlooking the bay.", "property_type": "APARTMENT", "city": "Lagos", "state_region": "Lagos", "country_code": "NG", "media": []ids.ID{photo}, "completion_on": "2028-01-31", "terms": fields{"frequency": "ONE_TIME"}}})
+	offer = b.opsMove(b.owner, "/development-offers", offer, fields{"action": "SUBMIT"})
+	b.stepUp(b.approver)
+	b.opsMove(b.approver, "/development-offers", offer, fields{"action": "PUBLISH"})
+	hold := fields{"note": "Held while I ask my bank"}
+	eventually(t, 60*time.Second, "the unit at Marketplace", func() bool {
+		for _, x := range s.items("/properties/search?limit=60") {
+			if v := x.(fields); v["title"] == "Suite with a view, off plan" {
+				hold["property_id"] = idIn(v)
+				hold["property_version"] = s.call(200, "GET", "/properties/"+idIn(v), nil)["property"].(fields)["version"]
+				return true
+			}
+		}
+		return false
+	})
+	held := s.call(201, "POST", "/reservations", hold)
+	other.call(409, "POST", "/reservations", hold)
+	other.call(404, "GET", "/transactions/"+idIn(held), nil)
+	if v := s.call(200, "GET", "/transactions/"+idIn(held)+"/progress", nil); v["steps"] == nil {
+		t.Fatalf("progress %v", v)
 	}
 }
 

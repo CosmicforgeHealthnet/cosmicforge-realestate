@@ -11,6 +11,8 @@ CLIENTS = {"marketplace-service", "individual-owner-service", "business-operatio
 OUT = ROOT / "shared/go/domainkit/professionalclient/operations_generated.go"
 SPEC = ROOT / "contracts/public/openapi/property-operations-professional-services.yaml"
 UUID = {"type": "string", "format": "uuid"}
+# The sections of a client's own data.
+SECTION = {"type": "string", "enum": ["CHARGES", "COMPLAINTS", "DOCUMENTS", "MANDATES", "REPORTS", "REQUESTS", "REVIEWS"]}
 # A step that binds the client: a contract, an award or an amount.
 COMMIT = {"/quotes/{id}/accept", "/mandates/{id}/changes/{change_id}/answer", "/charges/{id}/answer", "/external-payments/{id}/confirm", "/tenders/{id}/award", "/approvals/{id}/decide", "/mandates/{id}/terminate"}
 # Machine steps of the payment, taken inside the /pay and /sync-payment routes.
@@ -46,6 +48,8 @@ def modern(x):
         return x
     x = {k: modern(v) for k, v in x.items()}
     if x.pop("nullable", False) is True:
+        if "enum" in x:
+            x["enum"] = [*x["enum"], None]
         x = {**x, "type": [x["type"], "null"]} if isinstance(x.get("type"), str) else {"anyOf": [x, {"type": "null"}]}
     return x
 
@@ -89,7 +93,7 @@ def specification():
             if canonical:
                 need += f" The access token must select a {tag.removeprefix('canonical_')} workspace; `property_ref` is a canonical property of that workspace."
             full = f"{base}/professional-services{path}"
-            parameters = [{"name": n, "in": "path", "required": True, "schema": {"type": "string"} if n == "section" else UUID} for n in re.findall(r"{(\w+)}", path)]
+            parameters = [{"name": n, "in": "path", "required": True, "schema": SECTION if n == "section" else UUID} for n in re.findall(r"{(\w+)}", path)]
             parameters += [{"name": q["name"], "in": "query", "description": q.get("description", ""), "schema": {"type": "string"}} for q in query or []]
             if (method, path) in {("GET", "/requests"), ("GET", "/requests/{id}"), ("POST", "/quotes/{id}/accept")}:
                 parameters.append({"name": "manager_assignment_id", "in": "query", "required": False, "schema": UUID,

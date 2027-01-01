@@ -1,0 +1,715 @@
+{
+ "GET /account-links": {
+  "items": {
+   "properties": {
+    "approved_at": {
+     "format": "date-time",
+     "type": "string"
+    },
+    "can_restore": {
+     "type": "boolean"
+    },
+    "id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "masked_name": {
+     "type": "string"
+    },
+    "ownesto_id": {
+     "type": "string"
+    },
+    "product": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string"
+    },
+    "revoked_at": {},
+    "scopes": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "sharing": {
+     "type": "string"
+    },
+    "state": {
+     "type": "string"
+    },
+    "version": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "approved_at",
+    "can_restore",
+    "product",
+    "scopes",
+    "sharing"
+   ],
+   "type": "object"
+  },
+  "type": "array"
+ },
+ "GET /account-links/history": {
+  "items": {
+   "properties": {
+    "action": {
+     "type": "string"
+    },
+    "by": {
+     "type": "string"
+    },
+    "id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "link_id": {
+     "format": "uuid",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "occurred_at": {
+     "format": "date-time",
+     "type": "string"
+    },
+    "ownesto_id": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "product": {
+     "type": "string"
+    },
+    "reason": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "request_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "scopes": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "by",
+    "link_id",
+    "product",
+    "scopes"
+   ],
+   "type": "object"
+  },
+  "type": "array"
+ },
+ "GET /account-links/notices": {
+  "items": {
+   "properties": {
+    "action": {
+     "type": "string"
+    },
+    "id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "link_id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "occurred_at": {
+     "format": "date-time",
+     "type": "string"
+    },
+    "ownesto_id": {
+     "type": "string"
+    },
+    "product": {
+     "type": "string"
+    },
+    "request_id": {
+     "format": "uuid",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "type": "array"
+ },
+ "GET /link-requests": {
+  "items": {
+   "properties": {
+    "consent_hash": {
+     "type": "string"
+    },
+    "created_at": {
+     "format": "date-time",
+     "type": "string"
+    },
+    "decided_at": {},
+    "direction": {
+     "type": "string"
+    },
+    "expires_at": {
+     "format": "date-time",
+     "type": "string"
+    },
+    "id": {
+     "format": "uuid",
+     "type": "string"
+    },
+    "lookup_kind": {
+     "type": "string"
+    },
+    "masked_name": {
+     "type": "string"
+    },
+    "ownesto_id": {
+     "type": "string"
+    },
+    "product": {
+     "type": "string"
+    },
+    "purpose": {
+     "type": "string"
+    },
+    "scopes": {
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "state": {
+     "type": "string"
+    },
+    "version": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "created_at",
+    "direction",
+    "lookup_kind",
+    "product",
+    "scopes"
+   ],
+   "type": "object"
+  },
+  "type": "array"
+ },
+ "GET /me": {
+  "properties": {
+   "display_name": {
+    "type": "string"
+   },
+   "email": {
+    "type": "string"
+   },
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "roles": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "status": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "roles"
+  ],
+  "type": "object"
+ },
+ "GET /me/ownesto-id": {
+  "properties": {
+   "can_link": {
+    "type": "boolean"
+   },
+   "ownesto_id": {
+    "type": "string"
+   },
+   "product": {
+    "type": "string"
+   },
+   "status": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "can_link",
+   "product"
+  ],
+  "type": "object"
+ },
+ "POST /auth/contact": {
+  "properties": {
+   "challenge_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "channel": {
+    "type": "string"
+   },
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "resend_after_seconds": {
+    "type": "integer"
+   }
+  },
+  "type": "object"
+ },
+ "POST /auth/identity-recovery": {
+  "properties": {
+   "challenge_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "channel": {
+    "type": "string"
+   },
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "resend_after_seconds": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "resend_after_seconds"
+  ],
+  "type": "object"
+ },
+ "POST /auth/identity-recovery/evidence": {
+  "properties": {
+   "media_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "upload": {
+    "properties": {
+     "expires_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "headers": {
+      "properties": {
+       "Content-Length": {
+        "type": "string"
+       },
+       "Content-Type": {
+        "type": "string"
+       },
+       "X-Amz-Checksum-Sha256": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "Content-Length",
+       "Content-Type",
+       "X-Amz-Checksum-Sha256"
+      ],
+      "type": "object"
+     },
+     "method": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "type": "object"
+   }
+  },
+  "type": "object"
+ },
+ "POST /auth/identity-recovery/status": {
+  "properties": {
+   "status": {
+    "type": "string"
+   }
+  },
+  "type": "object"
+ },
+ "POST /auth/identity-recovery/submit": {
+  "properties": {
+   "status": {
+    "type": "string"
+   }
+  },
+  "type": "object"
+ },
+ "POST /auth/identity-recovery/verify": {
+  "properties": {
+   "evidence_required": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "recovery_token": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "evidence_required"
+  ],
+  "type": "object"
+ },
+ "POST /auth/login": {
+  "properties": {
+   "challenge_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "channel": {
+    "type": "string"
+   },
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "resend_after_seconds": {
+    "type": "integer"
+   }
+  },
+  "type": "object"
+ },
+ "POST /auth/otp/verify": {
+  "properties": {
+   "access_token": {
+    "type": "string"
+   },
+   "access_token_expires_at": {
+    "type": "string"
+   },
+   "account_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "refresh_token": {
+    "type": "string"
+   },
+   "refresh_token_expires_at": {
+    "type": "string"
+   },
+   "session_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "token_type": {
+    "type": "string"
+   }
+  },
+  "type": "object"
+ },
+ "POST /auth/register": {
+  "properties": {
+   "challenge_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "channel": {
+    "type": "string"
+   },
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "resend_after_seconds": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "resend_after_seconds"
+  ],
+  "type": "object"
+ },
+ "POST /auth/step-up/challenge": {
+  "properties": {
+   "challenge_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "channel": {
+    "type": "string"
+   },
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "resend_after_seconds": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "resend_after_seconds"
+  ],
+  "type": "object"
+ },
+ "POST /link-requests": {
+  "properties": {
+   "consent_hash": {
+    "type": "string"
+   },
+   "created_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "decided_at": {},
+   "direction": {
+    "type": "string"
+   },
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "lookup_kind": {
+    "type": "string"
+   },
+   "product": {
+    "type": "string"
+   },
+   "purpose": {
+    "type": "string"
+   },
+   "scopes": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
+   },
+   "state": {
+    "type": "string"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "created_at",
+   "direction",
+   "lookup_kind",
+   "product",
+   "scopes"
+  ],
+  "type": "object"
+ },
+ "POST /link-requests/contact-codes": {
+  "properties": {
+   "challenge_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "channel": {
+    "type": "string"
+   },
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "resend_after_seconds": {
+    "type": "integer"
+   }
+  },
+  "type": "object"
+ },
+ "POST /link-requests/contact-codes/verify": {
+  "properties": {
+   "contact_challenge_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   }
+  },
+  "type": "object"
+ },
+ "POST /link-requests/{id}/approve": {
+  "properties": {
+   "link": {
+    "properties": {
+     "approved_at": {
+      "format": "date-time",
+      "type": "string"
+     },
+     "can_restore": {
+      "type": "boolean"
+     },
+     "id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "masked_name": {
+      "type": "string"
+     },
+     "ownesto_id": {
+      "type": "string"
+     },
+     "product": {
+      "type": "string"
+     },
+     "revoked_at": {},
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "sharing": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "version": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "approved_at",
+     "can_restore",
+     "product",
+     "scopes",
+     "sharing"
+    ],
+    "type": "object"
+   }
+  },
+  "type": "object"
+ },
+ "POST /personal/shortlets/bookings": {
+  "properties": {
+   "check_in": {
+    "format": "date",
+    "type": "string"
+   },
+   "check_out": {
+    "format": "date",
+    "type": "string"
+   },
+   "currency": {
+    "type": "string"
+   },
+   "guests": {
+    "type": "integer"
+   },
+   "id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "listing_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "payment_collection": {
+    "type": "string"
+   },
+   "pricing_version_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "source": {
+    "type": "string"
+   },
+   "status": {
+    "type": "string"
+   },
+   "total_minor": {
+    "type": "integer"
+   },
+   "version": {
+    "type": "integer"
+   }
+  },
+  "required": [
+   "guests",
+   "total_minor"
+  ],
+  "type": "object"
+ },
+ "POST /personal/shortlets/quote": {
+  "properties": {
+   "check_in": {
+    "format": "date",
+    "type": "string"
+   },
+   "check_out": {
+    "format": "date",
+    "type": "string"
+   },
+   "expected_price": {
+    "properties": {
+     "currency": {
+      "type": "string"
+     },
+     "pricing_version_id": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "total_minor": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "total_minor"
+    ],
+    "type": "object"
+   },
+   "expires_at": {
+    "format": "date-time",
+    "type": "string"
+   },
+   "guests": {
+    "type": "integer"
+   },
+   "listing_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "quote_id": {
+    "format": "uuid",
+    "type": "string"
+   },
+   "source": {
+    "type": "string"
+   }
+  },
+  "required": [
+   "guests"
+  ],
+  "type": "object"
+ }
+}
