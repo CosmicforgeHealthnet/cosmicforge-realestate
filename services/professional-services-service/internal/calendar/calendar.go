@@ -4,6 +4,7 @@
 package calendar
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -83,6 +84,26 @@ type Booking struct {
 	Reschedules        int        `json:"reschedules"`
 	Reason             string     `json:"reason"`
 	RemindedAt         *time.Time `json:"reminded_at"`
+}
+
+// Database timestamps can carry the server's local offset. Keep the
+// booking instant independent of the host and the venue zone explicit.
+type bookingWire Booking
+
+func (b Booking) wire() bookingWire {
+	b.StartsAt, b.EndsAt = b.StartsAt.UTC(), b.EndsAt.UTC()
+	return bookingWire(b)
+}
+
+func (b Booking) MarshalJSON() ([]byte, error) { return json.Marshal(b.wire()) }
+
+// Detail embeds Booking, so it must also retain its own access records.
+func (d Detail) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		bookingWire
+		Grants  []VisitGrant  `json:"grants"`
+		Records []VisitRecord `json:"records"`
+	}{d.Booking.wire(), d.Grants, d.Records})
 }
 
 // Input books time. The local clock time and zone decide the instant.
@@ -286,7 +307,8 @@ func (m *Module) confirm(c *core.C, _ core.None) (Booking, error) {
 
 func forParty(c *core.C, p engagements.Party, id ids.ID) (Booking, error) {
 	cond, args := p.Match(2)
-	return core.One[Booking](c, "booking", `bookings WHERE id=$1 AND (mandate_id IN (SELECT id FROM mandates WHERE `+cond+`) OR request_id IN (SELECT id FROM service_requests WHERE `+cond+`)) FOR UPDATE`, append([]any{id}, args...)...)
+	managed, _ := p.MatchMandates(2)
+	return core.One[Booking](c, "booking", `bookings WHERE id=$1 AND (mandate_id IN (SELECT id FROM mandates WHERE `+managed+`) OR request_id IN (SELECT id FROM service_requests WHERE `+cond+`)) FOR UPDATE`, append([]any{id}, args...)...)
 }
 
 // PartyAnswer is a client's answer to a proposed or confirmed time.
@@ -654,7 +676,8 @@ func (m *Module) Routes() []core.Route {
 	client := slices.Concat(
 		engagements.Reads("/bookings", "My appointments with professionals", func(c *core.C, p engagements.Party) (core.Page[Booking], error) {
 			cond, args := p.Match(1)
-			return core.List[Booking](c, "bookings", `mandate_id IN (SELECT id FROM mandates WHERE `+cond+`) OR request_id IN (SELECT id FROM service_requests WHERE `+cond+`)`, args...)
+			managed, _ := p.MatchMandates(1)
+			return core.List[Booking](c, "bookings", `mandate_id IN (SELECT id FROM mandates WHERE `+managed+`) OR request_id IN (SELECT id FROM service_requests WHERE `+cond+`)`, args...)
 		}, core.Paging()),
 		engagements.Both("/bookings/{id}/answer", "Confirm or cancel a time, and permit entry for a visit", m.partyAnswer),
 	)

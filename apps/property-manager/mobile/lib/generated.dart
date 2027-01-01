@@ -12844,7 +12844,6 @@ class P185Body {
   const P185Body(this.data);
   bool? get allows_access => data['allows_access'] == null ? null : data['allows_access'] as bool;
   String? get reason => data['reason'] == null ? null : data['reason'] as String;
-  String? get scope => data['scope'] == null ? null : data['scope'] as String;
   String get state => data['state'] as String;
   int get version => data['version'] as int;
 }
@@ -12900,6 +12899,7 @@ class P186Result {
   String? get digest => data['digest'] == null ? null : data['digest'] as String;
   String? get dispute => data['dispute'] == null ? null : data['dispute'] as String;
   String? get disputed_at => data['disputed_at'] == null ? null : data['disputed_at'] as String;
+  bool? get disputed_by_manager => data['disputed_by_manager'] == null ? null : data['disputed_by_manager'] as bool;
   String? get due_on => data['due_on'] == null ? null : data['due_on'] as String;
   String? get id => data['id'] == null ? null : data['id'] as String;
   String? get intent_id => data['intent_id'] == null ? null : data['intent_id'] as String;
@@ -12949,6 +12949,7 @@ class P187Result {
   String? get digest => data['digest'] == null ? null : data['digest'] as String;
   String? get dispute => data['dispute'] == null ? null : data['dispute'] as String;
   String? get disputed_at => data['disputed_at'] == null ? null : data['disputed_at'] as String;
+  bool? get disputed_by_manager => data['disputed_by_manager'] == null ? null : data['disputed_by_manager'] as bool;
   String? get due_on => data['due_on'] == null ? null : data['due_on'] as String;
   String? get id => data['id'] == null ? null : data['id'] as String;
   String? get intent_id => data['intent_id'] == null ? null : data['intent_id'] as String;
@@ -12985,6 +12986,7 @@ class P188Query {
 class P188ResultItemsItem {
   final Json data;
   const P188ResultItemsItem(this.data);
+  String? get appeal_state => data['appeal_state'] == null ? null : data['appeal_state'] as String;
   String? get client_id => data['client_id'] == null ? null : data['client_id'] as String;
   String? get closed_at => data['closed_at'] == null ? null : data['closed_at'] as String;
   String? get created_at => data['created_at'] == null ? null : data['created_at'] as String;
@@ -13443,6 +13445,7 @@ class P202ResultChargesItem {
   String? get digest => data['digest'] == null ? null : data['digest'] as String;
   String? get dispute => data['dispute'] == null ? null : data['dispute'] as String;
   String? get disputed_at => data['disputed_at'] == null ? null : data['disputed_at'] as String;
+  bool? get disputed_by_manager => data['disputed_by_manager'] == null ? null : data['disputed_by_manager'] as bool;
   String? get due_on => data['due_on'] == null ? null : data['due_on'] as String;
   String? get id => data['id'] == null ? null : data['id'] as String;
   String? get intent_id => data['intent_id'] == null ? null : data['intent_id'] as String;

@@ -85,6 +85,9 @@ type Gateway struct {
 	// Authorize identifies the user and checks the authority for a step. It
 	// is not asked for Discover.
 	Authorize func(r *http.Request, k Kind) (Party, error)
+	// ManagedProperty verifies the principal's current authority for a
+	// manager-originated enquiry. Only Property Operations installs this.
+	ManagedProperty func(r *http.Request, p Party, assignment ids.ID, kind Kind) (ids.ID, error)
 	// Bind may complete or refuse a body with facts of the user's service.
 	Bind func(r *http.Request, o Operation, body []byte) ([]byte, error)
 	// Wallet names the payer. Nil means that this service does not pay.
@@ -191,6 +194,27 @@ func (g Gateway) Handler(o Operation) http.HandlerFunc {
 				return
 			}
 			ctx = p.context(ctx)
+		}
+		if req.Query.Has("manager_assignment_id") {
+			q := req.Query
+			id, parseErr := ids.ParseV7(q.Get("manager_assignment_id"))
+			read := o.Method == http.MethodGet && (o.Path == "/requests" || o.Path == "/requests/{id}")
+			accept := o.Method == http.MethodPost && o.Path == "/quotes/{id}/accept"
+			if g.ManagedProperty == nil || !read && !accept || len(q["manager_assignment_id"]) != 1 || parseErr != nil {
+				fail(w, r, apperrors.InvalidRequest("Choose a valid manager assignment for this request."))
+				return
+			}
+			property, checkErr := g.ManagedProperty(r, p, id, o.Kind)
+			if checkErr != nil {
+				fail(w, r, checkErr)
+				return
+			}
+			if property.IsZero() {
+				fail(w, r, apperrors.PermissionDenied("This assignment has no property."))
+				return
+			}
+			q.Del("manager_assignment_id")
+			req.Path = "/internal/v1/managed-professional-requests/" + id.String() + "/" + property.String() + strings.TrimPrefix(to, "/internal/v1/professionals")
 		}
 		if o.Method != http.MethodGet {
 			req.Query = nil

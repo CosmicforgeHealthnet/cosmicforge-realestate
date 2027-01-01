@@ -430,12 +430,6 @@
      "default": null
     },
     {
-     "name": "password_hash",
-     "type": "text",
-     "required": true,
-     "default": null
-    },
-    {
      "name": "display_name",
      "type": "text",
      "required": true,
@@ -470,6 +464,12 @@
      "type": "timestamp with time zone",
      "required": true,
      "default": "now()"
+    },
+    {
+     "name": "password_hash",
+     "type": "text",
+     "required": true,
+     "default": "''::text"
     }
    ],
    "rules": [
@@ -1902,6 +1902,68 @@
    "indexes": 1,
    "triggers": []
   },
+  "account_platform_decisions": {
+   "columns": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "account_id",
+     "type": "uuid",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "decision",
+     "type": "text",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "reason",
+     "type": "text",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "reference",
+     "type": "text",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "decided_by",
+     "type": "uuid",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "decided_at",
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    }
+   ],
+   "rules": [
+    "CHECK ((decision = ANY (ARRAY['SUSPEND'::text, 'REINSTATE'::text, 'SIGN_OUT'::text])))",
+    "CHECK ((\"substring\"((id)::text, 15, 1) = '7'::text))",
+    "CHECK (((length(reason) >= 5) AND (length(reason) <= 1000)))",
+    "CHECK (((length(reference) >= 3) AND (length(reference) <= 200)))",
+    "FOREIGN KEY (account_id) REFERENCES domain_accounts(id)",
+    "PRIMARY KEY (id)",
+    "UNIQUE (reference)"
+   ],
+   "unique": [
+    "CREATE UNIQUE INDEX account_platform_decisions_reference_key ON public.account_platform_decisions USING btree (reference)"
+   ],
+   "indexes": 3,
+   "triggers": [
+    "account_platform_decisions_fixed"
+   ]
+  },
   "account_preferences": {
    "columns": [
     {
@@ -2025,6 +2087,176 @@
    ],
    "unique": [],
    "indexes": 1,
+   "triggers": []
+  },
+  "account_recoveries": {
+   "columns": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "account_id",
+     "type": "uuid",
+     "required": false,
+     "default": null
+    },
+    {
+     "name": "lost_key",
+     "type": "text",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "channel",
+     "type": "text",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "address",
+     "type": "text",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "code_digest",
+     "type": "text",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "code_attempts",
+     "type": "integer",
+     "required": true,
+     "default": "0"
+    },
+    {
+     "name": "code_expires_at",
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "token_hash",
+     "type": "text",
+     "required": false,
+     "default": null
+    },
+    {
+     "name": "cancel_hash",
+     "type": "text",
+     "required": false,
+     "default": null
+    },
+    {
+     "name": "claimed_name",
+     "type": "text",
+     "required": false,
+     "default": null
+    },
+    {
+     "name": "evidence",
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    },
+    {
+     "name": "uploads",
+     "type": "integer",
+     "required": true,
+     "default": "0"
+    },
+    {
+     "name": "verification_id",
+     "type": "uuid",
+     "required": false,
+     "default": null
+    },
+    {
+     "name": "state",
+     "type": "text",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "reason",
+     "type": "text",
+     "required": false,
+     "default": null
+    },
+    {
+     "name": "attempts",
+     "type": "integer",
+     "required": true,
+     "default": "0"
+    },
+    {
+     "name": "next_attempt_at",
+     "type": "timestamp with time zone",
+     "required": false,
+     "default": null
+    },
+    {
+     "name": "completes_at",
+     "type": "timestamp with time zone",
+     "required": false,
+     "default": null
+    },
+    {
+     "name": "created_at",
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "updated_at",
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "expires_at",
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "closed_at",
+     "type": "timestamp with time zone",
+     "required": false,
+     "default": null
+    }
+   ],
+   "rules": [
+    "CHECK (((length(address) >= 3) AND (length(address) <= 254)))",
+    "CHECK ((channel = ANY (ARRAY['EMAIL'::text, 'SMS'::text])))",
+    "CHECK (((length(claimed_name) >= 2) AND (length(claimed_name) <= 120)))",
+    "CHECK (((state = ANY (ARRAY['COMPLETED'::text, 'REFUSED'::text, 'CANCELLED'::text, 'EXPIRED'::text])) = (closed_at IS NOT NULL)))",
+    "CHECK (((code_attempts >= 0) AND (code_attempts <= 5)))",
+    "CHECK (((state <> ALL (ARRAY['IN_REVIEW'::text, 'WAITING'::text, 'COMPLETED'::text])) OR ((account_id IS NOT NULL) AND (verification_id IS NOT NULL))))",
+    "CHECK (((jsonb_typeof(evidence) = 'object'::text) AND (length((evidence)::text) <= 1000)))",
+    "CHECK ((\"substring\"((id)::text, 15, 1) = '7'::text))",
+    "CHECK ((lost_key ~ '^[0-9a-f]{64}$'::text))",
+    "CHECK (((state = ANY (ARRAY['STARTED'::text, 'EXPIRED'::text])) OR (token_hash IS NOT NULL)))",
+    "CHECK ((reason ~ '^[A-Z][A-Z0-9_]{1,63}$'::text))",
+    "CHECK ((state = ANY (ARRAY['STARTED'::text, 'PROVED'::text, 'SUBMITTED'::text, 'IN_REVIEW'::text, 'WAITING'::text, 'COMPLETED'::text, 'REFUSED'::text, 'CANCELLED'::text, 'EXPIRED'::text])))",
+    "CHECK (((uploads >= 0) AND (uploads <= 10)))",
+    "CHECK (((state <> ALL (ARRAY['WAITING'::text, 'COMPLETED'::text])) OR (completes_at IS NOT NULL)))",
+    "FOREIGN KEY (account_id) REFERENCES domain_accounts(id)",
+    "PRIMARY KEY (id)",
+    "UNIQUE (cancel_hash)",
+    "UNIQUE (token_hash)",
+    "UNIQUE (verification_id)"
+   ],
+   "unique": [
+    "CREATE UNIQUE INDEX account_recoveries_cancel_hash_key ON public.account_recoveries USING btree (cancel_hash)",
+    "CREATE UNIQUE INDEX account_recoveries_token_hash_key ON public.account_recoveries USING btree (token_hash)",
+    "CREATE UNIQUE INDEX account_recoveries_verification_id_key ON public.account_recoveries USING btree (verification_id)"
+   ],
+   "indexes": 9,
    "triggers": []
   },
   "account_security_events": {
@@ -2938,104 +3170,6 @@
     "audit_events_no_update"
    ]
   },
-  "auth_challenges": {
-   "columns": [
-    {
-     "name": "id",
-     "type": "uuid",
-     "required": true,
-     "default": null
-    },
-    {
-     "name": "account_id",
-     "type": "uuid",
-     "required": true,
-     "default": null
-    },
-    {
-     "name": "purpose",
-     "type": "text",
-     "required": true,
-     "default": null
-    },
-    {
-     "name": "email",
-     "type": "text",
-     "required": true,
-     "default": null
-    },
-    {
-     "name": "code_hash",
-     "type": "text",
-     "required": true,
-     "default": null
-    },
-    {
-     "name": "session_id",
-     "type": "uuid",
-     "required": false,
-     "default": null
-    },
-    {
-     "name": "attempts",
-     "type": "integer",
-     "required": true,
-     "default": "0"
-    },
-    {
-     "name": "max_attempts",
-     "type": "integer",
-     "required": true,
-     "default": "5"
-    },
-    {
-     "name": "delivery_state",
-     "type": "text",
-     "required": true,
-     "default": "'PENDING'::text"
-    },
-    {
-     "name": "delivery_attempts",
-     "type": "integer",
-     "required": true,
-     "default": "0"
-    },
-    {
-     "name": "created_at",
-     "type": "timestamp with time zone",
-     "required": true,
-     "default": null
-    },
-    {
-     "name": "expires_at",
-     "type": "timestamp with time zone",
-     "required": true,
-     "default": null
-    },
-    {
-     "name": "consumed_at",
-     "type": "timestamp with time zone",
-     "required": false,
-     "default": null
-    },
-    {
-     "name": "superseded_at",
-     "type": "timestamp with time zone",
-     "required": false,
-     "default": null
-    }
-   ],
-   "rules": [
-    "CHECK ((delivery_state = ANY (ARRAY['PENDING'::text, 'ACCEPTED'::text, 'FAILED'::text])))",
-    "CHECK ((purpose = ANY (ARRAY['CONFIRM_EMAIL'::text, 'RESET_PASSWORD'::text, 'EMAIL_CHANGE'::text])))",
-    "FOREIGN KEY (account_id) REFERENCES domain_accounts(id)",
-    "FOREIGN KEY (session_id) REFERENCES auth_sessions(id)",
-    "PRIMARY KEY (id)"
-   ],
-   "unique": [],
-   "indexes": 3,
-   "triggers": []
-  },
   "auth_devices": {
    "columns": [
     {
@@ -3445,7 +3579,7 @@
     }
    ],
    "rules": [
-    "CHECK ((step_up_method = ANY (ARRAY['PASSWORD'::text, 'TOTP'::text, 'RECOVERY_CODE'::text])))",
+    "CHECK ((step_up_method = ANY (ARRAY['PASSWORD'::text, 'EMAIL_CODE'::text, 'TOTP'::text, 'RECOVERY_CODE'::text])))",
     "FOREIGN KEY (account_id) REFERENCES domain_accounts(id)",
     "FOREIGN KEY (device_id) REFERENCES auth_devices(id)",
     "FOREIGN KEY (workspace_id) REFERENCES workspaces(id)",
@@ -5406,6 +5540,12 @@
      "type": "timestamp with time zone",
      "required": true,
      "default": "now()"
+    },
+    {
+     "name": "disputed_by_manager",
+     "type": "boolean",
+     "required": true,
+     "default": "false"
     }
    ],
    "rules": [
@@ -7307,12 +7447,6 @@
      "default": null
     },
     {
-     "name": "password_hash",
-     "type": "text",
-     "required": true,
-     "default": null
-    },
-    {
      "name": "display_name",
      "type": "text",
      "required": true,
@@ -7349,7 +7483,7 @@
      "default": "now()"
     },
     {
-     "name": "email_confirmed_at",
+     "name": "email_verified_at",
      "type": "timestamp with time zone",
      "required": false,
      "default": null
@@ -7365,13 +7499,34 @@
      "type": "text",
      "required": true,
      "default": "'Africa/Lagos'::text"
+    },
+    {
+     "name": "phone",
+     "type": "text",
+     "required": false,
+     "default": null
+    },
+    {
+     "name": "phone_verified_at",
+     "type": "timestamp with time zone",
+     "required": false,
+     "default": null
+    },
+    {
+     "name": "held_status",
+     "type": "text",
+     "required": false,
+     "default": null
     }
    ],
    "rules": [
     "CHECK (((length(display_name) >= 2) AND (length(display_name) <= 120)))",
     "CHECK (((email = lower(email)) AND ((length(email) >= 3) AND (length(email) <= 254))))",
+    "CHECK (((held_status IS NULL) OR (status <> 'ACTIVE'::text)))",
     "CHECK ((\"substring\"((id)::text, 15, 1) = '7'::text))",
     "CHECK ((locale ~ '^[a-z]{2}(-[A-Z]{2})?$'::text))",
+    "CHECK ((phone ~ '^\\+[1-9][0-9]{7,14}$'::text))",
+    "CHECK (((phone_verified_at IS NULL) OR (phone IS NOT NULL)))",
     "CHECK ((status = ANY (ARRAY['PENDING_VERIFICATION'::text, 'ACTIVE'::text, 'SUSPENDED'::text, 'CLOSED'::text])))",
     "CHECK (((length(timezone) >= 1) AND (length(timezone) <= 64)))",
     "CHECK ((version > 0))",
@@ -7379,11 +7534,14 @@
     "UNIQUE (email)"
    ],
    "unique": [
-    "CREATE UNIQUE INDEX domain_accounts_email_key ON public.domain_accounts USING btree (email)"
+    "CREATE UNIQUE INDEX domain_accounts_email_key ON public.domain_accounts USING btree (email)",
+    "CREATE UNIQUE INDEX domain_accounts_phone ON public.domain_accounts USING btree (phone) WHERE (phone_verified_at IS NOT NULL)"
    ],
-   "indexes": 2,
+   "indexes": 3,
    "triggers": [
     "account_status_guard",
+    "ownesto_profile_changed",
+    "ownesto_profile_opened",
     "personal_workspace"
    ]
   },
@@ -11172,6 +11330,150 @@
     "owner_engagements_guard"
    ]
   },
+  "ownesto_contact_codes": {
+   "columns": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "account_id",
+     "type": "uuid",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "session_id",
+     "type": "uuid",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "contact_digest",
+     "type": "text",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "code_digest",
+     "type": "text",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "attempts",
+     "type": "integer",
+     "required": true,
+     "default": "0"
+    },
+    {
+     "name": "created_at",
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "expires_at",
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "proved_at",
+     "type": "timestamp with time zone",
+     "required": false,
+     "default": null
+    },
+    {
+     "name": "used_at",
+     "type": "timestamp with time zone",
+     "required": false,
+     "default": null
+    }
+   ],
+   "rules": [
+    "CHECK (((attempts >= 0) AND (attempts <= 5)))",
+    "CHECK ((expires_at > created_at))",
+    "CHECK (((used_at IS NULL) OR (proved_at IS NOT NULL)))",
+    "CHECK ((contact_digest ~ '^[0-9a-f]{64}$'::text))",
+    "CHECK ((\"substring\"((id)::text, 15, 1) = '7'::text))",
+    "FOREIGN KEY (account_id) REFERENCES domain_accounts(id)",
+    "FOREIGN KEY (session_id) REFERENCES auth_sessions(id)",
+    "PRIMARY KEY (id)"
+   ],
+   "unique": [],
+   "indexes": 4,
+   "triggers": []
+  },
+  "ownesto_profiles": {
+   "columns": [
+    {
+     "name": "account_id",
+     "type": "uuid",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "ownesto_id",
+     "type": "text",
+     "required": false,
+     "default": null
+    },
+    {
+     "name": "revision",
+     "type": "bigint",
+     "required": true,
+     "default": "1"
+    },
+    {
+     "name": "synced_revision",
+     "type": "bigint",
+     "required": true,
+     "default": "0"
+    },
+    {
+     "name": "attempts",
+     "type": "integer",
+     "required": true,
+     "default": "0"
+    },
+    {
+     "name": "next_attempt_at",
+     "type": "timestamp with time zone",
+     "required": false,
+     "default": "now()"
+    },
+    {
+     "name": "created_at",
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    },
+    {
+     "name": "updated_at",
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": "now()"
+    }
+   ],
+   "rules": [
+    "CHECK ((synced_revision <= revision))",
+    "CHECK ((ownesto_id ~ '^[A-HJ-NP-Z2-9]{10}$'::text))",
+    "CHECK ((revision > 0))",
+    "FOREIGN KEY (account_id) REFERENCES domain_accounts(id)",
+    "PRIMARY KEY (account_id)",
+    "UNIQUE (ownesto_id)"
+   ],
+   "unique": [
+    "CREATE UNIQUE INDEX ownesto_profiles_ownesto_id_key ON public.ownesto_profiles USING btree (ownesto_id)"
+   ],
+   "indexes": 3,
+   "triggers": [
+    "ownesto_id_permanent"
+   ]
+  },
   "passport_components": {
    "columns": [
     {
@@ -12494,7 +12796,7 @@
    ],
    "rules": [
     "CHECK ((length(grant_digest) = 64))",
-    "CHECK ((source_domain = ANY (ARRAY['individual-owner'::text, 'business-operations'::text])))",
+    "CHECK ((source_domain = ANY (ARRAY['individual-owner'::text, 'business-operations'::text, 'marketplace'::text])))",
     "FOREIGN KEY (company_id) REFERENCES professional_contractor_companies(id)",
     "FOREIGN KEY (contractor) REFERENCES professional_profiles(account_id)",
     "PRIMARY KEY (id)",
@@ -12954,7 +13256,7 @@
    ],
    "rules": [
     "CHECK ((inspector <> contractor))",
-    "CHECK ((source_domain = ANY (ARRAY['individual-owner'::text, 'business-operations'::text])))",
+    "CHECK ((source_domain = ANY (ARRAY['individual-owner'::text, 'business-operations'::text, 'marketplace'::text])))",
     "CHECK ((state = ANY (ARRAY['ACCEPTED'::text, 'PROPOSED'::text, 'RETURNED'::text, 'APPROVED'::text, 'WITHDRAWN'::text])))",
     "FOREIGN KEY (contractor) REFERENCES professional_profiles(account_id)",
     "FOREIGN KEY (inspector) REFERENCES professional_profiles(account_id)",
@@ -15000,16 +15302,121 @@
     "FOREIGN KEY (client_id) REFERENCES clients(id)",
     "FOREIGN KEY (offering_id) REFERENCES offerings(id)",
     "FOREIGN KEY (workspace_id) REFERENCES workspaces(id)",
-    "PRIMARY KEY (id)",
-    "UNIQUE (workspace_id, party_domain, origin_type, origin_id)"
+    "PRIMARY KEY (id)"
    ],
    "unique": [
-    "CREATE UNIQUE INDEX service_requests_workspace_id_party_domain_origin_type_orig_key ON public.service_requests USING btree (workspace_id, party_domain, origin_type, origin_id)"
+    "CREATE UNIQUE INDEX service_requests_current_origin ON public.service_requests USING btree (workspace_id, party_domain, origin_type, origin_id) WHERE (NOT ((party_domain = 'property-manager'::text) AND (origin_type = 'MANAGEMENT_MANDATE'::text) AND (party_org = origin_id) AND (party_org IS NOT NULL) AND (state = ANY (ARRAY['DECLINED'::text, 'WITHDRAWN'::text, 'EXPIRED'::text]))))"
    ],
    "indexes": 4,
    "triggers": [
     "service_requests_guard"
    ]
+  },
+  "sign_in_codes": {
+   "columns": [
+    {
+     "name": "id",
+     "type": "uuid",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "purpose",
+     "type": "text",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "channel",
+     "type": "text",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "destination",
+     "type": "text",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "recipient_id",
+     "type": "uuid",
+     "required": false,
+     "default": null
+    },
+    {
+     "name": "session_id",
+     "type": "uuid",
+     "required": false,
+     "default": null
+    },
+    {
+     "name": "phone",
+     "type": "text",
+     "required": false,
+     "default": null
+    },
+    {
+     "name": "display_name",
+     "type": "text",
+     "required": false,
+     "default": null
+    },
+    {
+     "name": "details",
+     "type": "jsonb",
+     "required": true,
+     "default": "'{}'::jsonb"
+    },
+    {
+     "name": "code_digest",
+     "type": "text",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "attempts",
+     "type": "integer",
+     "required": true,
+     "default": "0"
+    },
+    {
+     "name": "created_at",
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "expires_at",
+     "type": "timestamp with time zone",
+     "required": true,
+     "default": null
+    },
+    {
+     "name": "closed_at",
+     "type": "timestamp with time zone",
+     "required": false,
+     "default": null
+    }
+   ],
+   "rules": [
+    "CHECK (((attempts >= 0) AND (attempts <= 5)))",
+    "CHECK ((channel = ANY (ARRAY['EMAIL'::text, 'SMS'::text])))",
+    "CHECK ((expires_at > created_at))",
+    "CHECK (((purpose <> 'REGISTER'::text) OR (recipient_id IS NULL) OR (display_name IS NOT NULL)))",
+    "CHECK (((purpose = ANY (ARRAY['REGISTER'::text, 'LOGIN'::text])) OR (recipient_id IS NULL) OR (session_id IS NOT NULL)))",
+    "CHECK (((length(destination) >= 3) AND (length(destination) <= 254)))",
+    "CHECK (((jsonb_typeof(details) = 'object'::text) AND (length((details)::text) <= 2000)))",
+    "CHECK (((length(display_name) >= 2) AND (length(display_name) <= 120)))",
+    "CHECK ((\"substring\"((id)::text, 15, 1) = '7'::text))",
+    "CHECK ((phone ~ '^\\+[1-9][0-9]{7,14}$'::text))",
+    "CHECK ((purpose = ANY (ARRAY['REGISTER'::text, 'LOGIN'::text, 'EMAIL'::text, 'PHONE'::text, 'STEP_UP'::text])))",
+    "FOREIGN KEY (session_id) REFERENCES auth_sessions(id)",
+    "PRIMARY KEY (id)"
+   ],
+   "unique": [],
+   "indexes": 3,
+   "triggers": []
   },
   "signing_keys": {
    "columns": [

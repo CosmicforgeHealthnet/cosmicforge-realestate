@@ -35719,6 +35719,9 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "disputed_by_manager": {
+                          "type": "boolean"
+                        },
                         "due_on": {
                           "format": "date-time",
                           "type": "string"
@@ -36457,6 +36460,9 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "disputed_by_manager": {
+                          "type": "boolean"
+                        },
                         "due_on": {
                           "format": "date-time",
                           "type": "string"
@@ -36671,6 +36677,9 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "disputed_by_manager": {
+                          "type": "boolean"
+                        },
                         "due_on": {
                           "format": "date-time",
                           "type": "string"
@@ -36881,6 +36890,9 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "disputed_by_manager": {
+                          "type": "boolean"
+                        },
                         "due_on": {
                           "format": "date-time",
                           "type": "string"
@@ -37029,6 +37041,10 @@
                         "items": {
                           "items": {
                             "properties": {
+                              "appeal_state": {
+                                "nullable": true,
+                                "type": "string"
+                              },
                               "client_id": {
                                 "format": "uuid",
                                 "type": "string"
@@ -38863,6 +38879,9 @@
                                 "format": "date-time",
                                 "nullable": true,
                                 "type": "string"
+                              },
+                              "disputed_by_manager": {
+                                "type": "boolean"
                               },
                               "due_on": {
                                 "format": "date-time",
@@ -48414,6 +48433,9 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "disputed_by_manager": {
+                          "type": "boolean"
+                        },
                         "due_on": {
                           "format": "date-time",
                           "type": "string"
@@ -48591,6 +48613,9 @@
                           "format": "date-time",
                           "nullable": true,
                           "type": "string"
+                        },
+                        "disputed_by_manager": {
+                          "type": "boolean"
                         },
                         "due_on": {
                           "format": "date-time",
@@ -48806,6 +48831,9 @@
                           "format": "date-time",
                           "nullable": true,
                           "type": "string"
+                        },
+                        "disputed_by_manager": {
+                          "type": "boolean"
                         },
                         "due_on": {
                           "format": "date-time",
@@ -49097,6 +49125,9 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "disputed_by_manager": {
+                          "type": "boolean"
+                        },
                         "due_on": {
                           "format": "date-time",
                           "type": "string"
@@ -49231,6 +49262,10 @@
                         "items": {
                           "items": {
                             "properties": {
+                              "appeal_state": {
+                                "nullable": true,
+                                "type": "string"
+                              },
                               "client_id": {
                                 "format": "uuid",
                                 "type": "string"
@@ -51204,6 +51239,9 @@
                                 "format": "date-time",
                                 "nullable": true,
                                 "type": "string"
+                              },
+                              "disputed_by_manager": {
+                                "type": "boolean"
                               },
                               "due_on": {
                                 "format": "date-time",
@@ -65071,6 +65109,9 @@
                               "nullable": true,
                               "type": "string"
                             },
+                            "disputed_by_manager": {
+                              "type": "boolean"
+                            },
                             "due_on": {
                               "format": "date-time",
                               "type": "string"
@@ -65658,6 +65699,9 @@
                               "format": "date-time",
                               "nullable": true,
                               "type": "string"
+                            },
+                            "disputed_by_manager": {
+                              "type": "boolean"
                             },
                             "due_on": {
                               "format": "date-time",
@@ -70717,6 +70761,9 @@
                               "format": "date-time",
                               "nullable": true,
                               "type": "string"
+                            },
+                            "disputed_by_manager": {
+                              "type": "boolean"
                             },
                             "due_on": {
                               "format": "date-time",
@@ -80202,6 +80249,9 @@
                                 "nullable": true,
                                 "type": "string"
                               },
+                              "disputed_by_manager": {
+                                "type": "boolean"
+                              },
                               "due_on": {
                                 "format": "date-time",
                                 "type": "string"
@@ -81203,6 +81253,9 @@
                                 "nullable": true,
                                 "type": "string"
                               },
+                              "disputed_by_manager": {
+                                "type": "boolean"
+                              },
                               "due_on": {
                                 "format": "date-time",
                                 "type": "string"
@@ -81721,6 +81774,9 @@
                                 "format": "date-time",
                                 "nullable": true,
                                 "type": "string"
+                              },
+                              "disputed_by_manager": {
+                                "type": "boolean"
                               },
                               "due_on": {
                                 "format": "date-time",
@@ -84381,6 +84437,9 @@
                               "nullable": true,
                               "type": "string"
                             },
+                            "disputed_by_manager": {
+                              "type": "boolean"
+                            },
                             "due_on": {
                               "format": "date-time",
                               "type": "string"
@@ -84936,6 +84995,9 @@
                               "format": "date-time",
                               "nullable": true,
                               "type": "string"
+                            },
+                            "disputed_by_manager": {
+                              "type": "boolean"
                             },
                             "due_on": {
                               "format": "date-time",
@@ -85516,6 +85578,9 @@
                               "format": "date-time",
                               "nullable": true,
                               "type": "string"
+                            },
+                            "disputed_by_manager": {
+                              "type": "boolean"
                             },
                             "due_on": {
                               "format": "date-time",
@@ -86258,6 +86323,9 @@
                               "format": "date-time",
                               "nullable": true,
                               "type": "string"
+                            },
+                            "disputed_by_manager": {
+                              "type": "boolean"
                             },
                             "due_on": {
                               "format": "date-time",

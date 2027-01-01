@@ -214,10 +214,40 @@ func (h *Handler) bindProfessionalWork(r *http.Request, o professionalclient.Ope
 	return h.bindProfessionalCharge(r, o, raw)
 }
 
+// Only a principal with company and property authority may inspect or
+// accept a manager's request. Manager assignment references are tenant scoped.
+func (h *Handler) managedProfessionalProperty(r *http.Request, p professionalclient.Party, assignment ids.ID, k professionalclient.Kind) (ids.ID, error) {
+	ctx, db := r.Context(), h.Auth.Service.Pool
+	rec, err := opsGet[OpsRecord](ctx, db, "manager_assignment_refs", p.Organization, assignment)
+	if err != nil {
+		return ids.Nil, err
+	}
+	now := h.Auth.Service.Now().UTC()
+	caps, _ := attr(&rec)["capabilities"].([]any)
+	allowed := false
+	for _, cap := range caps {
+		if cap == "professionals.appoint" {
+			allowed = true
+		}
+	}
+	if !allowed || rec.ScopeKind != "PROPERTY" || rec.ScopeID.IsZero() || (rec.State != "ACTIVE" && rec.State != "EXPIRING") ||
+		rec.StartsAt != nil && now.Before(*rec.StartsAt) || rec.EndsAt == nil || !now.Before(*rec.EndsAt) {
+		return ids.Nil, apperrors.PermissionDenied("This professional assignment is not active.")
+	}
+	t, _, err := h.authorize(ctx, db, professionalPermission[k], "PROPERTY", rec.ScopeID, k == professionalclient.Commit)
+	if err != nil {
+		return ids.Nil, err
+	}
+	if t.Organisation != p.Organization || t.Account != p.Account {
+		return ids.Nil, apperrors.PermissionDenied("Choose the matching company.")
+	}
+	return rec.ScopeID, nil
+}
+
 // ProfessionalRouter serves /api/v1/business/professional-services behind the
 // same gateway, session and staff checks as every other company route.
 func (h *Handler) ProfessionalRouter(gateway *serviceauth.Verifier, prefix string) http.Handler {
-	g := professionalclient.Gateway{Payment: h.SupplyPayments, Now: h.Auth.Service.Now, Bind: h.bindProfessionalWork,
+	g := professionalclient.Gateway{Payment: h.SupplyPayments, Now: h.Auth.Service.Now, Bind: h.bindProfessionalWork, ManagedProperty: h.managedProfessionalProperty,
 		Authorize: func(r *http.Request, k professionalclient.Kind) (professionalclient.Party, error) {
 			_, p, err := h.professionalAccess(r, k)
 			return p, err

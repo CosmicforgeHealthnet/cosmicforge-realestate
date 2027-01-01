@@ -17,6 +17,7 @@ import (
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/engagements"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/professional-services-service/internal/firmops"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/security"
 )
 
@@ -110,32 +111,33 @@ type Invoice struct {
 // Charge is one approvable, payable part of an invoice.
 type Charge struct {
 	core.Base
-	InvoiceID      ids.ID     `json:"invoice_id"`
-	MandateID      ids.ID     `json:"mandate_id"`
-	Sequence       int        `json:"sequence"`
-	Label          string     `json:"label"`
-	Component      string     `json:"component"`
-	AmountMinor    int64      `json:"amount_minor"`
-	Currency       string     `json:"currency"`
-	DueOn          time.Time  `json:"due_on"`
-	Digest         string     `json:"digest"`
-	ApprovedBy     string     `json:"approved_by"`
-	ApprovedAt     *time.Time `json:"approved_at"`
-	Reason         string     `json:"reason"`
-	PayeeID        *ids.ID    `json:"payee_id"`
-	AuthorityUntil *time.Time `json:"authority_until"`
-	IntentID       *ids.ID    `json:"intent_id"`
-	AllocationID   *ids.ID    `json:"allocation_id"`
-	LineID         *ids.ID    `json:"line_id"`
-	NetMinor       int64      `json:"net_minor"`
-	ReleasedMinor  int64      `json:"released_minor"`
-	ReservedMinor  int64      `json:"reserved_minor"`
-	PaidOutMinor   int64      `json:"paid_out_minor"`
-	RefundedMinor  int64      `json:"refunded_minor"`
-	LineState      string     `json:"line_state"`
-	CheckedAt      *time.Time `json:"checked_at"`
-	DisputedAt     *time.Time `json:"disputed_at"`
-	Dispute        string     `json:"dispute"`
+	InvoiceID         ids.ID     `json:"invoice_id"`
+	MandateID         ids.ID     `json:"mandate_id"`
+	Sequence          int        `json:"sequence"`
+	Label             string     `json:"label"`
+	Component         string     `json:"component"`
+	AmountMinor       int64      `json:"amount_minor"`
+	Currency          string     `json:"currency"`
+	DueOn             time.Time  `json:"due_on"`
+	Digest            string     `json:"digest"`
+	ApprovedBy        string     `json:"approved_by"`
+	ApprovedAt        *time.Time `json:"approved_at"`
+	Reason            string     `json:"reason"`
+	PayeeID           *ids.ID    `json:"payee_id"`
+	AuthorityUntil    *time.Time `json:"authority_until"`
+	IntentID          *ids.ID    `json:"intent_id"`
+	AllocationID      *ids.ID    `json:"allocation_id"`
+	LineID            *ids.ID    `json:"line_id"`
+	NetMinor          int64      `json:"net_minor"`
+	ReleasedMinor     int64      `json:"released_minor"`
+	ReservedMinor     int64      `json:"reserved_minor"`
+	PaidOutMinor      int64      `json:"paid_out_minor"`
+	RefundedMinor     int64      `json:"refunded_minor"`
+	LineState         string     `json:"line_state"`
+	CheckedAt         *time.Time `json:"checked_at"`
+	DisputedAt        *time.Time `json:"disputed_at"`
+	DisputedByManager bool       `json:"disputed_by_manager"`
+	Dispute           string     `json:"dispute"`
 }
 
 // Detail is an invoice with everything that happened to it.
@@ -648,7 +650,16 @@ func (m *Module) contest(c *core.C, p engagements.Party, in Contest) (Charge, er
 	if x.State == "CANCELLED" || x.State == "FAILED" {
 		return x, core.Refuse("CHARGE_CLOSED", "There is nothing to dispute.")
 	}
-	set := core.Set{"disputed_at": nil, "dispute": in.Reason}
+	// The row is locked by party. A delegated manager cannot replace or
+	// remove a hold opened by the principal, even from a stale screen.
+	manager := p.Domain == platform.DomainPropertyManager
+	if manager && x.DisputedAt != nil && !x.DisputedByManager {
+		return x, core.Denied("PRINCIPAL_DISPUTE", "Only the principal can change this dispute.")
+	}
+	if manager && (*in.Open == (x.DisputedAt != nil)) {
+		return x, core.Refuse("DISPUTE_CHANGED", "Read the latest charge before deciding.")
+	}
+	set := core.Set{"disputed_at": nil, "dispute": in.Reason, "disputed_by_manager": manager && *in.Open}
 	if *in.Open {
 		set["disputed_at"] = c.Now()
 		if _, err = c.Exec(`UPDATE payouts SET state='REJECTED',reason='The client disputes the charge.',version=version+1,updated_at=now() WHERE charge_id=$1 AND state IN ('REQUESTED','APPROVED')`, x.ID); err != nil {

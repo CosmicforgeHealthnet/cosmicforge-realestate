@@ -225,7 +225,11 @@ class _CustodyState extends State<CustodyPanel> {
                     ),
                     children: [
                       Text(r.description),
-                      Text('${r.evidence_media?.length ?? 0} supporting files'),
+                      Text(
+                        r.evidence_media?.length == 1
+                            ? '1 supporting file'
+                            : '${r.evidence_media?.length ?? 0} supporting files',
+                      ),
                       AttachProof(
                         widget.g,
                         incident: r.id,

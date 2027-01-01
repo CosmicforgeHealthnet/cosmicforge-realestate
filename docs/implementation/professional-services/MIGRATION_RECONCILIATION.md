@@ -50,8 +50,7 @@ without a policy is excluded.
 
 ## Every original table and column
 
-All columns stay in place with the same type, default and NULL rule; this
-generator fails when that stops being true.
+Migration 00024 removes the password hash. The version 9 comparison schema comes from a downgrade and contains its empty rollback default. All other columns retain their types, defaults and nullability.
 
 ### appointments
 
@@ -133,7 +132,7 @@ Reconciliation: `SELECT count(*),md5(string_agg(x::text,'' ORDER BY id)) FROM (S
 
 Added columns: `step_up_at`, `step_up_method`, `workspace_id`, `device_id`, `ip_hash`, `mfa_at`.
 Uniqueness and references: `FOREIGN KEY (account_id) REFERENCES domain_accounts(id)`; `PRIMARY KEY (id)`.
-Changed rules: added `CHECK ((step_up_method = ANY (ARRAY['PASSWORD'::text, 'TOTP'::text, 'RECOVERY_CODE'::text])))`; added `FOREIGN KEY (device_id) REFERENCES auth_devices(id)`; added `FOREIGN KEY (workspace_id) REFERENCES workspaces(id)`.
+Changed rules: added `CHECK ((step_up_method = ANY (ARRAY['PASSWORD'::text, 'EMAIL_CODE'::text, 'TOTP'::text, 'RECOVERY_CODE'::text])))`; added `FOREIGN KEY (device_id) REFERENCES auth_devices(id)`; added `FOREIGN KEY (workspace_id) REFERENCES workspaces(id)`.
 Reconciliation: `SELECT count(*),md5(string_agg(x::text,'' ORDER BY id)) FROM (SELECT id,account_id,created_at,expires_at,last_refreshed_at,revoked_at,revoke_reason,user_agent FROM auth_sessions) x` gives the same answer before and after.
 
 ### certification_requests
@@ -164,19 +163,19 @@ Reconciliation: `SELECT count(*),md5(string_agg(x::text,'' ORDER BY id)) FROM (S
 |---|---|---|---|
 | `id` | uuid | no |  |
 | `email` | text | no |  |
-| `password_hash` | text | no |  |
 | `display_name` | text | no |  |
 | `roles` | text[] | no | '{}'::text[] |
 | `status` | text | no | 'ACTIVE'::text |
 | `version` | bigint | no | 1 |
 | `created_at` | timestamp with time zone | no | now() |
 | `updated_at` | timestamp with time zone | no | now() |
+| `password_hash` | text | no | ''::text |
 
-Added columns: `email_confirmed_at`, `locale`, `timezone`.
+Added columns: `email_verified_at`, `locale`, `timezone`, `phone`, `phone_verified_at`, `held_status`.
 Uniqueness and references: `PRIMARY KEY (id)`; `UNIQUE (email)`.
 Unique index: `CREATE UNIQUE INDEX domain_accounts_email_key ON public.domain_accounts USING btree (email)`.
-Changed rules: removed `CHECK ((status = ANY (ARRAY['ACTIVE'::text, 'SUSPENDED'::text])))`; added `CHECK ((locale ~ '^[a-z]{2}(-[A-Z]{2})?$'::text))`; added `CHECK ((status = ANY (ARRAY['PENDING_VERIFICATION'::text, 'ACTIVE'::text, 'SUSPENDED'::text, 'CLOSED'::text])))`; added `CHECK (((length(timezone) >= 1) AND (length(timezone) <= 64)))`.
-Reconciliation: `SELECT count(*),md5(string_agg(x::text,'' ORDER BY id)) FROM (SELECT id,email,password_hash,display_name,roles,status,version,created_at,updated_at FROM domain_accounts) x` gives the same answer before and after.
+Changed rules: removed `CHECK ((status = ANY (ARRAY['ACTIVE'::text, 'SUSPENDED'::text])))`; added `CHECK (((held_status IS NULL) OR (status <> 'ACTIVE'::text)))`; added `CHECK ((locale ~ '^[a-z]{2}(-[A-Z]{2})?$'::text))`; added `CHECK ((phone ~ '^\+[1-9][0-9]{7,14}$'::text))`; added `CHECK (((phone_verified_at IS NULL) OR (phone IS NOT NULL)))`; added `CHECK ((status = ANY (ARRAY['PENDING_VERIFICATION'::text, 'ACTIVE'::text, 'SUSPENDED'::text, 'CLOSED'::text])))`; added `CHECK (((length(timezone) >= 1) AND (length(timezone) <= 64)))`.
+Reconciliation: `SELECT count(*),md5(string_agg(x::text,'' ORDER BY id)) FROM (SELECT id,email,display_name,roles,status,version,created_at,updated_at FROM domain_accounts) x` gives the same answer before and after.
 
 ### findings
 
@@ -332,6 +331,7 @@ Reconciliation: `SELECT count(*),md5(string_agg(x::text,'' ORDER BY media_id)) F
 Added columns: none.
 Uniqueness and references: `FOREIGN KEY (company_id) REFERENCES professional_contractor_companies(id)`; `FOREIGN KEY (contractor) REFERENCES professional_profiles(account_id)`; `PRIMARY KEY (id)`; `UNIQUE (source_domain, grant_id)`.
 Unique index: `CREATE UNIQUE INDEX professional_construction_tenders_source_domain_grant_id_key ON public.professional_construction_tenders USING btree (source_domain, grant_id)`.
+Changed rules: removed `CHECK ((source_domain = ANY (ARRAY['individual-owner'::text, 'business-operations'::text])))`; added `CHECK ((source_domain = ANY (ARRAY['individual-owner'::text, 'business-operations'::text, 'marketplace'::text])))`.
 Reconciliation: `SELECT count(*),md5(string_agg(x::text,'' ORDER BY id)) FROM (SELECT id,source_domain,grant_id,contractor,company_id,grant_digest,expires_at,created_at FROM professional_construction_tenders) x` gives the same answer before and after.
 
 ### professional_contractor_companies
@@ -448,6 +448,7 @@ Reconciliation: `SELECT count(*),md5(string_agg(x::text,'' ORDER BY contract_id,
 Added columns: none.
 Uniqueness and references: `FOREIGN KEY (contractor) REFERENCES professional_profiles(account_id)`; `FOREIGN KEY (inspector) REFERENCES professional_profiles(account_id)`; `PRIMARY KEY (id)`; `UNIQUE (source_domain, grant_id)`.
 Unique index: `CREATE UNIQUE INDEX professional_supply_contracts_source_domain_grant_id_key ON public.professional_supply_contracts USING btree (source_domain, grant_id)`.
+Changed rules: removed `CHECK ((source_domain = ANY (ARRAY['individual-owner'::text, 'business-operations'::text])))`; added `CHECK ((source_domain = ANY (ARRAY['individual-owner'::text, 'business-operations'::text, 'marketplace'::text])))`.
 Reconciliation: `SELECT count(*),md5(string_agg(x::text,'' ORDER BY id)) FROM (SELECT id,source_domain,grant_id,project_id,property_id,contractor,inspector,grant_terms,grant_digest,expires_at,state,version,boq_version,accepted_at FROM professional_supply_contracts) x` gives the same answer before and after.
 
 ### professional_supply_handovers

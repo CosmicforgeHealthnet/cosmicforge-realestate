@@ -14,3 +14,9 @@ Use DELEGATED_ACTION_COVERAGE.csv for source capabilities, target record, approv
 Task review needs report.submit and separation from the assignee. Reassignment and cancellation require dispatch.assign for company mandates. The assignee may block their own task while they retain the operational grant. A past assignment alone grants no permission.
 
 Scoped P057 record_views lists permitted property views separately from command items. Owner rent.view and Business residential:write require the relevant tenancy staff scope. A rent-only Owner assignment shows both obligations without allowing tenancy edits. A reporting grant alone opens neither balance. Changing or revoking the source grant still takes precedence on every source read.
+
+## Professional services commissioned through a manager
+
+The authenticated principal can list assigned requests, inspect one and accept an exact quote with step-up. Property Operations verifies the active assignment and property. Business also verifies the company and user's rights. Professional Services matches the assignment reference, property, request organisation and originating mandate. A manager cannot select a different assignment, sign for the principal, enter the property by confirming a visit, charge the owner or remove a dispute the principal opened.
+
+The manager can follow the resulting case while their original appointment still authorises professional work. They can complain, escalate and appeal in that assignment. The manager and the underlying owner have separate complaint records. The reviewer operates through the existing internal service only. An acknowledged hazard still requires a separate resolution.

@@ -99,7 +99,7 @@ func read(c *core.C, p engagements.Party) (View, error) {
 	if err != nil {
 		return out, err
 	}
-	mine, args := p.Match(3)
+	mine, args := p.MatchMandates(3)
 	if out.Mandates, err = core.All[Work](c, `(SELECT m.id,m.title,m.service,m.state,w.name AS practice,m.property_ref,m.project_ref,m.starts_on,m.ends_on FROM (SELECT * FROM mandates WHERE `+mine+` AND ($1::uuid IS NULL OR property_ref=$1) AND ($2::uuid IS NULL OR project_ref=$2) ORDER BY id DESC LIMIT 200) m JOIN workspaces w ON w.id=m.workspace_id ORDER BY m.id DESC) q`, append([]any{property, project}, args...)...); err != nil {
 		return out, err
 	}
@@ -109,6 +109,9 @@ func read(c *core.C, p engagements.Party) (View, error) {
 	}
 	if out.Steps, err = core.All[Step](c, steps, mandates); err != nil {
 		return out, err
+	}
+	for i := range out.Steps {
+		out.Steps[i].At = out.Steps[i].At.UTC()
 	}
 	if out.More = len(out.Steps) > limit; out.More {
 		out.Steps = out.Steps[:limit]

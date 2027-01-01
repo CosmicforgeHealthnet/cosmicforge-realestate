@@ -869,6 +869,16 @@ Tests: TestPS16FinancialLifecycleAndIsolation, TestPS16ExternalPaymentConflict, 
 | `POST /work-entries/{id}/recall` | actor | time.record | key | Take a submitted entry back |
 | `POST /work-entries/{id}/submit` | actor | time.record | key | Submit an entry for approval |
 
+### Principal decisions
+
+Tests: covered with the area that offers the operation.
+
+| Operation | Who | Permission | Needs | Purpose |
+|---|---|---|---|---|
+| `POST /managed-professional-requests/{assignment_id}/{property_id}/quotes/{id}/accept` | internal |  | key | Principal accepts one exact manager quote after step-up. No payment is authorised. |
+| `GET /managed-professional-requests/{assignment_id}/{property_id}/requests` | internal |  |  | Manager requests for the verified assignment and property |
+| `GET /managed-professional-requests/{assignment_id}/{property_id}/requests/{id}` | internal |  |  | One manager request with issued quotes for principal review |
+
 ### Property passports
 
 Tests: TestPS25PassportAndPublicationTrustGate, TestPS25SharedPassportAndPolicyAuthority, TestPS25PublicationProofAndPassportAccess, TestPS25CompanyPublicationProof, TestCustomersReadPassports.

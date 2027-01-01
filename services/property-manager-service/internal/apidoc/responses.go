@@ -228,6 +228,12 @@ func professional(rt api.Route, op, upstream schema) {
 	src := upstream[path].(schema)[strings.ToLower(rt.Method)].(schema)
 	normalize(src)
 	if b, ok := src["requestBody"].(schema); ok {
+		if path == "/internal/v1/professionals/bookings/{id}/answer" {
+			s := b["content"].(schema)["application/json"].(schema)["schema"].(schema)
+			fields := s["properties"].(schema)
+			delete(fields, "scope")
+			fields["allows_access"] = schema{"type": "boolean", "enum": []any{false}, "description": "A visit confirmation does not grant entry."}
+		}
 		if path == "/internal/v1/professionals/requests" {
 			s := b["content"].(schema)["application/json"].(schema)["schema"].(schema)
 			for _, k := range []string{"origin_id", "party_role", "property_ref", "authority_reference", "origin_type", "sale_ref", "project_ref"} {

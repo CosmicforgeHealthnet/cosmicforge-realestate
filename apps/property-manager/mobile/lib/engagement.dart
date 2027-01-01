@@ -47,22 +47,27 @@ class _Charge extends StatelessWidget {
               Text(minorAmount(c.amount_minor!, c.currency!)),
             _fact('Reason', c.reason),
             _fact('Dispute', c.dispute),
-            _Reason(
-              c.disputed_at == null ? 'Dispute charge' : 'Withdraw dispute',
-              (reason, key) {
-                return sdk.p187(
-                  key: key,
-                  path: P187Path(path),
-                  body: P187Body({
-                    'open': c.disputed_at == null,
-                    'reason': reason,
-                  }),
-                );
-              },
-              done,
-              min: 5,
-              max: 2000,
-            ),
+            if (c.disputed_at != null && c.disputed_by_manager != true)
+              const Text(
+                'The principal opened this dispute. Only they can change it.',
+              )
+            else if (!['FAILED', 'CANCELLED'].contains(c.state))
+              _Reason(
+                c.disputed_at == null ? 'Dispute charge' : 'Withdraw dispute',
+                (reason, key) {
+                  return sdk.p187(
+                    key: key,
+                    path: P187Path(path),
+                    body: P187Body({
+                      'open': c.disputed_at == null,
+                      'reason': reason,
+                    }),
+                  );
+                },
+                done,
+                min: 5,
+                max: 2000,
+              ),
           ],
         );
       });
@@ -116,7 +121,9 @@ class _Complaint extends StatelessWidget {
             },
             done,
           ),
-        if (item.state == 'DISMISSED' && item.id != null)
+        if (item.appeal_state != null)
+          _fact('Appeal', title(item.appeal_state!))
+        else if (item.state == 'DISMISSED' && item.id != null)
           _CommandForm(
             'Appeal outcome',
             const ['statement'],

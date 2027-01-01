@@ -7,6 +7,7 @@ import (
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/domainkit/professionalclient"
 	httpx "github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/http"
+	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/observability"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/platform"
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/requestcontext"
@@ -21,6 +22,9 @@ func NewProfessionalRouter(cfg Config, prefix string) http.Handler {
 	g := cfg.Service.Professionals()
 	g.Authorize = func(r *http.Request, k professionalclient.Kind) (professionalclient.Party, error) {
 		return h.svc.ProfessionalParty(r.Context(), ownerSubject(r), k)
+	}
+	g.ManagedProperty = func(r *http.Request, p professionalclient.Party, assignment ids.ID, _ professionalclient.Kind) (ids.ID, error) {
+		return h.svc.ManagedProfessionalProperty(r.Context(), ownerSubject(r), p.Account, assignment)
 	}
 	g.Bind = func(r *http.Request, o professionalclient.Operation, body []byte) ([]byte, error) {
 		c, err := professionalclient.Claimed(o, body)

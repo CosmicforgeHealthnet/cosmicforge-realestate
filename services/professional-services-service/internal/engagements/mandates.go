@@ -116,6 +116,11 @@ func (m *Module) accept(c *core.C, p Party, id ids.ID, in Accept) (Mandate, erro
 	if err != nil {
 		return Mandate{}, err
 	}
+	return m.acceptQuote(c, p, in, r, q, false)
+}
+
+func (m *Module) acceptQuote(c *core.C, p Party, in Accept, r Request, q Quote, managed bool) (Mandate, error) {
+	var err error
 	if q.State != "ISSUED" || !q.ValidUntil.After(c.Now()) {
 		return Mandate{}, core.Refuse("QUOTE_NOT_OPEN", "This quote can no longer be accepted.")
 	}
@@ -138,6 +143,18 @@ func (m *Module) accept(c *core.C, p Party, id ids.ID, in Accept) (Mandate, erro
 	lead := *r.AssigneeID
 	v := Mandate{Base: core.Base{ID: ids.New(), WorkspaceID: r.WorkspaceID, State: "PENDING"}, RequestID: &r.ID, QuoteID: &q.ID, ClientID: r.ClientID, Service: r.Service, Jurisdiction: r.Jurisdiction, Independent: strict, LeadID: lead, PartyDomain: r.PartyDomain, PartyID: r.PartyID, PartyOrg: r.PartyOrg, OriginType: r.OriginType, OriginID: r.OriginID,
 		PropertyRef: r.PropertyRef, PropertyLabel: r.PropertyLabel, ProjectRef: r.ProjectRef, SaleRef: r.SaleRef, Title: r.Purpose, Terms: terms, TermsDigest: q.Digest, Currency: q.Currency, FeeMinor: q.AmountMinor, ExpenseCapMinor: q.ExpenseCapMinor, ClientAcceptedBy: p.Name() + " (" + in.Name + ")", ClientAcceptedAt: &now, StartsOn: q.StartsOn, EndsOn: &q.EndsOn, JointGroup: r.JointGroup}
+	if managed {
+		// The proposal's immutable terms retain the originating agency client.
+		// Only the principal can authorise charges on the new mandate.
+		v.ClientID, err = PlatformClient(c, r.WorkspaceID, p, in.Name)
+		if err != nil {
+			return Mandate{}, err
+		}
+		v.PartyID, v.PartyDomain, v.PartyOrg = &p.ID, string(p.Domain), nil
+		if !p.Org.IsZero() {
+			v.PartyOrg = &p.Org
+		}
+	}
 	if v, err = core.Insert(c, "mandates", v); err != nil {
 		return v, err
 	}
@@ -304,7 +321,7 @@ func Active(c *core.C, id ids.ID, lock bool) (Mandate, error) {
 
 // ForParty loads a mandate of the client side.
 func ForParty(c *core.C, p Party, id ids.ID, lock bool) (Mandate, error) {
-	cond, args := p.Match(2)
+	cond, args := p.MatchMandates(2)
 	q := `mandates WHERE id=$1 AND ` + cond
 	if lock {
 		q += " FOR UPDATE"
