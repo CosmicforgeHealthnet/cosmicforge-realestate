@@ -1,3 +1,4 @@
+import { matchesPayout } from "./payout";
 import { CursorPanel } from "./ui";
 import { DeliveryHistory } from "./delivery";
 import { ControlChoices, controls } from "./controls";
@@ -89,7 +90,7 @@ function Portfolio({
     );
     if (!item || item.freshness === "NOT_LIVE")
       return <section>Operational access is no longer available.</section>;
-    return <Mandate item={item} ctx={ctx} />;
+    return <Mandate key={id} item={item} ctx={ctx} />;
   }
   return (
     <>
@@ -1621,6 +1622,31 @@ function Mandate({
     mandate_id: x.mandate_id,
   };
   const [kind, pick] = useState<Operations["P075"]["body"]["kind"]>("GENERAL");
+  const [check, setCheck] = useState<"ready" | "pending" | "denied">("ready");
+  const available = x.freshness === "FRESH" && check === "ready";
+  async function refresh() {
+    if (check === "pending") return;
+    setCheck("pending");
+    try {
+      const current = await call("P168", {
+        path: mandate,
+        key: crypto.randomUUID(),
+      });
+      if (
+        !current.verified ||
+        current.mandate_id !== mandate.mandate_id ||
+        current.mandate_source !== mandate.mandate_source ||
+        !["ACTIVE", "EXPIRING"].includes(current.source_state)
+      ) {
+        setCheck("denied");
+        return;
+      }
+      ctx.refresh();
+      setCheck("ready");
+    } catch {
+      setCheck("denied");
+    }
+  }
   return (
     <>
       <section>
@@ -1630,30 +1656,38 @@ function Mandate({
         <h2>Property {short(x.property_id)}</h2>
         <p>{x.property_id}</p>
         <p>
-          Authority checked {date(x.last_synced_at)} · {label(x.freshness)} ·
-          Version {x.source_version}
+          Last update {date(x.last_synced_at)} ·{" "}
+          {check === "denied" ? "Unconfirmed" : label(x.freshness)} · Version{" "}
+          {x.source_version}
         </p>
         {x.ends_at && <p>Ends {date(x.ends_at)}</p>}
-        <details>
-          <summary data-guide="authority">Delegated permissions</summary>
-          {x.capabilities?.map((c) => (
-            <p key={c}>{label(c)}</p>
-          ))}
-        </details>
-        <Action
-          name="Refresh authority"
-          run={async (_, key) => {
-            const a = await call("P168", { path: mandate, key });
-            if (!a.verified) throw Error();
-          }}
-          done={ctx.refresh}
-        />
-      </section>
-      {x.freshness === "FRESH" &&
-        x.capabilities?.includes("professionals.appoint") && (
-          <Professionals ctx={ctx} path={mandate} />
+        {available && (
+          <details>
+            <summary data-guide="authority">Delegated permissions</summary>
+            {x.capabilities?.map((c) => (
+              <p key={c}>{label(c)}</p>
+            ))}
+          </details>
         )}
-      {x.freshness === "FRESH" && (
+        {check === "denied" && (
+          <p role="alert">
+            We couldn’t confirm your authority for this property. Actions are
+            hidden. Check your connection and refresh, or contact the owner.
+          </p>
+        )}
+        <button
+          type="button"
+          className="secondary"
+          disabled={check === "pending"}
+          onClick={refresh}
+        >
+          {check === "pending" ? "Checking authority…" : "Refresh authority"}
+        </button>
+      </section>
+      {available && x.capabilities?.includes("professionals.appoint") && (
+        <Professionals ctx={ctx} path={mandate} />
+      )}
+      {available && (
         <>
           <OperationsDesk
             key={x.mandate_source + x.mandate_id}
@@ -1664,7 +1698,7 @@ function Mandate({
           <Conversations ctx={ctx} x={x} />
         </>
       )}
-      {x.freshness === "FRESH" && (
+      {available && (
         <section>
           <h2>Plan a visit</h2>
           <Action
@@ -1743,27 +1777,31 @@ function Mandate({
           </Action>
         </section>
       )}
-      <Panel
-        op="P074"
-        ctx={ctx}
-        args={{ query: { mandate_id: x.mandate_id } }}
-        title="Property tasks"
-      >
-        {(d) => (
-          <Rows
-            items={d.items.filter((t) => t.mandate_source === x.mandate_source)}
-          >
-            {(t) => (
-              <Row
-                key={t.id}
-                title={t.title}
-                state={t.state}
-                open={() => ctx.go("work/" + t.id)}
-              />
-            )}
-          </Rows>
-        )}
-      </Panel>
+      {check === "ready" && (
+        <Panel
+          op="P074"
+          ctx={ctx}
+          args={{ query: { mandate_id: x.mandate_id } }}
+          title="Property tasks"
+        >
+          {(d) => (
+            <Rows
+              items={d.items.filter(
+                (t) => t.mandate_source === x.mandate_source,
+              )}
+            >
+              {(t) => (
+                <Row
+                  key={t.id}
+                  title={t.title}
+                  state={t.state}
+                  open={() => ctx.go("work/" + t.id)}
+                />
+              )}
+            </Rows>
+          )}
+        </Panel>
+      )}
     </>
   );
 }
@@ -4679,24 +4717,58 @@ function Finance({
                                 path: { obligation_id: id },
                               });
                               if (
+                                live.id !== id ||
+                                f.id !== id ||
+                                live.agreement_id !== f.agreement_id ||
+                                live.agreement_version_id !==
+                                  f.agreement_version_id ||
                                 live.state !== "SETTLED" ||
                                 live.currency !== f.currency ||
                                 available(live.collection) !== amount ||
                                 live.collection.line_id !== c.line_id
                               )
                                 throw new Problem(409, "VERSION_CONFLICT");
-                              await call("P165", {
-                                key,
-                                body: {
-                                  ...query,
-                                  obligation_id: id,
-                                  expected_line_id: c.line_id,
-                                  expected_currency: f.currency,
-                                  expected_amount_minor: amount,
-                                  expected_payout_account_id:
-                                    wallet.payout_account_id!,
-                                },
-                              });
+                              const lookup = {
+                                query: { ...query, obligation_id: id },
+                              };
+                              const before = await call("P164", lookup);
+                              if (before.has_more || before.items.length)
+                                throw new Problem(409, "PAYOUT_REVIEW");
+                              let accepted = false;
+                              try {
+                                const receipt = await call("P165", {
+                                  key,
+                                  body: {
+                                    ...query,
+                                    obligation_id: id,
+                                    expected_line_id: c.line_id,
+                                    expected_currency: f.currency,
+                                    expected_amount_minor: amount,
+                                    expected_payout_account_id:
+                                      wallet.payout_account_id!,
+                                  },
+                                });
+                                accepted = true;
+                                const after = await call("P164", lookup);
+                                if (
+                                  !matchesPayout(receipt, after, {
+                                    obligation_id: id,
+                                    line_id: c.line_id!,
+                                    beneficiary_id: wallet.id,
+                                    amount_minor: amount,
+                                    currency: f.currency,
+                                  })
+                                )
+                                  throw new Problem(409, "PAYOUT_REVIEW");
+                              } catch (error) {
+                                if (
+                                  !accepted &&
+                                  error instanceof Problem &&
+                                  [400, 403, 404, 422].includes(error.status)
+                                )
+                                  throw error;
+                                throw new Problem(409, "PAYOUT_REVIEW");
+                              }
                             })
                           }
                         />

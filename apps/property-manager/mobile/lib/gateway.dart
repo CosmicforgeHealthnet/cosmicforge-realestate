@@ -33,6 +33,8 @@ class GatewayError implements Exception {
   @override
   String toString() => status == 429 && retryAfter > 0
       ? 'Too many attempts. Try again in $retryAfter seconds.'
+      : code == 'PAYOUT_REVIEW'
+      ? 'Check Payout requests before continuing. This request may already be recorded. Refresh to see the latest status.'
       : code == 'INVALID_LISTING_TERMS'
       ? 'Check the details for this offer, including overnight times or the title document.'
       : code == 'DOCUMENT_NOT_READY'

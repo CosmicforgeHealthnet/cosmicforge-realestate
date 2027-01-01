@@ -476,7 +476,54 @@ main > section {
 .kpis button:hover {
   border-color: var(--primary);
 }
-.kpis button:nth-child(2) strong {
+.kpis button:first-child {
+  background: #103f32;
+  color: #faf7ee;
+  border-color: #315e50;
+}
+.kpis button:first-child strong {
+  color: #faf7ee;
+}
+.kpis button:first-child svg {
+  color: var(--accent);
+  opacity: 1;
+}
+.kpis button:first-child:hover {
+  background: #195340;
+}
+.attention {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  border-radius: 16px;
+  margin-bottom: 16px;
+  background: var(--warn);
+  color: var(--alarm);
+}
+.attention button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  text-align: left;
+  font-size: 0.94rem;
+  padding: 14px 18px;
+  border-radius: inherit;
+  color: inherit;
+}
+.attention button:hover {
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  text-decoration: underline;
+}
+@media (max-width: 760px) {
+  .attention button {
+    padding: 11px 12px;
+    font-size: 0.875rem;
+  }
+  .attention button + button {
+    border-top: 1px solid color-mix(in srgb, currentColor 19%, transparent);
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+}
+.kpis button.late strong {
   color: var(--alarm);
 }
 .kpis button > svg:last-child {
@@ -1179,19 +1226,35 @@ section[data-guide="P126"] article + article {
 }
 
 dialog.helpCentre {
- width:min(600px,95vw);
- max-height:90dvh;
- padding:0 clamp(12px,4vw,24px) 20px;
- overscroll-behavior:contain;
+  width: min(600px, 95vw);
+  max-height: 90dvh;
+  padding: 0 clamp(12px, 4vw, 24px) 20px;
+  overscroll-behavior: contain;
 }
 .helpHead {
- background:var(--paper);
- padding:12px 0;
+  background: var(--paper);
+  padding: 12px 0;
 }
-.helpHead .actions:first-child {justify-content:space-between}
-.helpHead h2 {margin:0}
-.helpHead input {width:100%}
-.helpTopic {border-top:1px solid var(--border);padding:10px 0}
-.helpTopic summary {padding-block:10px;color:var(--primary);font-weight:bold;cursor:pointer}
-.helpTopic button {white-space:normal;text-align:start}
-
+.helpHead .actions:first-child {
+  justify-content: space-between;
+}
+.helpHead h2 {
+  margin: 0;
+}
+.helpHead input {
+  width: 100%;
+}
+.helpTopic {
+  border-top: 1px solid var(--border);
+  padding: 10px 0;
+}
+.helpTopic summary {
+  padding-block: 10px;
+  color: var(--primary);
+  font-weight: bold;
+  cursor: pointer;
+}
+.helpTopic button {
+  white-space: normal;
+  text-align: start;
+}

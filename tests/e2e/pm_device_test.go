@@ -51,7 +51,14 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 		"mandate_source": "OWNER", "mandate_id": m.mandateID, "kind": "INSPECTION", "title": "Courtyard inspection",
 		"template_version_id": template["version_id"], "assignee_id": dataMap(t, pm("GET", "/me", nil), 200)["id"],
 	}), 201)
-	var visitScreen, blocked, issueScreen atomic.Bool
+	// This session is independent of the app's later OTP login.
+	writeGuide := func(revision int, lesson string) response {
+		return pm("PUT", "/guide-progress", map[string]any{
+			"version": 1, "revision": revision, "position": lesson, "status": "ACTIVE", "hints": true,
+		})
+	}
+	dataMap(t, writeGuide(0, "portfolio"), 200)
+	var visitScreen, blocked, issueScreen, movedGuide atomic.Bool
 	var prior, previousRegistration atomic.Pointer[string]
 	var signed, proof atomic.Bool
 	email := "pm" + ids.New().String()[24:] + "@browser.cross"
@@ -71,6 +78,12 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 				return
 			}
 			close(launched)
+			w.WriteHeader(204)
+		case "/advance-guide":
+			if !signed.Load() || !movedGuide.CompareAndSwap(false, true) || writeGuide(1, "work").status != 200 {
+				w.WriteHeader(409)
+				return
+			}
 			w.WriteHeader(204)
 		case "/pause-visit":
 			if !visitScreen.Load() || !blocked.CompareAndSwap(false, true) {
@@ -204,6 +217,10 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 	}
 	if err := <-complete; err != nil {
 		t.Fatal(err)
+	}
+	progress := dataMap(t, pm("GET", "/guide-progress?version=1", nil), 200)
+	if !movedGuide.Load() || progress["status"] != "DEFERRED" || progress["position"] != "work" || fmt.Sprint(progress["revision"]) != "3" {
+		t.Fatal("the concurrent guide update was lost or the device did not defer the reloaded lesson")
 	}
 	listing := dataMap(t, p.asUser(m.tok, "GET", "/api/v1/owner/listings/"+m.listingID.String(), nil, ""), 200)
 	if !proof.Load() || listing["status"] != "PAUSED" || listing["property_id"] != m.propertyID.String() {

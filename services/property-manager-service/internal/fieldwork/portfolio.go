@@ -161,8 +161,12 @@ func (m *Module) refresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var live struct {
-		Allowed bool   `json:"allowed"`
-		State   string `json:"state"`
+		Assignment        ids.ID    `json:"assignment_id"`
+		Expires           time.Time `json:"expires_at"`
+		PermissionVersion int64     `json:"permission_version"`
+		Reason            string    `json:"reason"`
+		Allowed           bool      `json:"allowed"`
+		State             string    `json:"state"`
 	}
 	if source == "OWNER" {
 		err = m.rt.CallOwner(ctx, md.ManagerAccountID, http.MethodGet, "/manager-authorizations/"+md.AssignmentID.String()+"?property_id="+md.PropertyID.String()+"&capability=property.view", "", nil, &live)
@@ -177,17 +181,35 @@ func (m *Module) refresh(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	// A source can attest the assignment state while denying this particular
-	// capability. Freshness never grants that capability.
-	verified := md.Live && (live.State == "ACTIVE" || live.State == "EXPIRING")
+	// A reply is evidence about only the named assignment and observed
+	// permission revision. Never promote an assignment solely from its state.
+	now := m.rt.Now()
+	verified := md.Live && live.Assignment == md.AssignmentID && live.Expires.After(now) &&
+		(live.State == "ACTIVE" || live.State == "EXPIRING")
+	table := "mandates"
+	if source == "OWNER" {
+		table = "owner_mandates"
+		// Owners can delegate a narrow service without property.view. A
+		// capability-only denial still attests the version, unlike a revoked,
+		// expired or otherwise inactive assignment.
+		attested := live.Allowed && live.Reason == "GRANTED" ||
+			!live.Allowed && live.Reason == "CAPABILITY_NOT_GRANTED" && !slices.Contains(md.Capabilities, "property.view")
+		verified = verified && md.PermissionVersion != nil && live.PermissionVersion == *md.PermissionVersion && attested
+	} else {
+		verified = verified && len(md.Capabilities) > 0 && live.Allowed
+	}
 	if verified {
-		table := map[string]string{"OWNER": "owner_mandates", "BUSINESS": "mandates"}[source]
-		if _, err = m.rt.Pool.Exec(ctx, `UPDATE `+table+` SET last_verified_at=now(),version=version+1,updated_at=updated_at WHERE id=$1`, id); err != nil {
+		tag, err := m.rt.Pool.Exec(ctx, `UPDATE `+table+` SET last_verified_at=now(),version=version+1,updated_at=updated_at WHERE id=$1 AND version=$2 AND (ends_at IS NULL OR ends_at>now())`, id, md.ProjectionVersion)
+		if err != nil {
 			domainkit.Fail(w, r, err)
 			return
 		}
+		if tag.RowsAffected() != 1 {
+			domainkit.Fail(w, r, apperrors.Conflict("MANDATE_STALE", "The assignment changed while checking authority. Reopen the property and check again."))
+			return
+		}
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"mandate_source": source, "mandate_id": id, "verified": verified, "capability_allowed": live.Allowed, "source_state": live.State, "verified_at": m.rt.Now()})
+	domainkit.Data(w, http.StatusOK, map[string]any{"mandate_source": source, "mandate_id": id, "verified": verified, "capability_allowed": verified && live.Allowed, "source_state": live.State, "verified_at": m.rt.Now()})
 }
 
 // ---- dashboard ----

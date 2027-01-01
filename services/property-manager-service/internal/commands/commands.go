@@ -244,6 +244,8 @@ var recordScopes = []recordScope{
 
 // Mandate is a resolved mandate projection the actor may act on.
 type Mandate struct {
+	// ProjectionVersion prevents a late source reply from refreshing a newer event.
+	ProjectionVersion int64
 	Source            string
 	ID                ids.ID
 	AssignmentID      ids.ID
@@ -288,16 +290,16 @@ func ResolveMandate(ctx context.Context, rt *domainkit.Runtime, q Querier, sourc
 		var status string
 		var starts time.Time
 		var pv int64
-		err = q.QueryRow(ctx, `SELECT owner_assignment_id,property_id,capabilities,manager_account_id,firm_id,permission_version,owner_status,starts_at,ends_at,greatest(updated_at,coalesce(last_verified_at,updated_at)) FROM owner_mandates WHERE id=$1`, id).
-			Scan(&md.AssignmentID, &md.PropertyID, &md.Capabilities, &md.ManagerAccountID, &md.FirmID, &pv, &status, &starts, &ends, &md.SyncedAt)
+		err = q.QueryRow(ctx, `SELECT owner_assignment_id,property_id,capabilities,manager_account_id,firm_id,permission_version,owner_status,starts_at,ends_at,greatest(updated_at,coalesce(last_verified_at,updated_at)),version FROM owner_mandates WHERE id=$1`, id).
+			Scan(&md.AssignmentID, &md.PropertyID, &md.Capabilities, &md.ManagerAccountID, &md.FirmID, &pv, &status, &starts, &ends, &md.SyncedAt, &md.ProjectionVersion)
 		md.PermissionVersion = &pv
 		md.Live = !now.Before(starts) && (status == "ACTIVE" || status == "EXPIRING") && ends != nil && now.Before(*ends)
 		md.NotLiveReason = "The owner mandate is " + strings.ToLower(status) + " or out of term."
 	case "BUSINESS":
 		var org ids.ID
 		var state, bstate string
-		err = q.QueryRow(ctx, `SELECT business_assignment_id,organisation_id,property_id,capabilities,manager_account_id,firm_id,state,business_state,ends_at,greatest(updated_at,coalesce(last_verified_at,updated_at)) FROM mandates WHERE id=$1`, id).
-			Scan(&md.AssignmentID, &org, &md.PropertyID, &md.Capabilities, &md.ManagerAccountID, &md.FirmID, &state, &bstate, &ends, &md.SyncedAt)
+		err = q.QueryRow(ctx, `SELECT business_assignment_id,organisation_id,property_id,capabilities,manager_account_id,firm_id,state,business_state,ends_at,greatest(updated_at,coalesce(last_verified_at,updated_at)),version FROM mandates WHERE id=$1`, id).
+			Scan(&md.AssignmentID, &org, &md.PropertyID, &md.Capabilities, &md.ManagerAccountID, &md.FirmID, &state, &bstate, &ends, &md.SyncedAt, &md.ProjectionVersion)
 		md.OrganisationID = &org
 		md.Live = state == "ACTIVE" && (bstate == "ACTIVE" || bstate == "EXPIRING") && (ends == nil || now.Before(*ends))
 		md.NotLiveReason = "The Business mandate is " + strings.ToLower(bstate) + " or out of term."

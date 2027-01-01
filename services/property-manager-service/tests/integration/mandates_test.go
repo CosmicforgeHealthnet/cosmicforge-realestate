@@ -51,12 +51,13 @@ func TestMandateAcceptanceLiveAuthorizationDelegatedActionAndRevocation(t *testi
 	mid := items[0].(map[string]any)["id"].(string)
 	business := "PROPOSED"
 	liveProperty := property
+	observed := assignment
 	k.Business.Reply = func(c domaintest.Call) (int, any) {
 		switch {
 		case strings.Contains(c.Path, "/partner-records/manager_assignment/"):
 			return 200, map[string]any{"domain": "manager_assignment", "record": map[string]any{"id": assignment, "property_id": liveProperty, "state": business, "ends_at": ends}, "attributes": map[string]any{"capabilities": []any{"maintenance:write"}}}
 		case strings.Contains(c.Path, "/manager-authorizations/"):
-			return 200, map[string]any{"allowed": business == "ACTIVE", "state": business, "expires_at": ends}
+			return 200, map[string]any{"assignment_id": observed, "allowed": business == "ACTIVE", "state": business, "expires_at": ends}
 		case strings.HasSuffix(c.Path, "/maintenance-requests"):
 			if business != "ACTIVE" {
 				return 403, nil
@@ -89,6 +90,11 @@ func TestMandateAcceptanceLiveAuthorizationDelegatedActionAndRevocation(t *testi
 	if r := k.Actor(mgr, "GET", "/mandates/"+mid+"/authorization?capability=maintenance:write", "", nil); r.Data()["allowed"] != true {
 		t.Fatalf("authorization %s", r.Raw)
 	}
+	observed = ids.New()
+	if r := k.Actor(mgr, "POST", "/portfolio/BUSINESS/"+mid+"/refresh", "wrong-business-assignment", nil); r.Status != 200 || r.Data()["verified"] != false || r.Data()["capability_allowed"] != false {
+		t.Fatal("Business refresh accepted a different assignment")
+	}
+	observed = assignment
 	for route, want := range map[string]int{"BUSINESS/" + mid: 200, "OWNER/" + mid: 404, "OTHER/" + mid: 400, "BUSINESS/bad-id": 400} {
 		r := k.Actor(mgr, "POST", "/portfolio/"+route+"/refresh", "refresh-check-"+route, nil)
 		if r.Status != want || want == 200 && r.Data()["verified"] != true {

@@ -76,6 +76,11 @@ class DeviceGateway extends Gateway {
   int attachments = 0;
   int mediaStarts = 0;
   int conflictReads = 0;
+  int guideConflicts = 0;
+  int verifiedRefreshes = 0;
+  bool mismatchNextRefresh = false;
+  int dashboardReads = 0;
+  bool? compact;
   DeviceGateway(this.seen);
   @override
   Future<Map<String, dynamic>> send(
@@ -102,11 +107,32 @@ class DeviceGateway extends Gateway {
         key: key,
       );
     } on GatewayError catch (e) {
+      if (ref == 'P270' && e.status == 409) guideConflicts++;
       if (ref == 'P039' && e.status == 503) {
         registrationUnavailable = true;
       }
       debugPrint('Device request failed $ref HTTP ${e.status}');
       rethrow;
+    }
+    if (ref == 'P143') {
+      expect(
+        body?['display_name'] == 'Nora Field Manager' &&
+            result['display_name'] == body?['display_name'],
+        isTrue,
+        reason: 'Name save did not match the edited setting',
+      );
+    }
+    if (ref == 'P288') {
+      dashboardReads++;
+      compact = result['density'] == 'COMPACT';
+    }
+    if (ref == 'P168' && result['verified'] == true) {
+      if (mismatchNextRefresh) {
+        mismatchNextRefresh = false;
+        // Corrupt one response at the transport boundary after the real request.
+        return {...result, 'mandate_source': 'BUSINESS'};
+      }
+      verifiedRefreshes++;
     }
     if (ref == 'mediaStart') mediaStarts++;
     if (ref == 'P235') conflictReads++;
@@ -289,6 +315,17 @@ void main() {
       await waitFor(find.text('Customise dashboard'));
       expect(find.text('Review sign-in details'), findsNothing);
       expect((await http.post(inbox.resolve('/home'))).statusCode, 200);
+      final initialReads = restored.dashboardReads;
+      expect(restored.compact, isFalse);
+      await tap('Customise dashboard');
+      await tap('Compact display');
+      await tap('Save dashboard');
+      for (var i = 0; i < 120 && restored.dashboardReads == initialReads; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(seen, contains('P289'));
+      expect(restored.compact, isTrue);
+      await tester.pumpAndSettle();
       await scroll('Task activity');
       await scroll('Created · 0');
       await tap('Created · 0');
@@ -319,7 +356,29 @@ void main() {
         );
         await waitFor(input);
         await Scrollable.ensureVisible(tester.element(input), alignment: 0.5);
-        await tester.enterText(input, value);
+        await tester.pumpAndSettle();
+        // A modal can detach the platform text input client. Deliver the edit
+        // to the focused field through Flutter's TextInputClient callback.
+        await tester.tap(input);
+        await tester.pumpAndSettle();
+        final editable = find.descendant(
+          of: input,
+          matching: find.byType(EditableText),
+        );
+        final state = tester.state<EditableTextState>(editable);
+        expect(state.widget.focusNode.hasFocus, isTrue);
+        state.updateEditingValue(
+          TextEditingValue(
+            text: value,
+            selection: TextSelection.collapsed(offset: value.length),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          state.widget.controller.text == value,
+          isTrue,
+          reason: 'The edit was not applied to $name',
+        );
         FocusManager.instance.primaryFocus?.unfocus();
         await tester.pumpAndSettle();
       }
@@ -423,11 +482,16 @@ void main() {
       await tap('NG-LA · NGN');
       await tap('Revise price');
       await fill('Fee in selected currency', '51000');
-      await commit('Preview revision', 'P174');
+      await tap('Preview revision');
+      await read('Confirm', 'P174');
       await waitFor(find.text('Save new price version'));
+      await fill('Fee in selected currency', '');
+      expect(find.text('Save new price version'), findsNothing);
       await fill('Fee in selected currency', '52000');
       expect(find.text('Save new price version'), findsNothing);
-      await commit('Preview revision', 'P174');
+      await tap('Preview revision');
+      await read('Confirm', 'P174');
+      await waitFor(find.text('Save new price version'));
       await commit('Save new price version', 'P177');
       await openPackage();
       await tap('NG-LA · NGN');
@@ -492,7 +556,17 @@ void main() {
       await waitFor(find.text('This device'));
       await read('Recent security events', 'P249');
       await read('Delivery preferences', 'P169');
-      await waitFor(find.text('Quiet hours for email'));
+      const quiet = 'Quiet hours for email';
+      await waitFor(find.text(quiet));
+      await tap(quiet);
+      await fill('From (24 hour HH:mm)', '21:15');
+      await fill('Until (24 hour HH:mm)', '07:45');
+      await commit('Save preferences', 'P170');
+      await scroll('Security & privacy');
+      await tap('Security & privacy');
+      await read('Delivery preferences', 'P169');
+      await waitFor(find.text('21:15'));
+      expect(find.text('07:45'), findsOneWidget);
       await read('Privacy requests', 'P180');
       await read('Consent', 'P054');
       const analytics = ' · Product analytics';
@@ -559,9 +633,39 @@ void main() {
       await tap('Verify code');
       await waitFor(find.text('Portfolio'));
       expect(find.text('Today, Nora'), findsNothing);
+      await waitFor(find.text('Explore your portfolio'));
+      expect(
+        (await http.post(inbox.resolve('/advance-guide'))).statusCode,
+        204,
+      );
+      await tap('Remind me later');
+      await waitFor(find.text('Prepare for a visit'));
+      expect(restored.guideConflicts, 1);
+      await tap('Remind me later');
+      for (
+        var i = 0;
+        i < 120 && find.text('Prepare for a visit').tryEvaluate();
+        i++
+      ) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(find.text('Prepare for a visit'), findsNothing);
       await read('Portfolio', 'P167');
       const property = String.fromEnvironment('TEST_PROPERTY');
-      await tap('Owner · ${property.substring(28)}');
+      final propertyLabel = 'Owner · ${property.substring(28)}';
+      await tap(propertyLabel);
+      await waitFor(find.text('Manage this property'));
+      restored.mismatchNextRefresh = true;
+      await tap('Refresh authority');
+      await waitFor(find.textContaining('Authority unconfirmed.'));
+      expect(restored.mismatchNextRefresh, isFalse);
+      expect(find.text('Manage this property'), findsNothing);
+      await read('Refresh authority', 'P168');
+      expect(restored.verifiedRefreshes, 1);
+      await waitFor(find.text(propertyLabel));
+      if (!find.text('Manage this property').tryEvaluate()) {
+        await tap(propertyLabel);
+      }
       await read('Manage this property', 'P057');
       await read('Listings', 'P126');
       await tap('Published');

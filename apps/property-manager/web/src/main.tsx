@@ -1843,18 +1843,27 @@ function Dashboard({
         </div>
         <span>Updated {date(a.generated_at)}</span>
       </div>
-      {alerts > 0 && (
-        <button className="warning" onClick={() => go("inbox?pending")}>
-          <TriangleAlert />
-          {alerts} awaiting confirmation <span>View progress →</span>
-        </button>
-      )}
-      {a.mandates.stale > 0 && (
-        <button className="warning" onClick={() => go("portfolio?STALE")}>
-          {a.mandates.stale}{" "}
-          {a.mandates.stale === 1 ? "mandate needs" : "mandates need"} an
-          authority refresh <ArrowRight />
-        </button>
+      {(alerts > 0 || a.mandates.stale > 0) && (
+        <div className="attention" role="group" aria-label="Needs attention">
+          {alerts > 0 && (
+            <button onClick={() => go("inbox?pending")}>
+              <TriangleAlert aria-hidden="true" />
+              <span>{alerts} awaiting confirmation</span>
+              <ArrowRight aria-hidden="true" />
+            </button>
+          )}
+          {a.mandates.stale > 0 && (
+            <button onClick={() => go("portfolio?STALE")}>
+              <RefreshCw aria-hidden="true" />
+              <span>
+                {a.mandates.stale}{" "}
+                {a.mandates.stale === 1 ? "mandate needs" : "mandates need"} an
+                authority refresh
+              </span>
+              <ArrowRight aria-hidden="true" />
+            </button>
+          )}
+        </div>
       )}
       {change && (
         <Preferences
@@ -1871,8 +1880,14 @@ function Dashboard({
       )}
       <div className="kpis">
         {metrics.map(([name, value, path, Icon]) => (
-          <button key={name} onClick={() => go(path)}>
-            <Icon />
+          <button
+            key={name}
+            onClick={() => go(path)}
+            className={
+              path === "work?overdue" && value > 0 ? "late" : undefined
+            }
+          >
+            <Icon aria-hidden="true" />
             <span>{name}</span>
             <strong>{value}</strong>
             <ChevronRight />

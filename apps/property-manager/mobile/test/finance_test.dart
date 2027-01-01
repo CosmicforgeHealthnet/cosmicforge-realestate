@@ -5,6 +5,47 @@ import 'package:property_manager/generated.dart';
 
 void main() {
   test(
+    'Payout confirmation requires matching immutable terms and a current readback',
+    () {
+      final terms = <String, dynamic>{
+        'id': 'request',
+        'version': 1,
+        'state': 'PENDING_APPROVAL',
+        'amount_minor': 12000,
+        'obligation_id': 'fee',
+        'line_id': 'allocation',
+        'beneficiary_id': 'wallet',
+        'currency': 'NGN',
+      };
+      bool check(Map<String, dynamic> change, {bool more = false}) =>
+          matchesPayout(
+            P165Result(terms),
+            P164Result({
+              'has_more': more,
+              'items': [
+                {...terms, ...change},
+              ],
+            }),
+            fee: 'fee',
+            beneficiary: 'wallet',
+            line: 'allocation',
+            amount: 12000,
+            currency: 'NGN',
+          );
+      expect(check({}), isTrue);
+      expect(check({'version': 2, 'state': 'APPROVED'}), isTrue);
+      expect(check({}, more: true), isFalse);
+      for (final field in terms.keys) {
+        expect(
+          check({field: terms[field] is int ? 0 : 'other'}),
+          isFalse,
+          reason: field,
+        );
+      }
+    },
+  );
+
+  test(
     'uncertain, mismatched and reversed payouts keep their original reference',
     () {
       String note(String state, [String? reason]) => payoutUpdate(

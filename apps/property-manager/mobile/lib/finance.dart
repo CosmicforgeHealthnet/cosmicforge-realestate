@@ -68,6 +68,42 @@ int? payoutAvailable(P072ResultObligationCollection line) {
       : null;
 }
 
+bool matchesPayout(
+  P165Result receipt,
+  P164Result page, {
+  required String fee,
+  required String line,
+  required String beneficiary,
+  required int amount,
+  required String currency,
+}) {
+  if (page.has_more ||
+      page.items.length != 1 ||
+      amount <= 0 ||
+      fee.isEmpty ||
+      line.isEmpty ||
+      beneficiary.isEmpty ||
+      currency.isEmpty) {
+    return false;
+  }
+  final entry = page.items.single;
+  return receipt.id.isNotEmpty &&
+      receipt.id == entry.id &&
+      receipt.version > 0 &&
+      entry.version >= receipt.version &&
+      (entry.version > receipt.version || entry.state == receipt.state) &&
+      receipt.obligation_id == fee &&
+      entry.obligation_id == fee &&
+      receipt.line_id == line &&
+      entry.line_id == line &&
+      receipt.beneficiary_id == beneficiary &&
+      entry.beneficiary_id == beneficiary &&
+      receipt.amount_minor == amount &&
+      entry.amount_minor == amount &&
+      receipt.currency == currency &&
+      entry.currency == currency;
+}
+
 class FinancePanel extends StatefulWidget {
   const FinancePanel(
     this.gateway,
@@ -475,16 +511,16 @@ class _FinanceState extends State<FinancePanel> {
                 return const SizedBox.shrink();
               }
               return Load(() => sdk.p162(query: P162Query(scope)), (w) {
-                final account = w.items
+                final destination = w.items
                     .where(
                       (x) =>
                           x.currency == f.currency &&
                           x.state == 'PAYOUT_READY' &&
                           x.payout_account_id != null,
                     )
-                    .firstOrNull
-                    ?.payout_account_id;
-                if (account == null) {
+                    .firstOrNull;
+                final account = destination?.payout_account_id;
+                if (destination == null || account == null) {
                   return const Text('A verified payout account is required.');
                 }
                 return Column(
@@ -494,7 +530,8 @@ class _FinanceState extends State<FinancePanel> {
                     ),
                     NativeDecision(
                       'Request ${minorAmount(available, f.currency)} to account ending ${suffix(account)}',
-                      (key) => request(f, account, available, key),
+                      (key) =>
+                          request(f, account, destination.id, available, key),
                       widget.reload,
                     ),
                   ],
@@ -514,6 +551,7 @@ class _FinanceState extends State<FinancePanel> {
   Future<void> request(
     P072ResultObligation fee,
     String account,
+    String beneficiary,
     int amount,
     String key,
   ) async {
@@ -526,7 +564,11 @@ class _FinanceState extends State<FinancePanel> {
     final read = await check(fee.id, intent());
     final live = P072ResultObligationCollection(read.collection.data);
     if (!mounted ||
+        read.id != fee.id ||
+        read.agreement_id != fee.agreement_id ||
+        read.agreement_version_id != fee.agreement_version_id ||
         read.state != 'SETTLED' ||
+        live.line_id == null ||
         read.currency != fee.currency ||
         live.line_id != fee.collection.line_id ||
         payoutAvailable(live) != amount) {
@@ -535,20 +577,39 @@ class _FinanceState extends State<FinancePanel> {
     final previous = await sdk.p164(
       query: P164Query({...scope, 'obligation_id': fee.id}),
     );
-    if (!mounted || previous.items.any((x) => x.obligation_id == fee.id)) {
-      throw const GatewayError(409, 'REVIEW_AGAIN');
+    if (!mounted || previous.has_more || previous.items.isNotEmpty) {
+      throw const GatewayError(409, 'PAYOUT_REVIEW');
     }
-    await sdk.p165(
-      key: stable,
-      body: P165Body({
-        ...scope,
-        'obligation_id': fee.id,
-        'expected_line_id': live.line_id,
-        'expected_amount_minor': amount,
-        'expected_currency': fee.currency,
-        'expected_payout_account_id': account,
-      }),
-    );
+    try {
+      final receipt = await sdk.p165(
+        key: stable,
+        body: P165Body({
+          ...scope,
+          'obligation_id': fee.id,
+          'expected_line_id': live.line_id,
+          'expected_amount_minor': amount,
+          'expected_currency': fee.currency,
+          'expected_payout_account_id': account,
+        }),
+      );
+      final history = await sdk.p164(
+        query: P164Query({...scope, 'obligation_id': fee.id}),
+      );
+      if (!matchesPayout(
+        receipt,
+        history,
+        fee: fee.id,
+        line: live.line_id!,
+        beneficiary: beneficiary,
+        amount: amount,
+        currency: fee.currency,
+      )) {
+        throw const GatewayError(409, 'PAYOUT_REVIEW');
+      }
+    } on GatewayError catch (e) {
+      if ([400, 403, 404, 422].contains(e.status)) rethrow;
+      throw const GatewayError(409, 'PAYOUT_REVIEW');
+    }
   }
 }
 

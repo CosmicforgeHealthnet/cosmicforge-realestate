@@ -235,7 +235,7 @@ class _PracticeState extends State<PracticePanel> {
                   ),
                 ),
                 if (p.state != 'RETIRED') ...[
-                  _RateEditor(sdk, p.id, widget.done),
+                  RateEditor(sdk, p.id, widget.done),
                   Load(
                     () => sdk.p171(query: P171Query(path)),
                     (books) => records(
@@ -279,7 +279,7 @@ class _PracticeState extends State<PracticePanel> {
                               ),
                             ),
                             if (b.state != 'RETIRED') ...[
-                              _RateEditor(sdk, p.id, widget.done, book: b),
+                              RateEditor(sdk, p.id, widget.done, book: b),
                               NativeDecision('Retire prices', (key) async {
                                 await sdk.p176(key: key, path: P176Path(ref));
                               }, widget.done),
@@ -414,37 +414,56 @@ class _ProfileEditorState extends State<_ProfileEditor> {
   );
 }
 
-class _RateEditor extends StatefulWidget {
-  const _RateEditor(this.sdk, this.package, this.done, {this.book});
+class RateEditor extends StatefulWidget {
+  const RateEditor(this.sdk, this.package, this.done, {this.book, super.key});
   final ManagerClient sdk;
   final P171ResultItemsItem? book;
   final String package;
   final VoidCallback done;
   @override
-  State<_RateEditor> createState() => _RateState();
+  State<RateEditor> createState() => _RateState();
 }
 
-class _RateState extends State<_RateEditor> {
+class _RateState extends State<RateEditor> {
   String method = 'FIXED_PER_UNIT', cycle = 'MONTHLY';
   late String currency = widget.book?.currency ?? 'NGN';
   final input = <String, String>{};
   int rev = 0;
   P174Result? quote;
   Json? viewed;
+  final controllers = <String, TextEditingController>{};
+
+  @override
+  void dispose() {
+    for (final controller in controllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
   void invalidate() {
-    rev++;
-    setState(() => quote = null);
+    setState(() {
+      rev++;
+      quote = null;
+      viewed = null;
+    });
   }
 
   Widget field(String key, String text) => TextFormField(
     key: ValueKey(key),
-    initialValue: input[key],
+    controller: controllers.putIfAbsent(key, () {
+      final controller = TextEditingController();
+      controller.addListener(() {
+        final value = controller.text.trim();
+        if (input[key] == value) return;
+        input[key] = value;
+        invalidate();
+      });
+      return controller;
+    }),
     decoration: InputDecoration(labelText: text),
-    onChanged: (v) {
-      input[key] = v.trim();
-      invalidate();
-    },
   );
+
   Json rule() {
     int fee(String k) => inputMinor(input[k] ?? '', currency);
     final n = int.tryParse(input['count'] ?? '') ?? 0;
@@ -484,6 +503,7 @@ class _RateState extends State<_RateEditor> {
   Widget build(BuildContext context) {
     final b = widget.book;
     final path = {'price_book_id': b?.id};
+    final reviewed = viewed;
     return ExpansionTile(
       title: Text(b == null ? 'New price book' : 'Revise price'),
       children: [
@@ -491,7 +511,10 @@ class _RateState extends State<_RateEditor> {
           field('region', 'Region code'),
           TextFormField(
             initialValue: currency,
-            onChanged: (v) => currency = v.trim().toUpperCase(),
+            onChanged: (v) {
+              currency = v.trim().toUpperCase();
+              invalidate();
+            },
             decoration: const InputDecoration(labelText: 'Currency'),
           ),
         ],
@@ -570,7 +593,7 @@ class _RateState extends State<_RateEditor> {
           b == null ? widget.done : () {},
           key: ValueKey(rev),
         ),
-        if (quote != null) ...[
+        if (quote != null && reviewed != null) ...[
           for (final problem in quote!.problems ?? []) Text(problem.message),
           for (final p in quote!.points ?? [])
             ListTile(
@@ -581,13 +604,22 @@ class _RateState extends State<_RateEditor> {
             const Text(
               'Replaces the current draft. Taxes and add-ons are not carried forward.',
             ),
-            NativeDecision('Save new price version', (key) async {
-              await widget.sdk.p177(
-                key: key,
-                path: P177Path(path),
-                body: P177Body(viewed!),
-              );
-            }, widget.done),
+            NativeDecision(
+              'Save new price version',
+              (key) async {
+                if (reviewed != viewed ||
+                    jsonEncode(reviewed['rule']) != jsonEncode(rule())) {
+                  throw const GatewayError(409, 'PREVIEW_REQUIRED');
+                }
+                await widget.sdk.p177(
+                  key: key,
+                  path: P177Path(path),
+                  body: P177Body(reviewed),
+                );
+              },
+              widget.done,
+              key: ValueKey('save.$rev'),
+            ),
           ],
         ],
       ],

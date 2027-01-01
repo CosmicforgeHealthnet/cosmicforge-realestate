@@ -74,9 +74,45 @@ func TestFieldworkInspectionPortfolioDashboardAndOffline(t *testing.T) {
 	if r := task(admin, "t-stale", "INSPECTION", map[string]any{"assignee_id": ada, "template_version_id": version}); r.Status != 409 || errCode(r) != "MANDATE_STALE" {
 		t.Fatalf("stale mandate: %d %s", r.Status, r.Raw)
 	}
+	route := "/portfolio/OWNER/" + mandate + "/refresh"
+	// The test double attests the same fields as the Owner service.
+	decision := map[string]any{"allowed": true, "reason": "GRANTED", "assignment_id": assignment, "permission_version": 1, "state": "ACTIVE", "expires_at": ends}
+	k.Owner.Reply = func(c domaintest.Call) (int, any) { return 200, decision }
+	for _, bad := range []struct {
+		field string
+		value any
+	}{
+		{"assignment_id", ids.New()}, {"expires_at", time.Now().Add(-time.Hour)}, {"permission_version", 2}, {"state", "REVOKED"}, {"reason", "ASSIGNMENT_NOT_LIVE"}, {"allowed", false},
+	} {
+		before := decision[bad.field]
+		decision[bad.field] = bad.value
+		r := k.Actor(admin, "POST", route, "bad-"+bad.field, nil)
+		decision[bad.field] = before
+		if r.Status != 200 || r.Data()["verified"] != false || r.Data()["capability_allowed"] != false {
+			t.Fatalf("trusted %s mismatch", bad.field)
+		}
+	}
+	// A revocation arriving between resolution and write must win.
+	k.Owner.Reply = func(c domaintest.Call) (int, any) {
+		if _, e := k.RT.Pool.Exec(context.Background(), `UPDATE owner_mandates SET owner_status='REVOKED',version=version+1 WHERE id=$1`, mandate); e != nil {
+			t.Error(e)
+		}
+		return 200, decision
+	}
+	if r := k.Actor(admin, "POST", route, "late-reply", nil); r.Status != 409 || errCode(r) != "MANDATE_STALE" {
+		t.Fatalf("late authorisation %d", r.Status)
+	}
+	if fresh := k.scalar(`SELECT last_verified_at IS NOT NULL FROM owner_mandates WHERE id=$1`, mandate); fresh != false {
+		t.Fatal("failed refresh changed verification time")
+	}
+	if _, e := k.RT.Pool.Exec(context.Background(), `UPDATE owner_mandates SET owner_status='ACTIVE',version=version+1,updated_at=now()-interval '3 days' WHERE id=$1`, mandate); e != nil {
+		t.Fatal(e)
+	}
+	k.Owner.Reply = func(c domaintest.Call) (int, any) { return 200, decision }
 	if r := k.Actor(admin, "POST", "/portfolio/OWNER/"+mandate+"/refresh", "rf-1", nil); r.Status != 200 || r.Data()["verified"] != true {
 		t.Fatalf("refresh %d %s", r.Status, r.Raw)
 	}
+	k.Owner.Reply = src.reply
 	if r := task(admin, "t-nover", "INSPECTION", map[string]any{"assignee_id": ada}); r.Status != 400 {
 		t.Fatalf("inspection needs a checklist version: %d", r.Status)
 	}

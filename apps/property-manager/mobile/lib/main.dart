@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -493,11 +494,59 @@ class Workspace extends StatefulWidget {
   State<Workspace> createState() => _WorkspaceState();
 }
 
+bool matchesRefresh(P167ResultItemsItem item, P168Result reply) =>
+    reply.verified &&
+    reply.mandate_id == item.mandate_id &&
+    reply.mandate_source == item.mandate_source &&
+    ['ACTIVE', 'EXPIRING'].contains(reply.source_state);
+
 class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
   late final FieldQueue visits = FieldQueue(widget.g, widget.me.id);
   String? firm;
   int tab = 0;
   int portfolioPage = 0;
+  final _unconfirmed = <String>{};
+  final _checking = <String>{};
+  String _assignment(P167ResultItemsItem x) =>
+      '${x.mandate_source}/${x.mandate_id}';
+  bool _available(P167ResultItemsItem x) =>
+      x.freshness == 'FRESH' &&
+      !_unconfirmed.contains(_assignment(x)) &&
+      !_checking.contains(_assignment(x));
+  Future<void> _refreshAssignment(P167ResultItemsItem x) async {
+    final id = _assignment(x);
+    if (_checking.contains(id)) return;
+    setState(() => _checking.add(id));
+    var confirmed = false;
+    try {
+      final r = await widget.g.sdk.p168(
+        key: intent(),
+        path: P168Path({
+          'mandate_source': x.mandate_source,
+          'mandate_id': x.mandate_id,
+        }),
+      );
+      confirmed = matchesRefresh(x, r);
+    } catch (_) {
+      // A transport failure provides no proof of current authority.
+    }
+    if (!mounted) return;
+    setState(() {
+      _checking.remove(id);
+      if (confirmed) {
+        _unconfirmed.remove(id);
+        epoch++;
+      } else {
+        _unconfirmed.add(id);
+      }
+    });
+    if (confirmed) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Authority confirmed')));
+    }
+  }
+
   DateTime? visitStart;
   final visitPages = <String>[];
   DateTime get firstDay => DateUtils.dateOnly(visitStart ?? DateTime.now());
@@ -1149,12 +1198,13 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                             ),
                             for (final x in p.items)
                               Card(
+                                key: ValueKey(_assignment(x)),
                                 child: ExpansionTile(
                                   title: Text(
                                     '${title(x.mandate_source)} · ${x.property_id.substring(28)}',
                                   ),
                                   subtitle: Text(
-                                    '${title(x.source_state)} · ${title(x.freshness)}',
+                                    '${title(x.source_state)} · ${_unconfirmed.contains(_assignment(x)) ? 'Unconfirmed' : title(x.freshness)}',
                                   ),
                                   children: [
                                     ListTile(
@@ -1163,11 +1213,11 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                         'Last check ${when(x.last_synced_at)}\n${x.open_tasks} open tasks',
                                       ),
                                     ),
-                                    if (x.freshness == 'FRESH')
+                                    if (_available(x))
                                       for (final c
                                           in x.capabilities ?? <String>[])
                                         ListTile(title: Text(title(c))),
-                                    if (x.freshness == 'FRESH' &&
+                                    if (_available(x) &&
                                         (x.capabilities?.contains(
                                               'professionals.appoint',
                                             ) ??
@@ -1177,7 +1227,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                         x,
                                         widget.me.display_name,
                                       ),
-                                    if (x.freshness == 'FRESH' &&
+                                    if (_available(x) &&
                                         x.firm_id == firm &&
                                         (firm != null ||
                                             widget.me.account_type != 'STAFF'))
@@ -1189,14 +1239,14 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                         reload,
                                         key: ValueKey('plan.${x.mandate_id}'),
                                       ),
-                                    if (x.freshness == 'FRESH')
+                                    if (_available(x))
                                       PropertyWork(
                                         g,
                                         widget.me.id,
                                         x,
                                         key: ValueKey(x.mandate_id),
                                       ),
-                                    if (x.freshness == 'FRESH')
+                                    if (_available(x))
                                       CustodyPanel(
                                         g,
                                         x,
@@ -1204,7 +1254,7 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                         reload,
                                         key: ValueKey('safety.${x.mandate_id}'),
                                       ),
-                                    if (x.freshness == 'FRESH' &&
+                                    if (_available(x) &&
                                         (scope == null ||
                                             scope.can('report.submit')))
                                       ConversationPanel(
@@ -1213,45 +1263,24 @@ class _WorkspaceState extends State<Workspace> with WidgetsBindingObserver {
                                         reload,
                                         key: ValueKey('meet.${x.mandate_id}'),
                                       ),
+                                    if (_unconfirmed.contains(_assignment(x)))
+                                      Semantics(
+                                        liveRegion: true,
+                                        child: const Text(
+                                          'Authority unconfirmed. Actions are hidden. Check your connection and refresh, or contact the owner.',
+                                        ),
+                                      ),
                                     if (x.freshness != 'NOT_LIVE')
                                       TextButton(
-                                        onPressed: () async {
-                                          try {
-                                            final r = await sdk.p168(
-                                              key: intent(),
-                                              path: P168Path({
-                                                'mandate_source':
-                                                    x.mandate_source,
-                                                'mandate_id': x.mandate_id,
-                                              }),
-                                            );
-                                            if (mounted) {
-                                              ScaffoldMessenger.of(
-                                                context,
-                                              ).showSnackBar(
-                                                SnackBar(
-                                                  content: Text(
-                                                    r.verified
-                                                        ? 'Source verified'
-                                                        : 'Authority not confirmed',
-                                                  ),
-                                                ),
-                                              );
-                                              reload();
-                                            }
-                                          } catch (e) {
-                                            if (mounted) {
-                                              ScaffoldMessenger.of(
-                                                context,
-                                              ).showSnackBar(
-                                                SnackBar(
-                                                  content: Text(describe(e)),
-                                                ),
-                                              );
-                                            }
-                                          }
-                                        },
-                                        child: const Text('Refresh authority'),
+                                        onPressed:
+                                            _checking.contains(_assignment(x))
+                                            ? null
+                                            : () => _refreshAssignment(x),
+                                        child: Text(
+                                          _checking.contains(_assignment(x))
+                                              ? 'Checking authority…'
+                                              : 'Refresh authority',
+                                        ),
                                       ),
                                   ],
                                 ),

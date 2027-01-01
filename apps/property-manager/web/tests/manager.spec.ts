@@ -20,6 +20,7 @@ let prefs = {
 let volume = 0;
 let hotel = false;
 let rentOnly = false;
+let authorityReply = "OWNER";
 let server: Server;
 const user = randomUUID(),
   task = randomUUID(),
@@ -177,6 +178,8 @@ const fee = {
 };
 const destination = randomUUID(),
   keys: string[] = [];
+const beneficiaryID = randomUUID(),
+  payoutID = randomUUID();
 let payoutBody: Record<string, unknown> = {};
 let commands = 0;
 const receipt = {
@@ -517,13 +520,17 @@ test.beforeAll(async () => {
           {
             state: "PAYOUT_READY",
             currency: "NGN",
+            id: beneficiaryID,
             payout_account_id: destination,
           },
         ],
       });
     if (path === "payouts") {
       const payout = {
-        id: randomUUID(),
+        id: payoutID,
+        version: 1,
+        line_id: fee.collection.line_id,
+        beneficiary_id: beneficiaryID,
         obligation_id: fee.id,
         amount_minor: 65000,
         currency: "NGN",
@@ -1392,6 +1399,19 @@ test.beforeAll(async () => {
     }
     if (path === "guide-progress" && req.method === "PUT") {
       guide = { ...JSON.parse(body), revision: ++check };
+    }
+    if (
+      path === "portfolio/OWNER/" + mandate + "/refresh" &&
+      req.method === "POST"
+    ) {
+      return send({
+        mandate_source: authorityReply,
+        mandate_id: mandate,
+        verified: true,
+        capability_allowed: true,
+        source_state: "ACTIVE",
+        verified_at: now,
+      });
     }
     if (volume && path === "portfolio") {
       const params = new URL(req.url!, "http://local").searchParams,
@@ -2719,7 +2739,19 @@ test("rent-only scope can read the source without access to commands", async ({
       panel.getByRole("button", { name: /move|charge|waive/i }),
     ).toHaveCount(0);
     expect(commands).toBe(before);
+    authorityReply = "BUSINESS";
+    await button("Refresh authority").click();
+    await expect(
+      page.getByText(/We couldn’t confirm your authority/),
+    ).toBeVisible();
+    await expect(button("Rent")).toHaveCount(0);
+    await expect(panel).toHaveCount(0);
+    authorityReply = "OWNER";
+    await button("Refresh authority").click();
+    await expect(button("Rent")).toBeVisible();
+    expect(commands).toBe(before);
   } finally {
+    authorityReply = "OWNER";
     rentOnly = false;
     guide = saved;
   }

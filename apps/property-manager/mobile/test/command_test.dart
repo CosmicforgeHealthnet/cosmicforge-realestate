@@ -519,6 +519,30 @@ void main() {
     'property_id': 'apt',
   });
   const id = '01900000-0000-7000-a000-000000000001';
+  test(
+    'Authority refresh must name the same active appointment and source',
+    () {
+      const reply = {
+        'mandate_source': 'OWNER',
+        'mandate_id': 'abc',
+        'verified': true,
+        'source_state': 'ACTIVE',
+      };
+      expect(matchesRefresh(x, const P168Result(reply)), isTrue);
+      expect(
+        matchesRefresh(x, P168Result({...reply, 'source_state': 'EXPIRING'})),
+        isTrue,
+      );
+      for (final wrong in [
+        {'mandate_id': 'another'},
+        {'mandate_source': 'BUSINESS'},
+        {'verified': false},
+        {'source_state': 'REVOKED'},
+      ]) {
+        expect(matchesRefresh(x, P168Result({...reply, ...wrong})), isFalse);
+      }
+    },
+  );
   const act = 'MAINTENANCE_CREATE';
   const receipt = {
     'id': id,
