@@ -11,7 +11,7 @@ import {Managers} from "./managers";
 import {Transfers} from "./transfers";
 import {Sales} from "./sales";
 import { Agreements } from "./agreements";
-import { Users, HandCoins, PackageSearch, HardHat, BookOpenCheck, FileSignature, FileUser, CalendarCheck, MessageSquareText, Settings, ArrowLeftRight, LogOut, LayoutDashboard, Building2, ClipboardList, CircleHelp, KeyRound, BriefcaseBusiness, Wrench, CalendarDays, FileChartColumn } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Users, HandCoins, PackageSearch, HardHat, BookOpenCheck, FileSignature, FileUser, CalendarCheck, MessageSquareText, Settings, ArrowLeftRight, LogOut, LayoutDashboard, Building2, ClipboardList, CircleHelp, KeyRound, BriefcaseBusiness, Wrench, CalendarDays, FileChartColumn } from "lucide-react";
 import { ApiProblem, bindAccount, call } from "@/lib/browser-api";
 import type { Workspace } from "@/lib/contracts";
 import { AccountEntry } from "./account-entry";
@@ -50,6 +50,7 @@ export function Ownesto() {
 function Application() {
   const queryClient = useQueryClient();
   const [account, setAccount] = useState<Account>();
+  const [compact,collapse]=useState(false);
   const [workspace, setWorkspace] = useState<Workspace>();
   const [settings, setSettings] = useState(false);
   const [section, setSection] = useState<Section>("home");
@@ -192,6 +193,7 @@ function Application() {
       {skip}
       <header className="workspace-bar split">
         <Brand />
+        {workspace&&compact&&<strong className="rail-context">{workspace.name}</strong>}
         <nav className="cluster" aria-label="Account">
           {workspace && <ToolDirectory key={account.id+":"+workspace.id} scope={account.id+":"+workspace.id}
             personal={workspace.kind==="INDIVIDUAL"} representative={workspace.kind==="BUSINESS" && workspace.role==="REPRESENTATIVE"}
@@ -206,33 +208,36 @@ function Application() {
           <Button variant="ghost" onClick={logout}><LogOut size={17} aria-hidden /> <span className="account-label">Sign out</span></Button>
         </nav>
       </header>
-      <div className={workspace ? "workspace-grid" : ""}>
+      <div className={workspace ? "workspace-grid"+(compact?" compact":"") : ""}>
         {workspace && <nav className="workspace-nav" aria-label="Workspace">
+          <Button className="rail-toggle" variant="ghost" aria-expanded={!compact} aria-label={compact?"Expand navigation":"Collapse navigation"} title={compact?"Expand navigation":"Collapse navigation"} onClick={()=>collapse(!compact)}>
+            {compact?<PanelLeftOpen size={18}/>:<><PanelLeftClose size={18}/>Collapse navigation</>}
+          </Button>
           <p className="caption muted">{workspace.kind === "INDIVIDUAL" ? "Personal workspace" : "Company workspace"}</p>
           <strong>{workspace.name}</strong>
-          <Button aria-current={!settings && section === "home" ? "page" : undefined} variant="ghost" onClick={() => navigate("home")}><LayoutDashboard size={18} aria-hidden /> Overview</Button>
-          <Button data-guide="portfolio" aria-current={!settings && section === "portfolio" ? "page" : undefined} variant="ghost" onClick={() => navigate("portfolio")}><Building2 size={18} aria-hidden /> Portfolio</Button>
-          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "listings" ? "page" : undefined} variant="ghost" onClick={() => navigate("listings")}><ClipboardList size={18} aria-hidden /> Listings</Button>}
-          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "inquiries" ? "page" : undefined} variant="ghost" onClick={() => navigate("inquiries")}><MessageSquareText size={18} aria-hidden /> Enquiries</Button>}
-          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "viewings" ? "page" : undefined} variant="ghost" onClick={() => navigate("viewings")}><CalendarCheck size={18} aria-hidden /> Viewings</Button>}
-          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "applications" ? "page" : undefined} variant="ghost" onClick={() => navigate("applications")}><FileUser size={18} aria-hidden /> Applications</Button>}
-          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "agreements" ? "page" : undefined} variant="ghost" onClick={() => navigate("agreements")}><FileSignature size={18} aria-hidden /> Agreements</Button>}
-          {workspace.kind === "INDIVIDUAL" && workspace.role==="OWNER" && <Button aria-current={!settings && section === "sales" ? "page" : undefined} variant="ghost" onClick={() => navigate("sales")}><HandCoins size={18} aria-hidden /> Sales</Button>}
-          {workspace.kind === "INDIVIDUAL" && workspace.role==="OWNER" && <Button aria-current={!settings && section === "transfers" ? "page" : undefined} variant="ghost" onClick={() => navigate("transfers")}><FileSignature size={18} aria-hidden /> Ownership transfers</Button>}
-          {workspace.kind === "INDIVIDUAL" && workspace.role==="OWNER" && <Button aria-current={!settings && section === "managers" ? "page" : undefined} variant="ghost" onClick={() => navigate("managers")}><Users size={18} aria-hidden /> Property managers</Button>}
-          {workspace.kind === "INDIVIDUAL" && workspace.role==="OWNER" && <Button aria-current={!settings && section === "disputes" ? "page" : undefined} variant="ghost" onClick={() => navigate("disputes")}><FileUser size={18} aria-hidden /> Disputes</Button>}
-          {workspace.kind === "INDIVIDUAL" && workspace.role==="OWNER" && <Button aria-current={!settings && section === "rights" ? "page" : undefined} variant="ghost" onClick={() => navigate("rights")}><Users size={18} aria-hidden /> Co-ownership and consent</Button>}
-          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "tenancies" ? "page" : undefined} variant="ghost" onClick={() => navigate("tenancies")}><KeyRound size={18} aria-hidden /> Tenancies</Button>}
-          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "maintenance" ? "page" : undefined} variant="ghost" onClick={() => navigate("maintenance")}><Wrench size={18} aria-hidden /> Maintenance</Button>}
-          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "stays" ? "page" : undefined} variant="ghost" onClick={() => navigate("stays")}><CalendarDays size={18} aria-hidden /> Short lets</Button>}
-          {workspace.kind === "BUSINESS" && <Button aria-current={!settings && section === "authority" ? "page" : undefined} variant="ghost" onClick={()=>navigate("authority")}><FileSignature size={18} aria-hidden /> My authority</Button>}
-          <Button aria-current={!settings && section === "supply" ? "page" : undefined} variant="ghost" onClick={()=>navigate("supply")}><PackageSearch size={18} aria-hidden /> Orders and suppliers</Button>
-          <Button aria-current={!settings && section === "projects" ? "page" : undefined} variant="ghost" onClick={()=>navigate("projects")}><HardHat size={18} aria-hidden /> Construction projects</Button>
-          <Button aria-current={!settings && section === "passports" ? "page" : undefined} variant="ghost" onClick={()=>navigate("passports")}><BookOpenCheck size={18} aria-hidden /> Property passports</Button>
-          <Button aria-current={!settings && section === "inbox" ? "page" : undefined} variant="ghost" onClick={()=>navigate("inbox")}><MessageSquareText size={18} aria-hidden /> Customer inbox</Button>
-          <Button aria-current={!settings && section === "professionals" ? "page" : undefined} variant="ghost" onClick={() => navigate("professionals")}><BriefcaseBusiness size={18} aria-hidden /> Professionals</Button>
-          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "reports" ? "page" : undefined} variant="ghost" onClick={() => navigate("reports")}><FileChartColumn size={18} aria-hidden /> Reports</Button>}
-          <Button aria-current={!settings && section === "help" ? "page" : undefined} variant="ghost" onClick={() => navigate("help")}><CircleHelp size={18} aria-hidden /> Help</Button>
+          <Button aria-current={!settings && section === "home" ? "page" : undefined} variant="ghost" onClick={() => navigate("home")} title="Overview"><LayoutDashboard size={18} aria-hidden /><span>Overview</span></Button>
+          <Button data-guide="portfolio" aria-current={!settings && section === "portfolio" ? "page" : undefined} variant="ghost" onClick={() => navigate("portfolio")} title="Portfolio"><Building2 size={18} aria-hidden /><span>Portfolio</span></Button>
+          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "listings" ? "page" : undefined} variant="ghost" onClick={() => navigate("listings")} title="Listings"><ClipboardList size={18} aria-hidden /><span>Listings</span></Button>}
+          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "inquiries" ? "page" : undefined} variant="ghost" onClick={() => navigate("inquiries")} title="Enquiries"><MessageSquareText size={18} aria-hidden /><span>Enquiries</span></Button>}
+          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "viewings" ? "page" : undefined} variant="ghost" onClick={() => navigate("viewings")} title="Viewings"><CalendarCheck size={18} aria-hidden /><span>Viewings</span></Button>}
+          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "applications" ? "page" : undefined} variant="ghost" onClick={() => navigate("applications")} title="Applications"><FileUser size={18} aria-hidden /><span>Applications</span></Button>}
+          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "agreements" ? "page" : undefined} variant="ghost" onClick={() => navigate("agreements")} title="Agreements"><FileSignature size={18} aria-hidden /><span>Agreements</span></Button>}
+          {workspace.kind === "INDIVIDUAL" && workspace.role==="OWNER" && <Button aria-current={!settings && section === "sales" ? "page" : undefined} variant="ghost" onClick={() => navigate("sales")} title="Sales"><HandCoins size={18} aria-hidden /><span>Sales</span></Button>}
+          {workspace.kind === "INDIVIDUAL" && workspace.role==="OWNER" && <Button aria-current={!settings && section === "transfers" ? "page" : undefined} variant="ghost" onClick={() => navigate("transfers")} title="Ownership transfers"><FileSignature size={18} aria-hidden /><span>Ownership transfers</span></Button>}
+          {workspace.kind === "INDIVIDUAL" && workspace.role==="OWNER" && <Button aria-current={!settings && section === "managers" ? "page" : undefined} variant="ghost" onClick={() => navigate("managers")} title="Property managers"><Users size={18} aria-hidden /><span>Property managers</span></Button>}
+          {workspace.kind === "INDIVIDUAL" && workspace.role==="OWNER" && <Button aria-current={!settings && section === "disputes" ? "page" : undefined} variant="ghost" onClick={() => navigate("disputes")} title="Disputes"><FileUser size={18} aria-hidden /><span>Disputes</span></Button>}
+          {workspace.kind === "INDIVIDUAL" && workspace.role==="OWNER" && <Button aria-current={!settings && section === "rights" ? "page" : undefined} variant="ghost" onClick={() => navigate("rights")} title="Co-ownership and consent"><Users size={18} aria-hidden /><span>Co-ownership and consent</span></Button>}
+          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "tenancies" ? "page" : undefined} variant="ghost" onClick={() => navigate("tenancies")} title="Tenancies"><KeyRound size={18} aria-hidden /><span>Tenancies</span></Button>}
+          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "maintenance" ? "page" : undefined} variant="ghost" onClick={() => navigate("maintenance")} title="Maintenance"><Wrench size={18} aria-hidden /><span>Maintenance</span></Button>}
+          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "stays" ? "page" : undefined} variant="ghost" onClick={() => navigate("stays")} title="Short lets"><CalendarDays size={18} aria-hidden /><span>Short lets</span></Button>}
+          {workspace.kind === "BUSINESS" && <Button aria-current={!settings && section === "authority" ? "page" : undefined} variant="ghost" onClick={()=>navigate("authority")} title="My authority"><FileSignature size={18} aria-hidden /><span>My authority</span></Button>}
+          <Button aria-current={!settings && section === "supply" ? "page" : undefined} variant="ghost" onClick={()=>navigate("supply")} title="Orders and suppliers"><PackageSearch size={18} aria-hidden /><span>Orders and suppliers</span></Button>
+          <Button aria-current={!settings && section === "projects" ? "page" : undefined} variant="ghost" onClick={()=>navigate("projects")} title="Construction projects"><HardHat size={18} aria-hidden /><span>Construction projects</span></Button>
+          <Button aria-current={!settings && section === "passports" ? "page" : undefined} variant="ghost" onClick={()=>navigate("passports")} title="Property passports"><BookOpenCheck size={18} aria-hidden /><span>Property passports</span></Button>
+          <Button aria-current={!settings && section === "inbox" ? "page" : undefined} variant="ghost" onClick={()=>navigate("inbox")} title="Customer inbox"><MessageSquareText size={18} aria-hidden /><span>Customer inbox</span></Button>
+          <Button aria-current={!settings && section === "professionals" ? "page" : undefined} variant="ghost" onClick={() => navigate("professionals")} title="Professionals"><BriefcaseBusiness size={18} aria-hidden /><span>Professionals</span></Button>
+          {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "reports" ? "page" : undefined} variant="ghost" onClick={() => navigate("reports")} title="Reports"><FileChartColumn size={18} aria-hidden /><span>Reports</span></Button>}
+          <Button aria-current={!settings && section === "help" ? "page" : undefined} variant="ghost" onClick={() => navigate("help")} title="Help"><CircleHelp size={18} aria-hidden /><span>Help</span></Button>
         </nav>}
         <main className="workspace-content stack" id="main">
           <h1>{settings ? "Settings" : !workspace ? "Your workspaces" : {

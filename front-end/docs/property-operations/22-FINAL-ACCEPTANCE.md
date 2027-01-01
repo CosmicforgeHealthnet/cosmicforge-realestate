@@ -150,3 +150,5 @@ Management oversight remains INTERNAL_BLOCKER_REMAINS. 5,017 declarations classi
 Customer records add ten web and Flutter mappings. Nine added signed browser results. Staging d80887ed passed all four Ownesto frontend CI jobs in [run 53116763052](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/53116763052). Internal acceptance remains open.
 
 Registered membership preflight and the construction passport file operation bring both clients to 643 mapped operations. Gateway evidence is separate. Neither fixture coverage nor operation mapping certifies device parity.
+
+Sixteen property reads mapped to both clients. Ten new signed browser reads. Previous customer release [5b1551fb frontend CI](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/53118821882) passed web, contract, Android and iOS checks. Internal acceptance remains open.

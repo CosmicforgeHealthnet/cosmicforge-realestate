@@ -507,6 +507,14 @@ try {
     assert.equal(passport.property_id,source.source_property_id);
     assert.equal(passport.audience,"OWNER");
     assert.equal(passport.sections.ownership_verified,true);
+    const authority=(await throughGateway("Registered property records","registered-records")).data;
+    assert.ok(authority.items.some(item=>item.state==="VERIFIED"));
+    for(const kind of ["Property events","Land parcels","Property assets","Units","Utility accounts","Meter readings","Utility bills","Observations","Preventive work"]){
+      const records=(await throughGateway(kind,"registered-records")).data;
+      assert.ok(Array.isArray(records.items));
+      if(kind==="Property events")assert.ok(records.items.length>0);
+    }
+    await throughGateway("Back to passport","passport-read");
     for(const tab of ["Report offers","Shared access","Risk cases","Legal reviews"]){
       assert.deepEqual((await throughGateway(tab,"passport-read")).data.items,[]);
     }

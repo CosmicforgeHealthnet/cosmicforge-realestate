@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cosmicforge_property_operations/src/registered_records.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cosmicforge_property_operations/src/passports.dart';
 import 'package:cosmicforge_property_operations/src/session_controller.dart';
@@ -90,7 +91,57 @@ class _Fake extends SessionController {
   }
 }
 
+class _Read extends _Fake {
+  _Read(super.api);
+  @override
+  Future<T?> scopedRequest<T>(
+    Workspace workspace,
+    Future<T> Function(Session) action, {
+    bool write = false,
+  }) async {
+    expect(write, isFalse);
+    return RegisteredPage([
+          {
+            'id': record,
+            'claim_type': 'SOLE_OWNER',
+            'current': true,
+            'status': 'VERIFIED',
+          },
+        ], null)
+        as T;
+  }
+}
+
 void main() {
+  testWidgets(
+    'Registered property review preserves the workspace and returns to the passport',
+    (tester) async {
+      final api = Gateway('http://127.0.0.1:38093');
+      final controller = _Read(api);
+      addTearDown(api.close);
+      addTearDown(controller.dispose);
+      var closed = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: RegisteredRecords(
+              api: api,
+              scope: scope,
+              session: controller,
+              close: () => closed = true,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Primary · SOLE_OWNER'), findsOneWidget);
+      expect(find.textContaining(mapped), findsOneWidget);
+      await tester.tap(find.text('Back to passport'));
+      await tester.pumpAndSettle();
+      expect(closed, true);
+    },
+  );
+
   for (final dark in [false, true]) {
     testWidgets(
       'Passport review needs evidence and deliberate consent in ${dark ? "dark" : "light"} mode',

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'models.dart';
+import 'gateway.dart';
+import 'stock_browser.dart';
 import 'session_controller.dart';
 
 class WorkspacePicker extends StatelessWidget {
@@ -115,7 +117,9 @@ class WorkspacePicker extends StatelessWidget {
 }
 
 class WorkspacePanel extends StatelessWidget {
+  final Gateway? api;
   const WorkspacePanel({
+    this.api,
     super.key,
     required this.session,
     required this.theme,
@@ -131,7 +135,9 @@ class WorkspacePanel extends StatelessWidget {
     final palette = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final business = w.kind == WorkspaceKind.business;
-    if (session.area == Area.properties) return PropertyPanel(session: session);
+    if (session.area == Area.properties) {
+      return PropertyPanel(session: session, api: api);
+    }
     return ListView(
       key: ValueKey(session.area),
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
@@ -356,7 +362,8 @@ class _BusinessInventory extends StatelessWidget {
 }
 
 class PropertyPanel extends StatelessWidget {
-  const PropertyPanel({super.key, required this.session});
+  final Gateway? api;
+  const PropertyPanel({super.key, required this.session, this.api});
   final SessionController session;
   @override
   Widget build(BuildContext context) {
@@ -398,6 +405,13 @@ class PropertyPanel extends StatelessWidget {
               Text(record.verification!),
               if (session.supportsInventory)
                 _BusinessInventory(session: session),
+              if (api != null)
+                StockBrowser(
+                  key: ObjectKey(record),
+                  api: api!,
+                  session: session,
+                  property: record,
+                ),
             ],
           ],
           const SizedBox(height: 20),

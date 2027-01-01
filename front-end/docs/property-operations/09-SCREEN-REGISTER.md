@@ -165,3 +165,5 @@ Personal → Property managers → Choose property → Manager reports, with evi
 Customer inbox → Customer records opens one property's access passes, deal documents, financing status and remedies. A pass has its own lifecycle and history. Sharing requires a reviewed deal reference and scanned file. Withdrawal is a separate confirmation.
 
 Property passports → Records → Construction now shows handed-over units, warranties and papers. Opening a document rechecks the current passport. The web client presents an expiring access link and Flutter checks content before saving. Manager appointment and report screens support in-context guides.
+
+Business Portfolio → Property details offers summary, hierarchy, unit, room, room type and facility views. Search by name or code and filter by state or branch. Personal Property passports → Registered property records includes authority history, property events, parcels, units, assets, utility accounts, meter readings, bills, observations and preventive schedules. Native property details now exposes the existing verified registration action.

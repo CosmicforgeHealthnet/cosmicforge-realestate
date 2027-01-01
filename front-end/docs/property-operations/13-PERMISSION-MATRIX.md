@@ -109,3 +109,5 @@ J11 uses manager.assign for the affected properties. The effective role grants c
 Report and invoice reads require manager.assign read access. The report comment service checks the same read capability. Rating, complaints and fee changes require manager.assign action authority. The property-manager service verifies the relationship. Checkout additionally requires authority over the invoice and an eligible beneficiary.
 
 Customer records require the holder or business pms:read on the selected property and pms:write to make changes. Media validates the holder's verified origin uploader and organisation after the property and deal checks.
+
+Personal records verify the selected canonical mapping and original property identity. The source checks property.view or the specific ownership, assets or utilities read policy. Company inventory honours structure, property and descendant permissions, with no parent name lookups outside the visible page.

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'evidence_review.dart';
+import 'registered_records.dart';
 import 'gateway.dart';
 import 'models.dart';
 import 'session_controller.dart';
@@ -50,6 +51,7 @@ class _PassportsState extends State<Passports> {
   final fields = <String, TextEditingController>{};
   String audience = 'OWNER', service = 'marketplace', use = 'RENT';
   DateTime? expiry;
+  bool browsing = false;
   bool busy = false, consent = false, proof = false;
   final attached =
       <
@@ -800,6 +802,17 @@ class _PassportsState extends State<Passports> {
             .toList() ??
         [];
     final place = selected;
+    if (browsing && place != null) {
+      return RegisteredRecords(
+        api: api,
+        scope: scope,
+        session: session,
+        close: () {
+          setState(() => browsing = false);
+          read(place, tab);
+        },
+      );
+    }
     return RefreshIndicator(
       onRefresh: () async {
         if (busy || command != null || report != null) return;
@@ -901,6 +914,14 @@ class _PassportsState extends State<Passports> {
                       ],
                     ),
                     action('Refresh passport', () => read(place, tab)),
+                    if (widget.workspace.kind == WorkspaceKind.individual &&
+                        scope.can(PassportTab.records))
+                      OutlinedButton(
+                        onPressed: busy
+                            ? null
+                            : () => setState(() => browsing = true),
+                        child: const Text('Registered property records'),
+                      ),
                     if (data != null && !busy) ...[
                       if (tab == PassportTab.records)
                         ...records(data!)

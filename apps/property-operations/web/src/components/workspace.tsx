@@ -5,6 +5,7 @@ import { Building2, ChevronRight, House, Plus, Mail } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { call } from "@/lib/browser-api";
 import type { WorkspaceSource, Workspace, Property } from "@/lib/contracts";
+import {CompanyStock} from "./company-stock";
 import { CompanyReview } from "./company-review";
 import { Button, Field, Problem } from "./ui";
 
@@ -142,11 +143,12 @@ export function Portfolio({ accountId, workspace }: { accountId: string; workspa
       {selection ? <>
         {detail.isPending && <p role="status">Loading property…</p>}
         <Problem value={detail.error} />
-        {detail.data && <dl className="stack">
+        {detail.data && <dl className="property-meta">
           <div><dt className="caption muted">Property identifier</dt><dd><code>{detail.data.id}</code></dd></div>
           <div><dt className="caption muted">Record status</dt><dd>{propertyState(detail.data.state)}</dd></div>
           <div><dt className="caption muted">Record revision</dt><dd>{detail.data.version}</dd></div>
         </dl>}
+        {detail.data&&!detail.isError&&workspace.kind==="BUSINESS"&&<CompanyStock key={detail.data.id} workspaceId={workspace.id} propertyId={detail.data.id}/>}
       </> : <>
         {query.isPending && <p role="status">Loading properties…</p>}
         <Problem value={query.error} />

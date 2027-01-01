@@ -503,6 +503,25 @@ class _RegisterState extends State<PropertyRegisterPanel> {
                   onPressed: () => history(),
                   child: const Text('Property history'),
                 ),
+                if (editable && widget.session.current?.role == 'OWNER')
+                  ExpansionTile(
+                    title: const Text(
+                      'Use this property for professional services',
+                    ),
+                    children: [
+                      const Text(
+                        'Register this property in your personal workspace after ownership review. Ownesto checks your authority before linking the record.',
+                      ),
+                      OutlinedButton(
+                        onPressed: busy ? null : register,
+                        child: const Text('Register verified property'),
+                      ),
+                      if (registered case final place?)
+                        SelectableText(
+                          '${place.title} · Workspace reference ${place.id}',
+                        ),
+                    ],
+                  ),
                 if (editable)
                   TextButton(
                     onPressed: () => show(_View.archive),

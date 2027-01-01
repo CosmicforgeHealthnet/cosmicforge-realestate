@@ -306,6 +306,27 @@ export const fixture=createServer(async (req, res) => {
       assert.equal(auth, `Bearer scope-${selected}`);
       return output(200, { items: [{ id: selected === companyA ? propertyA : propertyB, state: "DRAFT", version: 1 }] });
     }
+    if(path===root+"/properties/"+propertyA){
+      assert.equal(auth,"Bearer scope-"+companyA);
+      return output(200,{id:propertyA,state:"DRAFT",version:1});
+    }
+    const graphPath=root+"/business/inventory-nodes/"+propertyA+"/";
+    const placePath=root+"/business/properties/"+propertyA;
+    if(path.startsWith(graphPath)||path===placePath||path.startsWith(placePath+"/")&&!path.includes("/passport")){
+      assert.equal(auth,"Bearer scope-"+companyA);
+      const q=url.searchParams.get("q");
+      res.setHeader("X-Canonical-Property-Id",q==="wrong scope"?propertyB:propertyA);
+      const place={id:uuid(981),kind:"PROPERTY",name:"Marina Tower",version:1,state:"ACTIVE"};
+      if(path===placePath)return output(200,place);
+      if(path===graphPath+"summary")return output(200,{root_id:place.id,visible_count:65,counts_by_kind:{PROPERTY:1,UNIT:64},active_counts_by_kind:{PROPERTY:1,UNIT:60},counts_by_state:{ACTIVE:61,DRAFT:4}});
+      const offset=Number(url.searchParams.get("offset")),limit=Number(url.searchParams.get("limit"));
+      assert.equal(limit,50);
+      if(path===graphPath+"hierarchy")return output(200,{root_id:place.id,limit,offset,items:[place,...Array.from({length:64},(_,i)=>({id:uuid(6500+i),kind:"UNIT",name:"Suite "+(i+1),version:1,state:i<60?"ACTIVE":"DRAFT",parent_id:place.id}))].slice(offset,offset+limit)});
+      const kind={units:"UNIT",rooms:"ROOM","room-types":"ROOM_TYPE",facilities:"FACILITY"}[path.split("/").at(-1)];
+      assert.ok(kind);
+      const matches=[{id:uuid(6500),kind,property_id:place.id,name:"West "+kind,version:1,branch_id:uuid(6240),state:"ACTIVE"}].filter(v=>(!q||v.name.includes(q))&&(!url.searchParams.has("state")||url.searchParams.get("state")===v.state));
+      return output(200,{items:matches.slice(offset,offset+limit),limit,offset});
+    }
     if(path==="/api/v1/owner/account/status"){
       assert.equal(auth,"Bearer fixture-owner-token");
       return output(200,{account_id:uuid(811),status:"ACTIVE",identity_verification_status:"PENDING",
@@ -767,6 +788,30 @@ export const fixture=createServer(async (req, res) => {
     if(path===mailbox+"/construction-files/"+uuid(856)){
      assert.equal(auth,"Bearer scope-"+home);
      return output(200,{method:"GET",url:"https://media.example.test/plan.pdf",expires_at:"2035-09-10T09:30:00Z"});
+    }
+    const registered=root+"/personal/properties/"+uuid(813);
+    if((path===registered||path.startsWith(registered+"/"))&&!path.includes("/passport")){
+      assert.equal(auth,"Bearer scope-"+home);
+      res.setHeader("X-Canonical-Property-ID",uuid(813));
+      const row={id:uuid(785),property_id:uuid(811),status:"ACTIVE"},time="2026-03-05T13:30:00Z";
+      if(path===registered)return output(200,{id:row.property_id});
+      if(path.endsWith("/ownership"))return output(200,{property_id:row.property_id,primary:{id:row.id,status:"VERIFIED",claim_type:"SOLE_OWNER",verified_at:time},previous_records:[]});
+      const key=path.split("/").at(-1),q=url.searchParams;
+      const more=key==="history"&&!q.has("cursor");
+      const samples={
+        history:{event_type:"REGISTERED",summary:more?"Ownership reviewed":"Building registered",occurred_at:time},
+        parcels:{parcel_ref:"Block 12",area_sqm:730,zoning:"Housing"},
+        assets:{asset_type:"PUMP",name:"West pump",warranty_until:"2028-09-10",...(q.get("include_retired")?{property_id:uuid(899)}:{})},
+        units:{label:"Suite 4",floor_number:0,unit_type:"APARTMENT"},
+        utilities:{provider_name:"Estate Power",utility_type:"POWER",meter_type:"PREPAID",responsibility:"TENANT"},
+        "meter-readings":{utility_account_id:row.id,unit:"kWh",value:14,reading_type:"ACTUAL",read_at:time},
+        "utility-bills":{utility_account_id:row.id,amount_minor:580000,currency:"NGN",period_start:"2026-04-01",period_end:"2026-04-30"},
+        observations:{kind:"HAZARD",category:"WATER",summary:"Check valve",created_at:time},
+        "preventive-schedules":{title:"Clean tank",priority:"HIGH",next_due_on:"2027-02-01",interval_days:60}
+      };
+      assert.ok(samples[key]);
+      res.writeHead(200,{"Content-Type":"application/json"});
+      return res.end(JSON.stringify({data:[{...row,...samples[key]}],page:{has_more:more,next_cursor:more?"page2":null}}));
     }
     const pass=root+"/personal/properties/"+uuid(813)+"/passport";
     if(path===root+"/personal/properties/"+uuid(814)+"/passport"){

@@ -2472,3 +2472,64 @@ test("customer records bind passes, documents and remedies to one property",asyn
  await expect(page.getByRole("alert").filter({hasText:"The service couldn’t confirm the request."})).toBeVisible();
  await expect(page.getByText("Acacia Court")).toHaveCount(0);
 });
+
+test("company inventory verifies the root, counts and filtered child records",async({page},run)=>{
+ await enter(page);await confirm(page);
+ const button=(name:string)=>page.getByRole("button",{name,exact:true});
+ await page.getByRole("button",{name:/^Iroko Estates Company/}).click();
+ await page.getByRole("navigation",{name:"Workspace"}).getByRole("button",{name:"Portfolio"}).click();
+ await page.getByRole("button",{name:/Open property/}).click();
+ await button("Inventory summary").click();
+ await expect(page.getByText("65 visible records")).toBeVisible();
+ await expect(page.getByRole("row",{name:/unit 60 64/})).toBeVisible();
+ await capture(page,run.project.name+"-inventory-summary");
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
+ if(run.project.name==="desktop-chromium"){
+   await button("Collapse navigation").click();
+   await expect(page.getByRole("navigation",{name:"Workspace"}).getByRole("button",{name:"Portfolio"})).toHaveAttribute("aria-current","page");
+   await expect(page.locator("header")).toContainText("Iroko Estates");
+   await button("Expand navigation").click();
+ }else await expect(button("Collapse navigation")).toBeHidden();
+ await button("Hierarchy").click();
+ await expect(page.getByText("Suite 49",{exact:true})).toBeVisible();
+ await button("Next results").click();
+ await expect(page.getByText("Suite 64",{exact:true})).toBeVisible();
+ await expect(button("Next results")).toBeDisabled();
+ for(const [tab,kind] of [["Units","UNIT"],["Rooms","ROOM"],["Room types","ROOM_TYPE"],["Facilities","FACILITY"]]){
+   await button(tab).click();
+   await expect(page.getByText("West "+kind,{exact:true})).toBeVisible();
+ }
+ await page.getByLabel("Name or code").fill("East");
+ await button("Apply filters").click();
+ await expect(page.getByText("No visible matches on this page.")).toBeVisible();
+ await page.getByLabel("Name or code").fill("wrong scope");
+ await button("Apply filters").click();
+ await expect(page.locator("main [role=alert]")).toBeVisible();
+ await expect(page.getByText("West FACILITY")).toHaveCount(0);
+ await button("Clear filters").click();
+ await expect(page.getByText("West FACILITY")).toBeVisible();
+});
+
+test("registered personal records preserve property, history and meter scope",async({page},run)=>{
+ const button=(name:string)=>page.getByRole("button",{name,exact:true});
+ await enter(page);await confirm(page);
+ await page.getByRole("button",{name:/^Personal Personal/}).click();
+ await button("Property passports").click();
+ await button("Passport for Acacia Court").click();
+ await button("Registered property records").click();
+ await expect(page.getByText("Primary · SOLE_OWNER")).toBeVisible();
+ for(const [section,value] of [["Property events","Ownership reviewed"],["Older events","Building registered"],["Newer events","Ownership reviewed"],["Land parcels","Block 12"],["Units","Suite 4"],["Observations","Check valve"],["Preventive work","Clean tank"],["Utility accounts","Estate Power"],["Readings for Estate Power","14 kWh"],["Utility accounts","Estate Power"],["Bills for Estate Power","2026-04-01 – 2026-04-30"]]){
+  await button(section).click();
+  await expect(page.getByText(value,{exact:true})).toBeVisible();
+ }
+ await expect(page.getByText(/NGN.*5,800.00/)).toBeVisible();
+ await capture(page,run.project.name+"-registered-bill");
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
+ await button("Property assets").click();
+ await expect(page.getByText("West pump")).toBeVisible();
+ await page.getByLabel("Include retired assets").check();
+ await expect(page.locator("main [role=alert]")).toBeVisible();
+ await expect(page.getByText("West pump")).toHaveCount(0);
+ await button("Back to passport").click();
+ await expect(page.getByText("Ownership evidence verified")).toBeVisible();
+});

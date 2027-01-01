@@ -75,3 +75,5 @@ The personal All tools directory includes Co-ownership and consent on both platf
 Disputes is in the personal navigation and All tools directory. Search terms include safety, case, evidence and fraud.
 
 Property managers appears in the personal navigation and All tools directory. Search by mandate responsibilities, spending or oversight.
+
+The desktop workspace sidebar supports a compact icon rail. Workspace name remains visible in the header when collapsed. Small screens keep the horizontal workspace navigation. Short pages begin at the top of the main region independently of navigation height.

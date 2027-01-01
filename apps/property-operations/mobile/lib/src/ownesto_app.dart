@@ -730,6 +730,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                               )
                             : current != null
                             ? WorkspacePanel(
+                                api: widget.gateway,
                                 key: ValueKey(_session.scope),
                                 session: _session,
                                 theme: _appearance,

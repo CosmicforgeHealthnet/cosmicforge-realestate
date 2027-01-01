@@ -14,6 +14,8 @@ import 'models.dart';
 
 part 'dashboard_data.dart';
 part 'business_analytics.dart';
+part 'stock_gateway.dart';
+part 'register_gateway.dart';
 part 'listing_market_gateway.dart';
 part 'listing_media.dart';
 part 'property_gateway.dart';
@@ -311,7 +313,17 @@ abstract class GatewayTransport {
         throw Problem.contract;
       }
       if (status == 204) return {};
-      if (paginated) return _object(response.data);
+      if (paginated) {
+        if (canonicalProperty != null) {
+          final values = response.headers['x-canonical-property-id'];
+          if (values == null ||
+              values.length != 1 ||
+              values.single != canonicalProperty) {
+            throw Problem.contract;
+          }
+        }
+        return _object(response.data);
+      }
       final data = _object(_object(response.data)['data']);
       if (canonicalProperty != null) {
         final values = response.headers['x-canonical-property-id'];

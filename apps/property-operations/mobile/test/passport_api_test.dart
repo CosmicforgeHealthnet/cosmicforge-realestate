@@ -45,6 +45,107 @@ InboxRow view() => {
 
 void main() {
   test(
+    'Personal register binds every row and rejects missing scope and foreign records',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final client = Gateway('http://127.0.0.1:${server.port}');
+      addTearDown(() async {
+        client.close();
+        await server.close(force: true);
+      });
+      var invalid = '';
+      server.listen((req) async {
+        expect(req.method, 'GET');
+        expect(req.headers.value('Authorization'), 'Bearer test-scoped');
+        final path = '/api/v1/property-operations/personal/properties/$mapped';
+        final root = req.uri.path == path;
+        final output = req.response;
+        output.headers.contentType = ContentType.json;
+        if (root || invalid != 'header') {
+          output.headers.add('X-Canonical-Property-ID', mapped);
+        }
+        if (root) {
+          output.write(
+            jsonEncode({
+              'data': {'id': source},
+            }),
+          );
+        } else {
+          final section = RegisterSection.values.firstWhere(
+            (v) => v.path == req.uri.pathSegments.last,
+          );
+          expect(req.uri.path, '$path/${section.path}');
+          final ref = invalid == 'property' ? record : source;
+          final row = {
+            'id': record,
+            'property_id': ref,
+            section.nameKey: 'Record',
+            section.statusKey: 'ACTIVE',
+            'amount_minor': 10500,
+            'period_end': '2027-01-02',
+            'currency': 'NGN',
+            'value': 2.5,
+            'utility_account_id': record,
+          };
+          if (section == RegisterSection.ownership) {
+            output.write(
+              jsonEncode({
+                'data': {
+                  'property_id': ref,
+                  'primary': row,
+                  'previous_records': [],
+                },
+              }),
+            );
+          } else {
+            if (section == RegisterSection.history) {
+              expect(req.uri.queryParameters['limit'], '20');
+            }
+            if (section == RegisterSection.bills ||
+                section == RegisterSection.readings) {
+              expect(req.uri.queryParameters['utility_account_id'], record);
+            }
+            output.write(
+              jsonEncode({
+                'data': [row],
+                'page': {'has_more': false},
+              }),
+            );
+          }
+        }
+        await output.close();
+      });
+      for (final section in RegisterSection.values) {
+        Future<RegisteredPage> read() => client.registerRows(
+          session,
+          scope,
+          section,
+          account:
+              section == RegisterSection.bills ||
+                  section == RegisterSection.readings
+              ? record
+              : null,
+        );
+        invalid = '';
+        expect((await read()).items.single['id'], record);
+        for (final reason in ['header', 'property']) {
+          invalid = reason;
+          await expectLater(read(), throwsA(Problem.contract));
+        }
+      }
+      await expectLater(
+        client.registerRows(
+          session,
+          scope,
+          RegisterSection.units,
+          account: source,
+        ),
+        throwsA(Problem.invalid),
+      );
+    },
+  );
+
+  test(
     'Construction paper checks current passport and keeps workspace credentials out of object storage',
     () async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

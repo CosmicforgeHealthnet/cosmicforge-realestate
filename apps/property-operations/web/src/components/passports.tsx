@@ -8,6 +8,7 @@ import {call,ApiProblem} from "@/lib/browser-api";
 import type {Workspace} from "@/lib/contracts";
 import type {ConstructionHistory,Entry,PassportData,PassportPage,PassportPlace} from "@/lib/passport-data";
 import type {Delivered} from "@/lib/delivered-reports";
+import {RegisteredRecords} from "./registered-records";
 import {AgreementFile} from "./agreements";
 import {ContactStepUp} from "./account-security";
 import {Button,Field,Problem} from "./ui";
@@ -47,10 +48,12 @@ export function Passports({workspace:w}:{workspace:Workspace}){
  </section>;
 }
 function Reader({place,target,back}:{place:PassportPlace;target:Target;back:()=>void}){
+ const [records,browse]=useState(false);
  const [tab,go]=useState<Tab>(place.property?"overview":"legal-reviews");
  const [task,edit]=useState<Task>(),[entry,open]=useState<Entry>(),[note,tell]=useState("");
- const q=useQuery({queryKey:["passport",target,tab],gcTime:0,refetchOnWindowFocus:false,
+ const q=useQuery({queryKey:["passport",target,tab],enabled:!records,gcTime:0,refetchOnWindowFocus:false,
   queryFn:({signal})=>call<PassportData>("passport-read",{...target,tab},signal)});
+ if(records)return <RegisteredRecords name={label(place)} target={target} back={()=>browse(false)}/>;
  if(task)return <Command target={target} task={task} title={label(place)} close={saved=>{
   edit(undefined);tell(saved?"Change recorded. Review the refreshed record.":"");if(saved)void q.refetch();
  }}/>;
@@ -76,6 +79,7 @@ function Reader({place,target,back}:{place:PassportPlace;target:Target;back:()=>
    <div><h2>{label(place)}</h2><p className="caption muted">Workspace reference · {target.propertyId}</p></div>
    <div className="cluster">{(Object.keys(tabs) as Tab[]).filter(t=>t==="legal-reviews"||t==="cases"?place.content:place.property)
     .map(t=><Button key={t} aria-pressed={t===tab} variant={t===tab?"primary":"ghost"} onClick={()=>{go(t);tell("");}}>{tabs[t]}</Button>)}</div>
+   {place.property&&place.origin==="OWNER"&&<div><Button variant="secondary" onClick={()=>browse(true)}>Registered property records</Button></div>}
    {note&&<p role="status">{note}</p>}
    <Problem value={q.error}/>
    {q.isFetching&&<p role="status">Checking current access…</p>}

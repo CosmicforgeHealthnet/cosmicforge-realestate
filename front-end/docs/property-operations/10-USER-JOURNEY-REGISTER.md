@@ -140,3 +140,5 @@ J11 / J17. Review a submitted manager report, respond, publish feedback and file
 J08 and J23 follow-up on both clients covers pass issue, return and end, document share and withdrawal, financing visibility and answering a remedy. Settlement and any payment require their own authorised workflow.
 
 J05 preflight and switch response must agree on role, workspace kind and membership version. J11 and J26 track a requested appointment and a reviewed report separately. J16 includes an authorised construction file read from a completed project.
+
+J05 and J06 recheck the selected canonical property before reading the matching source records. Utility accounts open account-specific readings or bills. Property events use server cursors. Inventory summary and hierarchy have separate sources. Company inventory remains fixture-only for these screens.
