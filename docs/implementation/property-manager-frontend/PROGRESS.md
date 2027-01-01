@@ -190,3 +190,7 @@ Resumed at ff01d371, fast-forwarded the isolated checkout to 2ae375c612b017cff48
 After 702c71f6, pm-native17 passed with a separate signed session changing the task before reconnect. Signed observations reached 236 web, 76 Android and 70 iOS pending Owner rerun. Two focused custody tests passed on PostgreSQL. Recheck the Owner activity selector and firm role changes next. No production delivery.
 
 pm-live-scope2 passed after targeting the activity control by name. Web now has 239 distinct successful operation observations. Generated domain service check covered 2,386 routes and 138 event schemas. Next checks cover role reassignment and an Owner-approved key transfer to an inspector. Review CI on the pushed SHA. All 30 scenarios remain open at full cross-client scope.
+
+97dc49c3f47e5dabe4ab46950fd92c8f1335a28f verified on origin/staging. pm-live-company brings web to 243 distinct signed operations. Test staff key approval via a separate Owner session next, then Android live permission and key receipt, compromise and return.
+
+pm-staff-key2 and pm-key-return passed. Web signed observations now 245. Android 76 and iOS 70. Continue with native Owner permissions and custody, land and commercial contract details. Staging 97dc49c3 contract, security, architecture and image checks passed. Its Property Manager run 53112663469 was pending at the time of this check.

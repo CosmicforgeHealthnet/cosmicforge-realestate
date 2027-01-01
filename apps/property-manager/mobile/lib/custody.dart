@@ -1,5 +1,16 @@
 part of 'main.dart';
 
+bool currentCustodianCandidate(
+  P095ResultItemsItem member,
+  String user,
+  DateTime now,
+) =>
+    member.account_id != user &&
+    member.state == 'ACTIVE' &&
+    !DateTime.parse(member.effective_from).isAfter(now) &&
+    (member.effective_to == null ||
+        DateTime.parse(member.effective_to!).isAfter(now));
+
 class CustodyPanel extends StatefulWidget {
   const CustodyPanel(this.g, this.x, this.user, this.reload, {super.key});
   final Gateway g;
@@ -109,9 +120,11 @@ class _CustodyState extends State<CustodyPanel> {
                             (team) => records(
                               team.items
                                   .where(
-                                    (a) =>
-                                        a.account_id != widget.user &&
-                                        a.state == 'ACTIVE',
+                                    (a) => currentCustodianCandidate(
+                                      a,
+                                      widget.user,
+                                      DateTime.now(),
+                                    ),
                                   )
                                   .map(
                                     (a) => NativeDecision(
@@ -375,14 +388,7 @@ class _KeyApproval extends StatelessWidget {
                   ),
                   records(
                     team.items
-                        .where(
-                          (a) =>
-                              a.account_id != user &&
-                              a.state == 'ACTIVE' &&
-                              !DateTime.parse(a.effective_from).isAfter(now) &&
-                              (a.effective_to == null ||
-                                  DateTime.parse(a.effective_to!).isAfter(now)),
-                        )
+                        .where((a) => currentCustodianCandidate(a, user, now))
                         .map((a) {
                           final to = a.account_id, name = a.display_name;
                           final latest = history.items

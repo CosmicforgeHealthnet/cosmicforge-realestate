@@ -143,6 +143,74 @@ try {
   await click(lead, "Portfolio");
   await row(lead).click();
   await action(lead, "P168", "Refresh authority");
+  step = "key receipt";
+  await click(lead, "Key custody");
+  const expand = async (p, name) =>
+    p.locator("summary").filter({ hasText: name }).click();
+  await expand(lead, "Record key received");
+  const keyName = "Balcony access card";
+  const label = lead.getByLabel("Key label");
+  await label.fill(keyName);
+  await label
+    .locator("xpath=ancestor::form")
+    .getByRole("combobox")
+    .selectOption("ACCESS_CARD");
+  await action(lead, "P121", "Record receipt", true);
+  const recipient = async (note) => {
+    await click(lead, "Key custody");
+    await expand(lead, "Transfer custody");
+    await expand(lead, staff);
+    await lead
+      .getByLabel("Details", { exact: true })
+      .filter({ visible: true })
+      .fill(note);
+  };
+  const draft = "Hand over the card during the morning shift";
+  await recipient(draft);
+  await action(lead, "P019", "Ask for transfer approval", true);
+  await lead.getByText(draft, { exact: true }).click();
+  await btn(lead, "Withdraw request")
+    .locator("xpath=ancestor::form")
+    .getByLabel("Reason")
+    .fill("The visit has moved to the evening");
+  await action(lead, "P021", "Withdraw request", true);
+  await lead.getByText("Withdrawn", { exact: true }).first().waitFor();
+  const handover = "Hand over the card for the evening inspection";
+  await recipient(handover);
+  await action(lead, "P019", "Ask for transfer approval", true);
+  await lead.getByText(handover, { exact: true }).click();
+  await btn(lead, "Check decision").waitFor();
+  step = "separate owner decision";
+  const outcome = await fetch(delivery + "/approve-key", {
+    method: "POST",
+    headers: { "X-Staff-Test": "owner" },
+  });
+  expect(outcome.status).toBe(204);
+  await action(lead, "P020", "Check decision");
+  await lead.getByRole("heading", { name: "Approved terms" }).waitFor();
+  await action(lead, "P059", "Submit approved action", true);
+  await lead.getByText(/Owner approval recorded/).waitFor();
+  await click(lead, "Portfolio");
+  await row(lead).click();
+  await recipient("Card handed over at the reception desk");
+  await action(lead, "P124", "Confirm physical transfer", true);
+  await click(lead, "Key custody");
+  await lead.getByText(keyName, { exact: true }).waitFor();
+  await expect(btn(lead, "Record return")).toHaveCount(0);
+  await row(inspector).click();
+  await click(inspector, "Key custody");
+  await inspector.getByText(keyName, { exact: true }).waitFor();
+  await expand(inspector, "Return to owner");
+  await inspector
+    .getByLabel("Details", { exact: true })
+    .filter({ visible: true })
+    .fill("Card delivered to owner after site access");
+  await action(inspector, "P123", "Record return", true);
+  await click(inspector, "Key custody");
+  await inspector.getByText("Returned", { exact: true }).waitFor();
+  await click(lead, "Refresh");
+  await click(lead, "Key custody");
+  await lead.getByText("Returned", { exact: true }).waitFor();
   await lead.getByLabel("Task title").fill(title);
   await lead.getByLabel("Visit type").selectOption("INSPECTION");
   await lead

@@ -120,6 +120,10 @@ try {
   stage = "team";
   await click(rep, "Team");
   await click(rep, "Company");
+  await rep.getByLabel("Trading name").fill("Field House Lagos");
+  await saved(rep, "P092", () => click(rep, "Save trading name"));
+  await click(rep, "Company");
+  await expect(rep.getByLabel("Trading name")).toHaveValue("Field House Lagos");
   await rep.getByText("Add a branch", { exact: true }).click();
   await rep.getByLabel("Branch name").fill("Lekki");
   await rep.getByLabel("Region code").fill("NG-LA");
@@ -137,6 +141,31 @@ try {
     .getByLabel(/Code sent to/)
     .fill(await delivered("representative", previous));
   await saved(rep, "P041", () => click(rep, "Verify security code"));
+  await click(rep, "Roles");
+  await rep.getByText("Create a role", { exact: true }).click();
+  await rep.getByLabel("Role name").fill("Site reviewer");
+  await rep.getByLabel("Short code").fill("SITE_REVIEWER");
+  await rep.getByLabel("Perform inspections").check();
+  await saved(rep, "P099", () => confirm(rep, "Create role"));
+  await click(rep, "Roles");
+  const reviewer = rep.locator("summary").filter({ hasText: "Site reviewer" });
+  await reviewer.click();
+  await expect(reviewer.locator("..").getByRole("listitem")).toHaveText([
+    "Perform inspections",
+  ]);
+  await click(rep, "Invitations");
+  const withdrawn = PM_STAFF.replace("staff-", "reserve-");
+  await rep.getByLabel("Work email").fill(withdrawn);
+  await rep
+    .locator('select[name="role"]:visible')
+    .selectOption({ label: "Site reviewer" });
+  await saved(rep, "P103", () => confirm(rep, "Send staff invitation"));
+  await click(rep, "Invitations");
+  const history = rep.locator("article").filter({ hasText: withdrawn });
+  await saved(rep, "P104", () => confirm(rep, "Withdraw invitation"));
+  await click(rep, "Invitations");
+  await expect(history).toContainText(/revoked/i);
+  await expect(history.getByRole("button")).toHaveCount(0);
   await rep.getByLabel("Work email").fill(PM_STAFF);
   await rep
     .locator('select[name="role"]:visible')
@@ -172,7 +201,15 @@ try {
   await saved(rep, "P256", () => click(rep, "Schedule shift"));
   await rep.getByText("Ivy Banks · Regular", { exact: true }).waitFor();
   await click(rep, "Members");
-  await rep.locator("summary").filter({ hasText: "Ivy Banks" }).click();
+  const ivy = rep.locator("summary").filter({ hasText: "Ivy Banks" });
+  await ivy.click();
+  await rep
+    .locator('select[name="role"]:visible')
+    .selectOption({ label: "Site reviewer" });
+  await saved(rep, "P096", () => confirm(rep, "Update membership"));
+  await click(rep, "Members");
+  await expect(ivy).toContainText(/site reviewer/i);
+  await ivy.click();
   await rep
     .locator("summary:visible")
     .filter({ hasText: "Remove member" })

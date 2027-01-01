@@ -51,7 +51,8 @@ func TestBusinessKeyTransferRequiresCurrentRecipientScope(t *testing.T) {
 	if r := k.Actor(admin, "POST", path, "no-grant", transfer); r.Status != 422 {
 		t.Fatalf("unassigned contact %d %s", r.Status, r.Raw)
 	}
-	if r := k.Actor(admin, "POST", "/firms/"+firm+"/scope-grants", "card-access", map[string]any{"membership_id": member, "mandate_source": "BUSINESS", "mandate_id": id, "capabilities": []string{"inspection.perform"}}); r.Status != 201 {
+	grant := k.Actor(admin, "POST", "/firms/"+firm+"/scope-grants", "card-access", map[string]any{"membership_id": member, "mandate_source": "BUSINESS", "mandate_id": id, "capabilities": []string{"inspection.perform"}})
+	if r := grant; r.Status != 201 {
 		t.Fatalf("grant %d %s", r.Status, r.Raw)
 	}
 	transfer["note"] = "Gate code is 1234"
@@ -69,5 +70,15 @@ func TestBusinessKeyTransferRequiresCurrentRecipientScope(t *testing.T) {
 	}
 	if r := k.Actor(inspector, "POST", "/keys/"+key+"/return", "returned-card", map[string]any{"version": 2}); r.Status != 200 || r.Data()["state"] != "RETURNED" {
 		t.Fatalf("return %d %s", r.Status, r.Raw)
+	}
+	history := func() []any { return k.Actor(inspector, "GET", "/keys", "", nil).Items() }
+	if rows := history(); len(rows) != 1 || rows[0].(map[string]any)["id"] != key || rows[0].(map[string]any)["state"] != "RETURNED" {
+		t.Fatalf("missing personal return receipt: %v", rows)
+	}
+	if r := k.Actor(admin, "POST", "/scope-grants/"+grant.Data()["id"].(string)+"/revoke", "card-revoke", nil); r.Status != 200 {
+		t.Fatalf("revoke %d", r.Status)
+	}
+	if len(history()) != 0 {
+		t.Fatal("key history retained after scope loss")
 	}
 }

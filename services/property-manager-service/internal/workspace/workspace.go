@@ -616,7 +616,9 @@ func (m *Module) compromisedKey(w http.ResponseWriter, r *http.Request) {
 
 func (m *Module) listKeys(w http.ResponseWriter, r *http.Request) {
 	actor := domainkit.ActorID(r.Context())
-	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+keyCols+` FROM key_references WHERE custodian_id=$1 OR created_by=$1 ORDER BY created_at DESC LIMIT 200`, actor)
+	rows, err := m.rt.Pool.Query(r.Context(), `SELECT `+keyCols+` FROM key_references k WHERE custodian_id=$1 OR created_by=$1
+		OR (state='RETURNED' AND EXISTS (SELECT 1 FROM key_custody_events e WHERE e.key_id=k.id AND e.kind='RETURNED' AND e.from_account=$1 AND e.actor_id=$1))
+		ORDER BY created_at DESC, id DESC LIMIT 200`, actor)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return

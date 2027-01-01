@@ -32303,5 +32303,47 @@
     "Test": "TestPropertyManagerOwnerBrowserRealProcess",
     "Action": "pass",
     "Elapsed": 66.73
+  },
+  {
+    "run": "pm-live-company",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 122.35
+  },
+  {
+    "run": "pm-key-return",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestHandoverKeysBalancesAndLegalHolds",
+    "Action": "pass",
+    "Elapsed": 1.64
+  },
+  {
+    "run": "pm-key-return",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestBusinessKeyTransferRequiresCurrentRecipientScope",
+    "Action": "pass",
+    "Elapsed": 1.16
+  },
+  {
+    "run": "pm-key-return",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestHandoverKeysPrivacyClosurePreferencesAndIncidents",
+    "Action": "pass",
+    "Elapsed": 1.5
+  },
+  {
+    "run": "pm-staff-key",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerStaffBrowserRealProcess",
+    "Action": "fail",
+    "Elapsed": 165.81
+  },
+  {
+    "run": "pm-staff-key2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerStaffBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 124.86
   }
 ]

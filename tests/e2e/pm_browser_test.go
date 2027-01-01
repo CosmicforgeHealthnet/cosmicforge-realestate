@@ -221,7 +221,21 @@ func checkStaffVisit(t *testing.T, p *crossEnv, addr string, m managedAgreement,
 		t.Fatal("unassigned employee can view the property")
 	}
 	before := map[string]string{"/representative": p.lastCode(admin), "/inspector": p.lastCode(employee)}
+	review := make(chan chan struct{})
 	inbox := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" && r.URL.Path == "/approve-key" && strings.HasPrefix(r.Host, "127.0.0.1:") && r.Header.Get("X-Staff-Test") == "owner" && r.Header.Get("Origin") == "" {
+			done := make(chan struct{})
+			select {
+			case review <- done:
+				select {
+				case <-done:
+					w.WriteHeader(http.StatusNoContent)
+				case <-r.Context().Done():
+				}
+			case <-r.Context().Done():
+			}
+			return
+		}
 		email, ok := map[string]string{"/representative": admin, "/inspector": employee}[r.URL.Path]
 		if !ok || r.Method != "GET" || !strings.HasPrefix(r.Host, "127.0.0.1:") {
 			http.NotFound(w, r)
@@ -242,11 +256,37 @@ func checkStaffVisit(t *testing.T, p *crossEnv, addr string, m managedAgreement,
 	cmd := exec.CommandContext(ctx, "node", "staff-browser.mjs")
 	cmd.Dir = web
 	cmd.Env = append(os.Environ(), "PM_TEST_ORIGIN="+origin, "PM_TEST_OTP="+inbox.URL, "PM_TEST_REP="+admin, "PM_TEST_STAFF="+employee, "PM_TEST_PROPERTY="+m.propertyID)
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("staff visit failed: %v\n%s", err, out)
+	var out bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &out
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
 	}
-	t.Log(string(out))
+	exited := make(chan error, 1)
+	go func() { exited <- cmd.Wait() }()
+	var approved bool
+visit:
+	for {
+		select {
+		case done := <-review:
+			func() {
+				defer close(done)
+				if approved {
+					t.Fatal("duplicate key decision")
+				}
+				checkOwnerKeyApproval(t, m, dataMap(t, p.as(staffToken, "GET", base+"/me", nil), 200)["id"])
+				approved = true
+			}()
+		case err := <-exited:
+			if err != nil {
+				t.Fatalf("staff visit failed: %v\n%s", err, out.String())
+			}
+			break visit
+		}
+	}
+	if !approved {
+		t.Fatal("missing owner review")
+	}
+	t.Log(out.String())
 	if len(assigned()) != 0 {
 		t.Fatal("the revoked property is still visible")
 	}
@@ -695,4 +735,42 @@ func runTenancyBrowser(t *testing.T, p *platformEnv, m managedListing, admin, cu
 	if owner(path)["status"] != "ENDED" || p.ownerCount("SELECT count(*) FROM move_out_cases WHERE tenancy_id=$1 AND status='COMPLETED' AND owner_confirmed_at IS NOT NULL AND return_to_market=false AND keys_returned_at IS NOT NULL", tenancy) != 1 {
 		t.Fatal("final occupancy or availability choice was lost")
 	}
+}
+
+// The owner acts in a separate signed session. The manager browser gets
+// neither the owner's credentials nor a way to choose the approved terms.
+func checkOwnerKeyApproval(t *testing.T, m managedAgreement, recipient any) {
+	t.Helper()
+	var pending map[string]any
+	testkit.Eventually(t, 30*time.Second, func() bool {
+		var list []map[string]any
+		mustStatus(t, m.owner("GET", "/manager-approval-requests?property_id="+m.propertyID, nil), 200).data(t, &list)
+		var withdrawn bool
+		pending = nil
+		for _, a := range list {
+			if a["action"] != "ACCESS_KEY_TRANSFER" {
+				continue
+			}
+			switch a["state"] {
+			case "WITHDRAWN":
+				withdrawn = true
+			case "PENDING":
+				if pending != nil {
+					t.Fatal("duplicate pending transfer")
+				}
+				pending = a
+			}
+		}
+		return pending != nil && withdrawn
+	}, "owner must see the withdrawn request and its replacement")
+	key := firstItem(t, m.pm("GET", "/keys", nil))
+	payload := pending["payload"].(map[string]any)
+	if key == nil || key["property_id"] != m.propertyID || key["state"] != "IN_CUSTODY" || key["label"] != "Balcony access card" || key["custodian_id"] != m.mgrID.String() || payload["key_id"] != key["id"] || payload["version"] != key["version"] || recipient == nil || payload["to"] != recipient {
+		t.Fatal("wrong key, version or recipient")
+	}
+	id := idOf(pending)
+	mustStatus(t, m.owner("POST", "/manager-approval-requests/"+id+"/decision", map[string]any{"decision": "APPROVE", "version": pending["version"]}), 200)
+	testkit.Eventually(t, 30*time.Second, func() bool {
+		return dataMap(t, m.pm("GET", "/approval-requests/"+id, nil), 200)["state"] == "APPROVED"
+	}, "approval not visible in PM")
 }
