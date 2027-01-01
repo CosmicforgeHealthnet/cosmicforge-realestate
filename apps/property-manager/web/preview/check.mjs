@@ -19,12 +19,15 @@ for (const engine of [chromium, firefox, webkit]) {
     });
     const p = await context.newPage();
     p.setDefaultTimeout(25000);
-    async function resize(width,height) {
-      console.log(engine.name(),width,height);
+    async function resize(width, height) {
+      console.log(engine.name(), width, height);
       // Wait until the previous resize has painted before changing viewport.
-      await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>resolve(true))));
-      await p.setViewportSize({width,height});
-      await expect.poll(()=>p.evaluate(()=>window.innerWidth)).toBe(width);
+      await p.evaluate(
+        () =>
+          new Promise((resolve) => requestAnimationFrame(() => resolve(true))),
+      );
+      await p.setViewportSize({ width, height });
+      await expect.poll(() => p.evaluate(() => window.innerWidth)).toBe(width);
     }
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
@@ -38,10 +41,14 @@ for (const engine of [chromium, firefox, webkit]) {
     const btn = (name) =>
       p.getByRole("button", { name, exact: typeof name === "string" });
     const click = async (name) => {
- const dialog=p.locator('dialog[open]');
- if(await dialog.count())return dialog.getByRole('button',{name,exact:typeof name==='string'}).first().click();
- return btn(name).first().click();
-};
+      const dialog = p.locator("dialog[open]");
+      if (await dialog.count())
+        return dialog
+          .getByRole("button", { name, exact: typeof name === "string" })
+          .first()
+          .click();
+      return btn(name).first().click();
+    };
     const nav = async (name) => {
       if (
         p.viewportSize().width <= 1060 &&
@@ -89,12 +96,12 @@ for (const engine of [chromium, firefox, webkit]) {
     await p.goto("http://127.0.0.1:4366/");
     await expect(p.getByText("Today, Ada")).toBeVisible();
     for (const width of widths) {
-      await resize(width,width < 600 ? 820 : 960);
+      await resize(width, width < 600 ? 820 : 960);
       await check("Home " + width);
       if ([320, 390, 820, 1440].includes(width))
         await snap("overview-" + width);
     }
-    await resize(1440,940);
+    await resize(1440, 940);
     await axe("home");
     await click("Toggle theme");
     await snap("overview-dark");
@@ -102,7 +109,18 @@ for (const engine of [chromium, firefox, webkit]) {
     await click("Toggle theme");
     await click("New task");
     await p.getByLabel("Title", { exact: true }).fill("Inspect water tank");
+    await p
+      .locator("dialog")
+      .getByRole("combobox", { name: "Priority", exact: true })
+      .selectOption("High");
+    await p
+      .locator("dialog")
+      .getByRole("combobox", { name: "Day", exact: true })
+      .selectOption("Tomorrow");
     await click("Review details");
+    await expect(
+      p.locator("dialog dl").getByText("High", { exact: true }),
+    ).toBeVisible();
     await click("Create task");
     await expect(
       p.locator("dialog").getByText("Inspect water tank"),
@@ -111,8 +129,38 @@ for (const engine of [chromium, firefox, webkit]) {
     await click("Review details");
     await click("Start inspection");
     await expect(p.locator("dialog").getByText("In progress")).toBeVisible();
+    await expect(
+      p.locator("dialog").getByText("Tomorrow", { exact: true }),
+    ).toBeVisible();
     await snap("sample-visit");
     await p.keyboard.press("Escape");
+    await nav("Appointments");
+    await click(/Palm Court annual extension/);
+    await click("Decline");
+    await p.getByLabel("Reason").fill("Unavailable next month");
+    await click("Review details");
+    await click("Decline");
+    await expect(
+      p.locator("dialog").getByText("Declined", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      p.locator("dialog").getByRole("button", { name: /agreement|accept/i }),
+    ).toHaveCount(0);
+    await p.keyboard.press("Escape");
+    await nav("Finance");
+    await click(/Released earnings/);
+    for (const action of ["Review payout", "Request payout"]) {
+      await click(action);
+      await click("Review details");
+      await click(action);
+    }
+    await expect(
+      p.locator("dialog").getByText("Pending approval", { exact: true }),
+    ).toBeVisible();
+    await p.keyboard.press("Escape");
+    await expect(
+      p.locator("main").getByText("₦860,000", { exact: true }),
+    ).toBeVisible();
     await nav("Portfolio");
     await check("Portfolio");
     await snap("portfolio");
@@ -128,7 +176,7 @@ for (const engine of [chromium, firefox, webkit]) {
     await click(/Account and workspace/);
     await click(/Company lead/);
     for (const width of [1440, 390, 320]) {
-      await resize(width,width===320?590:890);
+      await resize(width, width === 320 ? 590 : 890);
       for (const m of data.modules) {
         await nav(m.name);
         await check(m.name + " " + width);

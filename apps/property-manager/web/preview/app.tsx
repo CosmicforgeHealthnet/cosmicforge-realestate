@@ -56,6 +56,7 @@ type Item = (typeof data.records)[number] & {
   history?: string[];
   saved?: boolean;
   notes?: string;
+  responses?: Record<string, string>;
 };
 type Place = (typeof places)[number];
 const icons: Record<string, LucideIcon> = {
@@ -122,19 +123,21 @@ const tag = (s: string) =>
       ? "red"
       : "";
 const offset = (item: Item) => Number(item.detail.match(/^\+(\d+)/)?.[1] || 0);
-const flows: Record<string, [string, string, string]> = {
-  work: ["Create task", "Inspection", "Start inspection"],
-  inbox: ["New conversation", "Messages", "Send a message"],
-  appointments: ["Prepare quote", "Pricing", "Send quote"],
-  market: ["Create listing", "Listings", "Request publication"],
-  repair: ["Request maintenance", "Work orders", "Request quotes"],
-  experts: ["Request professional", "Discovery", "Send request"],
-  stays: ["New reservation", "Reservations", "Confirm booking"],
-  trust: ["Log incident", "Insurance", "Submit evidence"],
-  finance: ["Request extra fee", "Fees", "Send to payer"],
-  reports: ["Create report", "Operational", "Generate preview"],
-  team: ["Invite employee", "Invitations", "Send invitation"],
-  practice: ["Create package", "Services", "Preview package"],
+const drafts: Record<string, string[]> = data.drafts;
+const choices: Record<string, Record<string, string[]>> = data.choices;
+const flows: Record<string, string> = {
+  work: "Create task",
+  inbox: "New conversation",
+  appointments: "Prepare quote",
+  market: "Create listing",
+  repair: "Request maintenance",
+  experts: "Request professional",
+  stays: "New reservation",
+  trust: "Log incident",
+  finance: "Request extra fee",
+  reports: "Create report",
+  team: "Invite employee",
+  practice: "Create package",
 };
 const lessonList = [
   ["settings", "Review sign-in details"],
@@ -259,7 +262,7 @@ function App() {
   );
   const allowed = (key: string) => accessible.some((m) => m.id === key);
   const tasks = pool.filter(
-    (x) => x.module === "work" && (!field || x.person === "Tomi"),
+    (x) => !newUser && x.module === "work" && (!field || x.person === "Tomi"),
   );
   const units = properties.filter(
     (p) => !newUser && (!field || tasks.some((t) => t.place === p.index)),
@@ -268,7 +271,12 @@ function App() {
     (r) =>
       allowed(r.module) &&
       (!field || r.module === "settings" || r.person === "Tomi") &&
-      (!newUser || ["practice", "settings"].includes(r.module)),
+      (!newUser ||
+        ["practice", "settings"].includes(r.module) ||
+        !data.records.some((x) => x.id === r.id)),
+  );
+  const profile = items.find(
+    (x) => x.module === "practice" && x.category === "Profile",
   );
   const list = items.filter(
     (r) => r.module === page && (at === -1 || r.place === at),
@@ -411,7 +419,20 @@ function App() {
     teach(-1);
     learn([]);
     toggleOffline(false);
-    save(data.records);
+    save(
+      data.records.map((r) =>
+        r.module === "settings"
+          ? {
+              ...r,
+              person: names[index].split(" ")[0],
+              detail: r.detail
+                .replace(names[0], names[index])
+                .replace("AD8M3L72", data.accountIds[index])
+                .replace("ad••", names[index].slice(0, 2).toLowerCase() + "••"),
+            }
+          : r,
+      ),
+    );
     replace(places);
     schedule(0);
     go("home");
@@ -419,6 +440,7 @@ function App() {
     tell("Opened " + roles[index] + " sample workspace");
   }
   const create = (key = page) => {
+    if (offline || !allowed(key) || (field && key !== "work")) return;
     select(key);
     launch("create");
   };
@@ -623,13 +645,18 @@ function App() {
       <small>Based on the latest source check</small>
     </>,
   );
+  const payoutRequested = items.some(
+    (r) => r.module === "finance" && r.history?.includes("Request payout"),
+  );
+  const released = cash(payoutRequested ? 0 : 54000000);
+  const pendingCash = cash(32000000 + (payoutRequested ? 54000000 : 0));
   const earnings = deck(
     "Earnings",
     <>
-      <small>Released · NGN</small>
-      <h2 className="amount">{cash(54000000)}</h2>
+      <small>Available · NGN</small>
+      <h2 className="amount">{released}</h2>
       <div className="bar">
-        Pending payout <b>{cash(32000000)}</b>
+        Pending payout <b>{pendingCash}</b>
       </div>
       <button className="link" onClick={() => go("finance", "Fees")}>
         View fee statements
@@ -722,11 +749,15 @@ function App() {
       </div>
       <div className="strip">
         {["work", "repair", "reports", "team", "experts"]
-          .filter(allowed)
+          .filter((k) => allowed(k) && (!field || k === "work"))
           .map((key) => (
-            <button key={key} onClick={() => create(key)}>
+            <button
+              key={key}
+              disabled={offline || (field && key !== "work")}
+              onClick={() => create(key)}
+            >
               <Plus />
-              {flows[key][0]}
+              {flows[key]}
             </button>
           ))}
       </div>
@@ -864,15 +895,13 @@ function App() {
       {page === "finance" && !prop && (
         <div className="stats">
           {summary(
-            "Released · NGN",
-            cash(54000000),
+            "Available · NGN",
+            released,
             Wallet,
             () => pick("Earnings"),
             true,
           )}
-          {summary("Pending · NGN", cash(32000000), Clock3, () =>
-            pick("Payouts"),
-          )}
+          {summary("Pending · NGN", pendingCash, Clock3, () => pick("Payouts"))}
           {summary("Due · NGN", cash(7500000), Files, () => pick("Fees"))}
           {summary("Due · USD", "US$240", Wallet, () => pick("Fees"))}
         </div>
@@ -894,7 +923,7 @@ function App() {
         </div>
       )}
       {page === "reports" && trend}
-      {page === "team" && (
+      {page === "team" && !newUser && (
         <section>
           <h2>Assigned workload</h2>
           {["Ada", "Kemi", "Tomi"].map((person) => (
@@ -920,10 +949,12 @@ function App() {
             <h2>{user}</h2>
             <small>Residential management · Lagos</small>
           </div>
-          <button onClick={() => detail(list[0])}>
-            View profile
-            <ChevronRight />
-          </button>
+          {profile && (
+            <button onClick={() => detail(profile)}>
+              View profile
+              <ChevronRight />
+            </button>
+          )}
         </section>
       )}
       {page === "settings" && (
@@ -931,7 +962,7 @@ function App() {
           <i>{avatar(user)}</i>
           <div className="grow">
             <h2>{user}</h2>
-            <small>Ownesto ID · AD8M3L72</small>
+            <small>Ownesto ID · {data.accountIds[role]}</small>
           </div>
           <button onClick={() => theme(!dark)}>
             {dark ? <Sun /> : <Moon />}Appearance
@@ -1007,16 +1038,27 @@ function App() {
     r: Item,
     action: { label: string; to: string },
     notes: string,
+    responses: Record<string, string>,
   ) {
     const status = offline ? "Saved offline" : action.to;
     update({
       ...r,
       status,
-      notes,
+      category: action.label === "Request payout" ? "Payouts" : r.category,
+      title:
+        action.label === "Request payout"
+          ? "Transfer request · " + r.id
+          : r.title,
+      notes: notes || r.notes,
+      responses: { ...r.responses, ...responses },
       history: [action.label, ...(r.history ?? [])],
       flow: offline
         ? [{ label: "Sync visit", to: action.to }, ...r.flow.slice(1)]
-        : r.flow.slice(1),
+        : action.to === "Declined"
+          ? []
+          : action.to === "Rework requested"
+            ? [{ label: "Submit visit", to: "In review" }, ...r.flow]
+            : r.flow.slice(1),
     });
     edit(false);
     ask(false);
@@ -1070,7 +1112,17 @@ function App() {
             </>
           )}
         </dl>
-        {r.notes && <p>{r.notes}</p>}
+        {r.notes && r.category !== "Messages" && <p>{r.notes}</p>}
+        {r.responses && (
+          <dl>
+            {Object.entries(r.responses).map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
         {r.category === "Sync" && (
           <section>
             <b>Saved by Ada</b>
@@ -1228,8 +1280,18 @@ function App() {
           }
         : r
           ? step(r)
-          : { label: flows[key][0], to: "Draft" };
+          : { label: flows[key], to: "Draft" };
     const start = !r;
+    const options = choices[action.label] ?? {};
+    const template = drafts[key];
+    const scoped = !["team", "practice"].includes(key);
+    const categories = ["work", "reports"].includes(key)
+      ? Array.from(
+          new Set(
+            data.records.filter((x) => x.module === key).map((x) => x.category),
+          ),
+        )
+      : [];
     const needsEvidence =
       /inspection|incident|evidence|photo|verification/i.test(
         action.label + " " + r?.category,
@@ -1245,33 +1307,49 @@ function App() {
             return;
           }
           const notes = String(f.get("notes") || "");
+          const responses = Object.fromEntries(
+            Array.from(f.entries())
+              .filter(
+                ([k]) =>
+                  ![
+                    "notes",
+                    "Title",
+                    "Category",
+                    "Assignee",
+                    "time",
+                    "Property",
+                  ].includes(k),
+              )
+              .map(([k, v]) => [k, String(v)]),
+          );
           if (r) {
-            finish(r, action, notes);
+            finish(r, action, notes, responses);
             return;
           }
+          const category = String(f.get("Category") || template[0]);
+          const source = data.records.find(
+            (x) => x.module === key && x.category === category,
+          );
+          const delta = options.Day?.indexOf(String(f.get("Day"))) ?? 0;
           const record: Item = {
             id: "PM-" + (2101 + pool.length),
             title: String(f.get("Title")),
-            category: flows[key][1],
+            category,
+            responses,
             module: key,
             status: key === "work" ? "Scheduled" : "Draft",
             place: units.find((u) => u.name === f.get("Property"))?.index ?? -1,
             person: String(f.get("Assignee") || user.split(" ")[0]),
-            detail: String(f.get("time") || f.get("Category") || day(0)),
-            notes,
-            flow: [
-              {
-                label: flows[key][2],
-                to: key === "work" ? "In progress" : "Submitted",
-              },
-              ...(key === "work"
-                ? [{ label: "Submit inspection", to: "In review" }]
-                : []),
-            ],
-            checks:
+            detail:
               key === "work"
-                ? ["Check access", "Review condition", "Record findings"]
-                : ["Confirm scope", "Check details"],
+                ? (delta > 0 ? "+" + delta + " " : "") + String(f.get("time"))
+                : category,
+            notes,
+            flow: Array.from({ length: (template.length - 1) / 2 }, (_, i) => ({
+              label: template[2 * i + 1],
+              to: template[2 * i + 2],
+            })),
+            checks: source?.checks ?? ["Confirm scope", "Check details"],
           };
           update(record);
           go(key);
@@ -1286,19 +1364,13 @@ function App() {
           {start && (
             <>
               {input("Title")}
-              {units.length > 0 &&
+              {scoped &&
+                units.length > 0 &&
                 input(
                   "Property",
                   units.filter((u) => u.status === "Fresh").map((u) => u.name),
                 )}
-              {input(
-                "Category",
-                Array.from(
-                  new Set(
-                    pool.filter((x) => x.module === key).map((x) => x.category),
-                  ),
-                ),
-              )}
+              {categories.length > 0 && input("Category", categories)}
             </>
           )}
           {key === "work" && start && (
@@ -1310,41 +1382,14 @@ function App() {
               </label>
             </>
           )}
-          {r?.category === "Sync" &&
-            input("Version", [
-              "Keep both copies",
-              "Use latest source",
-              "Keep device notes",
-            ])}
-          {r?.category === "Ownesto ID" &&
-            input("Find by", [
-              "Ownesto ID",
-              "Verified email",
-              "Verified phone",
-            ])}
-          {r?.category === "Pricing" &&
-            input("Pricing method", [
-              "Per unit",
-              "Tiered",
-              "Fixed",
-              "Percentage",
-              "Portfolio bundle",
-              "One off",
-            ])}
-          {key === "finance" && start && (
-            <label>
-              Fee in NGN
-              <input type="number" step=".01" min="0.01" name="fee" required />
-            </label>
-          )}
-
-          {r?.category === "Quotes" &&
-            input("Preferred provider", ["Coastline", "Dawn"])}
+          {Object.entries(options).map(([key, values]) => input(key, values))}
           {r &&
             r.checks.map((text) => (
               <label key={text} className="box">
                 <input
                   type="checkbox"
+                  name={text}
+                  value="Checked"
                   required={
                     r.module === "work" && action.label.startsWith("Submit")
                   }
@@ -1355,7 +1400,7 @@ function App() {
           {needsEvidence && (
             <label className="box">
               <Camera />
-              <input type="checkbox" name="photo" />
+              <input type="checkbox" name="Evidence" value="Sample photo" />
               Include sample evidence
             </label>
           )}
@@ -1580,6 +1625,7 @@ function App() {
                 </button>
                 <button
                   className="primary"
+                  disabled={!newUser && offline}
                   onClick={() => (newUser ? launch("guide") : create("work"))}
                 >
                   {newUser ? <CircleHelp /> : <Plus />}
@@ -1596,7 +1642,7 @@ function App() {
                       onClick={() => create()}
                     >
                       <Plus />
-                      {actions[0]}
+                      {actions}
                     </button>
                   )}
                 </div>

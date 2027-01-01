@@ -113,6 +113,13 @@ class _StudioState extends State<Studio> {
   final hidden = <String>{};
   List<Sample> get records => objects(data['records']);
   List<Sample> get properties => objects(data['places']);
+  bool get requested => items.any(
+    (r) =>
+        r['module'] == 'finance' &&
+        (r['history'] as List? ?? []).contains('Request payout'),
+  );
+  String get released => requested ? '₦0' : '₦540,000';
+  String get pendingCash => requested ? '₦860,000' : '₦320,000';
   bool get field => role == 3;
   bool get first => role == 4;
   bool get company => role == 1 || role == 2;
@@ -142,7 +149,9 @@ class _StudioState extends State<Studio> {
         (r) =>
             allowed(r['module']) &&
             (!field || r['module'] == 'settings' || r['person'] == 'Tomi') &&
-            (!first || ['practice', 'settings'].contains(r['module'])),
+            (!first ||
+                ['practice', 'settings'].contains(r['module']) ||
+                r['created'] == true),
       )
       .toList();
   List<Sample> get tasks => items.where((r) => r['module'] == 'work').toList();
@@ -190,6 +199,13 @@ class _StudioState extends State<Studio> {
       role = i;
       signed = true;
       data = jsonDecode(sampleBook);
+      for (final r in records.where((r) => r['module'] == 'settings')) {
+        r['person'] = user.split(' ').first;
+        r['detail'] = (r['detail'] as String)
+            .replaceAll(people.first, user)
+            .replaceAll("AD8M3L72", data['accountIds'][role])
+            .replaceAll("ad••", "${user.substring(0, 2).toLowerCase()}••");
+      }
       offline = false;
       lesson = -1;
       done.clear();
@@ -318,27 +334,58 @@ class _StudioState extends State<Studio> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, refresh) {
           void close() => Navigator.pop(ctx);
-          return Padding(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.viewInsetsOf(ctx).bottom,
-            ),
-            child: SafeArea(
-              child: ListView(
-                shrinkWrap: true,
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: heading(name)),
-                      IconButton(
-                        tooltip: 'Close',
-                        onPressed: close,
-                        icon: const Icon(Icons.close),
-                      ),
-                    ],
+          Future<void> requestClose() async {
+            if (!guard) {
+              close();
+              return;
+            }
+            final discard = await showDialog<bool>(
+              context: ctx,
+              builder: (dialog) => AlertDialog(
+                title: const Text('Discard this draft?'),
+                content: const Text('Your changes will be lost.'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialog, false),
+                    child: const Text('Keep editing'),
                   ),
-                  ...content(refresh, close),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(dialog, true),
+                    child: const Text('Discard'),
+                  ),
                 ],
+              ),
+            );
+            if (discard == true && ctx.mounted) close();
+          }
+
+          return PopScope<T>(
+            canPop: !guard,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) requestClose();
+            },
+            child: Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.viewInsetsOf(ctx).bottom,
+              ),
+              child: SafeArea(
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: heading(name)),
+                        IconButton(
+                          tooltip: 'Close',
+                          onPressed: requestClose,
+                          icon: const Icon(Icons.close),
+                        ),
+                      ],
+                    ),
+                    ...content(refresh, close),
+                  ],
+                ),
               ),
             ),
           );
@@ -697,7 +744,7 @@ class _StudioState extends State<Studio> {
           'reports',
           'team',
           'experts',
-        ].where(allowed))
+        ].where((k) => allowed(k) && (!field || k == 'work')))
           OutlinedButton.icon(
             icon: const Icon(Icons.add),
             label: Text(actions[key]!),
@@ -740,9 +787,9 @@ class _StudioState extends State<Studio> {
       if (allowed('finance') && !hidden.contains('Earnings'))
         block([
           heading('Earnings'),
-          const Text('Released · NGN'),
-          title('₦540,000'),
-          const Text('Pending payout · ₦320,000'),
+          const Text('Available · NGN'),
+          title(released),
+          Text('Pending payout · $pendingCash'),
           TextButton(
             onPressed: () => go('finance', tab: 'Fees'),
             child: const Text('Review fees'),
@@ -962,13 +1009,13 @@ class _StudioState extends State<Studio> {
         tiles([
           (
             Icons.wallet_outlined,
-            '₦540,000',
-            'Released',
+            released,
+            'Available',
             () => go(page, tab: 'Earnings'),
           ),
           (
             Icons.schedule,
-            '₦320,000',
+            pendingCash,
             'Pending',
             () => go(page, tab: 'Payouts'),
           ),
@@ -986,7 +1033,7 @@ class _StudioState extends State<Studio> {
           ),
         ]),
       if (page == 'reports') activity(),
-      if (page == 'team')
+      if (page == 'team' && !first)
         block([
           heading('Team workload'),
           for (final name in ['Ada', 'Kemi', 'Tomi'])
@@ -1009,7 +1056,7 @@ class _StudioState extends State<Studio> {
           heading(user),
           Text(
             page == 'settings'
-                ? 'Ownesto ID · AD8M3L72'
+                ? "Ownesto ID · ${data['accountIds'][role]}"
                 : 'Residential management · Lagos',
           ),
           TextButton(
@@ -1078,6 +1125,7 @@ class _StudioState extends State<Studio> {
         Text("Assigned to ${r['person']}"),
         if (p != null) Text("Authority · ${p['source']} · ${p['status']}"),
         if (r['notes'] != null) Text(r['notes']),
+        ...answers(r['responses'] ?? {}),
         if (r['category'] == 'Sync')
           const Text(
             'Source has two photos. This device has three photos and an updated note.',
@@ -1153,6 +1201,40 @@ class _StudioState extends State<Studio> {
     );
   }
 
+  Sample defaults(String label) {
+    final Sample fields = data['choices'][label] ?? {};
+    return fields.map((key, options) => MapEntry(key, options.first));
+  }
+
+  List<Widget> answers(Sample selected) => [
+    for (final e in selected.entries)
+      ListTile(
+        dense: true,
+        contentPadding: EdgeInsets.zero,
+        title: Text(e.key),
+        subtitle: Text(e.value),
+      ),
+  ];
+  List<Widget> controls(String label, Sample selected, StateSetter refresh) => [
+    for (final key in selected.keys)
+      Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: DropdownButtonFormField<String>(
+          key: ValueKey(key),
+          initialValue: selected[key],
+          isExpanded: true,
+          decoration: InputDecoration(labelText: key),
+          items: [
+            for (final option in data['choices'][label][key])
+              DropdownMenuItem<String>(
+                value: option,
+                child: Text(option, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: (v) => refresh(() => selected[key] = v!),
+        ),
+      ),
+  ];
   void change(Sample r, Sample action) {
     String notes = '';
     final checked = <String>{};
@@ -1160,37 +1242,14 @@ class _StudioState extends State<Studio> {
     final needsReason = ['Decline', 'Request rework'].contains(action['label']);
     bool review = false;
     String? error;
-    final types = switch (r['category']) {
-      'Pricing' => [
-        'Per unit',
-        'Fixed',
-        'Tiered',
-        'Percentage',
-        'Portfolio bundle',
-        'One off',
-      ],
-      'Sync' => ['Keep both copies', 'Use latest source', 'Keep device notes'],
-      'Ownesto ID' => ['Ownesto ID', 'Verified email', 'Verified phone'],
-      'Quotes' => ['Coastline', 'Dawn'],
-      _ => <String>[],
-    };
-    String? type = types.firstOrNull;
+    final selected = defaults(action['label']);
     sheet<void>(
       action['label'],
       (refresh, close) => [
         heading(r['title']),
         Text(r['detail']),
         if (!review) ...[
-          if (types.isNotEmpty)
-            DropdownButtonFormField<String>(
-              initialValue: type,
-              isExpanded: true,
-              items: [
-                for (final option in types)
-                  DropdownMenuItem(value: option, child: Text(option)),
-              ],
-              onChanged: (v) => refresh(() => type = v),
-            ),
+          ...controls(action['label'], selected, refresh),
           for (final check in [
             ...r['checks'],
             if (work || ['Insurance', 'Verification'].contains(r['category']))
@@ -1222,7 +1281,8 @@ class _StudioState extends State<Studio> {
           const SizedBox(height: 12),
           FilledButton(
             onPressed: () => refresh(() {
-              if (needsReason && notes.isEmpty) {
+              if ((needsReason || action['label'] == 'Send a message') &&
+                  notes.isEmpty) {
                 error = 'Add a reason before continuing.';
                 return;
               }
@@ -1238,7 +1298,7 @@ class _StudioState extends State<Studio> {
           ),
         ] else ...[
           const Text('No submission leaves the preview.'),
-          if (type != null) Text(type!),
+          ...answers(selected),
           for (final c in checked) Text('✓ $c'),
           Text(notes),
           TextButton(
@@ -1252,11 +1312,24 @@ class _StudioState extends State<Studio> {
                 final flow = objects(r['flow']);
                 final status = offline ? 'Saved offline' : action['to'];
                 r['status'] = status;
-                r['notes'] = [?type, notes].join(' ');
+                if (action['label'] == 'Request payout') {
+                  r['title'] = "Transfer request · ${r['id']}";
+                  r['category'] = 'Payouts';
+                }
+                if (notes.isNotEmpty) r['notes'] = notes;
+                r['responses'] = {
+                  ...?r['responses'] as Sample?,
+                  ...selected,
+                  for (final c in checked) c: 'Checked',
+                };
                 r['history'] = [action['label'], ...?r['history'] as List?];
                 r['flow'] = <Sample>[
                   if (offline) {'label': 'Sync visit', 'to': action['to']},
                   if (!needsReason) ...flow.skip(1),
+                  if (needsReason && work) ...[
+                    {'label': 'Submit visit', 'to': 'In review'},
+                    ...flow,
+                  ],
                 ];
               });
               inspect(r);
@@ -1270,12 +1343,16 @@ class _StudioState extends State<Studio> {
   }
 
   void create(String key) {
-    final candidates = places.where((p) => p['status'] == 'Fresh').toList();
+    final selected = defaults(actions[key]!);
+    final route = (data['drafts'][key] as List).cast<String>();
+    final candidates = ['practice', 'team'].contains(key)
+        ? <Sample>[]
+        : places.where((p) => p['status'] == 'Fresh').toList();
     final samples = records.where((r) => r['module'] == key).toList();
     final options = samples.map((r) => r['category'] as String).toSet();
     String name = '',
         notes = '',
-        category = options.first,
+        category = route.first,
         owner = user.split(' ').first;
     int id = candidates.firstOrNull?['index'] ?? -1;
     TimeOfDay time = const TimeOfDay(hour: 9, minute: 30);
@@ -1309,17 +1386,19 @@ class _StudioState extends State<Studio> {
               onChanged: (v) => id = v!,
             ),
 
+          ...controls(actions[key]!, selected, refresh),
           const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            isExpanded: true,
-            initialValue: category,
-            decoration: const InputDecoration(labelText: 'Category'),
-            items: [
-              for (final option in options)
-                DropdownMenuItem(value: option, child: Text(option)),
-            ],
-            onChanged: (v) => category = v!,
-          ),
+          if (['work', 'reports'].contains(key))
+            DropdownButtonFormField<String>(
+              isExpanded: true,
+              initialValue: category,
+              decoration: const InputDecoration(labelText: 'Category'),
+              items: [
+                for (final option in options)
+                  DropdownMenuItem(value: option, child: Text(option)),
+              ],
+              onChanged: (v) => category = v!,
+            ),
           if (key == 'work') ...[
             if (!field)
               DropdownButtonFormField<String>(
@@ -1370,6 +1449,7 @@ class _StudioState extends State<Studio> {
         ] else ...[
           heading(name),
           Text(category),
+          ...answers(selected),
           if (id >= 0) Text(properties[id]['name']),
           if (key == 'work') Text('${time.format(context)} · $owner'),
           Text(notes),
@@ -1383,7 +1463,14 @@ class _StudioState extends State<Studio> {
               final source = samples.firstWhere(
                 (s) => s['category'] == category,
               );
+              final delta = selected.containsKey('Day')
+                  ? (data['choices'][actions[key]]['Day'] as List).indexOf(
+                      selected['Day'],
+                    )
+                  : 0;
               final record = <String, dynamic>{
+                'created': true,
+                'responses': selected,
                 'id': 'PM-${2101 + records.length}',
                 'title': name,
                 'category': category,
@@ -1392,16 +1479,14 @@ class _StudioState extends State<Studio> {
                 'person': owner,
                 'status': key == 'work' ? 'Scheduled' : 'Draft',
                 'notes': notes,
-                'detail': key == 'work' ? time.format(context) : category,
+                'detail': key == 'work'
+                    ? (delta > 0 ? '+$delta ' : '') + time.format(context)
+                    : category,
                 'checks': source['checks'],
-                'flow': key == 'work'
-                    ? <Sample>[
-                        {'label': 'Start visit', 'to': 'In progress'},
-                        {'label': 'Submit visit', 'to': 'In review'},
-                      ]
-                    : <Sample>[
-                        {'label': 'Submit for review', 'to': 'Submitted'},
-                      ],
+                'flow': <Sample>[
+                  for (int index = 1; index < route.length; index += 2)
+                    {'label': route[index], 'to': route[index + 1]},
+                ],
               };
               records.insert(0, record);
               close();

@@ -4,6 +4,8 @@ This is an isolated design preview with original building illustrations, five wo
 
 ## Web
 
+For a visual index, select a section in `Ownesto-Screens.html`. Each section pairs the desktop and phone layouts. More layouts includes the narrow phone, tablet, dark theme, visit details and sign-in. Keep the two HTML files in the same folder so the interactive link works. To regenerate the index, run `node preview/check.mjs` with the preview server running, then `node preview/gallery.mjs` in the web project.
+
 In `apps/property-manager/web` install locked dependencies with `npm ci`. Run `npm run build:preview`, then `npm run prototype` and open [the local preview](http://127.0.0.1:4366). Run `node preview/offline.mjs` after building to package `dist-preview/Ownesto-Manager.html`. This single file includes the fonts, logo, sample data and styles. The preview has no session server. The content security policy blocks network connections. Its entry point is separate from the deployed site.
 
 The responsive preview uses the workspace selector, side navigation on desktop and a bottom bar with More on small screens. Select the avatar to try a different role, sign out, switch theme or reset. Changes last only in the current preview session. Use only sample information. The code shown on the sample sign-in form works only in the preview.
@@ -32,3 +34,9 @@ The prototype uses local illustrative records, simplified decisions and example 
 All three desktop browser engines passed 23 viewport checks and the navigation and interaction sweep. Firefox stalled during the first rapid sequence of resizes. Waiting for the previous frame before resizing and checking the actual inner width fixed the run. The Android emulator cold-launched the standalone debug application with the preview ID and opened Portfolio. That run caught a Lagos date-label bug. The updated widget test checks the literal city and passed. Flutter analysis was clean.
 
 [Desktop](evidence/prototype-overview-1440.png) · [Tablet](evidence/prototype-overview-820.png) · [Phone](evidence/prototype-overview-390.png) · [Dark](evidence/prototype-overview-dark.png) · [Portfolio](evidence/prototype-portfolio-390.png) · [Sample visit](evidence/prototype-sample-visit.png) · [Finance](evidence/prototype-finance-390.png) · [Practice](evidence/prototype-practice-1440.png)
+
+[Android overview](evidence/prototype-android-home.png) · [Android portfolio](evidence/prototype-android-portfolio.png)
+
+The prototype has a shared set of sample choices for 140 action labels. Some actions share fields and the remaining actions use their checklist and notes. Twelve creation paths use staged transitions. The next-day task test, rejection of an appointment without exposing a signature, and moving sample earnings into pending approval passed on all three engines. No live balances change. The gallery and interactive site both opened offline in Chromium.
+
+Limits include sample-only amounts, sample evidence, an in-memory queue, simulated identity checks, preset calendar dates and a manual guide checklist. A receipt, consent, file upload or role change in this preview has no standing in the connected product. Native captures are from the Android emulator after the Lagos date fix and before the expanded form controls.

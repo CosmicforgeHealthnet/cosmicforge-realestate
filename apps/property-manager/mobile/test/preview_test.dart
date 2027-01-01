@@ -95,6 +95,9 @@ void main() {
     expect(find.text('Management authority'), findsOneWidget);
     await tap('Work');
     await tap('Create task');
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    await tap('Keep editing');
     await tester.enterText(
       find
           .descendant(
@@ -105,6 +108,22 @@ void main() {
       'Inspect balcony',
     );
     await tap('Review details');
+    await tester.scrollUntilVisible(
+      find
+          .descendant(
+            of: find.byType(BottomSheet),
+            matching: find.text('Create task'),
+          )
+          .last,
+      120,
+      scrollable: find
+          .descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(
       find
           .descendant(
@@ -115,13 +134,29 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Inspect balcony'), findsWidgets);
-    await tap('Start visit');
+    await tap('Start inspection');
     await tap('Review details');
+    await tester.scrollUntilVisible(
+      find
+          .descendant(
+            of: find.byType(BottomSheet),
+            matching: find.text('Start inspection'),
+          )
+          .last,
+      120,
+      scrollable: find
+          .descendant(
+            of: find.byType(BottomSheet),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(
       find
           .descendant(
             of: find.byType(BottomSheet),
-            matching: find.text('Start visit'),
+            matching: find.text('Start inspection'),
           )
           .last,
     );
