@@ -133,6 +133,7 @@ void main() {
       final inbox = Uri.parse(const String.fromEnvironment('TEST_INBOX'));
       expect(inbox.host, '127.0.0.1');
       expect(Uri.parse(Gateway.defaultUrl).host, '127.0.0.1');
+      expect((await http.post(inbox.resolve('/ready'))).statusCode, 204);
       Future<void> waitFor(Finder f) async {
         for (var i = 0; i < 240 && !f.tryEvaluate(); i++) {
           await tester.pump(const Duration(milliseconds: 200));

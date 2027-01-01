@@ -168,6 +168,24 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 	}
 	k.Owner.Reply = src.reply
 	scope := "/delegated-actions?mandate_source=OWNER&mandate_id=" + mandate
+	readID := ids.New()
+	if err := k.Deliver(delegationConsumer(), delegationHandler(k.Kit), ownerEvent(t, "manager.assignment.created.v1", readID, assignmentPayload(readID, ids.New(), admin, "ACTIVE", 1, ends))); err != nil {
+		t.Fatal(err)
+	}
+	readOnly := k.scalar(`SELECT id::text FROM owner_mandates WHERE owner_assignment_id=$1`, readID).(string)
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE owner_mandates SET capabilities=ARRAY['rent.view'] WHERE id=$1`, readOnly); err != nil {
+		t.Fatal(err)
+	}
+	if only := k.Actor(admin, "GET", strings.Replace(scope, mandate, readOnly, 1), "", nil); only.Status != 200 || len(only.Items()) != 0 || !strings.Contains(string(only.Raw), `"record_views":["rent-obligations","deposit-obligations"]`) {
+		t.Fatalf("read-only rent scope must not grant editing: %s", only.Raw)
+	}
+	if _, err := k.RT.Pool.Exec(context.Background(), `UPDATE owner_mandates SET capabilities=array_append(capabilities,'rent.view') WHERE id=$1`, mandate); err != nil {
+		t.Fatal(err)
+	}
+	reads := k.Actor(admin, "GET", scope, "", nil)
+	if reads.Status != 200 || !strings.Contains(string(reads.Raw), `"rent-obligations"`) || !strings.Contains(string(reads.Raw), `"deposit-obligations"`) || strings.Contains(string(reads.Raw), `"housekeeping-tasks"`) {
+		t.Fatalf("incorrect delegated record views %s", reads.Raw)
+	}
 	if r := k.Actor(admin, "GET", scope, "", nil); r.Status != 200 || len(r.Items()) == 0 {
 		t.Fatalf("missing scoped actions %s", r.Raw)
 	}
@@ -508,6 +526,9 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 		t.Fatalf("no scope grant yet: %d %s", d.Status, d.Raw)
 	}
 	toluGrant := k.Actor(admin, "POST", "/firms/"+firm+"/scope-grants", "g-tolu", map[string]any{"membership_id": membership, "mandate_source": "OWNER", "mandate_id": mandate, "capabilities": []string{"report.submit"}})
+	if view := k.Actor(tolu, "GET", scope, "", nil); view.Status != 200 || strings.Contains(string(view.Raw), `"rent-obligations"`) || strings.Contains(string(view.Raw), `"deposit-obligations"`) {
+		t.Fatalf("report-only staff inherited financial read permissions: %s", view.Raw)
+	}
 	if r := k.Actor(tolu, "GET", controlPath+"REQUEST", "", nil); r.Status != 403 {
 		t.Fatalf("report scope cannot read controls: %d", r.Status)
 	}
@@ -604,7 +625,7 @@ func TestDelegatedCommandsAgainstOwnerSource(t *testing.T) {
 	if err := k.Deliver(delegationConsumer(), delegationHandler(k.Kit), ownerEvent(t, "manager.assignment.revoked.v1", assignment, assignmentPayload(assignment, property, admin, "REVOKED", 2, ends))); err != nil {
 		t.Fatal(err)
 	}
-	if r := k.Actor(admin, "GET", scope, "", nil); r.Status != 200 || len(r.Items()) > 0 {
+	if r := k.Actor(admin, "GET", scope, "", nil); r.Status != 200 || len(r.Items()) > 0 || !strings.Contains(string(r.Raw), `"record_views":[]`) {
 		t.Fatalf("revoked actions %d", r.Status)
 	}
 	if r := k.Actor(admin, "GET", "/approval-requests?mandate_id="+mandate, "", nil); r.Status != 200 || len(r.Items()) != 0 {

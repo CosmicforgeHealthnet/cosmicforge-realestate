@@ -68,6 +68,10 @@ try {
     await expect(page.getByText("Committed", { exact: true })).toBeVisible();
   }
   await visit();
+  await submit("P113", "Housekeeping");
+  await expect(
+    page.getByRole("heading", { name: "Housekeeping", exact: true }),
+  ).toBeVisible();
 
   const interact = async (phase) => {
     step = phase;

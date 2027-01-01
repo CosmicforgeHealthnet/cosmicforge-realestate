@@ -174,13 +174,21 @@ func businessTenancyRecord(t *testing.T, b *bizEnv, path string) tenancySourceRe
 
 func checkBusinessRent(t *testing.T, m *businessManager, q string, tenancy ids.ID, rent int64) {
 	t.Helper()
+	read := mustStatus(t, m.p.as(m.tok, "GET", "/api/v1/property-manager/rent-obligations"+q, nil), 200)
+	for _, row := range dataOf[struct{ Items []map[string]any }](t, read).Items {
+		for _, name := range []string{"counterparty_reference", "external_reference", "assigned_to", "attributes", "evidence_refs", "approval_id"} {
+			if _, present := row[name]; present {
+				t.Fatalf("unnecessary Business field %s", name)
+			}
+		}
+	}
 	view := dataOf[struct {
 		Mandate  ids.ID                `json:"mandate_id"`
 		Property ids.ID                `json:"property_id"`
 		Source   string                `json:"source"`
 		ReadAt   time.Time             `json:"read_at"`
 		Items    []tenancySourceRecord `json:"items"`
-	}](t, mustStatus(t, m.p.as(m.tok, "GET", "/api/v1/property-manager/rent-obligations"+q, nil), 200))
+	}](t, read)
 	if len(view.Items) == 0 || view.Source != "business-operations-service" || view.Mandate != m.mandate || view.Property != m.b.property || view.ReadAt.IsZero() {
 		t.Fatalf("missing live rent schedule for Business mandate: %+v", view)
 	}

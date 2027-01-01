@@ -320,6 +320,29 @@ class _PropertyWorkState extends State<PropertyWork> {
           bool has(String group) => registry.items.any(
             (a) => a.category == group || a.action.startsWith('${group}_'),
           );
+          const paths = {
+            'Listings': 'listings',
+            'Viewings': 'viewings',
+            'Applications': 'applications',
+            'Tenancies': 'tenancies',
+            'Rent': 'rent-obligations',
+            'Deposits': 'deposit-obligations',
+            'Repairs': 'maintenance',
+            'Work orders': 'maintenance',
+            'Land': 'land',
+            'Commercial': 'commercial',
+            'Sales': 'sales',
+            'Visits': 'professional-appointments',
+            'Reservations': 'reservations',
+            'Guest requests': 'guest-requests',
+            'Housekeeping': 'housekeeping-tasks',
+            'Night audits': 'night-audits',
+            'Supply handovers': 'supply-handovers',
+          };
+          bool visible(String name, String group) =>
+              registry.record_views != null && paths.containsKey(name)
+              ? registry.record_views!.contains(paths[name])
+              : has(group);
           final sections = {
             'Listings': 'LISTING',
             'Viewings': 'VIEWING',
@@ -395,6 +418,13 @@ class _PropertyWorkState extends State<PropertyWork> {
               subtitle: Text(title(state?.toString() ?? 'Record')),
               children: [
                 if (id is String) SelectableText(id),
+                if (const {
+                  'Deposits',
+                  'Rent',
+                  'Housekeeping',
+                  'Supply handovers',
+                }.contains(section))
+                  SourceReceipt(r),
                 if (owner && section == 'Listings') ListingSummary(r),
                 if (owner && (section == 'Land' || section == 'Commercial'))
                   EstateTerms(r),
@@ -418,7 +448,7 @@ class _PropertyWorkState extends State<PropertyWork> {
                   'rent_minor',
                   'amount_minor',
                   'paid_minor',
-                  'refunded_minor',
+                  if (r['kind'] != 'DEPOSIT') 'refunded_minor',
                   'asking_price_minor',
                   'quote_amount_minor',
                 ])
@@ -1319,7 +1349,7 @@ class _PropertyWorkState extends State<PropertyWork> {
 
           return Column(
             children: [
-              if (actions.isEmpty)
+              if (actions.isEmpty && (registry.record_views?.isEmpty ?? true))
                 const Text('No actions available. Refresh your authority.'),
               if (actions.isNotEmpty) _ConfirmIdentity(sdk),
               if (actions.isNotEmpty)
@@ -1557,7 +1587,7 @@ class _PropertyWorkState extends State<PropertyWork> {
                 spacing: 6,
                 children: [
                   for (final s in sections.entries)
-                    if (has(s.value))
+                    if (visible(s.key, s.value))
                       ChoiceChip(
                         label: Text(s.key),
                         selected: section == s.key,
@@ -1599,7 +1629,8 @@ class _PropertyWorkState extends State<PropertyWork> {
                         ),
                       ],
                     ),
-              if (has(sections[section] ?? '!'))
+              if (sections.containsKey(section) &&
+                  visible(section, sections[section]!))
                 Load(
                   () => read(section),
                   (d) {
@@ -2435,5 +2466,47 @@ class EstateTerms extends StatelessWidget {
     if (v is List) return v.whereType<String>().join(', ');
     if (v is String && RegExp(r'^[A-Z_]+$').hasMatch(v)) return title(v);
     return v.toString();
+  }
+}
+
+class SourceReceipt extends StatelessWidget {
+  const SourceReceipt(this.record, {super.key});
+  final Json record;
+  @override
+  Widget build(BuildContext context) {
+    final r = record;
+    final deposit = r['kind'] == 'DEPOSIT';
+    final currency = r['currency'];
+    final readback = r['payment_readback'];
+    return Column(
+      children: [
+        if (r.containsKey('payment_readback')) ...[
+          if (currency is String && r['settled_minor'] is int)
+            _fact(
+              deposit ? 'Funded' : 'Paid',
+              minorAmount(r['settled_minor'], currency),
+            ),
+          if (deposit && currency is String && r['released_minor'] is int)
+            _fact('Released', minorAmount(r['released_minor'], currency)),
+          _fact(
+            'Payment status',
+            readback is String && readback.isNotEmpty
+                ? title(readback)
+                : 'No payment update yet',
+          ),
+        ],
+        if (r['action'] is String) _fact('Supply activity', title(r['action'])),
+        for (final entry in const {
+          'starts_at': 'Starts',
+          'ends_at': 'Ends',
+          'closed_at': 'Closed',
+          'observed_at': 'Observed',
+          'last_checked_at': 'Last checked',
+          'expires_at': 'Access expires',
+        }.entries)
+          if (r[entry.key] is String && DateTime.tryParse(r[entry.key]) != null)
+            _fact(entry.value, when(r[entry.key])),
+      ],
+    );
   }
 }

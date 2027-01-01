@@ -3,6 +3,7 @@
 package e2e
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -15,6 +16,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/CosmicforgeHealthnet/cosmicforge-realestate/shared/go/ids"
 )
@@ -54,6 +56,8 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 	var signed, proof atomic.Bool
 	email := "pm" + ids.New().String()[24:] + "@browser.cross"
 	var read, screen, published atomic.Bool
+	launched := make(chan struct{})
+	var started atomic.Bool
 	inbox := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if r.Method != "POST" {
@@ -61,6 +65,13 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 			return
 		}
 		switch r.URL.Path {
+		case "/ready":
+			if !started.CompareAndSwap(false, true) {
+				w.WriteHeader(409)
+				return
+			}
+			close(launched)
+			w.WriteHeader(204)
 		case "/pause-visit":
 			if !visitScreen.Load() || !blocked.CompareAndSwap(false, true) {
 				w.WriteHeader(409)
@@ -132,9 +143,13 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 						w.WriteHeader(500)
 						return
 					}
-				} else if exec.Command("xcrun", "simctl", "io", device, "screenshot", filepath.Join(dir, "pm-ios-"+name+".png")).Run() != nil {
-					w.WriteHeader(500)
-					return
+				} else {
+					shot, stop := context.WithTimeout(r.Context(), 45*time.Second)
+					defer stop()
+					if exec.CommandContext(shot, "xcrun", "simctl", "io", device, "screenshot", filepath.Join(dir, "pm-ios-"+name+".png")).Run() != nil {
+						w.WriteHeader(500)
+						return
+					}
 				}
 			}
 			w.WriteHeader(200)
@@ -156,7 +171,9 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 			defer exec.Command("adb", "-s", device, "reverse", "--remove", port).Run()
 		}
 	}
-	cmd := exec.Command("flutter", "test", "--no-pub", "-r", "expanded", "-d", device,
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "flutter", "test", "--no-pub", "-r", "expanded", "-d", device,
 		"--dart-define=PM_GATEWAY="+p.gateway, "--dart-define=TEST_INBOX="+inbox.URL,
 		"--dart-define=TEST_PARTY="+m.ownerID.String(), "--dart-define=TEST_MANAGER="+m.mgrEmail, "--dart-define=TEST_PROPERTY="+m.propertyID.String(),
 		"--dart-define=TEST_ADDRESS="+email, "--dart-define=TEST_PHONE="+testPhone(email),
@@ -164,7 +181,28 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 	cmd.Dir = "../../apps/property-manager/mobile"
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
-	if err := cmd.Run(); err != nil {
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	complete := make(chan error, 1)
+	go func() { complete <- cmd.Wait() }()
+	var startup <-chan time.Time
+	if !android {
+		timer := time.NewTimer(12 * time.Minute)
+		defer timer.Stop()
+		startup = timer.C
+	}
+	select {
+	case <-startup:
+		cancel()
+		<-complete
+		t.Fatal("iOS integration runner did not reach Dart startup within 12 minutes")
+	case err := <-complete:
+		t.Fatalf("Flutter exited before the native test signalled readiness: %v", err)
+	case <-launched:
+		t.Log("Native integration binding ready on the selected device")
+	}
+	if err := <-complete; err != nil {
 		t.Fatal(err)
 	}
 	listing := dataMap(t, p.asUser(m.tok, "GET", "/api/v1/owner/listings/"+m.listingID.String(), nil, ""), 200)

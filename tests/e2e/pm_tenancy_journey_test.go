@@ -114,7 +114,7 @@ func exerciseManagerLease(t *testing.T, p *platformEnv, m managedListing, collec
 
 	if collection == "PLATFORM" {
 		checkOwnerDeposit(t, p, m, tenancyID, agreement, customer, email)
-		checkManagerRent(t, p, m, tenancyID, customer, email)
+		checkManagerRent(t, p, m, tenancyID, customer, email, browser)
 		return
 	}
 
@@ -181,7 +181,7 @@ func exerciseManagerLease(t *testing.T, p *platformEnv, m managedListing, collec
 // The Manager reads the live Owner schedule, without any Payment credentials,
 // and cannot move the tenant in. Once the tenant's rent is collected, settled
 // and allocated the Manager reads it as collected and the move-in succeeds.
-func checkManagerRent(t *testing.T, p *platformEnv, m managedListing, tenancy string, tenant serviceauth.Delegation, email string) {
+func checkManagerRent(t *testing.T, p *platformEnv, m managedListing, tenancy string, tenant serviceauth.Delegation, email string, browser bool) {
 	t.Helper()
 	const rent = 360_000_000.0
 	q := "?mandate_source=OWNER&mandate_id=" + m.mandateID
@@ -243,6 +243,13 @@ func checkManagerRent(t *testing.T, p *platformEnv, m managedListing, tenancy st
 	if _, exposed := paid["payment_intent_ref"]; exposed {
 		t.Fatal("Manager rent readback exposed a payment reference")
 	}
+	if browser {
+		deposit := live("deposit-obligations")
+		if deposit["status"] != "HELD" || deposit["settled_minor"] != float64(residentialDepositMinor) || deposit["released_minor"] != 0.0 {
+			t.Fatal("incorrect deposit readback")
+		}
+		runWithCounterparties(t, p, m.mgrEmail, freeAddr(t), "tenancy-browser.mjs", nil, "PM_TEST_PROPERTY="+m.propertyID.String(), "PM_TEST_MODE=collections")
+	}
 	if in := p.pmCommand(t, m, "TENANCY_MOVE_IN", map[string]any{"tenancy_id": tenancy}, ""); in["state"] != "COMMITTED" {
 		t.Fatalf("move-in after the rent was settled: %v", in)
 	}
@@ -251,7 +258,7 @@ func checkManagerRent(t *testing.T, p *platformEnv, m managedListing, tenancy st
 	}
 	dataMap(t, p.asUser(m.tok, "POST", "/api/v1/owner/manager-assignments/"+m.assignmentID+"/revoke",
 		map[string]any{"reason_code": "OWNER_DECISION"}, ids.New().String()), 200)
-	for _, kind := range []string{"tenancies", "rent-obligations"} {
+	for _, kind := range []string{"tenancies", "rent-obligations", "deposit-obligations"} {
 		got := manager(kind)
 		if (got.status != 403 && got.status != 404) || bytes.Contains(got.body, []byte(tenancy)) || bytes.Contains(got.body, []byte(idOf(source))) {
 			t.Fatalf("revoked mandate returned %s (HTTP %d)", kind, got.status)

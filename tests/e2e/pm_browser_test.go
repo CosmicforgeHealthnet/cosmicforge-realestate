@@ -642,6 +642,18 @@ func TestPropertyManagerViewingBrowserRealProcess(t *testing.T) {
 	}
 }
 
+func TestPropertyManagerCollectionsBrowserRealProcess(t *testing.T) {
+	if os.Getenv("CF_E2E_PM_BROWSER") != "1" || !consolidatePropertyOperations() {
+		t.Skip("requires built PM web, local Chromium and consolidated process fixture")
+	}
+	if only := os.Getenv("CF_E2E_PM_SUITE"); only != "" && only != "tenancy-browser.mjs" {
+		t.Skip("different browser scenario")
+	}
+	p := startOwnerPlatformOpts(t, map[string]string{pmCanonicalFixture: "1", ownerDepositFixture: "1"}, true, true, true)
+	m := p.managedListing(t, "rental", []string{"property.view", "agreements.manage", "tenancy.manage", "rent.view"})
+	exerciseManagerLease(t, p, m, "PLATFORM", true)
+}
+
 func TestPropertyManagerTenancyBrowserRealProcess(t *testing.T) {
 	if os.Getenv("CF_E2E_PM_BROWSER") != "1" || !consolidatePropertyOperations() {
 		t.Skip("requires built PM web, local Chromium and consolidated process fixture")

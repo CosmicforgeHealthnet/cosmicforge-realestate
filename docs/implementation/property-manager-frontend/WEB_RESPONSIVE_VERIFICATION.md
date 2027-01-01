@@ -73,3 +73,7 @@ In pm-offers-web2 Firefox the identity recovery heading was still loading at the
 pm-live-scope Business passed in Chromium with P132 maintenance permission and P134 receipt for the selected property. The matching OPEN record was present after reload. Owner P153 returned GRANTED but selecting the activity type by its exact label timed out, so the first Owner run is recorded as failed.
 
 The first estate suite ran during memory pressure. Chromium and WebKit passed. Firefox failed three cases including a compositor allocation error. Kept separate from signed Chromium evidence. Production build and lint passed after the artisan search change.
+
+The isolated provider run passed 11 of 12 locally. Firefox stalled during the recovery review click. GitHub [web job](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/53116162118/job/164480809131) passed on b04ebe3d.
+
+The additional rent-only permission test passed in Chromium, Firefox and WebKit. It verifies a source balance and absent payment update without tenancy or maintenance commands. The three browser tests use the gateway fixture. The separate signed Chromium rent and deposit workflow used the running services.

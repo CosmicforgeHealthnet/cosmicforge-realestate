@@ -505,6 +505,56 @@ void main() {
 
   http.Response send(Json data) =>
       http.Response(jsonEncode({'data': data}), 200);
+  testWidgets('rent-only scope opens the source without tenancy commands', (
+    tester,
+  ) async {
+    final log = await journal(
+      MockClient((request) async {
+        expect(request.method, 'GET');
+        if (request.url.path.endsWith('/delegated-actions')) {
+          return send({
+            'items': [],
+            'record_views': ['rent-obligations', 'deposit-obligations'],
+          });
+        }
+        if (request.url.path.endsWith('/rent-obligations')) {
+          return send({
+            ...x.data,
+            'items': [
+              {
+                'id': id,
+                'title': 'January rent',
+                'status': 'DUE',
+                'kind': 'RENT',
+                'currency': 'NGN',
+                'amount_minor': 5065,
+                'settled_minor': 0,
+                'payment_readback': null,
+              },
+            ],
+          });
+        }
+        return send({'items': []});
+      }),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(child: PropertyWork(log.g, log.user, x)),
+        ),
+      ),
+    );
+    for (final name in ['Manage this property', 'Rent', 'January rent']) {
+      final f = find.text(name);
+      await tester.ensureVisible(f);
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('No payment update yet'), findsOneWidget);
+    expect(find.text('Deposits'), findsOneWidget);
+    expect(find.text('Tenancies'), findsNothing);
+    expect(find.text('Repairs'), findsNothing);
+  });
   testWidgets('record cursor is scoped to the current property and tab', (
     tester,
   ) async {

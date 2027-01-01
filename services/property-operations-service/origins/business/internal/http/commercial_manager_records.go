@@ -123,6 +123,15 @@ func (h *Handler) internalManagerRecords(w http.ResponseWriter, r *http.Request)
 		// These views deliberately omit guest identities, source references,
 		// ledger entries, corporate terms and raw audit snapshots.
 		switch q.Get("kind") {
+		case "housekeeping", "rent-obligations", "deposit-obligations":
+			// A manager needs the task or obligation and its parent reference.
+			// Keep arbitrary attributes, evidence, account and payment references private.
+			projection = `jsonb_build_object('id',x.id,'property_id',x.property_id,'subject_id',x.subject_id,
+                'kind',x.kind,'state',x.state,'title',x.title,'version',x.version,'starts_at',x.starts_at,
+                'ends_at',x.ends_at,'closed_at',x.closed_at,'created_at',x.created_at,'updated_at',x.updated_at)`
+			if q.Get("kind") != "housekeeping" {
+				projection += ` || jsonb_build_object('amount_minor',x.amount_minor,'currency',x.currency)`
+			}
 		case "reservations":
 			projection = managerStay
 			if slices.Contains(caps, any("pms:read")) {

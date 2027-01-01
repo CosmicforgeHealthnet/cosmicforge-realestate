@@ -169,3 +169,17 @@ func TestManagedPropertyTerms(t *testing.T) {
 		}
 	}
 }
+
+func TestManagerReadbackDefinitions(t *testing.T) {
+	for path, field := range map[string]string{"/housekeeping-tasks": "subject_id", "/supply-handovers": "expires_at", "/rent-obligations": "settled_minor", "/deposit-obligations": "released_minor", "/listings": "pricing"} {
+		shape := success(api.Route{Path: path, Method: "GET"})["properties"].(schema)
+		row := shape["items"].(schema)["items"].(schema)
+		fields := row["properties"].(schema)
+		if fields[field] == nil || fields["id"] == nil || fields["payment_intent_ref"] != nil || fields["attributes"] != nil || fields["assigned_to"] != nil {
+			t.Fatal("incorrect public projection", path)
+		}
+		if fields["status"] != nil && len(row["oneOf"].([]schema)) != 2 {
+			t.Fatal("missing source branches", path)
+		}
+	}
+}

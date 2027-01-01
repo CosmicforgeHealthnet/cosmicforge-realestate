@@ -192,6 +192,9 @@ jobs:
               python3 tool/simctl.py 35 io "$device" screenshot build/ios/pm-screen.png || continue
               if "$RUNNER_TEMP/pm-screen" build/ios/pm-screen.png; then
                 mv build/ios/pm-screen.png build/ios/pm-login.png
+                # Release the smoke build before Flutter installs the integration binary.
+                python3 tool/simctl.py 60 terminate "$device" "$bundle" || python3 tool/simctl.py 90 shutdown "$device"
+                python3 tool/simctl.py 240 bootstatus "$device" -b
                 set +x
                 exit 0
               fi

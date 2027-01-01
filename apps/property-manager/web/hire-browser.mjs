@@ -140,6 +140,22 @@ try {
     );
     await confirmed();
   };
+  await click("Vendors");
+  await page.getByLabel("Region code").fill("NG-LA");
+  await submit("P261", "Search vendors");
+  await expect(
+    page.getByRole("heading", { name: "Vendor directory" }),
+  ).toBeVisible();
+  for (const [op, title] of [
+    ["P148", "Orders"],
+    ["P268", "Warranties"],
+    ["P258", "Supply handovers"],
+  ]) {
+    await submit(op, title);
+    await expect(
+      page.locator("[data-guide=" + op + "]").getByText("No records here yet."),
+    ).toBeVisible();
+  }
   step = "find inspected equipment";
   await click("Equipment");
   await page.getByLabel("Region code").fill("NG-LA");

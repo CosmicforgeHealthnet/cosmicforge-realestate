@@ -19,6 +19,7 @@ let prefs = {
 };
 let volume = 0;
 let hotel = false;
+let rentOnly = false;
 let server: Server;
 const user = randomUUID(),
   task = randomUUID(),
@@ -1131,6 +1132,29 @@ test.beforeAll(async () => {
         items: items.map((x) => ({ ...x, version: 4, id: randomUUID() })),
       });
     }
+    if (rentOnly && path === "delegated-actions")
+      return send({
+        items: [],
+        record_views: ["deposit-obligations", "rent-obligations"],
+      });
+    if (rentOnly && path === "rent-obligations")
+      return send({
+        mandate_id: mandate,
+        mandate_source: "OWNER",
+        property_id: property,
+        items: [
+          {
+            id: randomUUID(),
+            amount_minor: 5065,
+            currency: "NGN",
+            settled_minor: 0,
+            refunded_minor: 0,
+            kind: "RENT",
+            status: "DUE",
+            payment_readback: null,
+          },
+        ],
+      });
     if (hotel && path === "delegated-actions")
       return send({
         items: [
@@ -2600,3 +2624,39 @@ test(
     }
   },
 );
+
+test("rent-only scope can read the source without access to commands", async ({
+  page,
+}) => {
+  rentOnly = true;
+  const before = commands;
+  const saved = guide;
+  guide = { ...guide, status: "DEFERRED" };
+  try {
+    await page.goto("/manager/home");
+    await page.getByLabel("Email or verified phone").fill(account.email);
+    await page.getByText("Send code").click();
+    await page.getByLabel("Verification code").fill("123456");
+    await page.getByText("Verify code").click();
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    await button("Portfolio").click();
+    await page
+      .getByText("Property · " + property.slice(-8).toUpperCase())
+      .click();
+    await button("Rent").click();
+    await expect(button("Deposits")).toBeVisible();
+    await expect(button("Tenancies")).toHaveCount(0);
+    await expect(button("Maintenance")).toHaveCount(0);
+    const panel = page.locator("[data-guide=P237]");
+    await expect(panel.getByText("No payment update yet")).toBeVisible();
+    await expect(panel.getByText(/NGN.*50.65/)).toBeVisible();
+    await expect(
+      panel.getByRole("button", { name: /move|charge|waive/i }),
+    ).toHaveCount(0);
+    expect(commands).toBe(before);
+  } finally {
+    rentOnly = false;
+    guide = saved;
+  }
+});

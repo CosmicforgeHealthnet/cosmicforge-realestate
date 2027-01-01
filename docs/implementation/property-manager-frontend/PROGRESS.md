@@ -198,3 +198,7 @@ pm-staff-key2 and pm-key-return passed. Web signed observations now 245. Android
 Staging 4a091391135d4bb1e7ed57c8283cf8a2e38531fb included company editing and the inspector's personal return receipt. Android API 35 pm-native18 passed 83 distinct successful public calls in one run, 84 across runs. Local generator checks and the PostgreSQL provider and custody subset passed. Continue signed property term and artisan directory readbacks and rerun browser checks in isolation.
 
 Signed Chromium land, commercial list and regional artisan cases passed. Cumulative successful public operation observations are now 249 web, 84 Android and 70 iOS. Continue signed supply discovery and property obligation reads, then Professional Services scope and active engagement checks.
+
+Staging b04ebe3d2b9bb10b77d20178d5baa3bb97cef637 verified on origin. Its web and Linux Flutter jobs passed. The signed supplier and collections journeys reached 255 distinct web operations. Continue with housekeeping, Business privacy, signed iOS launch and remaining Professional Services journeys.
+
+pm-records-live, pm-readonly-pg and pm-views-pg passed. Signed operation counts are 256 web, 84 Android and 70 iOS. The new read-only control passed in three desktop engines and Flutter. Outstanding are 34 web operations without signed evidence, 206 Android and 220 iOS. Continue P112 residual handover work, P133 and P154 declines, review P234 and principal approval boundaries for professional and supplier actions. Check iOS integration after the launch time limit change.

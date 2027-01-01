@@ -157,22 +157,53 @@ func (m *Module) listActions(w http.ResponseWriter, r *http.Request) {
 	// Resolve each distinct staff capability once. Never infer staff scope from the source grant alone.
 	allowed := map[string]Mandate{}
 	out := []Action{}
+	resolve := func(firm string) (Mandate, error) {
+		if md, known := allowed[firm]; known {
+			return md, nil
+		}
+		md, err := m.resolve(r.Context(), m.rt.Pool, source, id, firm)
+		if err != nil {
+			if apperrors.From(err).Status != http.StatusForbidden {
+				return Mandate{}, err
+			}
+			md = Mandate{}
+		}
+		allowed[firm] = md
+		return md, nil
+	}
+	views := []string{}
+	for _, view := range recordScopes {
+		caps := view.owner
+		if source == "BUSINESS" {
+			caps = view.business
+		}
+		if caps == "" {
+			continue
+		}
+		md, err := resolve(view.firm)
+		if err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		if !md.Live || m.rt.Now().Sub(md.SyncedAt) > FreshFor {
+			continue
+		}
+		for _, c := range strings.Fields(caps) {
+			if slices.Contains(md.Capabilities, c) {
+				views = append(views, view.path)
+				break
+			}
+		}
+	}
 	for _, a := range Registry {
 		cap := a.SourceCapability(source)
 		if cap == "" || !a.DirectCommand(source) {
 			continue
 		}
-		md, seen := allowed[a.FirmCapability]
-		if !seen {
-			md, err = m.resolve(r.Context(), m.rt.Pool, source, id, a.FirmCapability)
-			if err != nil {
-				if apperrors.From(err).Status != http.StatusForbidden {
-					domainkit.Fail(w, r, err)
-					return
-				}
-				md = Mandate{}
-			}
-			allowed[a.FirmCapability] = md
+		md, err := resolve(a.FirmCapability)
+		if err != nil {
+			domainkit.Fail(w, r, err)
+			return
 		}
 		if source == "OWNER" && (a.Key == "MAINTENANCE_COMPLETE" || a.Key == "MAINTENANCE_REWORK") && !slices.Contains(md.Capabilities, "maintenance.approve") {
 			continue
@@ -181,7 +212,32 @@ func (m *Module) listActions(w http.ResponseWriter, r *http.Request) {
 			out = append(out, a)
 		}
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out})
+	w.Header().Set("Cache-Control", "private, no-store")
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": out, "record_views": views})
+}
+
+// Scoped read hints are independent of actions. In particular rent.view
+// never grants a tenancy edit. The record endpoints still recheck the firm
+// grant and ask the source to authorize the actual read.
+type recordScope struct{ path, firm, owner, business string }
+
+var recordScopes = []recordScope{
+	{"listings", firms.CapListing, "listing.manage", "content:write listings:read"},
+	{"viewings", firms.CapViewing, "viewings.manage", "leads:write"},
+	{"applications", firms.CapTenancy, "applications.review", "residential:write"},
+	{"tenancies", firms.CapTenancy, "tenancy.manage", "residential:write"},
+	{"rent-obligations", firms.CapTenancy, "rent.view", "residential:write"},
+	{"deposit-obligations", firms.CapTenancy, "rent.view", "residential:write"},
+	{"maintenance", firms.CapMaintenance, "maintenance.request", "maintenance:write"},
+	{"supply-handovers", firms.CapMaintenance, "maintenance.approve", "maintenance:write"},
+	{"land", firms.CapInspection, "property.view", ""},
+	{"commercial", firms.CapListing, "property.view", ""},
+	{"sales", firms.CapListing, "property.view", ""},
+	{"professional-appointments", firms.CapMaintenance, "professionals.appoint", ""},
+	{"reservations", firms.CapShortlet, "shortlet.bookings", "pms:read pms:write reservations:write"},
+	{"guest-requests", firms.CapShortlet, "", "inbox:reply pms:write"},
+	{"housekeeping-tasks", firms.CapShortlet, "", "housekeeping:write"},
+	{"night-audits", firms.CapShortlet, "", "pms:write"},
 }
 
 // ---- mandate resolution ----

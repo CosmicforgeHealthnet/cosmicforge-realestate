@@ -1222,6 +1222,55 @@ export function EstateTerms({ r }: { r: Data }) {
   );
 }
 
+export function SourceReceipt({ r }: { r: Data }) {
+  const deposit = r.kind === "DEPOSIT";
+  const code = iso(r.currency);
+  const payment = Object.hasOwn(r, "payment_readback");
+  const amount = (name: string, value: unknown) =>
+    code && Number.isSafeInteger(value) ? (
+      <div>
+        <dt>{name}</dt>
+        <dd>{money(Number(value), code)}</dd>
+      </div>
+    ) : null;
+  const time = (name: string, value: unknown) =>
+    typeof value === "string" && Number.isFinite(Date.parse(value)) ? (
+      <div>
+        <dt>{name}</dt>
+        <dd>{date(value)}</dd>
+      </div>
+    ) : null;
+  return (
+    <dl>
+      {payment && (
+        <>
+          {amount(deposit ? "Funded" : "Paid", r.settled_minor)}
+          {deposit && amount("Released", r.released_minor)}
+          <div>
+            <dt>Payment status</dt>
+            <dd>
+              {str(r.payment_readback)
+                ? label(str(r.payment_readback))
+                : "No payment update yet"}
+            </dd>
+          </div>
+        </>
+      )}
+      {str(r.action) && (
+        <div>
+          <dt>Supply activity</dt>
+          <dd>{label(str(r.action))}</dd>
+        </div>
+      )}
+      {time("Starts", r.starts_at)}
+      {time("Ends", r.ends_at)}
+      {time("Closed", r.closed_at)}
+      {time("Observed", r.observed_at)}
+      {time("Last checked", r.last_checked_at)}
+      {time("Access expires", r.expires_at)}
+    </dl>
+  );
+}
 export function recordFacts(r: Data) {
   return (
     <dl>
@@ -1238,7 +1287,7 @@ export function recordFacts(r: Data) {
         "rent_minor",
         "amount_minor",
         "paid_minor",
-        "refunded_minor",
+        ...(r.kind === "DEPOSIT" ? [] : ["refunded_minor"]),
         "asking_price_minor",
         "quote_amount_minor",
       ].map((k) => {

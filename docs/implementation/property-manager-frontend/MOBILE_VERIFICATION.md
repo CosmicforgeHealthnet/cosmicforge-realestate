@@ -151,3 +151,7 @@ Android API 35, pm-native17 passed with 75 distinct successful operations in thi
 98 Flutter tests passed, including a check that a custodian cannot select themselves, an inactive colleague or someone outside their effective term. Android and iOS use the same filter. Analysis clean. Device-level tests for these new interactions are recorded separately.
 
 pm-native18 passed in 748.261 s on the API 35 Android emulator. A second manager signed in after Nora logged out, reviewed the Owner assignment, checked property.view, shared an update and read exactly one copy. The same session recorded two keys, returned one and reported the other compromised, checking each resulting state. The offline upload, receipt recovery, stale edit, review and submission regression checks also passed. Synthetic camera and credential inputs were used with local services.
+
+The 702c71f6 [simulator job](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/53110212241/job/164462239228) reached the sign-in check and Xcode integration build but timed out awaiting Flutter. The next revision terminates the launcher before integration, checks a loopback readiness signal before registration, caps iOS startup at 12 minutes and bounds screenshot commands. Requires macOS confirmation.
+
+Flutter analysis and 101 tests passed. One subsequent focused rent-only widget test passed separately. This verifies payment text and hidden commands with fixture data.

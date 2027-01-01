@@ -3,6 +3,40 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:property_manager/main.dart';
 
 void main() {
+  testWidgets('Payment observations stay distinct from deposit releases', (
+    tester,
+  ) async {
+    Future<void> read(Map<String, dynamic> r) =>
+        tester.pumpWidget(MaterialApp(home: Scaffold(body: SourceReceipt(r))));
+    await read({
+      'kind': 'DEPOSIT',
+      'payment_readback': null,
+      'currency': 'NGN',
+      'settled_minor': 0,
+    });
+    expect(find.text('No payment update yet'), findsOneWidget);
+    expect(find.text('Funded'), findsOneWidget);
+    expect(find.text('Released'), findsNothing);
+    await read({
+      'kind': 'RENT',
+      'payment_readback': 'CONFIRMED_PAID',
+      'currency': 'NGN',
+      'settled_minor': 5025,
+    });
+    expect(find.text('Confirmed paid'), findsOneWidget);
+    expect(find.textContaining('50.25'), findsOneWidget);
+    await read({
+      'kind': 'DEPOSIT',
+      'payment_readback': 'HELD',
+      'currency': 'NGN',
+      'settled_minor': 5025,
+      'released_minor': 1010,
+    });
+    expect(find.text('Released'), findsOneWidget);
+    expect(find.textContaining('10.10'), findsOneWidget);
+    expect(find.text('Paid'), findsNothing);
+  });
+
   testWidgets(
     'Land terms distinguish omitted from false and show development deadlines',
     (tester) async {

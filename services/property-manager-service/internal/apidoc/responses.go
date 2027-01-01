@@ -500,7 +500,9 @@ func success(rt api.Route) schema {
 	case "/agreements", "/agreements/{agreement_id}", "/agreements/{agreement_id}/accept", "/agreements/{agreement_id}/terminate":
 		return record("/agreements", appointments.Agreement{})
 	case "/delegated-actions":
-		return list(commands.Action{})
+		s := list(commands.Action{})
+		s["properties"].(schema)["record_views"] = array(api.Enum("listings", "viewings", "applications", "tenancies", "rent-obligations", "deposit-obligations", "maintenance", "supply-handovers", "land", "commercial", "sales", "professional-appointments", "reservations", "guest-requests", "housekeeping-tasks", "night-audits"))
+		return s
 	case "/delegated-commands", "/delegated-commands/{command_id}":
 		if read && path == "/delegated-commands" {
 			return obj(schema{"items": array(model(commands.Command{})), "has_more": boolean})
@@ -717,12 +719,7 @@ func success(rt api.Route) schema {
 	case "/commercial", "/land":
 		return estateTerms(path)
 	case "/deposit-obligations", "/housekeeping-tasks", "/listings", "/rent-obligations", "/supply-handovers":
-		s := obj(schema{"mandate_id": id, "mandate_source": api.Enum("OWNER", "BUSINESS"), "property_id": id, "source": str, "items": array(schema{"type": "object"})})
-		s["properties"].(schema)["read_at"] = timestamp
-		if path != "/supply-handovers" {
-			s["properties"].(schema)["page"] = recordPage()
-		}
-		return s
+		return delegatedReadback(path)
 	}
 	if path == "/reports" || strings.HasPrefix(path, "/reports/") {
 		report := model(reports.Report{})
@@ -757,6 +754,71 @@ func success(rt api.Route) schema {
 // The Owner and organisation adapters expose different lifecycle fields on
 // the same record routes. Only make common identity/version fields mandatory.
 // Nested objects are typed according to the source view used on that route.
+// The public response combines Owner and Business records. The row branches
+// are mutually exclusive: Owner publishes status, Business publishes state.
+func delegatedReadback(path string) schema {
+	id, n, str := api.UUID, api.Int, api.Str
+	ts, flag := timestamp, boolean
+	day := schema{"type": "string", "format": "date"}
+	cash := schema{"type": "integer", "format": "int64"}
+	currency := schema{"type": "string", "pattern": "^[A-Z]{3}$"}
+	optional := func(s schema) schema { return schema{"type": "object", "properties": s} }
+	item := obj(schema{"id": id, "created_at": ts})
+	fields := item["properties"].(schema)
+	add := func(values schema) {
+		for k, v := range values {
+			fields[k] = v
+		}
+	}
+	business := []string{"property_id", "subject_id", "title", "kind", "state", "starts_at", "ends_at", "closed_at", "updated_at", "version"}
+	owner := []string{"kind", "tenancy_id", "amount_minor", "settled_minor", "refunded_minor", "currency", "due_date", "status", "payment_readback", "platform_collected"}
+	source := api.Enum("OWNER", "BUSINESS")
+	switch path {
+	case "/supply-handovers":
+		item = model(domainkit.SupplyHandoverStatus{})
+	case "/listings":
+		add(schema{"property_id": id, "version": n, "updated_at": ts, "state": api.Enum("DRAFT", "REVIEW", "APPROVED", "PUBLISHED", "PAUSED", "WITHDRAWN", "ARCHIVED"), "organisation_id": id, "product_id": id, "template_id": nullable(id), "platform_hold": flag})
+		business = []string{"property_id", "version", "updated_at", "organisation_id", "product_id", "template_id", "state", "platform_hold"}
+		owner = []string{"property_id", "version", "updated_at", "title", "transaction_type", "details", "media", "pricing", "availability", "status", "current_version_no", "allowed_next_statuses"}
+		details := optional(schema{"furnishing": api.Enum("UNFURNISHED", "SEMI_FURNISHED", "FURNISHED"), "min_term_months": n, "max_occupants": n, "pets_allowed": flag, "smoking_allowed": flag, "parking_spaces": n, "title_document_type": str, "max_guests": n, "min_nights": n, "check_in_time": str, "check_out_time": str, "house_rules": str, "instant_book": flag, "permitted_use": str, "fit_out": api.Enum("SHELL", "SEMI_FINISHED", "FINISHED"), "fenced": flag, "highlights": array(str)})
+		media := obj(schema{"media_id": id, "position": n, "is_cover": flag, "media_status": str, "kind": str, "alternative_text": str})
+		fee := obj(schema{"code": str, "category": str, "label": str, "calculation": api.Enum("FIXED", "PERCENT_OF_BASE"), "amount_minor": nullable(cash), "rate_bps": nullable(n), "frequency": api.Enum("ONE_TIME", "PER_CYCLE", "PER_NIGHT", "PER_STAY"), "mandatory": flag, "refundable": flag, "payable_to": str})
+		rule := obj(schema{"rule_type": str, "params": optional(schema{"after_months": n, "rate_bps": n, "min_term_months": n, "min_nights": n, "from": str, "to": str, "days": array(str)})})
+		pricing := obj(schema{"pricing_version_id": id, "version_no": n, "currency": currency, "base_amount_minor": cash, "base_period": str, "payment_cycle": str, "deposit_amount_minor": cash, "negotiable": flag, "fees": nullable(array(fee)), "rules": nullable(array(rule)), "active": flag, "accepted": flag, "policy_version": str, "created_at": ts})
+		availability := obj(schema{"status": str, "available_from": nullable(day), "available_until": nullable(day), "note": nullable(str), "last_confirmed_at": nullable(ts), "next_confirmation_due": nullable(ts), "allowed_next_statuses": nullable(array(str)), "version": n})
+		add(schema{"unit_id": nullable(id), "title": str, "description": nullable(str), "transaction_type": str, "status": str, "details": details, "media": nullable(array(media)), "pricing": nullable(pricing), "availability": nullable(availability), "current_version_no": n, "published_version_no": nullable(n), "published_at": nullable(ts), "pause_source": nullable(str), "pause_reason": nullable(str), "quality_score": nullable(n), "allowed_next_statuses": nullable(array(str)), "copy_of_listing_id": nullable(id)})
+	default:
+		add(schema{"property_id": id, "subject_id": id, "kind": str, "state": str, "title": str, "starts_at": nullable(ts), "ends_at": nullable(ts), "closed_at": nullable(ts), "updated_at": ts, "version": n})
+		if path == "/housekeeping-tasks" {
+			source = api.Enum("BUSINESS")
+			fields["kind"] = api.Enum("TURNOVER", "STAYOVER", "DEEP_CLEAN", "INSPECTION_ONLY", "REWORK")
+			fields["state"] = api.Enum("PLANNED", "ASSIGNED", "REWORK", "IN_PROGRESS", "INSPECTION", "DONE", "CANCELLED")
+			item["required"] = append([]string{"id", "created_at"}, business...)
+			break
+		}
+		business = append(business, "amount_minor", "currency")
+		add(schema{"tenancy_id": id, "currency": currency, "amount_minor": cash, "settled_minor": cash, "refunded_minor": cash, "due_date": nullable(day), "payment_readback": nullable(str), "platform_collected": flag})
+		if path == "/rent-obligations" {
+			fields["kind"] = api.Enum("RENT", "LATE_FEE", "SERVICE_CHARGE", "UTILITY_RECHARGE", "FIT_OUT_CONTRIBUTION")
+			fields["state"] = api.Enum("SCHEDULED", "DUE", "OVERDUE", "LINKED", "SETTLED", "WAIVED", "CANCELLED")
+			fields["status"] = api.Enum("SCHEDULED", "DUE", "PARTIAL", "PAID", "OVERDUE", "DISPUTED", "WAIVED", "REFUND_PENDING", "REFUNDED")
+		} else {
+			fields["kind"] = api.Enum("DEPOSIT", "SECURITY_DEPOSIT", "HOLDING_DEPOSIT", "COMMERCIAL_DEPOSIT")
+			fields["state"] = api.Enum("REQUESTED", "COLLECTION_PENDING", "HELD", "DISPUTED", "RELEASE_REQUESTED", "RELEASED", "CANCELLED")
+			fields["status"] = api.Enum("REQUIRED", "FUNDED", "HELD", "RELEASE_PENDING", "DEDUCTION_PROPOSED", "PARTIAL_RELEASED", "RELEASED", "DISPUTED")
+			fields["released_minor"] = cash
+		}
+	}
+	if path != "/housekeeping-tasks" && path != "/supply-handovers" {
+		item["oneOf"] = []schema{{"required": owner}, {"required": business}}
+	}
+	reply := obj(schema{"mandate_id": id, "mandate_source": source, "property_id": id, "source": api.Enum("individual-owner-service", "business-operations-service"), "items": array(item)})
+	props := reply["properties"].(schema)
+	props["read_at"] = ts
+	props["page"] = recordPage()
+	return reply
+}
+
 func rentalRecords(path string) schema {
 	id, n, str := api.UUID, api.Int, api.Str
 	flag := schema{"type": "boolean"}

@@ -21,6 +21,7 @@ import {
   practitioner,
   recordTools,
   recordFacts,
+  SourceReceipt,
   EstateTerms,
   review,
 } from "./propertyActions";
@@ -432,35 +433,43 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
   };
   const tools = { edit, owner, x, minor: feeValue, actor: ctx.me.id };
   const tabs = [
-    ["P126", "Listings", "LISTING"],
-    ["P267", "Viewings", "VIEWING"],
-    ["P012", "Applications", "APPLICATION"],
-    ["P260", "Tenancies", "TENANCY"],
-    ["P127", "Maintenance", "MAINTENANCE"],
+    ["P126", "Listings", "LISTING", "listings"],
+    ["P267", "Viewings", "VIEWING", "viewings"],
+    ["P012", "Applications", "APPLICATION", "applications"],
+    ["P260", "Tenancies", "TENANCY", "tenancies"],
+    ["P127", "Maintenance", "MAINTENANCE", "maintenance"],
 
-    ["P125", "Land", "LAND"],
-    ["P045", "Commercial", "COMMERCIAL"],
-    ["P247", "Sales", "SALE"],
-    ["P183", "Professional visits", "PROFESSIONAL"],
-    ["P246", "Reservations", owner ? "SHORTLET" : "HOTEL"],
-    ["P107", "Guest requests", "HOTEL"],
-    ["P113", "Housekeeping", "HOTEL"],
-    ["P145", "Night audits", "HOTEL"],
-    ["P061", "Deposits", "TENANCY"],
-    ["P237", "Rent", "TENANCY"],
-    ["P258", "Supply handovers", "SUPPLY"],
+    ["P125", "Land", "LAND", "land"],
+    ["P045", "Commercial", "COMMERCIAL", "commercial"],
+    ["P247", "Sales", "SALE", "sales"],
+    [
+      "P183",
+      "Professional visits",
+      "PROFESSIONAL",
+      "professional-appointments",
+    ],
+    ["P246", "Reservations", owner ? "SHORTLET" : "HOTEL", "reservations"],
+    ["P107", "Guest requests", "HOTEL", "guest-requests"],
+    ["P113", "Housekeeping", "HOTEL", "housekeeping-tasks"],
+    ["P145", "Night audits", "HOTEL", "night-audits"],
+    ["P061", "Deposits", "TENANCY", "deposit-obligations"],
+    ["P237", "Rent", "TENANCY", "rent-obligations"],
+    ["P258", "Supply handovers", "SUPPLY", "supply-handovers"],
   ] as const;
-  const available = tabs.filter(([, , category]) =>
-    registry.some(
-      (a) => a.category === category || a.action.startsWith(category + "_"),
-    ),
+  const views = list.data.record_views;
+  const available = tabs.filter(([, , category, path]) =>
+    views
+      ? views.includes(path)
+      : registry.some(
+          (a) => a.category === category || a.action.startsWith(category + "_"),
+        ),
   );
   const offers = owner && view === "offers" && can("SALE_OFFER");
   const orders = view === "orders" && !owner;
   const budgets =
     view === "budgets" && owner && can("COMMERCIAL_SERVICE_CHARGE");
   const rooms = view === "rooms" && !owner && can("HOTEL_ROOM_STATUS");
-  const active = available.find(
+  const active = (offers || rooms || orders || budgets ? tabs : available).find(
     ([op]) =>
       op ===
       (offers
@@ -480,14 +489,14 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
   return (
     <section>
       <h2>Manage this property</h2>
-      {!registry.length ? (
+      {!registry.length && !available.length ? (
         <p>
           No delegated actions available. Refresh your authority or check your
           assignment.
         </p>
       ) : (
         <>
-          <StepUp />
+          {registry.length > 0 && <StepUp />}
           <Procurement {...tools} ctx={ctx} can={can} />
           {edit(
             "MAINTENANCE_CREATE",
@@ -866,7 +875,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                         </button>
                       </div>
                     )}
-                    <Rows items={d.items}>
+                    <Rows<(typeof d.items)[number]> items={d.items}>
                       {(r) => {
                         const id = textOf(
                           r,
@@ -887,8 +896,10 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                         );
                         const state = textOf(r, "status", "state");
                         const dateValue = textOf(r, "starts_at", "created_at");
-                        const version = Number.isSafeInteger(r.version)
-                          ? { version: r.version }
+                        const recordVersion =
+                          "version" in r ? r.version : undefined;
+                        const version = Number.isSafeInteger(recordVersion)
+                          ? { version: recordVersion }
                           : {};
                         const target = active[0];
                         if (!id) return null;
@@ -909,6 +920,9 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                               sub={dateValue ? date(dateValue) : short(id)}
                             />
                             {recordFacts(r)}
+                            {["P061", "P113", "P237", "P258"].includes(
+                              target,
+                            ) && <SourceReceipt r={r} />}
                             {(target === "P045" || target === "P125") && (
                               <EstateTerms r={r} />
                             )}
@@ -926,7 +940,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                               !owner &&
                               can("HOTEL_ROOM_ASSIGN") &&
                               ["CONFIRMED", "CHECKED_IN"].includes(state) &&
-                              Number.isSafeInteger(r.version) && (
+                              Number.isSafeInteger(recordVersion) && (
                                 <>
                                   <p>
                                     {textOf(r, "date_from")} –{" "}
@@ -962,7 +976,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                               (y) =>
                                                 y.reservation_id === id &&
                                                 y.reservation_version ===
-                                                  r.version &&
+                                                  recordVersion &&
                                                 y.record ===
                                                   "ASSIGNMENT_OPTION" &&
                                                 [
@@ -1007,7 +1021,7 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                                   (v) => ({
                                                     reservation_id: id,
                                                     reservation_version:
-                                                      r.version,
+                                                      recordVersion,
                                                     reservation_room_id:
                                                       y.reservation_room_id,
                                                     room_status_version:
@@ -1231,12 +1245,16 @@ function OperationsDesk({ x, ctx }: { x: Assignment; ctx: Context }) {
                                         : {}),
                                     }),
                                     <label>
-                                      {r.access_code_issued === true
+                                      {"access_code_issued" in r &&
+                                      r.access_code_issued === true
                                         ? "Visitor code"
                                         : "Visitor code if issued"}
                                       <input
                                         name="code"
-                                        required={r.access_code_issued === true}
+                                        required={
+                                          "access_code_issued" in r &&
+                                          r.access_code_issued === true
+                                        }
                                         type="password"
                                         inputMode="numeric"
                                         pattern="[0-9]{6}"

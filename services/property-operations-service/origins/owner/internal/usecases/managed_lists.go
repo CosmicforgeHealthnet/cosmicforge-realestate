@@ -285,6 +285,7 @@ type ObligationView struct {
 	AmountMinor       int64     `json:"amount_minor"`
 	SettledMinor      int64     `json:"settled_minor" doc:"Paid (rent) or funded (deposit) minor units, as read back from payment-service"`
 	RefundedMinor     int64     `json:"refunded_minor"`
+	ReleasedMinor     *int64    `json:"released_minor,omitempty" doc:"Deposit amount released by the source, separate from a rent refund"`
 	Currency          string    `json:"currency"`
 	Status            string    `json:"status"`
 	PaymentReadback   *string   `json:"payment_readback" doc:"The last payment status read back from payment-service, if any"`
@@ -302,9 +303,9 @@ func (s *Service) ManagerListObligations(ctx context.Context, subj authz.Subject
 	if err != nil {
 		return pagination.Response[ObligationView]{}, err
 	}
-	q := `SELECT id,kind,tenancy_id,due_date::text,amount_minor,paid_minor,refunded_minor,currency,status,last_payment_status,payment_intent_ref IS NOT NULL,created_at FROM rent_obligations`
+	q := `SELECT id,kind,tenancy_id,due_date::text,amount_minor,paid_minor,refunded_minor,NULL::bigint,currency,status,last_payment_status,payment_intent_ref IS NOT NULL,created_at FROM rent_obligations`
 	if kind == "deposit" {
-		q = `SELECT id,'DEPOSIT',tenancy_id,NULL::text,amount_minor,funded_minor,0::bigint,currency,status,last_payment_status,payment_intent_ref IS NOT NULL,created_at FROM deposit_obligations`
+		q = `SELECT id,'DEPOSIT',tenancy_id,NULL::text,amount_minor,funded_minor,0::bigint,released_minor,currency,status,last_payment_status,payment_intent_ref IS NOT NULL,created_at FROM deposit_obligations`
 	}
 	rows, err := s.dbq(ctx).Query(ctx, q+` WHERE property_id=$1 AND ($2::text IS NULL OR status=$2) AND ($3::timestamptz IS NULL OR (created_at,id)<($3,$4)) ORDER BY created_at DESC,id DESC LIMIT $5`,
 		propertyID, strp(status), at, cid, limit+1)
@@ -315,7 +316,7 @@ func (s *Service) ManagerListObligations(ctx context.Context, subj authz.Subject
 	out := []ObligationView{}
 	for rows.Next() {
 		var v ObligationView
-		if err = rows.Scan(&v.ID, &v.Kind, &v.TenancyID, &v.DueDate, &v.AmountMinor, &v.SettledMinor, &v.RefundedMinor, &v.Currency, &v.Status, &v.PaymentReadback, &v.PlatformCollected, &v.CreatedAt); err != nil {
+		if err = rows.Scan(&v.ID, &v.Kind, &v.TenancyID, &v.DueDate, &v.AmountMinor, &v.SettledMinor, &v.RefundedMinor, &v.ReleasedMinor, &v.Currency, &v.Status, &v.PaymentReadback, &v.PlatformCollected, &v.CreatedAt); err != nil {
 			return pagination.Response[ObligationView]{}, err
 		}
 		out = append(out, v)
