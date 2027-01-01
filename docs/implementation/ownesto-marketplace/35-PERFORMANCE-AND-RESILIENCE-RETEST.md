@@ -114,3 +114,18 @@ and a search in steps (same type, same city, same region) brought it to the figu
 
 Long runs over hours, several processes of one service and a broken network between servers need real
 servers. They belong to the trial operation on staging ([26](26-STAGING-DEPLOYMENT-RUNBOOK.md)).
+
+## Connections to the database
+
+With the default of ten connections for each process, the whole platform can want more than the 100 that
+PostgreSQL allows by default. On `c19e8305` GitHub's PostgreSQL wrote "too many clients already" while
+twenty customers read at once, and pages answered `503`. The same happened here on purpose:
+
+| `DB_MAX_CONNS` | Most connections seen | Refused by PostgreSQL | `TestCustomerConstructionRealProcess` |
+|---:|---:|---:|---|
+| 10 | 103 | 553 | fails |
+| 3 | 65 | 0 | passes |
+
+The test now keeps to three, as the other load tests do. No service was changed. A real server needs
+`max_connections` of 300 or more, or lower limits: [runbook](../system-closure/DEPLOYMENT_RUNBOOK.md).
+The test also counts every wrong answer now; before, it printed how many kinds there were.

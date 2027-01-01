@@ -65,9 +65,13 @@ func (s *shopper) underLoad(public, own []string) {
 		}
 		wg.Wait()
 		slices.Sort(took)
+		wrong := 0
+		for _, n := range answers {
+			wrong += n
+		}
 		at := func(q int) time.Duration { return took[(len(took)-1)*q/100].Round(time.Millisecond) }
-		t.Logf("LOAD gateway %s: %d customers at once, %d requests, %d errors, %.0f a second, p50 %s, p95 %s, p99 %s, expected %v", plainPath.ReplaceAllString(path, "{}"), customers, len(took), len(answers), float64(len(took))/time.Since(began).Seconds(), at(50), at(95), at(99), allowed)
-		if len(answers) > 0 || at(95) > 10*time.Second {
+		t.Logf("LOAD gateway %s: %d customers at once, %d requests, %d errors, %.0f a second, p50 %s, p95 %s, p99 %s, expected %v", plainPath.ReplaceAllString(path, "{}"), customers, len(took), wrong, float64(len(took))/time.Since(began).Seconds(), at(50), at(95), at(99), allowed)
+		if wrong > 0 || at(95) > 10*time.Second {
 			t.Errorf("%s under load: p95 %s, unexpected answers %v", path, at(95), answers)
 		}
 	}

@@ -202,6 +202,9 @@ func TestCustomerConstructionRealProcess(t *testing.T) {
 	if !consolidatePropertyOperations() {
 		t.Skip("projects belong to the consolidated Property Operations service")
 	}
+	// Every database is on one server here, and this journey ends with many
+	// customers at once: stay below the 100 connections PostgreSQL allows.
+	t.Setenv("CF_E2E_DB_MAX_CONNS", "3")
 	j := startProviderTest(t, []string{"VENDOR", "ARTISAN"}, "VENDOR_GOODS", "ARTISAN_TRADE", "PROFESSIONAL_SERVICE")
 	p := j.crossEnv
 	for _, env := range []map[string]string{p.apiEnv[platform.ProfessionalServicesService], p.env[platform.ProfessionalServicesService], p.apiEnv[platform.PropertyOperationsService], p.env[platform.PropertyOperationsService]} {
