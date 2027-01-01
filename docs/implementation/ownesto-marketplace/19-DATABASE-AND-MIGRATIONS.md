@@ -78,6 +78,7 @@ The Backend workflow applies all migrations to an empty database, and the migrat
 | `00027_account_links.sql` | `ownesto_profiles`, `ownesto_contact_codes` | Every account has one permanent Ownesto ID, kept in the registry of verification-service (ADR-0019). This table is what still has to be reported there: it is written in the transaction that creates or changes an account, so no account is forgotten when the registry is away. Accounts from before this migration are reported the same way. |
 | `00028_customer_projects.sql` | — | A Marketplace customer may commission building work on a place whose right to build Property Operations confirmed. |
 | `00029_manager_repeat_requests.sql` | — | A management mandate outlives a declined, expired or withdrawn enquiry. Preserve the original mandate reference on each historical request. All other sources keep the original uniqueness rule, including closed work. |
+| `00030_manager_disputes.sql` | — | Existing holds remain under the control of the original principal. |
 
 ## `services/vendor-artisan-service/migrations`
 
