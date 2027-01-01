@@ -2,7 +2,7 @@ import { quoteMatches, chargesMatch } from "./quote";
 import { useState } from "react";
 import { call, label, date, money, priceFormula } from "./api";
 import { Action, Panel, CursorPanel, Rows, Row, type Context } from "./ui";
-import type { Result } from "./models";
+import type { Operations, Result } from "./models";
 type Offer = Result<"P130">["mandate"] | Result<"P150">["mandate"];
 
 function Terms({ ctx, m }: { ctx: Context; m: Offer }) {
@@ -85,7 +85,17 @@ function Terms({ ctx, m }: { ctx: Context; m: Offer }) {
                 title="Owner authority"
                 args={{ path, query: { capability } }}
               >
-                {(d) => capabilityResult(d.allowed)}
+                {(d) => (
+                  <>
+                    {capabilityResult(
+                      d.allowed && d.assignment_id === m.owner_assignment_id,
+                    )}
+                    <p>
+                      {label(d.state)} · Permissions v{d.permission_version} ·
+                      Ends {date(d.expires_at)}
+                    </p>
+                  </>
+                )}
               </Panel>
             ) : (
               <Panel
@@ -152,7 +162,7 @@ function Terms({ ctx, m }: { ctx: Context; m: Offer }) {
       )}
       {active && !owner && m.capabilities?.includes("maintenance:write") && (
         <details>
-          <summary>Request corrective work</summary>
+          <summary>Request property maintenance</summary>
           <Action
             name="Send maintenance request"
             confirm
@@ -161,17 +171,31 @@ function Terms({ ctx, m }: { ctx: Context; m: Offer }) {
               call("P134", {
                 key,
                 path,
-                body: { kind: "CORRECTIVE", title: v.title, reason: v.reason },
+                body: {
+                  kind: v.kind as Operations["P134"]["body"]["kind"],
+                  title: v.title.trim(),
+                  reason: v.reason.trim(),
+                },
               })
             }
           >
             <label>
-              What needs repair?
-              <input name="title" required maxLength={160} />
+              Maintenance category
+              <select name="kind" required defaultValue="CORRECTIVE">
+                <option value="CORRECTIVE">Corrective repair</option>
+                <option value="GUEST_REQUEST">Guest request</option>
+                <option value="SAFETY">Safety issue</option>
+                <option value="INSPECTION_FINDING">Inspection finding</option>
+                <option value="QUALITY_ISSUE">Quality issue</option>
+              </select>
             </label>
             <label>
-              Reason for repair
-              <textarea name="reason" required maxLength={500} />
+              What needs attention?
+              <input name="title" required minLength={3} maxLength={200} />
+            </label>
+            <label>
+              Reason for maintenance
+              <textarea name="reason" required minLength={3} maxLength={2000} />
             </label>
           </Action>
         </details>

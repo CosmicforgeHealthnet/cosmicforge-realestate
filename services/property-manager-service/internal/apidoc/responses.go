@@ -622,9 +622,9 @@ func success(rt api.Route) schema {
 	case "/mandates/{id}/authorization":
 		return obj(schema{"allowed": boolean, "mandate_id": id, "capability": str, "business_state": nullable(str), "expires_at": nullable(timestamp), "local_state": str})
 	case "/owner-mandates/{id}/authorization":
-		return obj(schema{"allowed": boolean})
+		return obj(schema{"allowed": boolean, "assignment_id": id, "reason": str, "state": str, "permission_version": n, "expires_at": timestamp})
 	case "/mandates/{id}/maintenance-requests":
-		return obj(schema{"action_id": id, "mandate_id": id, "business_record": schema{"type": "object"}})
+		return obj(schema{"action_id": id, "mandate_id": id, "business_record": model(domainkit.BusinessOps{})})
 	case "/mandates/{id}/purchase-requests", "/mandates/{id}/rental-requests", "/mandates/{id}/returns", "/mandates/{id}/service-bookings":
 		return model(commands.Command{})
 	case "/mandates/{id}/supply-commands/{command_id}/feedback":

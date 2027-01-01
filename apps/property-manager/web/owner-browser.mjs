@@ -90,6 +90,66 @@ try {
       { timeout: 60000, intervals: [1200, 2400] },
     )
     .toBe(1);
+  step = "verify current terms";
+  const terms = async () => {
+    await click(business ? "Business mandates" : "Owner mandates");
+    await page
+      .getByText(business ? "Delegated management" : "Full management", {
+        exact: true,
+      })
+      .click();
+    await expect(
+      page.getByText("Property " + property, { exact: true }),
+    ).toBeVisible();
+  };
+  await terms();
+  const live = page.waitForResponse((r) =>
+    r.url().endsWith("/session/" + (business ? "P132" : "P153")),
+  );
+  const permission = business ? "maintenance:write" : "property.view";
+  await page.getByLabel("Check live permission").selectOption(permission);
+  const decision = (await (await live).json()).data;
+  expect(decision.allowed).toBe(true);
+  await page.getByText(/The source permits this capability now/).waitFor();
+  if (business) {
+    expect(decision.capability).toBe(permission);
+    await page
+      .locator("summary")
+      .filter({ hasText: "Request property maintenance" })
+      .click();
+    await page
+      .getByLabel("What needs attention?")
+      .fill("Repair the courtyard drain");
+    await page
+      .getByLabel("Reason for maintenance")
+      .fill("Water is collecting near the door");
+    const result = page.waitForResponse((r) =>
+      r.url().endsWith("/session/P134"),
+    );
+    await submit("P134", "Send maintenance request", true);
+    const record = (await (await result).json()).data.business_record;
+    expect(record.property_id).toBe(property);
+    expect(record.state).toBe("OPEN");
+    expect(record.title).toBe("Repair the courtyard drain");
+    await page.reload();
+    await terms();
+    await expect(page.getByText(new RegExp(record.id))).toBeVisible();
+  } else {
+    expect(decision.reason).toBe("GRANTED");
+    expect(decision.permission_version).toBeGreaterThan(0);
+    const note = "Confirmed entrance access for the upcoming inspection";
+    await page
+      .locator("summary")
+      .filter({ hasText: "Record an activity" })
+      .click();
+    await page.locator('select[name="type"]').selectOption("OWNER_UPDATE");
+    await page.getByLabel("Activity summary").fill(note);
+    await submit("P152", "Share activity with owner", true);
+    await page.reload();
+    await terms();
+    await expect(page.getByText(note, { exact: true })).toHaveCount(1);
+  }
+  await page.reload();
   await row.click();
   await page.getByRole("heading", { name: "Manage this property" }).waitFor();
   if (!business) {
@@ -223,6 +283,28 @@ try {
     await submit("P123", "Record return", true);
     await click("Key custody");
     await expect(page.getByText("Returned", { exact: true })).toBeVisible();
+    await page
+      .locator("summary")
+      .filter({ hasText: "Record key received" })
+      .click();
+    await label.fill("Spare entrance key");
+    await label
+      .locator("xpath=ancestor::form")
+      .getByRole("combobox")
+      .selectOption("PHYSICAL_KEY");
+    await submit("P121", "Record receipt", true);
+    await click("Key custody");
+    const missing = page
+      .locator("summary")
+      .filter({ hasText: "Lost or compromised" });
+    await missing.click();
+    await missing
+      .locator("..")
+      .getByLabel("Details")
+      .fill("Spare key missing after the visit. Owner notified.");
+    await submit("P122", "Report compromise", true);
+    await click("Key custody");
+    await expect(page.getByText("Compromised", { exact: true })).toBeVisible();
     await click("Insurance incidents");
     const report = page
       .locator("summary")

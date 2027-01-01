@@ -737287,7 +737287,7 @@
                 "description": "Delegated maintenance request, re-validated by Business against the live delegation.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"kind\": \"\",\n  \"reason\": \"\",\n  \"subject_id\": \"{{subject_id}}\",\n  \"title\": \"\"\n}",
+                  "raw": "{\n  \"kind\": \"CORRECTIVE\",\n  \"reason\": \"\",\n  \"subject_id\": \"{{subject_id}}\",\n  \"title\": \"\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"

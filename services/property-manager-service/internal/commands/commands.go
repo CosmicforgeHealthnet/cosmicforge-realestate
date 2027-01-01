@@ -1555,6 +1555,10 @@ func (m *Module) ownerAuthorization(w http.ResponseWriter, r *http.Request) {
 		domainkit.Fail(w, r, err)
 		return
 	}
+	if out["allowed"] == true && out["assignment_id"] != md.AssignmentID.String() {
+		domainkit.Fail(w, r, apperrors.Unavailable("The owner did not confirm the requested assignment."))
+		return
+	}
 	domainkit.Data(w, http.StatusOK, out)
 }
 

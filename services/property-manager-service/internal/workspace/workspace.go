@@ -460,7 +460,7 @@ type noteInput struct {
 }
 
 // secretLike refuses values that look like codes or PINs: references only.
-var secretLike = regexp.MustCompile(`(?i)(^\d{4,8}$|pin|code\s*[:=]|password|secret)`)
+var secretLike = regexp.MustCompile(`(?i)(^\s*\d{4,8}\s*$|pin|password|passcode|secret|(code|combination)\s*(?:[:=]|(?:is\s+)?\d))`)
 
 func (m *Module) createKey(w http.ResponseWriter, r *http.Request) {
 	var in keyInput
@@ -471,6 +471,9 @@ func (m *Module) createKey(w http.ResponseWriter, r *http.Request) {
 		}
 		if !md.Live {
 			return domainkit.Change{}, apperrors.PermissionDenied(md.NotLiveReason)
+		}
+		if m.rt.Now().Sub(md.SyncedAt) > commands.FreshFor {
+			return domainkit.Change{}, apperrors.Conflict("MANDATE_STALE", "Refresh authority before recording custody.")
 		}
 		if secretLike.MatchString(in.ExternalRef) || secretLike.MatchString(in.Label) {
 			return domainkit.Change{}, apperrors.InvalidRequest("Record a reference only, never a code, PIN or secret.")
@@ -517,6 +520,16 @@ func (m *Module) keyCommand(w http.ResponseWriter, r *http.Request, scope string
 		if k.CustodianID == nil || *k.CustodianID != domainkit.ActorID(ctx) {
 			return domainkit.Change{}, apperrors.PermissionDenied("Only the current custodian can change custody.")
 		}
+		var note string
+		switch input := in.(type) {
+		case *noteInput:
+			note = input.Note
+		case *transferInput:
+			note = input.Note
+		}
+		if secretLike.MatchString(note) {
+			return domainkit.Change{}, apperrors.InvalidRequest("Do not include access codes, PINs or secrets in a custody note.")
+		}
 		action, evs, err := fn(ctx, tx, k, md)
 		if err != nil {
 			return domainkit.Change{}, err
@@ -535,8 +548,12 @@ func (m *Module) transferKey(w http.ResponseWriter, r *http.Request) {
 		if in.ToAccountID == domainkit.ActorID(ctx) {
 			return "", nil, apperrors.InvalidRequest("Choose a different custodian.")
 		}
-		allowed := in.ToAccountID == md.ManagerAccountID
-		if !allowed && md.FirmID != nil {
+		if m.rt.Now().Sub(md.SyncedAt) > commands.FreshFor {
+			return "", nil, apperrors.Conflict("MANDATE_STALE", "Refresh authority before transferring custody.")
+		}
+		// The source contact for a firm may since have left or lost property access.
+		allowed := md.FirmID == nil && in.ToAccountID == md.ManagerAccountID
+		if md.FirmID != nil {
 			d, err := firms.Authorize(ctx, tx, *md.FirmID, in.ToAccountID, firms.CapInspection, &firms.MandateRef{Source: md.Source, ID: md.ID}, m.rt.Now())
 			if err != nil {
 				return "", nil, err
@@ -547,9 +564,6 @@ func (m *Module) transferKey(w http.ResponseWriter, r *http.Request) {
 			return "", nil, apperrors.Unprocessable("CUSTODIAN_NOT_IN_SCOPE", "Keys pass only to someone within scope on this mandate.")
 		}
 		if md.Source == "OWNER" {
-			if m.rt.Now().Sub(md.SyncedAt) > commands.FreshFor {
-				return "", nil, apperrors.Conflict("MANDATE_STALE", "Refresh authority before transferring custody.")
-			}
 			payload := map[string]any{"key_id": k.ID.String(), "to": in.ToAccountID.String(), "version": k.Version}
 			var approved bool
 			if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM delegated_commands WHERE action='ACCESS_KEY_TRANSFER' AND mandate_source='OWNER'

@@ -385,13 +385,29 @@ void main() {
       await waitFor(find.text('No fees for this period.'));
       await read('Payout accounts', 'P162');
       await read('Payout requests', 'P164');
+      await top();
+      await tap('Personal settings');
+      await fill('Display name', 'Nora Field Manager');
+      await commit('Save settings', 'P143');
+      await waitFor(find.text('Nora Field Manager'));
       await scroll('Security & privacy');
       await tap('Security & privacy');
       await read('Recognised devices', 'P062');
+      await waitFor(find.text('This device'));
       await read('Recent security events', 'P249');
       await read('Delivery preferences', 'P169');
       await waitFor(find.text('Quiet hours for email'));
+      await read('Privacy requests', 'P180');
       await read('Consent', 'P054');
+      const analytics = ' · Product analytics';
+      for (final action in ['Grant', 'Withdraw']) {
+        await waitFor(find.text(action + analytics));
+        await commit(action + analytics, 'P055');
+        await scroll('Security & privacy');
+        await tap('Security & privacy');
+        await tap('Consent');
+      }
+      await waitFor(find.text('Grant$analytics'));
       await scroll('Ownesto ID & linked accounts');
       await read('Ownesto ID & linked accounts', 'P285');
       await waitFor(find.text('Link another account'));
@@ -583,6 +599,71 @@ void main() {
       expect(restored.attachments, 2);
       expect(restored.mediaStarts, starts);
       expect(seen, contains('P147'));
+      // A second signed session pauses this task while this phone is offline.
+      await openVisit();
+      await tap('Save for offline work');
+      await waitFor(find.text('Saved on this device'));
+      await tester.pageBack();
+      await waitFor(find.text('Saved locally · 0 pending'));
+      restored.disconnected = true;
+      await tap(visit);
+      await tap('Entrance gate');
+      // A saved response already has a value. Its floating label is
+      // outside the dropdown's hit region, so open the control itself.
+      final outcome = find.ancestor(
+        of: find.text('Outcome'),
+        matching: find.byType(DropdownButtonFormField<String>),
+      );
+      await waitFor(outcome);
+      await Scrollable.ensureVisible(tester.element(outcome), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(outcome);
+      await tester.pumpAndSettle();
+      await tap('OBSERVATION', last: true);
+      const note = 'The gate was locked during the second visit.';
+      await fill('Notes', note);
+      await tap('Save observation');
+      await waitFor(find.text('Awaiting upload · 1 pending'));
+      expect((await http.post(inbox.resolve('/pause-visit'))).statusCode, 204);
+      restored.disconnected = false;
+      await Scrollable.ensureVisible(tester.element(sync), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(sync);
+      const issue = 'Requires reconciliation · 1 pending';
+      await waitFor(find.text(issue));
+      await tap('Inbox');
+      const stale = 'Inspection response · Version stale';
+      await scroll(stale);
+      expect(seen, contains('P235'));
+      await tap(stale);
+      await waitFor(find.text(note));
+      await Scrollable.ensureVisible(
+        tester.element(find.text(note)),
+        alignment: 0.48,
+      );
+      await tester.pumpAndSettle();
+      expect((await http.post(inbox.resolve('/issue'))).statusCode, 200);
+      await tap('Review current task');
+      await waitFor(find.text('Inspection · Blocked'));
+      await tap('Unblock task');
+      await read('Confirm', 'P088');
+      await scroll(stale);
+      await tap(stale);
+      const discard = 'Discard local change';
+      await tap(discard);
+      await fill(
+        'Details',
+        'Checked the original observations. The visit has resumed.',
+      );
+      await commit(discard, 'P236');
+      await tap('Work');
+      await waitFor(find.text(issue));
+      await tap(issue);
+      await tap('Discard pending work');
+      await tap('Discard');
+      expect(find.text(issue), findsNothing);
+      await openVisit();
+      await tap('Start task');
       await openVisit();
       await read('Finish inspection', 'P082');
       await openVisit();

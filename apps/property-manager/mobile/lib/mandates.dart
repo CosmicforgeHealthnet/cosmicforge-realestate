@@ -74,10 +74,12 @@ class _OffersState extends State<SourceOffers> {
           Load(
             () async {
               if (owner) {
-                return (await sdk.p153(
+                final decision = await sdk.p153(
                   path: P153Path(path),
                   query: P153Query({'capability': capability}),
-                )).allowed;
+                );
+                return decision.allowed &&
+                    decision.assignment_id == m['owner_assignment_id'];
               }
               final r = await sdk.p132(
                 path: P132Path(path),
@@ -132,14 +134,26 @@ class _OffersState extends State<SourceOffers> {
         ],
         if (active && !owner && caps.contains('maintenance:write'))
           _CommandForm(
-            'Request corrective work',
+            'Request property maintenance',
             const ['title', 'reason'],
-            const {},
+            const {
+              'category': [
+                'CORRECTIVE',
+                'GUEST_REQUEST',
+                'SAFETY',
+                'INSPECTION_FINDING',
+                'QUALITY_ISSUE',
+              ],
+            },
             (v, key) async {
               await sdk.p134(
                 key: key,
                 path: P134Path(path),
-                body: P134Body({...v, 'kind': 'CORRECTIVE'}),
+                body: P134Body({
+                  'title': v['title'],
+                  'reason': v['reason'],
+                  'kind': v['category'],
+                }),
               );
             },
             widget.reload,

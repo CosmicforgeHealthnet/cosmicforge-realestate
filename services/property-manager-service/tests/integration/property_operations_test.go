@@ -93,7 +93,7 @@ func TestPropertyOperationsMandates(t *testing.T) {
 			if len(q) != 2 || q.Get("property_id") != property.String() || len(q["property_id"]) != 1 || len(q["capability"]) != 1 {
 				t.Errorf("authorization query %s", r.URL.RawQuery)
 			}
-			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"state": "ACTIVE", "allowed": q.Get("capability") == capability}})
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"state": "ACTIVE", "assignment_id": assignment, "allowed": q.Get("capability") == capability}})
 		case r.Method == "POST" && path == "delegated-commands":
 			var body map[string]any
 			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {

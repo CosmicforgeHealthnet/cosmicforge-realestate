@@ -67,3 +67,7 @@ pm-bind-web2 passed production build, ESLint and all 12 Chromium, WebKit and Fir
 After the firm reconnect change, pm-bind-web3 timed out in WebKit waiting for Older emails to become stable. The unchanged twelve fixture tests passed on a new run (pm-bind-web4, 2.3 minutes, Chromium, Firefox and WebKit). Intermittent timeout cause not established. The signed conflict run used Chromium only.
 
 pm-offers-web built and linted the paged lists and profile forms. Four Chromium checks passed. Firefox timed out scrolling Verify contact into view during recovery in the shared Windows environment while Android was compiling. The run stopped before WebKit. Rerun these two engines separately.
+
+In pm-offers-web2 Firefox the identity recovery heading was still loading at the 18 second assertion. Recovery now loads with the sign-in entry point. The remaining feature modules still load on demand.
+
+pm-live-scope Business passed in Chromium with P132 maintenance permission and P134 receipt for the selected property. The matching OPEN record was present after reload. Owner P153 returned GRANTED but selecting the activity type by its exact label timed out, so the first Owner run is recorded as failed.

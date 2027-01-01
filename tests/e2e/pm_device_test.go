@@ -49,7 +49,7 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 		"mandate_source": "OWNER", "mandate_id": m.mandateID, "kind": "INSPECTION", "title": "Courtyard inspection",
 		"template_version_id": template["version_id"], "assignee_id": dataMap(t, pm("GET", "/me", nil), 200)["id"],
 	}), 201)
-	var visitScreen atomic.Bool
+	var visitScreen, blocked, issueScreen atomic.Bool
 	var prior, previousRegistration atomic.Pointer[string]
 	var signed, proof atomic.Bool
 	email := "pm" + ids.New().String()[24:] + "@browser.cross"
@@ -61,6 +61,19 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 			return
 		}
 		switch r.URL.Path {
+		case "/pause-visit":
+			if !visitScreen.Load() || !blocked.CompareAndSwap(false, true) {
+				w.WriteHeader(409)
+				return
+			}
+			path := "/field-tasks/" + idOf(visit)
+			task := dataMap(t, pm("GET", path, nil), 200)
+			result := pm("POST", path+"/block", map[string]any{"version": task["version"], "reason": "Owner requested a short pause"})
+			if result.status != 200 {
+				w.WriteHeader(409)
+				return
+			}
+			w.WriteHeader(204)
 		case "/registration-retry":
 			old := p.lastCode(email)
 			if read.Load() || !previousRegistration.CompareAndSwap(nil, &old) {
@@ -90,10 +103,13 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 				}
 			}
 			w.WriteHeader(204)
-		case "/home", "/listing", "/field", "/practice":
+		case "/home", "/listing", "/field", "/practice", "/issue":
 			name := "dashboard"
 			ok := false
-			if r.URL.Path == "/practice" {
+			if r.URL.Path == "/issue" {
+				name = "issue"
+				ok = blocked.Load() && issueScreen.CompareAndSwap(false, true)
+			} else if r.URL.Path == "/practice" {
 				name = "practice"
 				ok = screen.Load() && published.CompareAndSwap(false, true)
 			} else if r.URL.Path == "/field" {
@@ -156,7 +172,7 @@ func TestPropertyManagerNativeJourney(t *testing.T) {
 		t.Fatal("missing source confirmation for the selected listing")
 	}
 	check := dataMap(t, pm("GET", "/field-tasks/"+idOf(visit), nil), 200)
-	if !visitScreen.Load() || check["state"] != "EVIDENCE_SUBMITTED" || check["mandate_id"] != m.mandateID {
+	if !visitScreen.Load() || !blocked.Load() || !issueScreen.Load() || check["state"] != "EVIDENCE_SUBMITTED" || check["mandate_id"] != m.mandateID {
 		t.Fatal("missing submission from the selected property")
 	}
 	photos, ok := check["evidence"].([]any)

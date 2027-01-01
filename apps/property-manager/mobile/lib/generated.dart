@@ -9887,16 +9887,34 @@ class P134Path {
 class P134Body {
   final Json data;
   const P134Body(this.data);
-  String? get kind => data['kind'] == null ? null : data['kind'] as String;
-  String? get reason => data['reason'] == null ? null : data['reason'] as String;
+  String get kind => data['kind'] as String;
+  String get reason => data['reason'] as String;
   String? get subject_id => data['subject_id'] == null ? null : data['subject_id'] as String;
-  String? get title => data['title'] == null ? null : data['title'] as String;
+  String get title => data['title'] as String;
+}
+class P134ResultBusinessRecord {
+  final Json data;
+  const P134ResultBusinessRecord(this.data);
+  int? get amount_minor => data['amount_minor'] == null ? null : data['amount_minor'] as int;
+  String get counterparty_reference => data['counterparty_reference'] as String;
+  String? get currency => data['currency'] == null ? null : data['currency'] as String;
+  String? get ends_at => data['ends_at'] == null ? null : data['ends_at'] as String;
+  String get external_reference => data['external_reference'] as String;
+  String get id => data['id'] as String;
+  String get kind => data['kind'] as String;
+  String? get parent_id => data['parent_id'] == null ? null : data['parent_id'] as String;
+  String? get property_id => data['property_id'] == null ? null : data['property_id'] as String;
+  String get scope_id => data['scope_id'] as String;
+  String? get starts_at => data['starts_at'] == null ? null : data['starts_at'] as String;
+  String get state => data['state'] as String;
+  String get title => data['title'] as String;
+  int get version => data['version'] as int;
 }
 class P134Result {
   final Json data;
   const P134Result(this.data);
   String get action_id => data['action_id'] as String;
-  Json get business_record => data['business_record'] as Json;
+  P134ResultBusinessRecord get business_record => P134ResultBusinessRecord(data['business_record'] as Json);
   String get mandate_id => data['mandate_id'] as String;
 }
 class P135Path {
@@ -10562,6 +10580,11 @@ class P153Result {
   final Json data;
   const P153Result(this.data);
   bool get allowed => data['allowed'] as bool;
+  String get assignment_id => data['assignment_id'] as String;
+  String get expires_at => data['expires_at'] as String;
+  int get permission_version => data['permission_version'] as int;
+  String get reason => data['reason'] as String;
+  String get state => data['state'] as String;
 }
 class P154Path {
   final Json data;

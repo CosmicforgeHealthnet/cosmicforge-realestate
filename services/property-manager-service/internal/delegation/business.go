@@ -265,10 +265,10 @@ func (s *svc) authorization(w http.ResponseWriter, r *http.Request) {
 }
 
 type maintenanceInput struct {
-	Kind      string  `json:"kind"`
-	Title     string  `json:"title"`
+	Kind      string  `json:"kind" schema:"required,enum=CORRECTIVE|GUEST_REQUEST|SAFETY|INSPECTION_FINDING|QUALITY_ISSUE"`
+	Title     string  `json:"title" schema:"required,min=3,max=200"`
 	SubjectID *ids.ID `json:"subject_id,omitempty"`
-	Reason    string  `json:"reason"`
+	Reason    string  `json:"reason" schema:"required,min=3,max=2000"`
 }
 
 // maintenanceRequest performs a delegated action. Business re-validates the
@@ -294,8 +294,32 @@ func (s *svc) maintenanceRequest(w http.ResponseWriter, r *http.Request) {
 		if !slices.Contains(m.Capabilities, "maintenance:write") {
 			return apperrors.PermissionDenied("The mandate does not include maintenance:write.")
 		}
-		return s.rt.CallBusiness(ctx, m.OrganisationID, http.MethodPost, "/manager-assignments/"+m.BusinessAssignmentID.String()+"/maintenance-requests", "pm:"+m.ID.String()+":"+key,
-			map[string]any{"account_id": domainkit.ActorID(ctx), "request_key": key, "kind": in.Kind, "title": in.Title, "subject_id": in.SubjectID, "reason": in.Reason}, &record)
+		if !slices.Contains([]string{"CORRECTIVE", "GUEST_REQUEST", "SAFETY", "INSPECTION_FINDING", "QUALITY_ISSUE"}, in.Kind) || len(strings.TrimSpace(in.Title)) < 3 || len(in.Title) > 200 || len(strings.TrimSpace(in.Reason)) < 3 || len(in.Reason) > 2000 || len(key) < 8 || len(key) > 120 {
+			return apperrors.InvalidRequest("Choose a maintenance category and give a title and reason. Use an 8–120 character request key.")
+		}
+		// A replay at Business can refer to an earlier request with the same
+		// external reference. Accept only the record bound to this assignment.
+		var out struct {
+			domainkit.BusinessOps
+			SubjectID  *ids.ID `json:"subject_id"`
+			Attributes struct {
+				Assignment string `json:"delegated_by_assignment"`
+				Actor      string `json:"manager_account"`
+				Capability string `json:"delegated_capability"`
+			} `json:"attributes"`
+		}
+		if err = s.rt.CallBusiness(ctx, m.OrganisationID, http.MethodPost, "/manager-assignments/"+m.BusinessAssignmentID.String()+"/maintenance-requests", "pm:"+m.ID.String()+":"+key,
+			map[string]any{"account_id": domainkit.ActorID(ctx), "request_key": key, "kind": in.Kind, "title": in.Title, "subject_id": in.SubjectID, "reason": in.Reason}, &out); err != nil {
+			return err
+		}
+		record = out.BusinessOps
+		if record.ID.IsZero() || record.PropertyID == nil || *record.PropertyID != m.PropertyID || record.ScopeID != m.PropertyID || record.ExternalReference != "pm-request:"+key || out.Attributes.Assignment != m.BusinessAssignmentID.String() || out.Attributes.Actor != domainkit.ActorID(ctx).String() || out.Attributes.Capability != "maintenance:write" {
+			return apperrors.Unavailable("Business did not confirm the maintenance request for this assignment. Check the original request before retrying.")
+		}
+		if record.Kind != in.Kind || record.Title != in.Title || (out.SubjectID == nil) != (in.SubjectID == nil) || (out.SubjectID != nil && *out.SubjectID != *in.SubjectID) {
+			return apperrors.Conflict("REQUEST_CHANGED", "The record differs from the original maintenance request. Check the existing request.")
+		}
+		return nil
 	}
 	s.rt.CommandWithPre(w, r, "mandate.maintenance_request", &in, pre, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
 		aid := ids.New()

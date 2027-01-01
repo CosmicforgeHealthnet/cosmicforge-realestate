@@ -6,6 +6,7 @@ import {
   verifyPortfolio,
   verifyReturn,
 } from "./tour";
+import { Recovery } from "./security";
 import { HelpCentre } from "./help";
 import { ActivityPanel } from "./activity";
 import { Preferences, normalize, defaults } from "./layout";
@@ -75,9 +76,6 @@ let invitation = readInvitation();
 const root = createRoot(document.getElementById("root")!);
 const Desk = lazy(() =>
   import("./desk").then(({ Desk }) => ({ default: Desk })),
-);
-const Recovery = lazy(() =>
-  import("./security").then(({ Recovery }) => ({ default: Recovery })),
 );
 const pending = (
   <div role="status" className="skeleton">
@@ -338,9 +336,7 @@ function Entry({ ready, toggle }: { ready: () => void; toggle: ReactNode }) {
         </div>
         <section className="login">
           <Boundary>
-            <Suspense fallback={pending}>
-              <Recovery close={() => openRecovery(false)} />
-            </Suspense>
+            <Recovery close={() => openRecovery(false)} />
           </Boundary>
         </section>
       </main>

@@ -61,7 +61,11 @@ func TestMandateAcceptanceLiveAuthorizationDelegatedActionAndRevocation(t *testi
 			if business != "ACTIVE" {
 				return 403, nil
 			}
-			return 201, map[string]any{"id": ids.New(), "state": "OPEN", "title": c.Body["title"]}
+			bound := assignment
+			if c.Body["request_key"] == "cross-assignment" {
+				bound = ids.New()
+			}
+			return 201, map[string]any{"id": ids.New(), "state": "OPEN", "kind": c.Body["kind"], "title": c.Body["title"], "scope_id": property, "property_id": property, "external_reference": "pm-request:" + c.Body["request_key"].(string), "attributes": map[string]any{"delegated_by_assignment": bound, "manager_account": mgr, "delegated_capability": "maintenance:write"}}
 		}
 		return 404, nil
 	}
@@ -92,6 +96,12 @@ func TestMandateAcceptanceLiveAuthorizationDelegatedActionAndRevocation(t *testi
 		}
 	}
 	req := map[string]any{"kind": "CORRECTIVE", "title": "Leaking pipe", "reason": "Tenant report"}
+	if got := k.Actor(mgr, "POST", "/mandates/"+mid+"/maintenance-requests", "cross-assignment", req); got.Status != 503 {
+		t.Fatalf("unbound source record accepted: %d", got.Status)
+	}
+	if got := k.Actor(mgr, "POST", "/mandates/"+mid+"/maintenance-requests", "invalid-kind", map[string]string{"kind": "UNKNOWN", "title": "Leaking pipe", "reason": "Tenant report"}); got.Status != 400 {
+		t.Fatalf("unknown request kind: %d", got.Status)
+	}
 	first := k.Actor(mgr, "POST", "/mandates/"+mid+"/maintenance-requests", "pm-key-0001", req)
 	again := k.Actor(mgr, "POST", "/mandates/"+mid+"/maintenance-requests", "pm-key-0001", req)
 	if first.Status != 201 || string(first.Raw) != string(again.Raw) {

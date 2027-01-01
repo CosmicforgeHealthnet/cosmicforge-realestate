@@ -41987,9 +41987,18 @@
                 "additionalProperties": false,
                 "properties": {
                   "kind": {
+                    "enum": [
+                      "CORRECTIVE",
+                      "GUEST_REQUEST",
+                      "SAFETY",
+                      "INSPECTION_FINDING",
+                      "QUALITY_ISSUE"
+                    ],
                     "type": "string"
                   },
                   "reason": {
+                    "maxLength": 2000,
+                    "minLength": 3,
                     "type": "string"
                   },
                   "subject_id": {
@@ -41997,9 +42006,16 @@
                     "type": "string"
                   },
                   "title": {
+                    "maxLength": 200,
+                    "minLength": 3,
                     "type": "string"
                   }
                 },
+                "required": [
+                  "kind",
+                  "title",
+                  "reason"
+                ],
                 "type": "object"
               }
             }
@@ -42019,6 +42035,117 @@
                           "type": "string"
                         },
                         "business_record": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "amount_minor": {
+                              "anyOf": [
+                                {
+                                  "format": "int64",
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "counterparty_reference": {
+                              "type": "string"
+                            },
+                            "currency": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "ends_at": {
+                              "anyOf": [
+                                {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "external_reference": {
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string"
+                            },
+                            "parent_id": {
+                              "anyOf": [
+                                {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "property_id": {
+                              "anyOf": [
+                                {
+                                  "format": "uuid",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "scope_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "starts_at": {
+                              "anyOf": [
+                                {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "state": {
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "version": {
+                              "format": "int64",
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "scope_id",
+                            "property_id",
+                            "parent_id",
+                            "kind",
+                            "state",
+                            "title",
+                            "counterparty_reference",
+                            "external_reference",
+                            "amount_minor",
+                            "currency",
+                            "starts_at",
+                            "ends_at",
+                            "version"
+                          ],
                           "type": "object"
                         },
                         "mandate_id": {
@@ -45820,10 +45947,32 @@
                       "properties": {
                         "allowed": {
                           "type": "boolean"
+                        },
+                        "assignment_id": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "expires_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "permission_version": {
+                          "type": "integer"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
                         }
                       },
                       "required": [
-                        "allowed"
+                        "allowed",
+                        "assignment_id",
+                        "expires_at",
+                        "permission_version",
+                        "reason",
+                        "state"
                       ],
                       "type": "object"
                     }
