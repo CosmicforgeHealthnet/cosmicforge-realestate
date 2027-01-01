@@ -157,3 +157,5 @@ Personal → Disputes on both clients includes status filtering, new cases acros
 Personal → Property managers lists assignments and activity with cursor navigation, immutable permission history, proposal and decision registers by property, terms, spending limits and status actions.
 
 J11 · Property managers → Find a manager on web and Flutter. Search by service, category, location, language, capacity or starting price. Open a published profile, capacity and prices, choose a property and optional units, review service extras, lock a quote, consent to the appointment or track and cancel by reference.
+
+Personal → Property managers → Find a manager → Management agreements. Open by reference or appointment, inspect current terms, capabilities and pricing, sign, propose changes, compare amendment terms and proration, accept, decline or end the mandate on web and Flutter.

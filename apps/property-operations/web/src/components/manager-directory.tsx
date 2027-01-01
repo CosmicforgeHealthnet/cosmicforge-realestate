@@ -6,6 +6,7 @@ import {ApiProblem,call} from "@/lib/browser-api";
 import type {ManagerProfile,ManagerPrice,ManagerService,ManagerCapacity,ManagerQuote,ManagerAppointment,PriceRule,DirectoryFilters} from "@/lib/manager-directory";
 import type {PersonalProperty} from "@/lib/portfolio-contracts";
 import type {Unit} from "@/lib/property-data";
+import {ManagerAgreementReview} from "./manager-agreements";
 import {Button,Field,Problem} from "./ui";
 import {ContactStepUp} from "./account-security";
 import {words} from "./dashboard";
@@ -29,12 +30,13 @@ function Price({book:b}:{book:ManagerPrice}){
   <Rate rule={v.rule}/>{v.tax&&<p>{v.tax.code} · {v.tax.basis_points/100}% {v.tax.inclusive?"included":"additional"} · {v.tax.policy_ref}</p>}
  </div>;
 }
-function Quote({q}:{q:ManagerQuote}){
+function Quote({q,manager,property}:{q:ManagerQuote;manager?:string;property?:PersonalProperty}){
  return <article className="stack">
-  <h3>{q.estimated?"Estimated fee":"Quoted fee"} · {money(q.currency,q.total_minor)} · {words(q.interval)}</h3>
-  <p>Quote · {q.id}<br/>Manager · {q.profile_id}<br/>Price version · {q.price_book_version_id}</p>
-  {q.scope.map(v=><details key={v.property_id}><summary>Property · {v.property_id} · {v.region_code} · {v.unit_ids.length} units</summary>
-   <p>{v.unit_ids.join(" · ")}</p></details>)}
+  <h3 className="text-xl font-semibold">{q.estimated?"Estimated fee":"Quoted fee"} · {money(q.currency,q.total_minor)} · {words(q.interval)}</h3>
+  {manager&&<strong>{manager}</strong>}
+  <details><summary>Quote and price references</summary><p>Quote · {q.id}<br/>Manager · {q.profile_id}<br/>Price version · {q.price_book_version_id}</p></details>
+  {q.scope.map(v=><details key={v.property_id}><summary>{property?.id===v.property_id?property.title:"Property · "+v.property_id} · {v.region_code} · {v.unit_ids.length} {v.unit_ids.length===1?"unit":"units"}</summary>
+   <p>Property · {v.property_id}<br/>Units · {v.unit_ids.join(" · ")}</p></details>)}
   <p>From {q.billing_start} for {q.term_months} months · {words(q.state)} · Expires {date(q.expires_at)}</p>
   {q.lines.map((l,i)=><div className="split customer-row" key={i}><span>{l.description} · {l.quantity} × {money(q.currency,l.unit_amount_minor)}</span><strong>{money(q.currency,l.amount_minor)}</strong></div>)}
   <p>{q.formula}</p><p>Gross · {money(q.currency,q.gross_minor)}<br/>Tax · {money(q.currency,q.tax_minor)}<br/>Total · {money(q.currency,q.total_minor)}</p>
@@ -44,6 +46,7 @@ function Quote({q}:{q:ManagerQuote}){
 type View="search"|"profile"|"prices"|"capacity"|"property"|"terms"|"quote"|"appointment"|"lookup";
 type Choice={book:ManagerPrice;service:ManagerService};
 export function ManagerDirectory({workspaceId,back}:{workspaceId:string;back:()=>void}){
+ const [agreement,reviewTerms]=useState<string>(),[managerName,remember]=useState<{id:string;name:string}>();
  const [view,setView]=useState<View>("search"),[history,move]=useState<string[]>([]),[search,filter]=useState<DirectoryFilters>({});
  const [published,source]=useState(false),[profileId,select]=useState(""),[choice,choose]=useState<Choice>(),[property,pick]=useState<PersonalProperty>();
  const [q,quote]=useState<ManagerQuote>(),[a,appointment]=useState<ManagerAppointment>(),[subset,narrow]=useState(false);
@@ -103,11 +106,13 @@ export function ManagerDirectory({workspaceId,back}:{workspaceId:string;back:()=
   }else if(view==="appointment"&&a)void send("pm-cancel",{reference:a.id,version:a.version,reason:v("reason")},true);
  }
  const profile=data?.profile;
+ if(agreement!==undefined)return <ManagerAgreementReview workspaceId={workspaceId} initial={agreement} back={()=>{reviewTerms(undefined);go("search");}}/>;
  return <section className="panel stack">
   <div className="cluster">
    <Button variant="ghost" disabled={busy} onClick={back}>Back to assignments</Button>
    {view!=="search"&&<Button variant="secondary" disabled={busy} onClick={()=>go("search")}>Find a manager</Button>}
    <Button variant="secondary" disabled={busy} onClick={()=>go("lookup")}>Track quote or appointment</Button>
+   {view==="search"&&<Button variant="secondary" onClick={()=>reviewTerms("")}>Management agreements</Button>}
    {["prices","capacity","property","terms"].includes(view)&&<Button disabled={busy} variant="ghost" onClick={()=>go("profile")}>Manager profile</Button>}
   </div>
   {view==="search"&&<>
@@ -132,7 +137,7 @@ export function ManagerDirectory({workspaceId,back}:{workspaceId:string;back:()=
    {data?.page?.items.map(r=><article className="customer-row stack" key={r.profile_id}>
     <h3>{r.display_name}</h3><p>{r.years_experience} years’ experience · {r.region_codes?.join(", ")}</p>
     {r.offers?.map(o=><p key={o.price_book_id}>{words(o.service_code)} · {o.region_code} {o.from_price_minor!=null?" · From "+money(o.currency,o.from_price_minor):""} · {words(o.interval)}</p>)}
-    <div><Button variant="secondary" onClick={()=>{select(r.profile_id);go("profile");}}>View {r.display_name}</Button></div>
+    <div><Button variant="secondary" onClick={()=>{remember({id:r.profile_id,name:r.display_name});select(r.profile_id);go("profile");}}>View {r.display_name}</Button></div>
    </article>)}
   </>}
   {profile&&<>
@@ -176,7 +181,7 @@ export function ManagerDirectory({workspaceId,back}:{workspaceId:string;back:()=
    <Field required label="Reference" name="reference" maxLength={36}/><Button disabled={busy} type="submit">Find request</Button>
   </form>}
   {view==="quote"&&q&&<>
-   <Quote q={q}/><Button variant="secondary" disabled={busy} onClick={()=>send("pm-quote",{reference:q.id})}>Refresh quote</Button>
+   <Quote q={q} property={property} manager={managerName?.id===q.profile_id?managerName.name:undefined}/><Button variant="secondary" disabled={busy} onClick={()=>send("pm-quote",{reference:q.id})}>Refresh quote</Button>
    {q.state==="LOCKED"&&<form key={JSON.stringify(q)} className="stack" onSubmit={submit}>
     <label className="check-label"><input type="checkbox" required/>I agree to the quoted terms for the property and units shown. This requests an appointment and holds capacity.</label>
     <Button disabled={busy||step} type="submit">Request appointment</Button>
@@ -184,7 +189,7 @@ export function ManagerDirectory({workspaceId,back}:{workspaceId:string;back:()=
   </>}
   {view==="appointment"&&a&&<>
    <h2>Appointment · {words(a.state)}</h2><p>Reference · {a.id}<br/>Manager · {a.profile_id}<br/>Quote · {a.quote_id}<br/>Expires {date(a.expires_at)}</p>
-   {a.agreement_id&&<p>Agreement · {a.agreement_id}</p>}{a.reason&&<p>{a.reason}</p>}
+   {a.agreement_id&&<><p>Agreement · {a.agreement_id}</p><Button disabled={busy} onClick={()=>reviewTerms(a.agreement_id!)}>Review agreement</Button></>}{a.reason&&<p>{a.reason}</p>}
    {a.quote&&<details><summary>Quoted services</summary><Quote q={a.quote}/></details>}
    <Button variant="secondary" disabled={busy} onClick={()=>send("pm-appointment",{reference:a.id})}>Refresh appointment</Button>
    {["REQUESTED","PENDING_AUTHORITY","PENDING_SIGNATURE"].includes(a.state)&&<details><summary>Cancel appointment</summary>

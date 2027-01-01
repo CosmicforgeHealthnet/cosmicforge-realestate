@@ -66,6 +66,7 @@ part 'title_gateway.dart';
 part 'rights_gateway.dart';
 part 'management_gateway.dart';
 part 'manager_directory_gateway.dart';
+part 'manager_agreements_gateway.dart';
 part 'dispute_gateway.dart';
 part 'tenancy_gateway.dart';
 part 'deposit.dart';

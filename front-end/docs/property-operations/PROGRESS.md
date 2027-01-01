@@ -355,3 +355,7 @@ Parent 702c71f62ba37d483755e03e16685b7ee2054f74. Resolve commit with `git log --
 ### Native CI · SDK transfer recovery
 
 Parent a47a9e57367b93d95d13d877b974bf2eff66bc19. Resolve this commit via `git log --diff-filter=A -1 --format=%H -- scripts/ci/ownesto-flutter-sdk.sh`. Earlier 9df62a4b frontend workflow green. iOS runner on a47a9e57 lost its Git connection before dependency setup. Added bounded initial SDK transfer retries, verified locally with three simulated outcomes. Hosted verification pending. Continue J11 acceptance, amendments, termination and the remaining matrix.
+
+### Milestone 7 · Exact agreement consent, amendments and termination
+
+Parent 4a091391135d4bb1e7ed57c8283cf8a2e38531fb. Resolve this checkpoint with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/components/manager-agreements.tsx`. Seven web and Flutter operations with signed browser evidence. Local process passed (363.71 s test), four Chromium fixtures, four Flutter tests, analysis, lint, build and inventory checks passed. 5,017 classified, 1,920 required, 620 web, 621 Flutter, 1,299 unmapped and 396 with gateway evidence. Previous f4f0e078 frontend CI green. Next verify separated manager reports, ratings, complaints, invoices, fee approval, dispute and checkout consent. Continue customer access, remaining workflows, native and CI checks.

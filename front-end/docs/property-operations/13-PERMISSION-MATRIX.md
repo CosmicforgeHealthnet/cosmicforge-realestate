@@ -103,3 +103,5 @@ Disputes require personal OWNER context. The service verifies ActAccountDispute 
 Manager proposals and assignment writes use manager.assign and co-owner consent where required by the service. Generate the five role ceilings from delegation.go and intersect with the 30 delegable permissions in frontend_grants.py. Empty selections are invalid. Review requests use their current property, version and digest.
 
 J11 · Search and profile via owner ActManagerSearch or published directory with no bearer. Owner quotes and appointment decisions require manager.assign across the attested scope. Server rechecks mutable property on appointment.
+
+J11 uses manager.assign for the affected properties. The effective role grants come from the owner service’s default role sets. Disclose requested capabilities separately, including the absence of opt-in access.revoke and pricing.manage from the default short-let role.

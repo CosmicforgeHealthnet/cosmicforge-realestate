@@ -97,3 +97,5 @@ Dispute evidence is append-only. Check clean media completion and reject duplica
 Management commands require explicit confirmation. Changes re-read records and use If-Match for patching. Revoke a proposed assignment to terminate it. Approvals target the single manager command, with no payment initiation by the guide or client.
 
 J11 · Directory reads carry no account credentials. Locked quote and appointment identifiers and versions are checked before changing state. Failed or revoked access clears the active review. No checkout or payment initiation.
+
+Management acceptance checks the current digest and version and binds the quote to the reviewed terms. Timestamp comparison preserves PostgreSQL microseconds. A one-microsecond change invalidates consent. The fixture manager signs through a separate authenticated test actor.

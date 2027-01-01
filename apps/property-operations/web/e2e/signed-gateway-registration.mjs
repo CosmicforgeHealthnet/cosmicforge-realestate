@@ -1084,7 +1084,10 @@ try {
   await page.locator("select").filter({has:page.locator('option[value="'+effective.data.property_id+'"]')}).selectOption(effective.data.property_id);
   await page.getByLabel("Tenant name").fill("Test ledger tenant");
   await page.getByLabel("Agreement template",{exact:false}).selectOption({label:"Test lease for browser journey only · v1"});
-  await page.getByLabel("Start date").fill(new Date(Date.now()+7*86400000).toISOString().slice(0,10));
+  // RunRentObligations opens rent seven days in advance, using the
+  // property timezone. Exercise SCHEDULED outside that worker window.
+  const scheduledStart=new Date(Date.now()+14*86400000).toISOString().slice(0,10);
+  await page.getByLabel("Start date").fill(scheduledStart);
   await page.getByLabel("Term in months").fill("12");
   await page.getByLabel("Rent per cycle").fill("120000");
   await page.getByLabel("Due day").fill("1");
@@ -1120,6 +1123,7 @@ try {
   assert.equal(await button("Propose settlement").count(),0);
   const due=await byPrefix(/^Payment history/,"lease-history");
   assert.equal(due.tenancy_id,accountLease.id);
+  assert.equal(due.due_date,scheduledStart);
   assert.equal(due.status,"SCHEDULED");
   await page.getByText("Review an obligation decision",{exact:true}).click();
   await page.locator('select[name="action"]').selectOption("WAIVE");
@@ -1801,6 +1805,63 @@ try {
     const cancelled=(await throughGateway("Confirm cancellation","pm-cancel")).data;
     assert.equal(cancelled.id,requested.id);
     assert.equal(cancelled.state,"CANCELLED");
+    // A new quote and explicit consent are required after cancellation.
+    await throughGateway("Find a manager","pm-search");
+    await throughGateway("View Ikeja Lettings","pm-profile");
+    await throughGateway("Packages and prices","pm-packages");
+    await throughGateway("Choose property for Ikeja Lettings package · NG-LA","owner-properties");
+    await button("Quote for Ownesto Browser Test Apartment").click();
+    const today=new Date().toISOString().slice(0,10);
+    await page.getByLabel("Billing start").fill(today);
+    await page.getByLabel("Term in months").fill("10");
+    const fresh=(await throughGateway("Lock quote","pm-lock")).data;
+    assert.notEqual(fresh.id,locked.id);
+    await page.getByLabel(/I agree to the quoted terms/).check();
+    const next=(await throughGateway("Request appointment","pm-request")).data;
+    assert.equal((await fetch(capture+"/manager-sign",{method:"POST",body:next.id})).status,201);
+    const signedRequest=(await throughGateway("Refresh appointment","pm-appointment")).data;
+    const agreement=(await throughGateway("Review agreement","pm-agreement")).data;
+    assert.equal(agreement.id,signedRequest.agreement_id);
+    assert.equal(agreement.terms.price.quote_id,fresh.id);
+    const decision=async(label,action,reason,months)=>{
+     const entry=page.getByText(label,{exact:true});
+     await entry.click();
+     const section=entry.locator("..");
+     if(months){
+      await section.getByLabel(/Total term/).fill(String(months));
+      await section.getByLabel("Effective date").fill(today);
+     }
+     if(reason)await section.getByLabel("Reason",{exact:true}).fill(reason);
+     await section.getByLabel(/I confirm this action for the exact version/).check();
+     return (await throughGateway("Confirm "+label.toLowerCase(),action)).data;
+    };
+    await wait(page.getByText("listing.publish",{exact:true}));
+    assert.equal(await page.getByText("access.revoke",{exact:true}).count(),0);
+    const accepted=await decision("Accept agreement","pm-sign");
+    assert.equal(accepted.agreement.digest,agreement.digest);
+    assert.equal(accepted.assignment_ids.length,1);
+    const untilActive=async(expectedDigest)=>{
+      for(let attempt=0;attempt<30;attempt++){
+        const g=(await throughGateway("Refresh agreement","pm-agreement")).data;
+        if(g.state==="ACTIVE"&&g.digest===expectedDigest)return;
+        await delay(800);
+      }
+      assert.fail("manager agreement version did not activate");
+    };
+    await untilActive(agreement.digest);
+    const discarded=await decision("Propose amendment","pm-amend","Review shorter term",8);
+    assert.equal((await throughGateway("Refresh change","pm-change")).data.id,discarded.id);
+    assert.equal((await decision("Decline amendment","pm-reject-change","Retain the current term")).state,"REJECTED");
+    await throughGateway("Return to agreement","pm-agreement");
+    const offer=await decision("Propose amendment","pm-amend","Extend the term",18);
+    assert.equal((await fetch(capture+"/manager-amend",{method:"POST",body:offer.id})).status,201);
+    assert.equal((await throughGateway("Refresh change","pm-change")).data.digest,offer.digest);
+    const approved=await decision("Accept amendment","pm-approve-change");
+    assert.equal(approved.id,offer.id);
+    await throughGateway("Return to agreement","pm-agreement");
+    await untilActive(offer.digest);
+    const ended=await decision("End agreement","pm-end","Test only. Revoke authority.");
+    assert.deepEqual(ended.revoked_assignment_ids,accepted.assignment_ids);
   }
   {
     const current=(await throughGateway("Disputes","case-list")).data;

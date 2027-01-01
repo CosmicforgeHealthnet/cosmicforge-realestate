@@ -142,3 +142,5 @@ J23 adds four personal operations with signed browser evidence. Also reconciled 
 J11 proposal and assignment surface connected on both clients. INTERNAL_BLOCKER_REMAINS. Four previously unclassified Marketplace operations now have public actor dispositions.
 
 Manager directory checkpoint · INTERNAL_BLOCKER_REMAINS. All 5,017 declarations classified. 1,920 required, 613 mapped on web, 614 in Flutter, 1,306 unmapped, 389 with gateway evidence. These figures include partial workflows.
+
+J11 agreement checkpoint remains INTERNAL_BLOCKER_REMAINS. Seven additional signed browser operations do not establish native parity. 1,299 required operations still lack screen mappings.

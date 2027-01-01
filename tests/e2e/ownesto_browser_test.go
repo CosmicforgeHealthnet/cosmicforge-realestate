@@ -73,7 +73,7 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	}
 	proposal := make(chan professionalStep)
 	otp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodPost && (r.URL.Path == "/professional-offer" || r.URL.Path == "/professional-change" || r.URL.Path == "/successor-offer" || r.URL.Path == "/successor-begin") {
+		if r.Method == http.MethodPost && (r.URL.Path == "/professional-offer" || r.URL.Path == "/professional-change" || r.URL.Path == "/successor-offer" || r.URL.Path == "/successor-begin" || r.URL.Path == "/manager-sign" || r.URL.Path == "/manager-amend") {
 			raw, err := io.ReadAll(io.LimitReader(r.Body, 37))
 			id, parseErr := ids.ParseV7(string(raw))
 			if err != nil || parseErr != nil {
@@ -311,7 +311,10 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 	}()
 	// Keep test assertions on the test goroutine and issue exactly one quote.
 	didQuote, didChange := false, false
-	var successorRequest, successorMandate string
+	var successorRequest, successorMandate, managerAgreement string
+	pm := func(method, path string, body any) map[string]any {
+		return dataMap(t, p.as(manager, method, "/api/v1/property-manager"+path, body), http.StatusOK)
+	}
 	for browser != nil {
 		select {
 		case result := <-finished:
@@ -320,7 +323,24 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 			}
 			browser = nil
 		case step := <-proposal:
-			if step.path == "/successor-offer" {
+			if step.path == "/manager-sign" {
+				if managerAgreement != "" {
+					t.Fatal("duplicate manager acceptance")
+				}
+				path := "/appointment-requests/" + step.id
+				request := pm("GET", path, nil)
+				accepted := pm("POST", path+"/accept", fields{"version": request["version"]})
+				managerAgreement = accepted["agreement_id"].(string)
+				agreement := pm("GET", "/agreements/"+managerAgreement, nil)
+				pm("POST", "/agreements/"+managerAgreement+"/accept", fields{"digest": agreement["digest"]})
+			} else if step.path == "/manager-amend" {
+				if managerAgreement == "" {
+					t.Fatal("missing manager agreement")
+				}
+				path := "/agreements/" + managerAgreement + "/amendments/" + step.id
+				change := pm("GET", path, nil)
+				pm("POST", path+"/accept", fields{"digest": change["digest"]})
+			} else if step.path == "/successor-offer" {
 				if !didChange || successorRequest != "" {
 					t.Fatal("unexpected successor request")
 				}
@@ -357,6 +377,9 @@ func TestOwnestoBrowserRegistrationRealProcess(t *testing.T) {
 			}
 			close(step.done)
 		}
+	}
+	if managerAgreement == "" {
+		t.Fatal("manager signature path was not exercised")
 	}
 	if !didQuote || !didChange || successorMandate == "" {
 		t.Fatal("professional appointment and change path was not exercised")

@@ -132,3 +132,5 @@ J23 owners raise a concern against their own record, add a note or clean files, 
 J11 owner delegation. Select a property, enter an exact manager reference and choose explicit responsibilities within a role. Withdraw the proposal or submit assignment terms. Inspect permission versions, edit limits and term, review activity, suspend, resume or revoke where allowed. A proposed assignment remains inactive until the manager responds.
 
 J11 · Personal owner discovery to cancellation. The signed browser uses a separate verified manager, published package and Lagos price book. Confirmed quote scope and version, owner consent, reference read and release. Separate agreement acceptance and subsequent handover remain open.
+
+J11 continues after appointment. A separately authenticated manager accepts the request and signs. The owner verifies the quoted package, reviews grants, signs and waits for activation. The owner can propose and reject a change, accept a mutually agreed change and revoke assignments on termination.

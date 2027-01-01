@@ -21,6 +21,7 @@ part 'transfers.dart';
 part 'rights.dart';
 part 'managers.dart';
 part 'manager_directory.dart';
+part 'manager_agreements.dart';
 part 'disputes.dart';
 part 'utility_ledger.dart';
 part 'service_charges.dart';

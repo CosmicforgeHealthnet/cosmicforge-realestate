@@ -119,3 +119,5 @@ J23 still requires native device runs and an authorised operator fixture for the
 J11 active mandate, manager-side acceptance, positive approval decisions, native gateway evidence and cross-company delegation still need verification. The pending assignment case covers neither manager acceptance nor an active mandate. Four new public Marketplace endpoints require work, including product illustrations and token-scoped visit safety.
 
 J11 · Signed manager discovery and appointment cancellation covered in Chromium. Native end-to-end coverage, signing, amendments, billing, dispute and reporting follow-up still pending.
+
+J11 agreement lifecycle still needs Android and iOS gateway evidence and co-owner signature scenarios. Manager reporting, feedback and fees are tracked separately.

@@ -25,7 +25,7 @@ class _ManagerFinderState extends State<_ManagerFinder> {
       subset = false,
       confirmed = false,
       loaded = false;
-  String? next, problem, key, last;
+  String? next, problem, key, last, agreement;
   DateTime? start;
   Map<String, String> search = {};
   bool published = false;
@@ -355,15 +355,25 @@ class _ManagerFinderState extends State<_ManagerFinder> {
       title(
         '${q["estimated"] ? "Estimated fee" : "Quoted fee"} · ${amount(q["total_minor"])} · ${displayWords(q["interval"])}',
       ),
-      SelectableText(
-        'Quote · ${q["id"]}\nManager · ${q["profile_id"]}\nPrice version · ${q["price_book_version_id"]}',
+      if (profile?['profile_id'] == q['profile_id'])
+        Text(profile!['display_name']),
+      ExpansionTile(
+        title: const Text('Quote and price references'),
+        children: [
+          SelectableText(
+            'Quote · ${q["id"]}\nManager · ${q["profile_id"]}\nPrice version · ${q["price_book_version_id"]}',
+          ),
+        ],
       ),
       for (final v in q['scope'])
         ExpansionTile(
           title: Text(
-            'Property · ${v["property_id"]} · ${v["region_code"]} · ${v["unit_ids"].length} units',
+            '${site?.id == v["property_id"] ? site!.title : "Property · ${v["property_id"]}"} · ${v["region_code"]} · ${v["unit_ids"].length} ${v["unit_ids"].length == 1 ? "unit" : "units"}',
           ),
-          children: [SelectableText(v['unit_ids'].join(' · '))],
+          children: [
+            SelectableText(v['property_id']),
+            SelectableText(v['unit_ids'].join(' · ')),
+          ],
         ),
       Text(
         'From ${q["billing_start"]} for ${q["term_months"]} months · ${displayWords(q["state"])} · Expires ${date(q["expires_at"])}',
@@ -410,6 +420,11 @@ class _ManagerFinderState extends State<_ManagerFinder> {
     ),
     if (a['agreement_id'] != null)
       SelectableText('Agreement · ${a["agreement_id"]}'),
+    if (a['agreement_id'] != null)
+      button(
+        'Review agreement',
+        () => setState(() => agreement = a['agreement_id']),
+      ),
     if (a['reason'] != null) Text(a['reason']),
     if (a['quote'] != null)
       ExpansionTile(
@@ -438,12 +453,23 @@ class _ManagerFinderState extends State<_ManagerFinder> {
   @override
   Widget build(BuildContext context) {
     if (!active) return const SizedBox.shrink();
+    if (agreement != null) {
+      return _ManagementTerms(p, agreement!, () {
+        setState(() => agreement = null);
+        load('search');
+      });
+    }
     final children = <Widget>[
       Wrap(
         spacing: 8,
         children: [
           button('Back to assignments', p.leaveFinder),
           if (view != 'search') button('Find a manager', () => load('search')),
+          if (view == 'search')
+            button(
+              'Management agreements',
+              () => setState(() => agreement = ''),
+            ),
           button('Track quote or appointment', () => show('lookup')),
           if (['prices', 'capacity', 'properties', 'terms'].contains(view))
             button('Manager profile', () => load('profile')),

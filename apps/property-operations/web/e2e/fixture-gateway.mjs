@@ -107,7 +107,7 @@ export const fixture=createServer(async (req, res) => {
           scope_digest:"fixture-limit",scope:[{...coverage,property_id:draft.id,unit_ids:[draft.id]}],unit_count:1,
           ...rule,estimated:false,formula:"1 unit at the published rate",gross_minor:1200000,tax_minor:0,total_minor:1200000,
           lines:[{kind:"UNIT",description:"Management",quantity:1,unit_amount_minor:1200000,amount_minor:1200000}],state:"LOCKED",expires_at};
-        return output(201,state.locked);
+        return output(201,{...state.locked,expires_at:"2035-09-10T09:30:00.000000900Z"});
       }
       if(path===quotes+"/"+uuid(9457))return output(200,state.locked);
       if(path===appointments&&req.method==="POST"){
@@ -124,6 +124,47 @@ export const fixture=createServer(async (req, res) => {
         return output(200,state.appt);
       }
       return output(404,"NOT_FOUND");
+    }
+    if(path.startsWith("/api/v1/owner/manager-agreements/")){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      const agreement=uuid(9461),change=uuid(9462),version=uuid(9463);
+      const root="/api/v1/owner/manager-agreements/"+agreement;
+      const terms={schema:"pm-management-agreement-v1",parties:{source:"OWNER",source_party_id:account,manager:{profile_id:uuid(9451),owner_id:uuid(9450),owner_type:"INDIVIDUAL"}},
+        service:{name:"Lagos care",service_code:"LONG_LET_MANAGEMENT",description:"Monthly management",terms:"Inspect once a month",property_category:"RESIDENTIAL",package_id:uuid(9455),package_version_id:uuid(9456)},
+        scope:{items:[{property_id:draft.id,unit_ids:[draft.id],region_code:"NG-LA",property_category:"RESIDENTIAL"}],unit_count:1,property_count:1,digest:"fixture-scope"},
+        price:{quote_id:uuid(9457),price_book_version_id:uuid(9454),currency:"NGN",interval:"MONTHLY",estimated:false,formula:"One dwelling",gross_minor:1200000,total_minor:1200000,tax_minor:0,
+          lines:[{description:"Management",quantity:1,unit_amount_minor:1200000,amount_minor:1200000}]},
+        term:{starts_on:"2027-01-01",ends_on:"2028-01-01",months:12,renewal:"BY_CONSENT"},
+        obligations:{owner:"Review",manager:"Report"},reporting:"MONTHLY",permissions:{requested_capabilities:["property.view"],granted_by:"source assignment"},
+        termination:{notice_days:30,handover:"Return the keys"},fees:"Monthly price",cancellation:"By notice",signature:"Accept the exact version"};
+      const signature=digest=>({party:"OWNER",accepted_at:"2027-01-01T10:00:00Z",digest});
+      state.agreement??={id:agreement,appointment_id:uuid(9458),current_version_id:version,terms,version_number:1,version:1,digest:"a".repeat(64),state:"PENDING_SIGNATURES"};
+      if(path===root)return output(200,state.agreement);
+      if(req.method==="POST")assert.ok(req.headers["idempotency-key"]);
+      if(path===root+"/accept"){
+        assert.deepEqual(input,{digest:state.agreement.digest});
+        state.agreement={...state.agreement,state:"ACTIVE",version:2,acceptances:[signature(input.digest)]};
+        return output(200,{agreement:state.agreement,assignment_ids:[uuid(9464)]});
+      }
+      if(path===root+"/amend"){
+        assert.deepEqual(input.unit_ids,[draft.id]);
+        const portion={interval:"MONTHLY",total_minor:1200000,period_days:30,remaining_days:10,amount_minor:400000};
+        state.revision={id:change,agreement_id:agreement,version:1,number:1,base_version_id:version,proposed_version_id:uuid(9465),
+          digest:"b".repeat(64),state:"QUOTED",expires_at:"2035-09-10T09:30:00Z",effective_on:input.effective_on,reason:input.reason,
+          terms:{...terms,term:{...terms.term,months:input.term_months}},changes:["TERM"],requested_by_party:"OWNER",
+          proration:{currency:"NGN",method:"PER_DAY",outgoing:portion,incoming:portion,charge_minor:400000,credit_minor:400000,adjustment_minor:0}};
+        return output(201,state.revision);
+      }
+      if(path===root+"/amendments/"+change)return output(200,state.revision);
+      if(path===root+"/amendments/"+change+"/accept"){
+        assert.equal(input.digest,state.revision.digest);
+        return output(200,{...state.revision,acceptances:[signature(input.digest)],state:"PENDING_SOURCE"});
+      }
+      if(path===root+"/amendments/"+change+"/reject")return output(200,{...state.revision,state:"REJECTED"});
+      if(path===root+"/terminate"){
+        assert.equal(input.reason,"Return access");
+        return output(200,{agreement_id:agreement,revoked_assignment_ids:[uuid(9464)],pm_termination:"PENDING"});
+      }
     }
     if (!auth) return output(401, "SIGN_IN_REQUIRED");
     if(path===root+"/auth/step-up/challenge"){

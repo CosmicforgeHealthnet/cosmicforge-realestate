@@ -2286,3 +2286,39 @@ test("published manager packages lock a quote before appointment and cancellatio
  await expect(page.getByRole("heading",{name:"Appointment · Cancelled"})).toBeVisible();
  await expect(page.getByText("Cancel appointment",{exact:true})).toHaveCount(0);
 });
+
+test("management agreement distinguishes default access, quoted changes and pending termination",async({page},run)=>{
+ const button=(name:string)=>page.getByRole("button",{name,exact:true});
+ await enter(page);await confirm(page);
+ await page.getByRole("button",{name:/^Personal Personal/}).click();
+ await button("Maybe later").click();
+ await button("Property managers").click();
+ await button("Find a manager").click();
+ await button("Management agreements").click();
+ await page.getByLabel("Agreement reference").fill("0193bc5e-f780-7000-8000-000000009461");
+ await button("Review terms").click();
+ await expect(page.getByText("listing.publish",{exact:true})).toBeVisible();
+ await expect(page.getByText("access.revoke",{exact:true})).toHaveCount(0);
+ async function decide(label:string,why?:string){
+  const summary=page.getByText(label,{exact:true});
+  await summary.click();
+  const section=summary.locator("..");
+  if(label==="Propose amendment"){
+   await section.getByLabel(/Total term/).fill("18");
+   await section.getByLabel("Effective date").fill("2027-04-04");
+  }
+  if(why)await section.getByLabel("Reason",{exact:true}).fill(why);
+  await section.getByLabel(/I confirm this action for the exact version/).check();
+  await button("Confirm "+label.toLowerCase()).click();
+ }
+ await decide("Accept agreement");
+ await decide("Propose amendment","Longer term");
+ await button("Refresh change").click();
+ await expect(page.getByText(/Adjustment · NGN/)).toBeVisible();
+ await capture(page,run.project.name+"-manager-change");
+ await decide("Accept amendment");
+ await expect(page.getByText("Lagos care · Pending source")).toBeVisible();
+ await button("Return to agreement").click();
+ await decide("End agreement","Return access");
+ await expect(page.getByText("Termination · Pending")).toBeVisible();
+});

@@ -22,6 +22,20 @@ for role, body in re.findall(r'"([A-Z_]+)":\s*\{([^}]+)\}', matrix):
     roles[role] = values
 if len(roles) != 5:
     raise ValueError("Review updated manager roles")
+# AcceptManagerAgreementTx calls capsFor(roleForService[code], nil).
+# Show the actual initial grant separately from the package's requested list.
+delegation = policy.read_text(encoding="utf-8")
+agreement = policy.with_name("manager_agreements.go").read_text(encoding="utf-8")
+if "caps, _ := capsFor(role, nil)" not in agreement:
+    raise ValueError("Review updated agreement assignment defaults")
+services = dict(re.findall(r'"([A-Z_]+)":\s*"([A-Z_]+)"', agreement.split("var roleForService =", 1)[1].split("\n}", 1)[0]))
+opt_in = delegation.split("var optInCapabilities =", 1)[1].split("\n", 1)[0]
+excluded = {definitions[n] for n in re.findall(r'authz\.(Cap[A-Z]\w+)', opt_in)}
+role_opt_in = delegation.split("var roleOptIn =", 1)[1].split("\n", 1)[0]
+extra = {role: {definitions[n] for n in re.findall(r'authz\.(Cap\w+)', body)}
+         for role, body in re.findall(r'"([A-Z_]+)":\s*\{([^}]+)\}', role_opt_in)}
+if len(services) != 6 or not excluded or not extra:
+    raise ValueError("Review updated agreement defaults and opt-in permissions")
 parser = argparse.ArgumentParser()
 parser.add_argument("--check", action="store_true")
 args = parser.parse_args()
@@ -35,6 +49,15 @@ for path, prefix, suffix in [
     for role, capabilities in roles.items():
         data.extend([f'  "{role}": [', *["    " + json.dumps(v) + "," for v in capabilities], "  ],"])
     data.append("} as const;" if path.endswith(".ts") else "};")
+    keyword = "export const " if path.endswith(".ts") else "const "
+    end = "} as const;" if path.endswith(".ts") else "};"
+    data.extend(["", keyword + "serviceRoles = {"])
+    data.extend(f'  "{code}": "{role}",' for code, role in services.items())
+    data.extend([end, "", keyword + "initialGrants = {"])
+    for role in dict.fromkeys(services.values()):
+        granted = [v for v in roles[role] if v not in excluded | extra.get(role, set())]
+        data.extend([f'  "{role}": [', *["    " + json.dumps(v) + "," for v in granted], "  ],"])
+    data.append(end)
     expected = "\n".join(data) + "\n"
     dest = app / path
     if args.check:

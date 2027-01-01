@@ -10,6 +10,15 @@ import 'package:cosmicforge_property_operations/src/owner_grants.dart';
 void main() {
   test('Role ceilings exclude owner-only powers', () {
     expect(managerRoles.length, 5);
+    expect(serviceRoles['LONG_LET_MANAGEMENT'], 'FULL_MANAGEMENT');
+    expect(initialGrants['FULL_MANAGEMENT'], contains('listing.publish'));
+    expect(
+      initialGrants['SHORTLET_OPERATIONS'],
+      isNot(contains('pricing.manage')),
+    );
+    for (final permissions in initialGrants.values) {
+      expect(permissions, isNot(contains('access.revoke')));
+    }
     for (final grants in managerRoles.values) {
       expect(grants, everyElement(isIn(delegable)));
       expect(grants, isNot(contains('ownership.manage')));

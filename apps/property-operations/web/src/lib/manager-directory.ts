@@ -45,6 +45,12 @@ export type ManagerQuote=z.infer<typeof quote>;
 export type ManagerAppointment=z.infer<typeof appointment>;
 export type DirectoryFilters=z.infer<typeof filters>;
 
+// A locked quote is created with nanoseconds and read back at PostgreSQL
+// microsecond precision. Compare instants at that precision, including offset.
+function quoteInstant(iso:string){
+ const fraction=(iso.match(/\.(\d+)/)?.[1]??"").padEnd(6,"0");
+ return [Date.parse(iso),fraction.slice(3,6)].join("/");
+}
 export async function directoryData(action:string,value:unknown,bearer:string){
  const directory="/api/v1/property-manager/directory",owner="/api/v1/owner/managers",quotes="/api/v1/owner/manager-quotes",appointments="/api/v1/owner/manager-appointments";
  const changed=()=>new GatewayError(409,"VERSION_CONFLICT");
@@ -80,7 +86,7 @@ export async function directoryData(action:string,value:unknown,bearer:string){
  if(action==="pm-request"){
   const {intent,review}=write.extend({review:z.strictObject({id,scope_digest:txt,price_book_version_id:id,total_minor:amount,currency,profile_id:id,expires_at:time})}).parse(value);
   const current=await readQuote(review.id);
-  if(current.state!=="LOCKED"||Date.parse(current.expires_at)<=Date.now()||Object.entries(review).some(([k,v])=>current[k as keyof ManagerQuote]!==v))throw changed();
+  if(current.state!=="LOCKED"||Date.parse(current.expires_at)<=Date.now()||Object.entries(review).some(([k,v])=>k==="expires_at"?quoteInstant(current.expires_at)!==quoteInstant(review.expires_at):current[k as keyof ManagerQuote]!==v))throw changed();
   return checked(appointment.refine(a=>a.state==="REQUESTED"&&a.quote_id===current.id&&a.profile_id===current.profile_id),
     await gateway(appointments,"POST",{quote_id:current.id},bearer,{idempotencyKey:intent}));
  }

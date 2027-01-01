@@ -205,6 +205,14 @@ void main() {
         months: 12,
       );
       expect(reviewed, quote);
+      await expectLater(
+        client.requestManager(account, personal, {
+          ...reviewed,
+          'expires_at': '2035-09-10T09:30:00.000001Z',
+        }, client.newIntent()),
+        throwsA(Problem.conflict),
+      );
+      reviewed['expires_at'] = '2035-09-10T09:30:00.000000900Z';
       for (final field in [
         'scope_digest',
         'profile_id',

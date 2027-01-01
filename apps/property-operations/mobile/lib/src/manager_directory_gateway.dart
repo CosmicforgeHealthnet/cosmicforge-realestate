@@ -347,13 +347,15 @@ extension ManagerDirectoryApi on Gateway {
     final q = await managerReference(s, w, _id(reviewed, 'id'));
     if (q['state'] != 'LOCKED' ||
         !DateTime.parse(q['expires_at']).isAfter(DateTime.now()) ||
+        !DateTime.parse(
+          q['expires_at'],
+        ).isAtSameMomentAs(DateTime.parse(reviewed['expires_at'])) ||
         [
           'profile_id',
           'scope_digest',
           'price_book_version_id',
           'currency',
           'total_minor',
-          'expires_at',
         ].any((k) => q[k] != reviewed[k])) {
       throw Problem.conflict;
     }
