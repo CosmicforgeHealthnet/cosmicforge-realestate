@@ -11,8 +11,8 @@ The separate web client uses a browser session server. The native Flutter client
 |Measure|Web|Android|iOS|
 |---|---:|---:|---:|
 |Public operation references|290|290|290|
-|Operations observed succeeding through a signed process journey|290|84|83|
-|Without that evidence|0|206|207|
+|Operations observed succeeding through a signed process journey|290|87|83|
+|Without that evidence|0|203|207|
 |Operations fully verified across all three clients|0|0|0|
 
 These are distinct operation identifiers across runs. A read may return an empty collection. A successful response proves neither every error branch nor the full business outcome. The 290 operations comprise 282 workflow and eight lifecycle entries. [Operation register](API_COVERAGE_MATRIX.csv) · [Web](WEB_COVERAGE.csv) · [Android](ANDROID_COVERAGE.csv) · [iOS](IOS_COVERAGE.csv) · [Backend only](BACKEND_ONLY.csv).
@@ -22,6 +22,9 @@ The [delegated register](DELEGATED_ACTION_COVERAGE.csv) classifies all 61 action
 The [screen register](SCREEN_AND_WORKFLOW_REGISTER.md) lists current workflows. [Product journeys](JOURNEY_CHECKPOINT.md) records the first remaining proof for each of the 30 scenarios. All 30 remain open at full three-platform scope. The historical backend suite covered J01–J22 across the original and retry runs. That suite does not establish client acceptance.
 
 ## Evidence and limits
+
+- [Professional engagement](evidence/pm-professional-active.png), [appeal upheld](evidence/pm-professional-appeal.png) and [acknowledged safety issue](evidence/pm-professional-safety.png). Signed local Chromium covered P184–P226 in one run. Owner acceptance and professional decisions used separate test actors. Acknowledgement does not establish that the hazard has been removed.
+- [Web and Linux Flutter](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/53127328085) passed at 47b0caee. The [contracts job](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/53127327966) identified one missing migration row in the cross-service inventory. The authoritative generator produced it in 841eb3e3.
 
 - [Recovered account](evidence/pm-restored.png) after authorised review, revocation of the prior session and fresh OTP on the replacement contact.
 - [Price revision and proration](evidence/pm-price-terms.png) covers new price publication, unchanged term, dual consent and history in the web client.

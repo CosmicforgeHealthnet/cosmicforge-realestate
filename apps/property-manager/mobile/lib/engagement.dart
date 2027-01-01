@@ -105,7 +105,9 @@ class _Complaint extends StatelessWidget {
         _fact('Response', item.response),
         _fact('Proposal', item.proposal),
         _fact('Resolution', item.resolution),
-        if (item.respond_by != null)
+        if (item.evidence_ids?.isNotEmpty == true)
+          _fact('Supporting documents', item.evidence_ids!.length.toString()),
+        if (item.state == 'OPEN' && item.respond_by != null)
           _fact('Respond by', when(item.respond_by!)),
         if (options.isNotEmpty)
           _CommandForm(
@@ -224,6 +226,13 @@ class _CasesState extends State<_EngagementCases> {
                         children: [
                           _fact('Advice', v.advice),
                           _fact('Resolution', v.resolution),
+                          if (v.resolved_at == null)
+                            Text(
+                              v.acknowledged_at == null
+                                  ? 'Acknowledging confirms you read the warning. The issue stays open until it is resolved.'
+                                  : 'Receipt confirmed. The issue is still open.',
+                            ),
+
                           if (v.id != null &&
                               v.acknowledged_at == null &&
                               v.resolved_at == null)
@@ -245,29 +254,144 @@ class _CasesState extends State<_EngagementCases> {
                   ),
                 ),
         ),
-        _CommandForm(
-          'Raise a complaint',
-          const ['statement', 'wanted'],
-          const {
-            'kind': [
-              'SERVICE',
-              'DELAY',
-              'BILLING',
-              'CONDUCT',
-              'CONFLICT_OF_INTEREST',
-              'CONFIDENTIALITY',
-              'REPORT_QUALITY',
-              'OTHER',
-            ],
-          },
-          (v, key) async {
-            await sdk.p206(path: P206Path(p), key: key, body: P206Body(v));
-          },
-          widget.done,
-        ),
+        CaseComplaint(sdk, p, widget.done, key: ValueKey(p['id'])),
       ],
     );
   }
+}
+
+class CaseComplaint extends StatefulWidget {
+  const CaseComplaint(this.sdk, this.path, this.done, {super.key});
+  final ManagerClient sdk;
+  final Json path;
+  final VoidCallback done;
+  @override
+  State<CaseComplaint> createState() => _CaseComplaintState();
+}
+
+class _CaseComplaintState extends State<CaseComplaint> {
+  final chosen = <String>{};
+  String? kind;
+  String statement = '', wanted = '';
+  bool expanded = false;
+  bool get complete =>
+      kind != null &&
+      statement.runes.length >= 20 &&
+      statement.runes.length <= 5000 &&
+      wanted.runes.length >= 5 &&
+      wanted.runes.length <= 1000;
+  @override
+  Widget build(BuildContext context) => ExpansionTile(
+    title: const Text('Raise a complaint'),
+    maintainState: true,
+    onExpansionChanged: (open) {
+      if (open && !expanded) setState(() => expanded = true);
+    },
+    children: [
+      DropdownButtonFormField<String>(
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'Category'),
+        items: [
+          for (final k in [
+            'SERVICE',
+            'DELAY',
+            'BILLING',
+            'CONDUCT',
+            'CONFLICT_OF_INTEREST',
+            'CONFIDENTIALITY',
+            'REPORT_QUALITY',
+            'OTHER',
+          ])
+            DropdownMenuItem(value: k, child: Text(title(k))),
+        ],
+        onChanged: (v) => setState(() => kind = v),
+      ),
+      TextField(
+        decoration: const InputDecoration(
+          labelText: 'What happened?',
+          helperText: 'At least 20 characters',
+        ),
+        minLines: 3,
+        maxLines: 8,
+        maxLength: 5000,
+        onChanged: (v) => setState(() => statement = v.trim()),
+      ),
+      TextField(
+        decoration: const InputDecoration(
+          labelText: 'What would resolve the issue?',
+          helperText: 'At least 5 characters',
+        ),
+        minLines: 2,
+        maxLines: 5,
+        maxLength: 1000,
+        onChanged: (v) => setState(() => wanted = v.trim()),
+      ),
+      if (expanded)
+        Load(() => widget.sdk.p208(path: P208Path(widget.path)), (d) {
+          final files = (d.items ?? []).where(
+            (file) =>
+                file.id != null &&
+                file.mandate_id == widget.path['id'] &&
+                file.client_visible == true &&
+                file.media_id != null &&
+                ['ACCEPTED', 'PROVIDED'].contains(file.state),
+          );
+          if (files.isEmpty) {
+            return const Text(
+              'No shared documents are available for this complaint.',
+            );
+          }
+          return Column(
+            children: [
+              const Text(
+                'Supporting documents are optional. Selected documents will be retained for review.',
+              ),
+              for (final file in files)
+                CheckboxListTile(
+                  title: Text(file.label ?? 'Shared document'),
+                  subtitle: Text(
+                    [
+                      title(file.category ?? 'Other'),
+                      if (file.updated_at != null) when(file.updated_at!),
+                    ].join(' · '),
+                  ),
+                  value: chosen.contains(file.id),
+                  onChanged: chosen.length >= 30 && !chosen.contains(file.id)
+                      ? null
+                      : (on) => setState(() {
+                          if (on == true) {
+                            chosen.add(file.id!);
+                          } else {
+                            chosen.remove(file.id);
+                          }
+                        }),
+                ),
+              Semantics(
+                liveRegion: true,
+                child: Text('${chosen.length} of 30 selected'),
+              ),
+            ],
+          );
+        }),
+      if (complete)
+        NativeDecision('Submit complaint', (key) async {
+          await widget.sdk.p206(
+            path: P206Path(widget.path),
+            key: key,
+            body: P206Body({
+              'kind': kind,
+              'statement': statement,
+              'wanted': wanted,
+              'evidence_ids': chosen.toList(),
+            }),
+          );
+        }, widget.done)
+      else
+        const Text(
+          'Choose a category, describe the issue and the outcome you want.',
+        ),
+    ],
+  );
 }
 
 class _Conversation extends StatefulWidget {

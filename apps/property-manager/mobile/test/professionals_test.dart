@@ -6,6 +6,98 @@ import 'package:property_manager/generated.dart';
 import 'package:property_manager/gateway.dart';
 
 void main() {
+  testWidgets(
+    'Only a confirmed complaint can share a visible document from this case',
+    (t) async {
+      const path = {
+        'id': 'case',
+        'mandate_id': 'appointment',
+        'mandate_source': 'OWNER',
+      };
+      const item = {
+        'id': 'doc',
+        'label': 'Survey',
+        'client_visible': true,
+        'media_id': 'file',
+        'state': 'PROVIDED',
+        'mandate_id': 'case',
+      };
+      Json? submitted;
+      int completions = 0;
+      final sdk = ManagerClient((ref, {path, query, body, key}) async {
+        if (ref == 'P208') {
+          return {
+            'items': [
+              item,
+              {
+                ...item,
+                'id': 'private',
+                'label': 'Private',
+                'client_visible': false,
+              },
+              {
+                ...item,
+                'id': 'other',
+                'label': 'Elsewhere',
+                'mandate_id': 'elsewhere',
+              },
+              {
+                ...item,
+                'id': 'missing',
+                'label': 'Awaiting upload',
+                'state': 'REQUESTED',
+              },
+            ],
+          };
+        }
+        expect(ref, 'P206');
+        expect(path?['id'], 'case');
+        expect(key, isNotEmpty);
+        submitted = body;
+        return {'id': 'complaint', 'state': 'OPEN'};
+      });
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: CaseComplaint(sdk, path, () => completions++),
+            ),
+          ),
+        ),
+      );
+      Future<void> tap(String text) async {
+        final label = find.text(text).last;
+        await t.ensureVisible(label);
+        await t.pumpAndSettle();
+        await t.tap(label);
+        await t.pumpAndSettle();
+      }
+
+      await tap('Raise a complaint');
+      expect(find.byType(CheckboxListTile), findsOneWidget);
+      await tap('Survey');
+      expect(find.text('1 of 30 selected'), findsOneWidget);
+      await tap('Category');
+      await tap('Delay');
+      await t.enterText(find.byType(TextField).first, 'Too short');
+      await t.enterText(find.byType(TextField).last, 'Send a copy.');
+      await t.pumpAndSettle();
+      expect(find.text('Submit complaint'), findsNothing);
+      await t.enterText(
+        find.byType(TextField).first,
+        'I have not received a copy of the survey.',
+      );
+      await t.pumpAndSettle();
+      await tap('Submit complaint');
+      await tap('Go back');
+      expect(submitted, isNull);
+      await tap('Submit complaint');
+      await tap('Confirm');
+      expect(completions, 1);
+      expect(submitted?['kind'], 'DELAY');
+      expect(submitted?['evidence_ids'], ['doc']);
+    },
+  );
   test('Evidence readback must name the exact engagement, item and file', () {
     final expected = {
       'id': 'item',

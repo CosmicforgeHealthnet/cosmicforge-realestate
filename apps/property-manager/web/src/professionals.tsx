@@ -658,6 +658,60 @@ function Request({ ctx, path: base, id }: Detail) {
   );
 }
 
+function ComplaintEvidence({ ctx, path, id }: Detail) {
+  const { data, ...loading } = useRead(
+    "P208",
+    { path: { ...path, id } },
+    ctx.epoch,
+  );
+  const [picked, select] = useState<string[]>([]);
+  if (!data) return <Loading {...loading} />;
+  const files = (data.items || []).filter(
+    (file) =>
+      file.id &&
+      file.mandate_id === id &&
+      file.client_visible &&
+      file.media_id &&
+      ["ACCEPTED", "PROVIDED"].includes(file.state || ""),
+  );
+  if (!files.length)
+    return <p>No shared documents are available for this complaint.</p>;
+  return (
+    <fieldset>
+      <legend>Supporting documents (optional)</legend>
+      <p>
+        Choose only documents relevant to the complaint. They will be retained
+        for review.
+      </p>
+      {files.map((file) => {
+        const key = file.id!,
+          checked = picked.includes(key);
+        return (
+          <label key={key}>
+            <input
+              type="checkbox"
+              name={"document-" + key}
+              value={key}
+              checked={checked}
+              disabled={!checked && picked.length >= 30}
+              onChange={(event) =>
+                select(
+                  event.target.checked
+                    ? [...picked, key]
+                    : picked.filter((v) => v !== key),
+                )
+              }
+            />
+            {file.label || "Shared document"} ·{" "}
+            {label(file.category || "Other")} · {stamp(file.updated_at)}
+          </label>
+        );
+      })}
+      <small role="status">{picked.length} of 30 selected</small>
+    </fieldset>
+  );
+}
+
 function Engagement({ ctx, path: base, id }: Detail) {
   const [view, set] = useState("Overview"),
     [invoice, review] = useState(""),
@@ -832,6 +886,13 @@ function Engagement({ ctx, path: base, id }: Detail) {
                     state={x.state}
                   />
                   <p>{x.resolution}</p>
+                  {!x.resolved_at && (
+                    <p>
+                      {x.acknowledged_at
+                        ? "Receipt confirmed. The issue is still open."
+                        : "Acknowledging confirms you read the warning. The issue stays open until it is resolved."}
+                    </p>
+                  )}
                   {x.id && !x.acknowledged_at && !x.resolved_at && (
                     <Action
                       name="Acknowledge escalation"
@@ -979,6 +1040,9 @@ function Engagement({ ctx, path: base, id }: Detail) {
                 kind: v.kind as Operations["P206"]["body"]["kind"],
                 statement: v.statement,
                 wanted: v.wanted,
+                evidence_ids: Object.entries(v)
+                  .filter(([k]) => k.startsWith("document-"))
+                  .map(([, value]) => value),
               },
             })
           }
@@ -1004,6 +1068,7 @@ function Engagement({ ctx, path: base, id }: Detail) {
           </label>
           {note("What happened?", "statement", 20, 5000)}
           {note("What would resolve the issue?", "wanted", 5, 1000)}
+          <ComplaintEvidence key={id} ctx={ctx} path={base} id={id} />
         </Action>
       )}
     </>
@@ -1102,9 +1167,36 @@ function Complaints({ ctx, path }: Props) {
                 sub={stamp(x.created_at)}
               />
               <p>{x.statement}</p>
-              <p>{x.response}</p>
-              <p>{x.proposal}</p>
-              <p>{x.resolution}</p>
+              {x.wanted && (
+                <p>
+                  <strong>Requested outcome</strong> · {x.wanted}
+                </p>
+              )}
+              {!!x.evidence_ids?.length && (
+                <p>
+                  {x.evidence_ids.length === 1
+                    ? "1 supporting document"
+                    : x.evidence_ids.length + " supporting documents"}
+                </p>
+              )}
+              {x.state === "OPEN" && x.respond_by && (
+                <p>Response due {stamp(x.respond_by)}</p>
+              )}
+              {x.response && (
+                <p>
+                  <strong>Professional’s response</strong> · {x.response}
+                </p>
+              )}
+              {x.proposal && (
+                <p>
+                  <strong>Proposal</strong> · {x.proposal}
+                </p>
+              )}
+              {x.resolution && (
+                <p>
+                  <strong>Decision</strong> · {x.resolution}
+                </p>
+              )}
               {x.id &&
                 x.version &&
                 (x.state === "OPEN" || x.state === "ANSWERED") && (

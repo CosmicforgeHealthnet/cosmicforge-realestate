@@ -83,3 +83,7 @@ The 360 px booking feedback fixture passed Chromium and WebKit and passed Firefo
 All 18 Playwright tests passed locally in 2.6 minutes. Chromium, Firefox and WebKit each passed six scenarios after the upload fixture began returning the actual transferred digest and byte count. [Web CI](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/53124246678/job/164506216642) and [contract validation](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/53124246673) passed at 1a3b6ba9.
 
 Signed Chromium at 1366 × 960 recorded [survey](evidence/pm-professional-evidence.png), [charge](evidence/pm-professional-invoice.png), [appeal outcome](evidence/pm-professional-appeal.png), [report](evidence/pm-professional-report.png) and [acknowledged safety alert](evidence/pm-professional-safety.png). These synthetic records came from the local service processes.
+
+pm-principal-fixture passed 18 tests across Chromium, WebKit and Firefox before adding the optional complaint evidence picker. These were local gateway fixtures.
+
+pm-complaint-fixture passed all 18 tests in 5.5 minutes after the evidence changes. Chromium also passed TestPropertyManagerProfessionalBrowserRealProcess separately through the signed gateway in the pm-both-principals run.

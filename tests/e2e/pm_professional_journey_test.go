@@ -114,6 +114,9 @@ func TestPropertyManagerProfessionalBrowserRealProcess(t *testing.T) {
 	}
 	answer := func() string {
 		x := complaint("OPEN")
+		if docs, ok := x["evidence_ids"].([]any); !ok || len(docs) != 1 || docs[0] != survey {
+			t.Fatal("complaint evidence did not match the survey")
+		}
 		owner.refused(404, "", "POST", "/complaints/"+idIn(x)+"/settle", fields{"version": x["version"], "action": "WITHDRAW", "note": "not my complaint"})
 		law.ok("POST", "/complaints/"+idIn(x)+"/respond", fields{"version": x["version"], "response": "The invitation was sent on the agreed day.", "proposal": "We can send another invitation."})
 		return ""

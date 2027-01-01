@@ -71,6 +71,7 @@ class DeviceGateway extends Gateway {
   bool Function(String)? matchesDelivery;
   bool disconnected = false;
   bool registrationUnavailable = false;
+  int registrationStarts = 0;
   String? lostPhotoKey;
   int attachments = 0;
   int mediaStarts = 0;
@@ -85,6 +86,7 @@ class DeviceGateway extends Gateway {
     String? key,
   }) async {
     if (disconnected) throw const GatewayError(0, 'NO_NETWORK');
+    if (ref == 'P039') registrationStarts++;
     if (ref == 'P035' && matchesDelivery != null) {
       final matches = matchesDelivery!(body?['code'] as String);
       matchesDelivery = null;
@@ -178,16 +180,52 @@ void main() {
       await tester.pumpWidget(app.ManagerApp(gateway: g));
       await tap('Create a manager account');
       final inputs = find.byType(TextField);
-      await tester.enterText(inputs.at(0), 'Nora');
-      await tester.enterText(
-        inputs.at(1),
+      Future<void> registrationField(String label, String value) async {
+        final field = find.byWidgetPredicate(
+          (w) => w is TextField && w.decoration?.labelText == label,
+        );
+        await waitFor(field);
+        await Scrollable.ensureVisible(tester.element(field), alignment: 0.5);
+        await tester.pumpAndSettle();
+        await tester.enterText(field, value);
+        await tester.pumpAndSettle();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<TextField>(field).controller!.text == value,
+          isTrue,
+          reason: 'Registration field changed after focus moved: $label',
+        );
+      }
+
+      await registrationField('Full name', 'Nora');
+      await registrationField(
+        'Phone with country code',
         const String.fromEnvironment('TEST_PHONE'),
       );
-      await tester.enterText(
-        inputs.at(2),
+      await registrationField(
+        'Email',
         const String.fromEnvironment('TEST_ADDRESS'),
       );
-      await tap('Send code');
+      Future<void> sendRegistration() async {
+        final before = g.registrationStarts;
+        await tap('Send code');
+        // A simulator can consume a tap while the keyboard is dismissing.
+        // P039 increments synchronously before any I/O. Never tap a second
+        // time once a challenge could be in flight.
+        if (g.registrationStarts == before &&
+            find.text('Send code').tryEvaluate()) {
+          await tester.pump(const Duration(milliseconds: 500));
+          if (g.registrationStarts == before) await tap('Send code');
+        }
+        expect(
+          g.registrationStarts,
+          before + 1,
+          reason: 'Registration did not start exactly once',
+        );
+      }
+
+      await sendRegistration();
       // Only a transient 503 on the initial registration challenge permits
       // one retry via the visible action. It can arrive after a delivery, so
       // allow the full resend interval and read only the new code.
@@ -209,10 +247,15 @@ void main() {
         expect(before.statusCode, 204);
         await tester.pump(const Duration(seconds: 65));
         g.registrationUnavailable = false;
-        await tap('Send code');
+        await sendRegistration();
         await waitForChallenge();
         expect(g.registrationUnavailable, isFalse);
       }
+      expect(
+        seen,
+        contains('P039'),
+        reason: 'No successful registration response',
+      );
       await waitFor(find.text('Check your messages'));
       for (var i = 0; i < 80; i++) {
         final r = await http.post(inbox.resolve('/message'));
@@ -334,6 +377,13 @@ void main() {
       await tap('Add area');
       await fill('Region code', 'NG-LA');
       await commit('Add area', 'P251');
+      await practice('Service areas');
+      await commit('Pause', 'P252');
+      await practice('Service areas');
+      await commit('Resume', 'P252');
+      await practice('Service areas');
+      await waitFor(find.text('Pause'));
+      await tap('Your practice');
       await practice('Capacity');
       await tap('Set capacity');
       await fill('Region code', 'NG-LA');
@@ -353,6 +403,13 @@ void main() {
       }
 
       await openPackage();
+      const termsText =
+          'Monthly service with quarterly visits and a signed report.';
+      await tap('Revise draft terms');
+      await fill('Details', termsText);
+      await commit('Revise draft terms', 'P158');
+      await openPackage();
+      await waitFor(find.textContaining(termsText));
       await commit('Publish package', 'P159');
       await openPackage();
       await tap('New price book');
@@ -362,6 +419,24 @@ void main() {
       await openPackage();
       await tap('NG-LA · NGN');
       await commit('Publish price', 'P175');
+      await openPackage();
+      await tap('NG-LA · NGN');
+      await tap('Revise price');
+      await fill('Fee in selected currency', '51000');
+      await commit('Preview revision', 'P174');
+      await waitFor(find.text('Save new price version'));
+      await fill('Fee in selected currency', '52000');
+      expect(find.text('Save new price version'), findsNothing);
+      await commit('Preview revision', 'P174');
+      await commit('Save new price version', 'P177');
+      await openPackage();
+      await tap('NG-LA · NGN');
+      await waitFor(find.text('Version 2 · Draft'));
+      await commit('Publish price', 'P175');
+      await openPackage();
+      await tap('NG-LA · NGN');
+      await waitFor(find.text('Version 2 · Published'));
+      await tap('Your practice');
       await practice();
       await tap(
         'I consent to listing this profile and published services in the public directory.',
@@ -372,6 +447,10 @@ void main() {
       await waitFor(find.text('Nora Management'));
       await waitFor(find.text('NG-LA · 20 units'));
       await waitFor(find.text('Lagos residential'));
+      await tap('Check directory visibility');
+      await fill('Region code', 'NG-LA');
+      await read('Check region', 'P064');
+      await waitFor(find.text('Your profile appears in NG-LA.'));
       expect(
         seen,
         containsAll([

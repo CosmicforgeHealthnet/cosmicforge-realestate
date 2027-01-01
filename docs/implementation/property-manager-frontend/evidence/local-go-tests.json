@@ -37644,5 +37644,26 @@
     "Test": "TestPropertyManagerProfessionalBrowserRealProcess",
     "Action": "pass",
     "Elapsed": 202.43
+  },
+  {
+    "run": "pm-native19",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerNativeJourney",
+    "Action": "pass",
+    "Elapsed": 493.98
+  },
+  {
+    "run": "pm-both-principals",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerBusinessProfessionalPrincipalRealProcess",
+    "Action": "fail",
+    "Elapsed": 82.62
+  },
+  {
+    "run": "pm-both-principals",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerProfessionalBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 337.16
   }
 ]

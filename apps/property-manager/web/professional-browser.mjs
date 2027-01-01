@@ -323,10 +323,13 @@ try {
   await area
     .getByLabel("What would resolve the issue?")
     .fill("Please confirm the date in writing");
+  await area.getByRole("checkbox", { name: /Original survey/ }).check();
+  await area.getByText("1 of 30 selected").waitFor();
   await submit("P206", "Submit complaint", true);
   await interact("answer");
   await localClick("Complaints");
   await area.getByText(complaint, { exact: true }).waitFor();
+  await area.getByText("1 supporting document", { exact: true }).waitFor();
   await area.locator("select[name=decision]").selectOption("ESCALATE");
   await area
     .getByLabel("Reason", { exact: true })
@@ -379,6 +382,7 @@ try {
   await submit("P195", "Acknowledge escalation", true);
   await area.getByText("Acknowledged", { exact: true }).waitFor();
   await expect(button("Acknowledge escalation")).toHaveCount(0);
+  await area.getByText("Receipt confirmed. The issue is still open.").waitFor();
   await capture("professional-safety");
   await click("Sign out");
   console.log(JSON.stringify(seen));
