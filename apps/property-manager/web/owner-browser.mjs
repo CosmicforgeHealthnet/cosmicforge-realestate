@@ -35,7 +35,7 @@ async function submit(op, name, review = false) {
   const r = await done;
   if (!r.ok()) throw Error(op);
 }
-try {
+async function journey() {
   await page.goto(origin + "/manager/home");
   await page.getByLabel("Email or verified phone").fill(email);
   await click("Send code");
@@ -65,6 +65,34 @@ try {
   await expect(
     page.getByText("Property " + property, { exact: true }),
   ).toBeVisible();
+  if (process.env.PM_TEST_MODE === "decline") {
+    const details = page.locator(
+      business ? "[data-guide=P130]" : "[data-guide=P150]",
+    );
+    await details.getByText("Decline mandate", { exact: true }).click();
+    await details
+      .getByLabel("Reason", { exact: true })
+      .fill("Capacity is fully committed this quarter.");
+    await submit(business ? "P133" : "P154", "Confirm decline", true);
+    step = "verify final response";
+    const declined = details.getByText(
+      business ? /Declined · Organisation status/ : /Your response · Decline/,
+    );
+    await expect(declined).toBeVisible();
+    await page.reload();
+    await click(business ? "Business mandates" : "Owner mandates");
+    await page
+      .getByText(business ? "Delegated management" : "Full management", {
+        exact: true,
+      })
+      .click();
+    await expect(declined).toBeVisible();
+    await expect(button("Accept mandate")).toHaveCount(0);
+    await expect(
+      details.getByText("Decline mandate", { exact: true }),
+    ).toHaveCount(0);
+    return;
+  }
   await submit(business ? "P131" : "P151", "Accept mandate", true);
   step = "checklist";
   await click("Work");
@@ -586,6 +614,9 @@ try {
     expect(raw.trim().endsWith("%%EOF")).toBe(true);
     await downloaded.delete();
   }
+}
+try {
+  await journey();
   await click("Sign out");
   await page.getByText("Welcome back").waitFor();
   console.log(JSON.stringify(seen));

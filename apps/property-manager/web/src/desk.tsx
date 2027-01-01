@@ -2154,7 +2154,12 @@ function Handover({ ctx, id }: { ctx: Context; id: string }) {
             Review agreement
           </button>
           {h.residual_until && (
-            <p>Limited handover work until {date(h.residual_until)}</p>
+            <p>
+              {Date.parse(h.residual_until) > Date.now()
+                ? "Limited handover work until "
+                : "Limited work expired "}
+              {date(h.residual_until)}
+            </p>
           )}
           {h.items.map((item) => (
             <div key={item.kind}>
@@ -2220,6 +2225,7 @@ function Handover({ ctx, id }: { ctx: Context; id: string }) {
                       path,
                       body: {
                         until: new Date(v.until).toISOString(),
+                        version: h.version,
                         reason: v.reason,
                       },
                     })

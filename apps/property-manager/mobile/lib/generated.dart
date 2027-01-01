@@ -1861,7 +1861,10 @@ const routes = {
     "path": "/api/v1/property-manager/ratings",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor"
+    ]
   },
   "P234": {
     "method": "POST",
@@ -9263,6 +9266,7 @@ class P112Body {
   const P112Body(this.data);
   String get reason => data['reason'] as String;
   String get until => data['until'] as String;
+  int? get version => data['version'] == null ? null : data['version'] as int;
 }
 class P112ResultEventsItem {
   final Json data;
@@ -14916,6 +14920,12 @@ class P232Result {
   String get rules_version => data['rules_version'] as String;
   List<P232ResultSuggestionsItem> get suggestions => (data['suggestions'] as List).map<P232ResultSuggestionsItem>((item) => P232ResultSuggestionsItem(item as Json)).toList();
 }
+class P233Query {
+  final Json data;
+  const P233Query(this.data);
+  int? get limit => data['limit'] == null ? null : data['limit'] as int;
+  String? get cursor => data['cursor'] == null ? null : data['cursor'] as String;
+}
 class P233ResultItemsItem {
   final Json data;
   const P233ResultItemsItem(this.data);
@@ -14923,6 +14933,7 @@ class P233ResultItemsItem {
   String get created_at => data['created_at'] as String;
   String get id => data['id'] as String;
   String get mandate_source => data['mandate_source'] as String;
+  bool get moderation_requested => data['moderation_requested'] as bool;
   int get score => data['score'] as int;
   String get state => data['state'] as String;
 }
@@ -14931,6 +14942,7 @@ class P233Result {
   const P233Result(this.data);
   num? get average => data['average'] == null ? null : data['average'] as num;
   List<P233ResultItemsItem> get items => (data['items'] as List).map<P233ResultItemsItem>((item) => P233ResultItemsItem(item as Json)).toList();
+  String? get next_cursor => data['next_cursor'] == null ? null : data['next_cursor'] as String;
   int get published_count => data['published_count'] as int;
   String get source => data['source'] as String;
 }
@@ -17740,7 +17752,7 @@ class ManagerClient {
   Future<P230Result> p230({P230Body? body, required String key}) async => P230Result(await send('P230', body: body?.data, key: key));
   Future<P231Result> p231({P231Body? body, required String key}) async => P231Result(await send('P231', body: body?.data, key: key));
   Future<P232Result> p232({P232Body? body, required String key}) async => P232Result(await send('P232', body: body?.data, key: key));
-  Future<P233Result> p233() async => P233Result(await send('P233'));
+  Future<P233Result> p233({P233Query? query}) async => P233Result(await send('P233', query: query?.data));
   Future<P234Result> p234({P234Path? path, P234Body? body, required String key}) async => P234Result(await send('P234', path: path?.data, body: body?.data, key: key));
   Future<P235Result> p235({P235Query? query}) async => P235Result(await send('P235', query: query?.data));
   Future<P236Result> p236({P236Path? path, P236Body? body, required String key}) async => P236Result(await send('P236', path: path?.data, body: body?.data, key: key));

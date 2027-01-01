@@ -1,6 +1,7 @@
 package integration
 
 import (
+	"net/url"
 	"testing"
 	"time"
 
@@ -98,13 +99,81 @@ func TestVerifiedRatingsAndAdminDecidedComplaints(t *testing.T) {
 
 	// Admin moderation of ratings.
 	rid := k.scalar(`SELECT id::text FROM manager_ratings WHERE manager_account_id=$1`, mgr).(string)
+	report := "/ratings/" + rid + "/report"
+	body := map[string]any{"note": "Personal contact details"}
+	if r := k.Actor(k.Account("other-rating@pm.test"), "POST", report, "hidden", body); r.Status != 404 {
+		t.Fatalf("another manager: %d", r.Status)
+	}
+	for _, key := range []string{"report", "report", "other-key"} {
+		want := 202
+		if key == "other-key" {
+			want = 409
+		}
+		if r := k.Actor(mgr, "POST", report, key, body); r.Status != want {
+			t.Fatalf("moderation %s: %d %s", key, r.Status, r.Raw)
+		}
+	}
+	first := k.Actor(mgr, "GET", "/ratings?limit=1", "", nil)
+	if first.Status != 200 || len(first.Items()) != 1 || first.Items()[0].(map[string]any)["moderation_requested"] != true || first.Data()["published_count"] != float64(1) {
+		t.Fatalf("missing report readback: %s", first.Raw)
+	}
 	if r := k.ServiceAs(platform.AdminService, admin, "POST", "/admin/manager-ratings/"+rid+"/hide", "rh-1", map[string]any{"note": "Paid review"}); r.Status != 200 {
 		t.Fatalf("hide %d %s", r.Status, r.Raw)
+	}
+	if r := k.Actor(mgr, "POST", report, "reported-hidden", body); r.Status != 409 || errCode(r) != "RATING_HIDDEN" {
+		t.Fatalf("hidden rating %d", r.Status)
 	}
 	if n := k.Actor(mgr, "GET", "/ratings", "", nil).Data()["published_count"].(float64); n != 0 {
 		t.Fatalf("hidden rating still counted: %v", n)
 	}
 	if _, err := k.RT.Pool.Exec(t.Context(), `UPDATE complaint_history SET note='x' WHERE complaint_id=$1`, cid); err == nil {
 		t.Fatal("complaint history is append-only")
+	}
+}
+
+func TestRatingHistoryCursorAndPublishedTotal(t *testing.T) {
+	k, _ := firmKit(t)
+	mgr, other := k.Account("portfolio-ratings@pm.test"), k.Account("unrelated-ratings@pm.test")
+	at := time.Now().UTC().Truncate(time.Second)
+	for i := 0; i < 202; i++ {
+		state := "PUBLISHED"
+		if i == 0 {
+			state = "HIDDEN"
+		}
+		if _, err := k.RT.Pool.Exec(t.Context(), `INSERT INTO manager_ratings(id,mandate_source,mandate_id,manager_account_id,rater_party_id,rater_actor_id,score,state,created_at)
+            VALUES($1,'BUSINESS',$2,$3,$4,$5,4,$6,$7)`, ids.New(), ids.New(), mgr, ids.New(), ids.New(), state, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	seen := map[string]bool{}
+	path := "/ratings"
+	for i, size := range []int{200, 2} {
+		r := k.Actor(mgr, "GET", path, "", nil)
+		if r.Status != 200 || len(r.Items()) != size || r.Data()["published_count"] != float64(201) || r.Data()["average"] != float64(4) {
+			t.Fatalf("wrong page %d or published aggregate", i)
+		}
+		for _, raw := range r.Items() {
+			row := raw.(map[string]any)
+			id := row["id"].(string)
+			if seen[id] || row["rater_party_id"] != nil || row["rater_actor_id"] != nil {
+				t.Fatal("duplicate or unredacted rating")
+			}
+			seen[id] = true
+		}
+		next, _ := r.Data()["next_cursor"].(string)
+		if (next == "") != (i == 1) {
+			t.Fatal("incorrect rating continuation")
+		}
+		if next != "" {
+			path = "/ratings?cursor=" + url.QueryEscape(next)
+			if hidden := k.Actor(other, "GET", path, "", nil); hidden.Status != 200 || len(hidden.Items()) != 0 || hidden.Data()["published_count"] != float64(0) || hidden.Data()["average"] != nil {
+				t.Fatal("cross-account cursor leak")
+			}
+		}
+	}
+	for _, q := range []string{"limit=201", "limit=0", "cursor=bad"} {
+		if k.Actor(mgr, "GET", "/ratings?"+q, "", nil).Status != 400 {
+			t.Fatalf("bad query accepted %s", q)
+		}
 	}
 }

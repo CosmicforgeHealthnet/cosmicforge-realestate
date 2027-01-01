@@ -13,6 +13,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
@@ -39,7 +40,11 @@ func New(rt *domainkit.Runtime) *Module { return &Module{rt: rt} }
 // Routes declares the module's HTTP operations.
 func (m *Module) Routes() []api.Route {
 	a := func(method, path string, status int, req any, h http.HandlerFunc, summary string) api.Route {
-		return api.Route{Method: method, Path: path, Audience: api.Actor, Tag: tag, Status: status, Req: req, Handler: h, Summary: summary}
+		route := api.Route{Method: method, Path: path, Audience: api.Actor, Tag: tag, Status: status, Req: req, Handler: h, Summary: summary}
+		if path == "/ratings" {
+			route.Query = []api.Param{{Name: "limit"}, {Name: "cursor", Description: "Continue from the previous page next_cursor."}}
+		}
+		return route
 	}
 	src := func(path string, req any, h http.HandlerFunc, summary string) api.Route {
 		return api.Route{Method: http.MethodPost, Path: path, Audience: api.Internal, Tag: "_Internal", Status: 201, Req: req, Handler: h, Summary: summary,
@@ -429,12 +434,27 @@ func (m *Module) report(w http.ResponseWriter, r *http.Request) {
 	}
 	var in noteInput
 	m.rt.Command(w, r, "trust.rating.report", &in, func(ctx context.Context, tx pgx.Tx) (domainkit.Change, error) {
-		var manager ids.ID
-		if err := tx.QueryRow(ctx, `SELECT manager_account_id FROM manager_ratings WHERE id=$1`, id).Scan(&manager); err != nil || manager != domainkit.ActorID(ctx) {
+		manager := domainkit.ActorID(ctx)
+		var state string
+		err := tx.QueryRow(ctx, `SELECT state FROM manager_ratings WHERE id=$1 AND manager_account_id=$2 FOR UPDATE`, id, manager).Scan(&state)
+		if errors.Is(err, pgx.ErrNoRows) {
 			return domainkit.Change{}, apperrors.NotFound("RATING_NOT_FOUND", "Rating not found.")
 		}
-		if len(strings.TrimSpace(in.Note)) < 3 {
-			return domainkit.Change{}, apperrors.InvalidRequest("A note is required.")
+		if err != nil {
+			return domainkit.Change{}, err
+		}
+		if state != "PUBLISHED" {
+			return domainkit.Change{}, apperrors.Conflict("RATING_HIDDEN", "This rating is no longer published.")
+		}
+		if len(strings.TrimSpace(in.Note)) < 3 || len([]rune(in.Note)) > 2000 {
+			return domainkit.Change{}, apperrors.InvalidRequest("Describe the concern in 3 to 2,000 characters.")
+		}
+		var exists bool
+		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM admin_case_requests WHERE kind='MODERATION' AND reference=$1)`, "manager_rating:"+id.String()).Scan(&exists); err != nil {
+			return domainkit.Change{}, err
+		}
+		if exists {
+			return domainkit.Change{}, apperrors.Conflict("MODERATION_REQUESTED", "This rating was already reported. Refresh your ratings.")
 		}
 		if err := admincases.Enqueue(ctx, tx, admincases.Request{Kind: "MODERATION", Reference: "manager_rating:" + id.String(), Title: "Rating reported by the manager",
 			Summary: strings.TrimSpace(in.Note), SubjectAccountID: &manager}); err != nil {
@@ -445,31 +465,44 @@ func (m *Module) report(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// Use a single database snapshot so moderation cannot change the published
+// count between reading the page and calculating the published average.
 func (m *Module) listRatings(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	rows, err := m.rt.Pool.Query(ctx, `SELECT jsonb_build_object('id',id,'mandate_source',mandate_source,'score',score,'comment',comment,'state',state,'created_at',created_at)
-		FROM manager_ratings WHERE manager_account_id=$1 ORDER BY created_at DESC LIMIT 200`, domainkit.ActorID(ctx))
+	limit, at, last, err := api.BeforePage(r.URL.Query(), 200)
 	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	defer rows.Close()
-	out := []json.RawMessage{}
-	for rows.Next() {
-		var raw []byte
-		if err = rows.Scan(&raw); err != nil {
-			domainkit.Fail(w, r, err)
-			return
-		}
-		out = append(out, raw)
-	}
 	var n int
-	var avg *float64
-	if err = m.rt.Pool.QueryRow(ctx, `SELECT count(*),avg(score)::float8 FROM manager_ratings WHERE manager_account_id=$1 AND state='PUBLISHED'`, domainkit.ActorID(ctx)).Scan(&n, &avg); err != nil {
+	var average *float64
+	var page []json.RawMessage
+	err = m.rt.Pool.QueryRow(ctx, `SELECT count(*), avg(score)::float8, ARRAY(
+        SELECT jsonb_build_object('id',r.id,'mandate_source',r.mandate_source,'score',r.score,'comment',r.comment,
+          'state',r.state,'created_at',r.created_at,'moderation_requested',EXISTS(
+            SELECT 1 FROM admin_case_requests WHERE kind='MODERATION' AND reference='manager_rating:'||r.id::text))
+        FROM manager_ratings r WHERE r.manager_account_id=$1 AND ($2::timestamptz IS NULL OR (r.created_at,r.id)<($2,$3::uuid))
+        ORDER BY r.created_at DESC,r.id DESC LIMIT $4)
+        FROM manager_ratings WHERE manager_account_id=$1 AND state='PUBLISHED'`, domainkit.ActorID(ctx), at, last, limit+1).Scan(&n, &average, &page)
+	if err != nil {
 		domainkit.Fail(w, r, err)
 		return
 	}
-	domainkit.Data(w, http.StatusOK, map[string]any{"items": out, "published_count": n, "average": avg, "source": "verified source relationships only"})
+	var next *string
+	if len(page) > limit {
+		var item struct {
+			ID      ids.ID    `json:"id"`
+			Created time.Time `json:"created_at"`
+		}
+		if err = json.Unmarshal(page[limit-1], &item); err != nil {
+			domainkit.Fail(w, r, err)
+			return
+		}
+		next = api.BeforeCursor(item.Created, item.ID)
+		page = page[:limit]
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	domainkit.Data(w, http.StatusOK, map[string]any{"items": page, "next_cursor": next, "published_count": n, "average": average, "source": "verified source relationships only"})
 }
 
 func (m *Module) complaints(ctx context.Context, where string, arg any) ([]Complaint, error) {

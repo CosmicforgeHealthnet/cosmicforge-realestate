@@ -747033,7 +747033,7 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{gateway_url}}/api/v1/property-manager/ratings",
+                  "raw": "{{gateway_url}}/api/v1/property-manager/ratings?limit={{limit}}&cursor={{cursor}}",
                   "host": [
                     "{{gateway_url}}"
                   ],
@@ -747042,6 +747042,16 @@
                     "v1",
                     "property-manager",
                     "ratings"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "{{limit}}"
+                    },
+                    {
+                      "key": "cursor",
+                      "value": "{{cursor}}"
+                    }
                   ]
                 },
                 "description": "The manager's verified relationship ratings (published ones count) with count and average."
@@ -748488,7 +748498,7 @@
                 "description": "Grant explicit, time-bound residual work (up to 14 days) during handover; no other operational access.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"reason\": \"\",\n  \"until\": \"2026-12-01T09:00:00Z\"\n}",
+                  "raw": "{\n  \"reason\": \"\",\n  \"until\": \"2026-12-01T09:00:00Z\",\n  \"version\": 1\n}",
                   "options": {
                     "raw": {
                       "language": "json"

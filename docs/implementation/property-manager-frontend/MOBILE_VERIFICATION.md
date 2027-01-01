@@ -155,3 +155,5 @@ pm-native18 passed in 748.261 s on the API 35 Android emulator. A second manager
 The 702c71f6 [simulator job](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/53110212241/job/164462239228) reached the sign-in check and Xcode integration build but timed out awaiting Flutter. The next revision terminates the launcher before integration, checks a loopback readiness signal before registration, caps iOS startup at 12 minutes and bounds screenshot commands. Requires macOS confirmation.
 
 Flutter analysis and 101 tests passed. One subsequent focused rent-only widget test passed separately. This verifies payment text and hidden commands with fixture data.
+
+Flutter analysis clean, 102 local tests passed. The [macOS run](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/53116162118/job/164480809390) failed after registration returned 503. The test now waits for registration to resolve before evaluating a single retry. A successful simulator rerun is still required.

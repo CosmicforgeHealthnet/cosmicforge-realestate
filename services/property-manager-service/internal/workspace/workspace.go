@@ -243,6 +243,9 @@ func (m *Module) resolveItem(w http.ResponseWriter, r *http.Request) {
 		found := false
 		for _, it := range items {
 			if it["kind"] == in.Item {
+				if it["state"] != "PENDING" {
+					return domainkit.Change{}, apperrors.Conflict("HANDOVER_ITEM_RESOLVED", "Another decision has already been recorded. Refresh the checklist.")
+				}
 				it["state"], found = in.State, true
 			}
 		}
@@ -313,8 +316,9 @@ func (m *Module) handoverItemReady(ctx context.Context, tx pgx.Tx, agreementID i
 }
 
 type residualInput struct {
-	Until  time.Time `json:"until" schema:"required"`
-	Reason string    `json:"reason" schema:"required,min=3,max=500"`
+	Version *int64    `json:"version,omitempty" schema:"min=1"`
+	Until   time.Time `json:"until" schema:"required"`
+	Reason  string    `json:"reason" schema:"required,min=3,max=500"`
 }
 
 func (m *Module) residual(w http.ResponseWriter, r *http.Request) {
@@ -333,6 +337,8 @@ func (m *Module) residual(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case h.State != "OPEN":
 			return domainkit.Change{}, apperrors.Conflict("HANDOVER_CLOSED", "The handover is "+h.State+".")
+		case in.Version != nil && *in.Version != h.Version:
+			return domainkit.Change{}, apperrors.Conflict("HANDOVER_CHANGED", "Refresh the handover and review the current deadline.")
 		case !in.Until.After(now) || in.Until.Sub(now) > 14*24*time.Hour || len(strings.TrimSpace(in.Reason)) < 3:
 			return domainkit.Change{}, apperrors.InvalidRequest("Residual work needs a reason and an end within 14 days.")
 		}

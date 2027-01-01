@@ -129,6 +129,23 @@ try {
     .first()
     .click();
   await page.getByText("Handover checklist", { exact: true }).waitFor();
+  step = "set a limited handover window";
+  await page
+    .getByText("Allow time for remaining work", { exact: true })
+    .click();
+  const end = new Date(Date.now() + 48 * 3600000);
+  await page
+    .getByLabel("Until (local time)")
+    .fill(
+      new Date(+end - end.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16),
+    );
+  await page
+    .locator("textarea[name=reason]:visible")
+    .fill("Read final water meter and return the keys");
+  await submit("P112", "Allow residual work", true);
+  await expect(page.getByText(/Limited handover work until/)).toBeVisible();
   for (const item of ["keys", "documents", "open tasks", "balances"]) {
     step = "resolve " + item;
     await page.getByText("Resolve " + item, { exact: true }).click();
@@ -141,6 +158,7 @@ try {
   await submit("P110", "Complete handover", true);
   await page.getByText("Completed", { exact: true }).first().waitFor();
   await expect(button("Complete handover")).toHaveCount(0);
+  await expect(page.getByText(/Limited handover work until/)).toHaveCount(0);
   if (process.env.PM_REVIEW_DIR)
     await page.screenshot({
       path: process.env.PM_REVIEW_DIR + "/pm-handover-signed.png",

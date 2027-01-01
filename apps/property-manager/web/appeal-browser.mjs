@@ -89,7 +89,21 @@ try {
   await click("Practice");
   await page.getByText("Restricted", { exact: true }).first().waitFor();
   await expect(button("Publish profile")).toHaveCount(0);
+  await complaint("Upheld");
+  const ratings = page.locator("[data-guide=P233]");
+  await expect(
+    ratings.getByText("Slow on repairs", { exact: true }),
+  ).toBeVisible();
+  await open("Report this rating");
+  await ratings
+    .getByLabel("Details")
+    .fill("Please review the repair dates against the service records.");
+  await submit("P234", "Request moderation", true);
+  await expect(ratings.getByText("Moderation requested")).toBeVisible();
+  await click("Home");
   const upheld = await complaint("Upheld");
+  await expect(ratings.getByText("Moderation requested")).toBeVisible();
+  await expect(ratings.getByText("Report this rating")).toHaveCount(0);
   await page
     .locator("[data-guide=P233]")
     .getByText(/1 published/)

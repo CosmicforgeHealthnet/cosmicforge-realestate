@@ -1857,7 +1857,10 @@
     "path": "/api/v1/property-manager/ratings",
     "auth": true,
     "keyed": false,
-    "query": []
+    "query": [
+      "limit",
+      "cursor"
+    ]
   },
   "P234": {
     "method": "POST",

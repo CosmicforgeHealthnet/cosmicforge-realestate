@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { call, label, date } from "./api";
-import { Panel, Action, Row, Rows, type Context } from "./ui";
+import { CursorPanel, Panel, Action, Row, Rows, type Context } from "./ui";
 import type { Operations, Result } from "./models";
 import { Evidence } from "./evidence";
 type Args = { ctx: Context };
@@ -514,7 +514,7 @@ export function Trust({ ctx }: Args) {
               </Rows>
             )}
           </Panel>
-          <Panel op="P233" ctx={ctx} title="Your ratings">
+          <CursorPanel op="P233" ctx={ctx} title="Your ratings">
             {(d) => (
               <>
                 <p>
@@ -533,7 +533,9 @@ export function Trust({ ctx }: Args) {
                         sub={r.comment || date(r.created_at)}
                         state={r.state}
                       />
-                      {reported.includes(r.id) ? (
+                      {r.state !==
+                      "PUBLISHED" ? null : r.moderation_requested ||
+                        reported.includes(r.id) ? (
                         <p role="status">Moderation requested</p>
                       ) : (
                         <details>
@@ -559,7 +561,7 @@ export function Trust({ ctx }: Args) {
                 </Rows>
               </>
             )}
-          </Panel>
+          </CursorPanel>
         </>
       )}
     </section>

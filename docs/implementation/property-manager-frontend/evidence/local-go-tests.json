@@ -33794,5 +33794,82 @@
     "Test": "TestDelegatedCommandsAgainstOwnerSource",
     "Action": "pass",
     "Elapsed": 5.5
+  },
+  {
+    "run": "pm-final-response",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerFinanceBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 192.6
+  },
+  {
+    "run": "pm-final-response",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerDeclineBrowserRealProcess/Owner",
+    "Action": "fail",
+    "Elapsed": 70.85
+  },
+  {
+    "run": "pm-final-response",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerDeclineBrowserRealProcess/Business",
+    "Action": "fail",
+    "Elapsed": 57.21
+  },
+  {
+    "run": "pm-final-response",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerDeclineBrowserRealProcess",
+    "Action": "fail",
+    "Elapsed": 128.07
+  },
+  {
+    "run": "pm-decline-live2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerDeclineBrowserRealProcess/Owner",
+    "Action": "pass",
+    "Elapsed": 35.53
+  },
+  {
+    "run": "pm-decline-live2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerDeclineBrowserRealProcess/Business",
+    "Action": "pass",
+    "Elapsed": 54.92
+  },
+  {
+    "run": "pm-decline-live2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerDeclineBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 90.45
+  },
+  {
+    "run": "pm-residual-pg",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestHandoverKeysPrivacyClosurePreferencesAndIncidents",
+    "Action": "pass",
+    "Elapsed": 2.84
+  },
+  {
+    "run": "pm-rating-pg",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestVerifiedRatingsAndAdminDecidedComplaints",
+    "Action": "pass",
+    "Elapsed": 1.77
+  },
+  {
+    "run": "pm-rating-history",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/services/property-manager-service/tests/integration",
+    "Test": "TestRatingHistoryCursorAndPublishedTotal",
+    "Action": "pass",
+    "Elapsed": 2.76
+  },
+  {
+    "run": "pm-rating-live",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerAppealBrowserRealProcess",
+    "Action": "pass",
+    "Elapsed": 93.6
   }
 ]

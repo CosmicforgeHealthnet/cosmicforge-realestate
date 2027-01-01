@@ -72,7 +72,7 @@ export function Panel<K extends Exclude<Ref, "P035">>({
   );
 }
 export function CursorPanel<
-  K extends "P062" | "P253" | "P249" | "P235" | "P129" | "P149",
+  K extends "P233" | "P062" | "P253" | "P249" | "P235" | "P129" | "P149",
 >({ args: base, op, ctx, title, children }: ListProps<K>) {
   const [pages, setPages] = useState<string[]>([]);
   const args: Args<K> = {

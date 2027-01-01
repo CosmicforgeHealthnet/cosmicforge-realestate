@@ -5,7 +5,15 @@ import { Action, Panel, CursorPanel, Rows, Row, type Context } from "./ui";
 import type { Operations, Result } from "./models";
 type Offer = Result<"P130">["mandate"] | Result<"P150">["mandate"];
 
-function Terms({ ctx, m }: { ctx: Context; m: Offer }) {
+function Terms({
+  ctx,
+  m,
+  readDecision,
+}: {
+  ctx: Context;
+  m: Offer;
+  readDecision: () => void;
+}) {
   const owner = "owner_status" in m;
   const path = { id: m.id };
   const [capability, choose] = useState("");
@@ -137,7 +145,7 @@ function Terms({ ctx, m }: { ctx: Context; m: Offer }) {
             <Action
               name="Confirm decline"
               confirm
-              done={ctx.refresh}
+              done={readDecision}
               run={(v, key) =>
                 owner
                   ? call("P154", {
@@ -243,6 +251,8 @@ function Terms({ ctx, m }: { ctx: Context; m: Offer }) {
 export function SourceOffers({ ctx }: { ctx: Context }) {
   const [mode, show] = useState(""),
     [id, select] = useState("");
+  const [decision, revise] = useState(0);
+  const readDecision = () => revise((n) => n + 1);
   const path = { id };
   function tab(name: string) {
     return (
@@ -267,11 +277,17 @@ export function SourceOffers({ ctx }: { ctx: Context }) {
       </div>
       {mode === "Owner" &&
         (id ? (
-          <Panel ctx={ctx} title="Owner mandate" op="P150" args={{ path }}>
+          <Panel
+            key={decision}
+            ctx={ctx}
+            title="Owner mandate"
+            op="P150"
+            args={{ path }}
+          >
             {(d) =>
               d.mandate.id === id && (
                 <>
-                  <Terms m={d.mandate} ctx={ctx} />
+                  <Terms m={d.mandate} ctx={ctx} readDecision={readDecision} />
                   <h3>Activity history</h3>
                   <Rows items={d.activities}>
                     {(r) => (
@@ -307,11 +323,17 @@ export function SourceOffers({ ctx }: { ctx: Context }) {
         ))}
       {mode === "Business" &&
         (id ? (
-          <Panel ctx={ctx} title="Business mandate" op="P130" args={{ path }}>
+          <Panel
+            key={decision}
+            ctx={ctx}
+            title="Business mandate"
+            op="P130"
+            args={{ path }}
+          >
             {(d) =>
               d.mandate.id === id && (
                 <>
-                  <Terms m={d.mandate} ctx={ctx} />
+                  <Terms m={d.mandate} ctx={ctx} readDecision={readDecision} />
                   <h3>Action history</h3>
                   <Rows items={d.actions}>
                     {(r) => (

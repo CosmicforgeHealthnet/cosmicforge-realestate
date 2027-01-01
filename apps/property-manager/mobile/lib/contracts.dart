@@ -596,7 +596,12 @@ class _ContractsState extends State<ContractsPanel> {
             '${title(h.state)} · Due ${when(h.due_at)}',
           ),
           if (h.residual_until != null)
-            _fact('Limited work until', when(h.residual_until!)),
+            _fact(
+              DateTime.parse(h.residual_until!).isAfter(DateTime.now())
+                  ? 'Limited work until'
+                  : 'Limited work expired',
+              when(h.residual_until!),
+            ),
           for (final item in h.items) ...[
             _fact(
               title(item.kind),
@@ -637,6 +642,7 @@ class _ContractsState extends State<ContractsPanel> {
                   key: key,
                   body: P112Body({
                     'until': until.toUtc().toIso8601String(),
+                    'version': h.version,
                     'reason': v['reason'],
                   }),
                 );

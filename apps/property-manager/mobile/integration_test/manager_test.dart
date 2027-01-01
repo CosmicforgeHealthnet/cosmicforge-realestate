@@ -189,12 +189,26 @@ void main() {
       // Only a transient 503 on the initial registration challenge permits
       // one retry via the visible action. It can arrive after a delivery, so
       // allow the full resend interval and read only the new code.
+      // A settled frame is not an HTTP completion. On a slow simulator a
+      // 503 can arrive after the initial tap and before the next screen.
+      Future<void> waitForChallenge() async {
+        for (
+          var i = 0;
+          i < 300 && !seen.contains('P039') && !g.registrationUnavailable;
+          i++
+        ) {
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+      }
+
+      await waitForChallenge();
       if (g.registrationUnavailable) {
         final before = await http.post(inbox.resolve('/registration-retry'));
         expect(before.statusCode, 204);
         await tester.pump(const Duration(seconds: 65));
         g.registrationUnavailable = false;
         await tap('Send code');
+        await waitForChallenge();
         expect(g.registrationUnavailable, isFalse);
       }
       await waitFor(find.text('Check your messages'));

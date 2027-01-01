@@ -38,6 +38,13 @@ func TestHandoverKeysPrivacyClosurePreferencesAndIncidents(t *testing.T) {
 			t.Fatalf("item %v: %d %s", it["item"], r.Status, r.Raw)
 		}
 	}
+	if r := k.Actor(mgr, "POST", "/handover-cases/"+hid+"/items", "ho-repeat", map[string]any{"item": "DOCUMENTS", "state": "NOT_APPLICABLE", "note": "Out of date screen"}); r.Status != 409 {
+		t.Fatalf("rewrote a resolved item: %d", r.Status)
+	}
+	old := cases[0].(map[string]any)["version"]
+	if r := k.Actor(mgr, "POST", "/handover-cases/"+hid+"/residual", "ho-old", map[string]any{"version": old, "until": time.Now().UTC().Add(48 * time.Hour), "reason": "Stale view"}); r.Status != 409 {
+		t.Fatalf("changed deadline from old version: %d", r.Status)
+	}
 	if r := k.Actor(mgr, "POST", "/handover-cases/"+hid+"/residual", "ho-r0", map[string]any{"until": time.Now().UTC().Add(30 * 24 * time.Hour), "reason": "Long tail"}); r.Status != 400 {
 		t.Fatalf("residual beyond 14 days: %d", r.Status)
 	}

@@ -163,7 +163,7 @@ func parameterSchema(name, path string) schema {
 		switch path {
 		case "/fees", "/field-tasks", "/portfolio":
 			return schema{"type": "integer", "minimum": 1, "maximum": 500, "default": 500}
-		case "/delegated-commands", "/payouts":
+		case "/delegated-commands", "/payouts", "/ratings":
 			return schema{"type": "integer", "minimum": 1, "maximum": 200, "default": 200}
 		}
 		return schema{"type": "integer", "minimum": 1}
@@ -584,7 +584,7 @@ func success(rt api.Route) schema {
 	case "/complaints", "/complaints/{complaint_id}/appeal":
 		return record(path, trust.Complaint{})
 	case "/ratings/{rating_id}/report":
-		return obj(schema{"rating_id": id, "moderation": str})
+		return obj(schema{"rating_id": id, "moderation": api.Enum("REQUESTED")})
 	case "/verification-cases/{id}/evidence":
 		return obj(schema{"verification_ref_id": id, "media_id": id, "evidence_type": str})
 	case "/reports/{report_id}/document":
@@ -661,7 +661,7 @@ func success(rt api.Route) schema {
 		result["properties"].(schema)["fallback_reason"] = api.Enum("MODEL_UNAVAILABLE")
 		return result
 	case "/ratings":
-		return obj(schema{"items": array(obj(schema{"id": id, "mandate_source": str, "score": n, "comment": nullable(str), "state": str, "created_at": timestamp})), "published_count": n, "average": nullable(schema{"type": "number"}), "source": str})
+		return obj(schema{"items": array(obj(schema{"id": id, "mandate_source": api.Enum("OWNER", "BUSINESS"), "score": schema{"type": "integer", "minimum": 1, "maximum": 5}, "comment": nullable(str), "state": api.Enum("PUBLISHED", "HIDDEN"), "moderation_requested": boolean, "created_at": timestamp})), "next_cursor": nullable(str), "published_count": n, "average": nullable(schema{"type": "number"}), "source": str})
 	case "/reconciliation-tasks":
 		return obj(schema{"items": array(obj(schema{"id": id, "task_id": nullable(id), "reason_code": str, "operation": api.Enum("TASK_START", "TASK_SUBMIT", "INSPECTION_RESPONSE", "TASK_EVIDENCE"), "recorded_at": timestamp, "payload": schema{"type": "object"}, "state": api.Enum("OPEN", "DISCARDED", "RESOLVED"), "resolution": nullable(str), "created_at": timestamp, "resolved_at": nullable(timestamp)})), "next_cursor": nullable(str)})
 	case "/vendors", "/supply-offers":

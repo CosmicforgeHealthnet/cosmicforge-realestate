@@ -283,31 +283,44 @@ class _TrustPanelState extends State<TrustPanel> {
         ),
       ),
       const Text('Ratings'),
-      Load(
-        () => widget.sdk.p233(),
-        (d) => records(
-          d.items.map(
-            (r) => ExpansionTile(
-              title: Text('${r.score} · ${title(r.mandate_source)}'),
-              subtitle: Text(when(r.created_at)),
-              children: [
-                if (r.comment != null) Text(r.comment!),
-                if (reported.contains(r.id))
-                  const Text('Moderation requested')
-                else
-                  _Reason(
-                    'Report rating',
-                    (note, key) => widget.sdk.p234(
-                      key: key,
-                      path: P234Path({'rating_id': r.id}),
-                      body: P234Body({'note': note}),
-                    ),
-                    () => setState(() => reported.add(r.id)),
-                  ),
-              ],
+      _CursorPages<P233Result>(
+        (page) => widget.sdk.p233(query: P233Query(page)),
+        (d) => Column(
+          children: [
+            Text(
+              d.average == null
+                  ? 'No published average'
+                  : '${d.average!.toStringAsFixed(1)} average · ${d.published_count} published',
             ),
-          ),
+            records(
+              d.items.map(
+                (r) => ExpansionTile(
+                  title: Text('${r.score} · ${title(r.mandate_source)}'),
+                  subtitle: Text(when(r.created_at)),
+                  children: [
+                    if (r.comment != null) Text(r.comment!),
+                    if (r.state != 'PUBLISHED')
+                      const Text('Hidden from the public profile')
+                    else if (r.moderation_requested || reported.contains(r.id))
+                      const Text('Moderation requested')
+                    else
+                      _Reason(
+                        'Report rating',
+                        (note, key) => widget.sdk.p234(
+                          key: key,
+                          path: P234Path({'rating_id': r.id}),
+                          body: P234Body({'note': note}),
+                        ),
+                        () => setState(() => reported.add(r.id)),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
+        (d) => d.next_cursor,
+        'ratings',
       ),
     ],
   );

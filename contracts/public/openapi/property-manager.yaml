@@ -36744,6 +36744,10 @@
                   "until": {
                     "format": "date-time",
                     "type": "string"
+                  },
+                  "version": {
+                    "minimum": 1,
+                    "type": "integer"
                   }
                 },
                 "required": [
@@ -67377,6 +67381,28 @@
       "get": {
         "description": "Requires an ACTIVE account with role PROPERTY_MANAGER.",
         "operationId": "property_managerGET_ratings",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 200,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Continue from the previous page next_cursor.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -67417,12 +67443,25 @@
                                 "type": "string"
                               },
                               "mandate_source": {
+                                "enum": [
+                                  "OWNER",
+                                  "BUSINESS"
+                                ],
                                 "type": "string"
                               },
+                              "moderation_requested": {
+                                "type": "boolean"
+                              },
                               "score": {
+                                "maximum": 5,
+                                "minimum": 1,
                                 "type": "integer"
                               },
                               "state": {
+                                "enum": [
+                                  "PUBLISHED",
+                                  "HIDDEN"
+                                ],
                                 "type": "string"
                               }
                             },
@@ -67431,12 +67470,23 @@
                               "created_at",
                               "id",
                               "mandate_source",
+                              "moderation_requested",
                               "score",
                               "state"
                             ],
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "next_cursor": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "published_count": {
                           "type": "integer"
@@ -67448,6 +67498,7 @@
                       "required": [
                         "average",
                         "items",
+                        "next_cursor",
                         "published_count",
                         "source"
                       ],
@@ -67535,6 +67586,9 @@
                     "data": {
                       "properties": {
                         "moderation": {
+                          "enum": [
+                            "REQUESTED"
+                          ],
                           "type": "string"
                         },
                         "rating_id": {

@@ -202,3 +202,5 @@ Signed Chromium land, commercial list and regional artisan cases passed. Cumulat
 Staging b04ebe3d2b9bb10b77d20178d5baa3bb97cef637 verified on origin. Its web and Linux Flutter jobs passed. The signed supplier and collections journeys reached 255 distinct web operations. Continue with housekeeping, Business privacy, signed iOS launch and remaining Professional Services journeys.
 
 pm-records-live, pm-readonly-pg and pm-views-pg passed. Signed operation counts are 256 web, 84 Android and 70 iOS. The new read-only control passed in three desktop engines and Flutter. Outstanding are 34 web operations without signed evidence, 206 Android and 220 iOS. Continue P112 residual handover work, P133 and P154 declines, review P234 and principal approval boundaries for professional and supplier actions. Check iOS integration after the launch time limit change.
+
+After 6ea35e56, signed Chromium coverage reached 260/290 operations, Android 84 and iOS 70. Final offer decisions, residual access and rating reports tested. Next verify supplier service requests, feedback eligibility, outstanding professional workflows and native parity. Release remains blocked.

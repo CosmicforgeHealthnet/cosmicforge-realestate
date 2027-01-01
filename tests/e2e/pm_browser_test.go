@@ -355,6 +355,42 @@ func runManagerFinance(t *testing.T, full *crossEnv, m managedAgreement, fee, ha
 
 // The signed personal origin publishes a real rental. Only the manager's
 // browser accepts the appointment, plans the inspection and submits it.
+func TestPropertyManagerDeclineBrowserRealProcess(t *testing.T) {
+	if os.Getenv("CF_E2E_PM_BROWSER") != "1" || !consolidatePropertyOperations() {
+		t.Skip("requires built PM web, local Chromium and consolidated process fixture")
+	}
+	if only := os.Getenv("CF_E2E_PM_SUITE"); only != "" && only != "decline-browser" {
+		t.Skip("different browser scenario")
+	}
+	t.Run("Owner", func(t *testing.T) {
+		p := startOwnerPlatformWith(t, nil, true, true)
+		m, _ := p.listingWithOffer(t, "decline", "RENT_LONG_TERM", []string{"property.view", "listing.manage"}, 0, false)
+		runManagerClient(t, p, m.mgrEmail, freeAddr(t), "owner-browser.mjs", "PM_TEST_MODE=decline", "PM_TEST_SOURCE=OWNER", "PM_TEST_PROPERTY="+m.propertyID.String())
+		path := "/api/v1/property-manager/owner-mandates/" + m.mandateID
+		testkit.Eventually(t, 45*time.Second, func() bool {
+			row := dataMap(t, p.asUser(m.mgrTok, "GET", path, nil, ""), 200)["mandate"].(map[string]any)
+			return row["response"] == "DECLINE" && row["owner_status"] == "TERMINATED" && row["can_respond"] == false
+		}, "Owner did not confirm the end of the proposed assignment")
+		row := dataMap(t, p.asUser(m.mgrTok, "GET", path, nil, ""), 200)["mandate"].(map[string]any)
+		if r := p.asUser(m.mgrTok, "POST", path+"/accept", map[string]any{"version": row["version"]}, ids.New().String()); r.status != 409 {
+			t.Fatalf("decline was not final: %d", r.status)
+		}
+	})
+	t.Run("Business", func(t *testing.T) {
+		p := startCrossPlatform(t)
+		b := onboardBusiness(t, p)
+		b.supplyBusiness()
+		m := offerToManager(t, p, b, "decline@business.cross", []string{"listings:read", "content:write"})
+		runManagerClient(t, p.platformEnv, m.email, freeAddr(t), "owner-browser.mjs", "PM_TEST_MODE=decline", "PM_TEST_SOURCE=BUSINESS", "PM_TEST_PROPERTY="+b.property.String())
+		path := "/api/v1/property-manager/mandates/" + m.mandate.String()
+		row := dataMap(t, p.as(m.tok, "GET", path, nil), 200)["mandate"].(map[string]any)
+		if row["state"] != "DECLINED" {
+			t.Fatal("Business offer did not remain declined")
+		}
+		mustStatus(t, p.as(m.tok, "POST", path+"/accept", map[string]any{"version": row["version"]}), 409)
+	})
+}
+
 func TestPropertyManagerOwnerBrowserRealProcess(t *testing.T) {
 	if os.Getenv("CF_E2E_PM_BROWSER") != "1" || !consolidatePropertyOperations() {
 		t.Skip("requires built PM web, local Chromium and consolidated process fixture")
