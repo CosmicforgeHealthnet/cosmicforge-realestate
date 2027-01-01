@@ -377,17 +377,24 @@ function PersonalForm({ ctx }: { ctx: Context }) {
     <Action
       name="Save personal settings"
       done={() => location.reload()}
-      run={(v, key) =>
-        call("P143", {
-          key,
-          body: {
-            display_name: v.name,
-            locale: v.locale,
-            timezone: v.zone,
-            version: me.version,
-          },
-        })
-      }
+      run={async (v, key) => {
+        const body = {
+          display_name: v.name.trim(),
+          locale: v.locale.trim(),
+          timezone: v.zone.trim(),
+          version: me.version,
+        };
+        const saved = await call("P143", { key, body });
+        if (saved.id !== me.id) throw new Problem(403, "WRONG_ACCOUNT");
+        if (
+          !Number.isSafeInteger(me.version) ||
+          saved.version !== me.version + 1 ||
+          saved.display_name !== body.display_name ||
+          saved.locale !== body.locale ||
+          saved.timezone !== body.timezone
+        )
+          throw new Problem(409, "VERSION_CONFLICT");
+      }}
     >
       <label>
         Display name

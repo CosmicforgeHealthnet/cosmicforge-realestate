@@ -97,6 +97,7 @@ let basedOn = "";
 const now = new Date().toISOString();
 const account = {
   id: user,
+  version: 4,
   display_name: "Ada Okafor",
   status: "ACTIVE",
   account_type: "INDEPENDENT_MANAGER",
@@ -2828,4 +2829,55 @@ test("booking feedback follows the visit and the matching supplier receipt", asy
     visitStage = "SUBMITTED";
     reviewSent = undefined;
   }
+});
+
+test("personal settings reject a different account and inconsistent save receipts", async ({
+  page,
+}) => {
+  guide = { ...guide, status: "DEFERRED" };
+  await page.goto("/manager/home");
+  await page.getByLabel("Email or verified phone").fill(account.email);
+  await page.getByText("Send code").click();
+  await page.getByLabel("Verification code").fill("123456");
+  await page.getByText("Verify code").click();
+  await page.getByRole("button", { name: "Account", exact: true }).click();
+  await page.getByText("Personal settings", { exact: true }).click();
+  const field = page.getByLabel("Display name", { exact: true });
+  await field.fill("Ada Field");
+  const save = page.getByRole("button", {
+    name: "Save personal settings",
+    exact: true,
+  });
+  const keys = new Set<string>();
+  for (const name of ["id", "version", "display_name", "timezone", "locale"]) {
+    await page.route(
+      "**/session/P143",
+      async (route) => {
+        const args = route.request().postDataJSON();
+        keys.add(args.key);
+        await route.fulfill({
+          json: {
+            data: {
+              ...account,
+              ...args.body,
+              version: 5,
+              [name]: name === "version" ? 4 : "other",
+            },
+          },
+        });
+      },
+      { times: 1 },
+    );
+    const result = page.waitForResponse((r) =>
+      r.url().endsWith("/session/P143"),
+    );
+    await save.click();
+    await result;
+    await expect(save.locator("..").getByRole("alert")).toContainText(
+      name === "id" ? "access" : "record changed",
+    );
+    await expect(field).toHaveValue("Ada Field");
+  }
+  expect(keys.size).toBe(1);
+  expect([...keys][0]).toBeTruthy();
 });

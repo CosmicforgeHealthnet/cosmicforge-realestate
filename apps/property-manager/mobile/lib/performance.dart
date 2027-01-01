@@ -157,6 +157,7 @@ class _DirectoryState extends State<DirectoryCheck> {
   @override
   Widget build(BuildContext context) => ExpansionTile(
     title: const Text('Check directory visibility'),
+    childrenPadding: const EdgeInsets.symmetric(vertical: 12),
     children: [
       TextField(
         decoration: const InputDecoration(
@@ -203,6 +204,7 @@ class PersonalSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ExpansionTile(
     title: const Text('Personal settings'),
+    childrenPadding: const EdgeInsets.symmetric(vertical: 12),
     children: [
       Load(() => sdk.p142(), (fresh) {
         if (fresh.id != me.id) {
@@ -237,6 +239,7 @@ class _PersonalFormState extends State<_PersonalForm> {
         decoration: const InputDecoration(labelText: 'Display name'),
         onChanged: (v) => name = v.trim(),
       ),
+      const SizedBox(height: 12),
       TextFormField(
         initialValue: locale,
         decoration: const InputDecoration(
@@ -245,6 +248,7 @@ class _PersonalFormState extends State<_PersonalForm> {
         ),
         onChanged: (v) => locale = v.trim(),
       ),
+      const SizedBox(height: 12),
       TextFormField(
         initialValue: zone,
         decoration: const InputDecoration(
@@ -253,23 +257,36 @@ class _PersonalFormState extends State<_PersonalForm> {
         ),
         onChanged: (v) => zone = v.trim(),
       ),
+      const SizedBox(height: 12),
       NativeDecision('Save settings', (key) async {
         if (name.length < 2 ||
             !RegExp(r'^[a-z]{2}(-[A-Z]{2})?$').hasMatch(locale) ||
             zone.isEmpty) {
           throw const GatewayError(422, 'INVALID_SETTINGS');
         }
+        final submitted = (
+          name: name,
+          locale: locale,
+          zone: zone,
+          version: widget.me.version,
+        );
         final updated = await widget.sdk.p143(
           key: key,
           body: P143Body({
-            'display_name': name,
-            'locale': locale,
-            'timezone': zone,
-            'version': widget.me.version,
+            'display_name': submitted.name,
+            'locale': submitted.locale,
+            'timezone': submitted.zone,
+            'version': submitted.version,
           }),
         );
         if (updated.id != widget.me.id) {
           throw const GatewayError(403, 'WRONG_ACCOUNT');
+        }
+        if (updated.version != submitted.version + 1 ||
+            updated.display_name != submitted.name ||
+            updated.timezone != submitted.zone ||
+            updated.locale != submitted.locale) {
+          throw const GatewayError(409, 'VERSION_CONFLICT');
         }
         if (mounted) widget.updated(P142Result(updated.data));
       }, () {}),

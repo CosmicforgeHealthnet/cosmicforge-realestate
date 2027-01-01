@@ -98,6 +98,14 @@ void main() {
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     await tap('Keep editing');
+    final fields = find.byType(DropdownButtonFormField<String>);
+    final last = fields.evaluate().length - 1;
+    expect(last, greaterThan(0));
+    expect(
+      tester.getTopLeft(fields.at(last)).dy -
+          tester.getBottomLeft(fields.at(last - 1)).dy,
+      greaterThanOrEqualTo(12),
+    );
     await tester.enterText(
       find
           .descendant(

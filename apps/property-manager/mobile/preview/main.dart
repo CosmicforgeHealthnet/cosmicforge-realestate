@@ -325,7 +325,7 @@ class _StudioState extends State<Studio> {
   }) async {
     return showModalBottomSheet<T>(
       context: context,
-      showDragHandle: true,
+      showDragHandle: !guard,
       useSafeArea: true,
       isScrollControlled: true,
       isDismissible: !guard,
@@ -371,7 +371,7 @@ class _StudioState extends State<Studio> {
               child: SafeArea(
                 child: ListView(
                   shrinkWrap: true,
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  padding: EdgeInsets.fromLTRB(20, guard ? 16 : 0, 20, 20),
                   children: [
                     Row(
                       children: [
@@ -1400,6 +1400,7 @@ class _StudioState extends State<Studio> {
               onChanged: (v) => category = v!,
             ),
           if (key == 'work') ...[
+            const SizedBox(height: 12),
             if (!field)
               DropdownButtonFormField<String>(
                 initialValue: owner,
