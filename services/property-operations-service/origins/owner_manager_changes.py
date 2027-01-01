@@ -25,7 +25,10 @@ PUBLISH = "9d2ed3662ea663e849942240a8c4f74b2b604a87"
 SALE_ADVICE = "13647c87bc386ff623fe8ffff61b62c7a2763175"
 CONTROLS = "258536a9ca415e581235c206fbcc71350894389d"
 BUDGETS = "16dc1cbfb9f5309f4f2612f981f16f3261d7183f"
+PROFESSIONAL_PRINCIPAL = "1299d6b2021814cd25c03e4d802a05337d3a53d5"
 CHANGES = {
+    "internal/http/professional_client.go": (PROFESSIONAL_PRINCIPAL,),
+    "internal/usecases/professional_client.go": (PROFESSIONAL_PRINCIPAL,),
     # CapShortletBookings, seven projected fields and a 100-row maximum.
     "internal/http/routes_listing.go": (STAYS, BUDGETS, CONTROLS, SALE_ADVICE, DEPARTURE, PAGED_RECORDS),
     "internal/usecases/managed_lists.go": (STAYS, VISITS, BUDGETS, CONTROLS, SALE_ADVICE, DEPARTURE, REPAIR_REVIEW, PAGED_RECORDS, SURVEY_REVISION, OBLIGATION_VIEWS),
@@ -50,6 +53,7 @@ CHANGES = {
 
 HOTEL = "bd17d39cbb67fb03420605ff73705479e042dfb0"
 BUSINESS_CHANGES = {
+    "internal/http/professional_client.go": (PROFESSIONAL_PRINCIPAL,),
     "internal/http/commercial_manager_commands.go": (SCREENING, DEPARTURE),
     "internal/http/commercial_manager_letting.go": (SCREENING,),
     "tests/integration/market_desk_test.go": (SCREENING, DEPARTURE),
