@@ -282,7 +282,13 @@ export const fixture=createServer(async (req, res) => {
       fixtureCompanyRequests.delete(input.name);
       return output(201, { organisation_id: uuid(900), organisation_state: "DRAFT" });
     }
-    if (path === root + "/workspaces" && req.method==="GET") return output(200,{items:workspaces,next_cursor:null});
+    if (path === root + "/workspaces" && req.method==="GET") {
+      assert.equal(auth, "Bearer fixture-account-token");
+      const after=url.searchParams.get("after");
+      if (!after) return output(200,{items:[workspaces[0]],next_cursor:home});
+      assert.equal(after,home);
+      return output(200,{items:workspaces.slice(1),next_cursor:null});
+    }
     if (path === root + "/workspaces/origins") return output(200, {
       items: workspaces.map((item, index) => ({
         origin: index === 0 ? "OWNER" : "BUSINESS", ...(index ? { organisation_id: uuid(100 + index) } : {}),
@@ -758,6 +764,10 @@ export const fixture=createServer(async (req, res) => {
       chatState.project={...g,version:g.version+1,digest:"d".repeat(64),state:path.endsWith("/approve")?"APPROVED":"REVOKED"};
       return output(200,chatState.project);
     }
+    if(path===mailbox+"/construction-files/"+uuid(856)){
+     assert.equal(auth,"Bearer scope-"+home);
+     return output(200,{method:"GET",url:"https://media.example.test/plan.pdf",expires_at:"2035-09-10T09:30:00Z"});
+    }
     const pass=root+"/personal/properties/"+uuid(813)+"/passport";
     if(path===root+"/personal/properties/"+uuid(814)+"/passport"){
       res.setHeader("X-Canonical-Property-ID",uuid(813));
@@ -775,7 +785,10 @@ export const fixture=createServer(async (req, res) => {
       const risk={id:uuid(853),category:"DOCUMENT",version:1,held:true,state:"HELD",notice:"Explain the name on the deed.",answer:"",can_answer:true,can_appeal:false,updated_at:stamp};
       if(req.method==="GET"){
         if(path===pass)return output(200,{...mapped,audience:"OWNER",synced_at:stamp,notice:"Verification is limited to the evidence reviewed.",
-          sections:{known:true,ownership_verified:true,completed_maintenance:2,ownership:[{id:uuid(854),status:"VERIFIED",verified_at:stamp}]},
+          sections:{known:true,ownership_verified:true,completed_maintenance:2,construction:[{id:uuid(855),title:"Garden apartment",kind:"BUILDING",completed_at:stamp,
+           papers:[{id:uuid(856),kind:"SURVEY",title:"Site plan",standing:"CURRENT",given_at:stamp}],
+           units:[{code:"A2",name:"North flat",kind:"FLAT",floor:0,bedrooms:2,area_sqm:75}],
+           warranties:[{terms:"Exterior finishes",starts_at:stamp,ends_at:"2030-07-14T12:00:00Z"}]}],ownership:[{id:uuid(854),status:"VERIFIED",verified_at:stamp}]},
           components:chatState.accepted?[chatState.accepted]:[]});
         if(path===pass+"/cases")return output(200,{items:[chatState.risk||risk]});
         if(path===pass+"/offers")return output(200,{items:chatState.accepted?[]:[offer]});

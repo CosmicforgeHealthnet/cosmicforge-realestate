@@ -1,6 +1,11 @@
-part of 'professional_services.dart';
+import 'package:flutter/material.dart';
+import 'portfolio_home.dart';
 
-enum _Path {
+abstract interface class GuideOwner {
+  TaskGuide get tour;
+}
+
+enum GuidePath {
   request('Request a professional quote', [
     (
       'service',
@@ -51,18 +56,79 @@ enum _Path {
       'Review the engagement',
       'Compare the fee and the separate expense limit. Read proposed changes before deciding.',
     ),
+  ]),
+  appointment("Request a manager appointment", [
+    (
+      "pm-find",
+      "Find a manager",
+      "Open the manager directory. Search by location and service.",
+    ),
+    (
+      "pm-profile",
+      "Compare managers",
+      "Open a profile to inspect regions, experience and services.",
+    ),
+    (
+      "pm-prices",
+      "Compare published packages",
+      "Read the included services, exclusions and prices.",
+    ),
+    (
+      "pm-package",
+      "Choose a package",
+      "Select the package and region that match your property.",
+    ),
+    (
+      "pm-property",
+      "Select your property",
+      "Check the property reference before continuing.",
+    ),
+    (
+      "pm-lock",
+      "Request a quote",
+      "Choose the billing date, term, units and optional extras. Lock the price for review.",
+    ),
+    (
+      "pm-request",
+      "Review the request",
+      "Check the amounts, expiry and cancellation terms. Only request an appointment if you agree. Signing the agreement is a separate decision.",
+    ),
+  ]),
+  report("Review a manager report", [
+    ("pm-sites", "Choose property", "Open the list of properties you manage."),
+    (
+      "pm-site",
+      "Check the property",
+      "Select the property whose reports you need.",
+    ),
+    (
+      "pm-reports",
+      "Find submitted reports",
+      "Open Manager reports. A manager must submit the report before it appears.",
+    ),
+    (
+      "pm-read",
+      "Choose the reporting period",
+      "Open the report and compare its dates with your mandate.",
+    ),
+    (
+      "pm-summary",
+      "Review the findings",
+      "Check the evidence, freshness and comments. Respond only if you wish to acknowledge, comment or escalate.",
+    ),
   ]);
 
-  const _Path(this.title, this.steps);
+  const GuidePath(this.title, this.steps);
   final String title;
   final List<(String, String, String)> steps;
 }
 
-enum _Mode { live, paused, skipped, complete }
+enum GuideMode { live, paused, skipped, complete }
 
-class _Tour extends ChangeNotifier {
-  _Tour(this.guide) {
-    for (final path in _Path.values) {
+class TaskGuide extends ChangeNotifier {
+  TaskGuide(this.guide, {this.manager = false}) {
+    route = paths.first;
+    for (final path in paths) {
       final v = guide?.store.getString(key(path))?.split('/');
       if (v == null || v.length != 2) {
         continue;
@@ -77,44 +143,57 @@ class _Tour extends ChangeNotifier {
       if (v.first == 'live' || v.first == 'paused') {
         route = path;
         stage = n;
-        mode = _Mode.paused;
+        mode = GuideMode.paused;
       }
     }
   }
   final WorkspaceGuide? guide;
-  final done = <_Path>{};
+  final bool manager;
+  List<GuidePath> get paths => manager
+      ? const [GuidePath.appointment, GuidePath.report]
+      : const [GuidePath.request, GuidePath.review, GuidePath.mandate];
+  final done = <GuidePath>{};
   final targets = <String, BuildContext>{};
-  _Path route = _Path.request;
-  _Mode mode = _Mode.skipped;
+  GuidePath route = GuidePath.request;
+  GuideMode mode = GuideMode.skipped;
   int stage = 0;
+  int? preview;
+  void browse(int index) {
+    if (index < 0 || index >= route.steps.length) return;
+    preview = index == stage ? null : index;
+    notifyListeners();
+  }
+
   bool pending = false, closed = false;
   BuildContext? current;
-  String key(_Path path) => '${guide?.prefix}.professional.1.${path.name}';
-  bool get live => mode == _Mode.live;
+  String key(GuidePath path) =>
+      '${guide?.prefix}.${manager ? 'manager' : 'professional'}.1.${path.name}';
+  bool get live => mode == GuideMode.live;
 
   void save() {
     guide?.store.setString(key(route), '${mode.name}/$stage');
     notifyListeners();
   }
 
-  void start(_Path path) {
-    if (mode == _Mode.paused && path != route) {
+  void start(GuidePath path) {
+    if (mode == GuideMode.paused && path != route) {
       guide?.store.setString(
         key(route),
         done.contains(route) ? 'complete/0' : 'skipped/0',
       );
     }
-    if (route != path || mode != _Mode.paused) {
+    if (route != path || mode != GuideMode.paused) {
       stage = 0;
     }
     route = path;
-    change(_Mode.live);
+    change(GuideMode.live);
   }
 
-  void change(_Mode value) {
+  void change(GuideMode value) {
     mode = value;
+    preview = null;
     current = null;
-    if (value == _Mode.complete) {
+    if (value == GuideMode.complete) {
       done.add(route);
     }
     save();
@@ -152,6 +231,7 @@ class _Tour extends ChangeNotifier {
         return;
       }
       current = next;
+      preview = null;
       if (i >= 0) {
         stage = i;
       }
@@ -169,26 +249,38 @@ class _Tour extends ChangeNotifier {
   }
 }
 
-class _Spot extends StatefulWidget {
-  const _Spot(this.id, this.child);
+TaskGuide _findTour(BuildContext context) {
+  TaskGuide? result;
+  context.visitAncestorElements((element) {
+    if (element is StatefulElement && element.state is GuideOwner) {
+      result = (element.state as GuideOwner).tour;
+      return false;
+    }
+    return true;
+  });
+  return result!;
+}
+
+class GuideSpot extends StatefulWidget {
+  const GuideSpot(this.id, this.child, {super.key});
   final String id;
   final Widget child;
   @override
-  State<_Spot> createState() => _SpotState();
+  State<GuideSpot> createState() => GuideSpotState();
 }
 
-class _SpotState extends State<_Spot> {
-  late final _Tour tour;
+class GuideSpotState extends State<GuideSpot> {
+  late final TaskGuide tour;
   @override
   void initState() {
     super.initState();
-    tour = context.findAncestorStateOfType<_ProfessionalServicesState>()!.tour;
+    tour = _findTour(context);
     tour.targets[widget.id] = context;
     tour.scan();
   }
 
   @override
-  void didUpdateWidget(_Spot oldWidget) {
+  void didUpdateWidget(GuideSpot oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.id != oldWidget.id) {
       detach(oldWidget.id);
@@ -236,13 +328,13 @@ class _SpotState extends State<_Spot> {
   );
 }
 
-class _TourBar extends StatelessWidget {
-  const _TourBar(this.tour, this.staff);
-  final _Tour tour;
+class TaskGuideBar extends StatelessWidget {
+  const TaskGuideBar(this.tour, this.staff, {super.key});
+  final TaskGuide tour;
   final bool staff;
 
   Future<void> choose(BuildContext context) async {
-    final path = await showModalBottomSheet<_Path>(
+    final path = await showModalBottomSheet<GuidePath>(
       context: context,
       useSafeArea: true,
       showDragHandle: true,
@@ -252,14 +344,16 @@ class _TourBar extends StatelessWidget {
           children: [
             ListTile(
               title: Text(
-                'Work with professionals',
+                tour.manager
+                    ? 'Work with property managers'
+                    : 'Work with professionals',
                 style: Theme.of(ctx).textTheme.titleLarge,
               ),
               subtitle: const Text(
                 'Follow the highlighted controls. You decide which records to open and whether to send a request.',
               ),
             ),
-            for (final path in _Path.values)
+            for (final path in tour.paths)
               ListTile(
                 title: Text(path.title),
                 leading: Icon(
@@ -285,7 +379,8 @@ class _TourBar extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: tour,
     builder: (context, _) {
-      final (_, title, text) = tour.route.steps[tour.stage];
+      final position = tour.preview ?? tour.stage;
+      final (_, title, text) = tour.route.steps[position];
       return Material(
         elevation: 3,
         color: Theme.of(context).colorScheme.surface,
@@ -303,7 +398,7 @@ class _TourBar extends StatelessWidget {
                       Semantics(
                         liveRegion: true,
                         child: Text(
-                          '${tour.stage + 1} of ${tour.route.steps.length} · $title',
+                          '${tour.preview == null ? "" : "Preview · "}${position + 1} of ${tour.route.steps.length} · $title',
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ),
@@ -313,29 +408,50 @@ class _TourBar extends StatelessWidget {
                           'Stay within your company permissions. Contact your representative for access.',
                         ),
                       if (tour.current == null)
-                        const Text(
-                          'No matching control here. Check your records and access, or return to the directory. Requests without quotes have no terms to review.',
+                        Text(
+                          tour.manager
+                              ? 'No matching control here. Check your records and access, or return to the manager directory.'
+                              : 'No matching control here. Check your records and access, or return to the directory. Requests without quotes have no terms to review.',
                         ),
                       Wrap(
                         children: [
-                          if (tour.current != null)
+                          TextButton(
+                            onPressed: position > 0
+                                ? () => tour.browse(position - 1)
+                                : null,
+                            child: const Text('Back a step'),
+                          ),
+                          TextButton(
+                            onPressed: position + 1 < tour.route.steps.length
+                                ? () => tour.browse(position + 1)
+                                : null,
+                            child: const Text('Next step'),
+                          ),
+                          if (tour.preview != null)
+                            TextButton(
+                              onPressed: () => tour.browse(tour.stage),
+                              child: const Text('Return to current step'),
+                            )
+                          else if (tour.current != null)
                             TextButton(
                               onPressed: tour.reveal,
                               child: const Text('Find step'),
                             ),
-                          if (tour.current != null &&
-                              tour.route != _Path.request &&
+                          if (tour.preview == null &&
+                              tour.current != null &&
+                              tour.route != GuidePath.request &&
+                              tour.route != GuidePath.appointment &&
                               tour.stage == tour.route.steps.length - 1)
                             TextButton(
-                              onPressed: () => tour.change(_Mode.complete),
+                              onPressed: () => tour.change(GuideMode.complete),
                               child: const Text('Finish review'),
                             ),
                           TextButton(
-                            onPressed: () => tour.change(_Mode.paused),
+                            onPressed: () => tour.change(GuideMode.paused),
                             child: const Text('Pause guide'),
                           ),
                           TextButton(
-                            onPressed: () => tour.change(_Mode.skipped),
+                            onPressed: () => tour.change(GuideMode.skipped),
                             child: const Text('Skip guide'),
                           ),
                         ],
@@ -348,14 +464,18 @@ class _TourBar extends StatelessWidget {
                       TextButton.icon(
                         icon: const Icon(Icons.route_outlined),
                         onPressed: () => choose(context),
-                        label: const Text('Professional guides'),
+                        label: Text(
+                          tour.manager
+                              ? 'Manager guides'
+                              : 'Professional guides',
+                        ),
                       ),
-                      if (tour.mode == _Mode.complete)
+                      if (tour.mode == GuideMode.complete)
                         Semantics(
                           liveRegion: true,
                           child: const Text('Guide complete'),
                         ),
-                      if (tour.mode == _Mode.paused)
+                      if (tour.mode == GuideMode.paused)
                         TextButton(
                           onPressed: () => tour.start(tour.route),
                           child: const Text('Resume guide'),
@@ -368,3 +488,6 @@ class _TourBar extends StatelessWidget {
     },
   );
 }
+
+Widget guideFirst(bool enabled, String id, Widget child) =>
+    enabled ? GuideSpot(id, child) : child;

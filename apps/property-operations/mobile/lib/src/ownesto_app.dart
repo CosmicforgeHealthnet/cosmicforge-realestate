@@ -560,6 +560,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                           WorkspaceKind.individual &&
                                       current.role == 'OWNER'
                                   ? ManagerPanel(
+                                      guide: guide,
                                       picking: (v) => _picking = v,
                                       key: ValueKey(_session.scope),
                                       session: _session,

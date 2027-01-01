@@ -7,8 +7,10 @@ class ManagerPanel extends StatefulWidget {
     required this.session,
     required this.workspace,
 
+    this.guide,
     required this.picking,
   });
+  final WorkspaceGuide? guide;
   final SessionController session;
   final Gateway api;
   final Workspace workspace;
@@ -18,7 +20,9 @@ class ManagerPanel extends StatefulWidget {
   State<ManagerPanel> createState() => _ManagerState();
 }
 
-class _ManagerState extends State<ManagerPanel> {
+class _ManagerState extends State<ManagerPanel> implements GuideOwner {
+  @override
+  late final TaskGuide tour = TaskGuide(widget.guide, manager: true);
   bool busy = false, loaded = false, checked = false, proof = false;
   final fields = <String, TextEditingController>{};
 
@@ -32,6 +36,7 @@ class _ManagerState extends State<ManagerPanel> {
   bool get disabled => busy;
   @override
   void dispose() {
+    tour.dispose();
     scroll.dispose();
     for (final c in fields.values) {
       c.dispose();
@@ -502,15 +507,21 @@ class _ManagerState extends State<ManagerPanel> {
     Wrap(
       spacing: 8,
       children: [
-        button(
-          'Find a manager',
-          () => setState(() {
-            reset();
-            finding = true;
-          }),
+        GuideSpot(
+          'pm-find',
+          button(
+            'Find a manager',
+            () => setState(() {
+              reset();
+              finding = true;
+            }),
+          ),
         ),
         button('Assignments', () => load('assignments')),
-        button('Choose property', () => load('properties')),
+        GuideSpot(
+          'pm-sites',
+          button('Choose property', () => load('properties')),
+        ),
       ],
     ),
     if (screen == 'assignments')
@@ -525,9 +536,12 @@ class _ManagerState extends State<ManagerPanel> {
         children: [
           button('Proposals', () => load('proposals')),
           button('Manager approvals', () => load('approvals')),
-          button(
-            'Manager reports',
-            () => setState(() => oversight = 'reports'),
+          GuideSpot(
+            'pm-reports',
+            button(
+              'Manager reports',
+              () => setState(() => oversight = 'reports'),
+            ),
           ),
         ],
       ),
@@ -545,17 +559,21 @@ class _ManagerState extends State<ManagerPanel> {
       else if (sites.isEmpty && rows.isEmpty)
         const Text('No records to display.'),
       for (final s in sites)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(s.title),
-          subtitle: Text(s.id),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: disabled
-              ? null
-              : () {
-                  site = s;
-                  load('proposals');
-                },
+        guideFirst(
+          s == sites.first,
+          'pm-site',
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(s.title),
+            subtitle: Text(s.id),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: disabled
+                ? null
+                : () {
+                    site = s;
+                    load('proposals');
+                  },
+          ),
         ),
       for (final r in rows) ...[
         if (screen == 'assignments')
@@ -768,7 +786,14 @@ class _ManagerState extends State<ManagerPanel> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Column(
+    children: [
+      Expanded(child: body(context)),
+      if (MediaQuery.viewInsetsOf(context).bottom == 0)
+        TaskGuideBar(tour, false),
+    ],
+  );
+  Widget body(BuildContext context) {
     if (!active) return const SizedBox.shrink();
     if (oversight != null) {
       return _ManagerOversight(

@@ -10,6 +10,7 @@ export class ApiProblem extends Error {
   }
 
   get hint() {
+    if(this.code==="SIGNED_REPORT")return "Open the signed report in Professional records on this passport.";
     if(this.code==="REPLACEMENT_REQUIRED")return "Give the resident another working way in through the same end date before revoking this pass.";
     if(this.code==="ACCESS_NOT_ALLOWED")return "Choose an agreed viewing, active stay or tenancy that has not ended.";
     if(this.code==="ACCESS_CHANGED"||this.code==="ACCESS_NOT_VALID")return "Refresh the pass to check its current status and available actions.";
@@ -70,6 +71,7 @@ export class ApiProblem extends Error {
     if (this.code === "SLOT_OVERLAP") return "This time overlaps an open slot. Refresh the schedule and choose another time.";
     if (this.code === "LISTING_NOT_LIVE") return "Check the listing status. Only published or paused listings can open viewing slots.";
     if (this.code === "STEP_UP_REQUIRED") return "Confirm your identity to continue.";
+    if (this.code === "MEMBERSHIP_CHANGED") return "Your workspace access changed. Refresh workspaces and check your current role.";
     if (this.code === "SESSION_CHANGED") return "Your account changed in another tab. Reload Ownesto to continue.";
     if (this.code === "INVITATION_UNAVAILABLE") return "This invitation is unavailable. Ask your company for a new one.";
     if (this.status === 401) return "This sign-in has expired. Request a new code or sign in again.";

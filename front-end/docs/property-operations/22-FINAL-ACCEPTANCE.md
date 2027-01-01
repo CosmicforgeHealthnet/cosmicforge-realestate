@@ -148,3 +148,5 @@ J11 agreement checkpoint remains INTERNAL_BLOCKER_REMAINS. Seven additional sign
 Management oversight remains INTERNAL_BLOCKER_REMAINS. 5,017 declarations classified, 1,920 required, 631 web and 632 Flutter mappings. 405 have gateway evidence. 1,288 still lack a client mapping.
 
 Customer records add ten web and Flutter mappings. Nine added signed browser results. Staging d80887ed passed all four Ownesto frontend CI jobs in [run 53116763052](https://github.com/CosmicforgeHealthnet/cosmicforge-realestate/actions/runs/53116763052). Internal acceptance remains open.
+
+Registered membership preflight and the construction passport file operation bring both clients to 643 mapped operations. Gateway evidence is separate. Neither fixture coverage nor operation mapping certifies device parity.

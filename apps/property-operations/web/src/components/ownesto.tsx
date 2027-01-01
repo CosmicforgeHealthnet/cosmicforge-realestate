@@ -244,6 +244,8 @@ function Application() {
           />}
           {workspace && !settings && <ProfessionalGuide key={"pro-guide:"+account.id+":"+workspace.id}
             scope={account.id+":"+workspace.id} page={section} staff={workspace.role==="STAFF"} launch={()=>navigate("professionals")}/>}
+          {workspace?.kind==="INDIVIDUAL"&&workspace.role==="OWNER"&&!settings&&<ProfessionalGuide manager key={"manager-guide:"+account.id+":"+workspace.id}
+            scope={account.id+":"+workspace.id} page={section} staff={false} launch={()=>navigate("managers")}/>}
           {settings ? <AccountSettings key={account.id} accountId={account.id} /> : !workspace ?
             <WorkspacePicker key={account.id} accountId={account.id} verify={() => setSettings(true)} select={(value) => { navigate("home"); setWorkspace(value); }} />
             : section === "home" ? <Dashboard workspace={workspace} accountId={account.id} open={navigate} />

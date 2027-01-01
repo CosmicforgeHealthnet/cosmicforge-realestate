@@ -144,6 +144,40 @@ extension PassportGateway on Gateway {
     return r;
   }
 
+  Future<Uint8List> passportPaper(
+    Session s,
+    PassportScope p,
+    String project,
+    String file,
+    CancelToken token,
+  ) async {
+    if (!p.access.permits('pms:read', p.place.source) ||
+        !uuidV7.hasMatch(project) ||
+        !uuidV7.hasMatch(file)) {
+      throw Problem.denied;
+    }
+    final r = await passportRead(s, p, PassportTab.records);
+    final projects = _leaseList(_object(r['sections'])['construction'] ?? []);
+    if (!projects.any(
+      (v) =>
+          v['id'] == project &&
+          _leaseList(v['papers'] ?? []).any((f) => f['id'] == file),
+    )) {
+      throw Problem.denied;
+    }
+    if (token.isCancelled) throw Problem.network;
+    final link = await _request(
+      '${p.access.base(s)}/construction-files/$file',
+      method: 'GET',
+      bearer: s.accessToken,
+    );
+    if (link['method'] != 'GET' ||
+        !DateTime.parse(_text(link, 'expires_at')).isAfter(DateTime.now())) {
+      throw Problem.unavailable;
+    }
+    return _privateDownload(_text(link, 'url'), token, 15 * 1024 * 1024);
+  }
+
   Future<DeliveredReport> passportReport(
     Session s,
     PassportScope p,

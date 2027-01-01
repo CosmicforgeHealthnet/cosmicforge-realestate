@@ -107,15 +107,15 @@ export function Managers({workspaceId}:{workspaceId:string}){
  return <section className="panel stack">
   {!task&&<>
    <div className="cluster">
-    <Button variant="secondary" onClick={()=>find(true)}>Find a manager</Button>
+    <Button data-manager-step="pm-find" variant="secondary" onClick={()=>find(true)}>Find a manager</Button>
     <Button variant={screen==="assignments"?"primary":"secondary"} onClick={()=>{pick(undefined);go("assignments");}}>Assignments</Button>
-    <Button variant="secondary" onClick={()=>{pick(undefined);go("properties");}}>Choose property</Button>
+    <Button data-manager-step="pm-sites" variant="secondary" onClick={()=>{pick(undefined);go("properties");}}>Choose property</Button>
     <Button variant="ghost" disabled={results.isFetching} onClick={()=>results.refetch()}>Refresh</Button>
    </div>
    {site&&(screen==="proposals"||screen==="approvals")&&<>
     <h2>{site.title}</h2><p>{site.id}</p>
     <div className="cluster"><Button variant="secondary" onClick={()=>go("proposals")}>Proposals</Button>
-    <Button variant="secondary" onClick={()=>go("approvals")}>Manager approvals</Button><Button variant="secondary" onClick={()=>reviewWork("reports")}>Manager reports</Button></div>
+    <Button variant="secondary" onClick={()=>go("approvals")}>Manager approvals</Button><Button data-manager-step="pm-reports" variant="secondary" onClick={()=>reviewWork("reports")}>Manager reports</Button></div>
    </>}
    {results.isFetching?<p role="status">Loading management records…</p>:results.isError?<Problem value={results.error}/>:<>
     {data?.assignments&&<>
@@ -128,7 +128,7 @@ export function Managers({workspaceId}:{workspaceId:string}){
     {data?.properties&&<>
      <h2>Select a property</h2>
      {!data.properties.items.length&&<p>Register a property to propose management.</p>}
-     {data.properties.items.map(s=><div key={s.id} className="customer-row split"><p>{s.id}</p><Button variant="secondary" onClick={()=>{pick(s);go("proposals");}}>Manage {s.title}</Button></div>)}
+     {data.properties.items.map(s=><div key={s.id} className="customer-row split"><p>{s.id}</p><Button data-manager-step="pm-site" variant="secondary" onClick={()=>{pick(s);go("proposals");}}>Manage {s.title}</Button></div>)}
     </>}
     {data?.offers&&<>
      <div><Button onClick={()=>begin("propose")}>New proposal</Button></div>

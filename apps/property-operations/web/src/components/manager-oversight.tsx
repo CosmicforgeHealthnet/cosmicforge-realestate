@@ -108,11 +108,11 @@ export function ManagerOversight(p:Props){
     <p>Up to 200 recent submitted reports.</p>
     {!data.reports.length&&<p>No submitted reports available.</p>}
     {data.reports.map(x=><article key={x.id} className="stack customer-row"><strong>{words(x.kind)} · {words(x.state)}</strong><p>{x.summary}</p>
-     <Button onClick={()=>go(x.id)}>Read report · {when(x.submitted_at)}</Button></article>)}
+     <Button data-manager-step="pm-read" onClick={()=>go(x.id)}>Read report · {when(x.submitted_at)}</Button></article>)}
    </>}
    {r&&<>
     <h3>{words(r.kind)} · {words(r.state)}</h3><p>{when(r.window_start)} to {when(r.window_end)} · {words(r.freshness)} · {r.currency}</p>
-    <p>{r.summary}</p><Evidence data={r.content}/>
+    <p tabIndex={-1} data-manager-step="pm-summary">{r.summary}</p><Evidence data={r.content}/>
     <details><summary>Evidence and version</summary><p>{r.content_digest}</p>{r.evidence_media?.map(x=><p key={x}>{x}</p>)}</details>
     <Button disabled={busy} onClick={()=>send("pm-pdf",{})}>Request report PDF</Button>
     {pdf&&<a href={pdf.download.url} onClick={e=>{if(Date.parse(pdf.download.expires_at)<=Date.now()){e.preventDefault();link(undefined);tell("This link has expired. Request a new PDF.");}}} rel="noreferrer noopener" target="_blank" referrerPolicy="no-referrer">Open PDF · Expires {when(pdf.download.expires_at)}</a>}

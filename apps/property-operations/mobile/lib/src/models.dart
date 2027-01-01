@@ -325,6 +325,9 @@ enum Problem implements Exception {
     'Wait for the payment service to confirm settlement before completing move-out.',
   ),
   ackMissing('Attach the signed tenant checklist before submitting.'),
+  signedReport(
+    'Open the signed report in Professional records on this passport.',
+  ),
   replacementRequired(
     'Give the resident another working way in through the same end date before revoking this pass.',
   ),

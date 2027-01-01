@@ -138,3 +138,5 @@ J11 continues after appointment. A separately authenticated manager accepts the 
 J11 / J17. Review a submitted manager report, respond, publish feedback and file a complaint on a prior mandate. Review the additional service amount and accept or reject. Verify that approval leaves zero collection attempts. Dispute the individual fee or authorise a separate checkout if payable.
 
 J08 and J23 follow-up on both clients covers pass issue, return and end, document share and withdrawal, financing visibility and answering a remedy. Settlement and any payment require their own authorised workflow.
+
+J05 preflight and switch response must agree on role, workspace kind and membership version. J11 and J26 track a requested appointment and a reviewed report separately. J16 includes an authorised construction file read from a completed project.

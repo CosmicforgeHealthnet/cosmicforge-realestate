@@ -125,3 +125,5 @@ J11 agreement lifecycle still needs Android and iOS gateway evidence and co-owne
 J11 manager PDF and checkout tests use fixtures. Signed issuance of a private document URL, approved sandbox collection, settlement and native manager journeys still need verification. No live checkout or real transfer was attempted.
 
 Customer records still need a signed remedy decision with an eligible delay case, signed employee writes on a permitted company property and native device acceptance. No provider payment was attempted.
+
+Signed construction handover file download, on-device guide and private file workflows and broader module walkthroughs remain open. No signed iOS membership test.

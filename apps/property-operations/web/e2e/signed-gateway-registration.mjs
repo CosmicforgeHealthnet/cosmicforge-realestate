@@ -1836,6 +1836,9 @@ try {
     await wait(heading("Test inspector · Terminated"));
   }
   {
+    await button("Manager guides").click();
+    await button("Request a manager appointment").click();
+    await wait(page.locator('[data-manager-step="pm-find"][data-coached]'));
     const found=(await throughGateway("Find a manager","pm-search")).data;
     const listed=found.items.find(m=>m.display_name==="Ikeja Lettings");
     assert.ok(listed);
@@ -1860,6 +1863,7 @@ try {
     await page.getByLabel(/I agree to the quoted terms/).check();
     const requested=(await throughGateway("Request appointment","pm-request")).data;
     assert.equal(requested.quote_id,locked.id);
+    await wait(page.getByText("Request a manager appointment · Guide complete",{exact:true}));
     assert.equal((await throughGateway("Refresh appointment","pm-appointment")).data.id,requested.id);
     await page.getByText("Cancel appointment",{exact:true}).click();
     await page.getByLabel("Reason for cancellation").fill("Test only. Release the capacity.");
@@ -1952,11 +1956,15 @@ try {
     assert.deepEqual(ended.revoked_assignment_ids,accepted.assignment_ids);
     await throughGateway("Back to manager requests","pm-search");
     await throughGateway("Back to assignments","managers-assignments");
+    await button("Manager guides").click();
+    await button("Review a manager report").click();
     await throughGateway("Choose property","owner-properties");
     await throughGateway("Manage Ownesto Browser Test Apartment","managers-proposals");
     const delivered=(await throughGateway("Manager reports","pm-reports")).data;
     assert.equal(delivered.length,1);
     const note=(await throughGateway(/^Read report · /,"pm-report")).data;
+    await wait(page.locator('[data-manager-step="pm-summary"][data-coached]'));
+    await button("Finish review").click();
     assert.equal(note.state,"SUBMITTED");
     await page.getByText("Respond to report",{exact:true}).click();
     await page.getByRole("combobox",{name:"Response",exact:true}).selectOption("ACKNOWLEDGEMENT");

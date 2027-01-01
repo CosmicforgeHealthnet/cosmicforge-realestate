@@ -271,6 +271,7 @@ abstract class GatewayTransport {
         }
         if (code == 'DEPOSIT_SETTLEMENT_PENDING') throw Problem.depositPending;
         if (code == 'TENANT_ACK_EVIDENCE_REQUIRED') throw Problem.ackMissing;
+        if (code == 'SIGNED_REPORT') throw Problem.signedReport;
         if (code == 'REPLACEMENT_REQUIRED') throw Problem.replacementRequired;
         if (code == 'ACCESS_NOT_ALLOWED') throw Problem.noCustomerAccess;
         if (code == 'DOCUMENT_NOT_READY') throw Problem.documentPending;

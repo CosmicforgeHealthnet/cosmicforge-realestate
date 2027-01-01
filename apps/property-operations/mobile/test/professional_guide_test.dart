@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cosmicforge_property_operations/src/owner_operations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cosmicforge_property_operations/src/session_controller.dart';
@@ -60,7 +61,86 @@ class _Session extends Fake implements SessionController {
   }
 }
 
+class _ManagerSession extends Fake implements SessionController {
+  @override
+  bool get signedIn => true;
+  @override
+  Workspace get current => const Workspace(
+    id: id,
+    title: 'My home',
+    kind: WorkspaceKind.individual,
+    status: 'ACTIVE',
+    role: 'OWNER',
+    verification: 'VERIFIED',
+    membershipVersion: 1,
+  );
+  @override
+  Future<void> waitUntilIdle() async {}
+  @override
+  Problem get problem => Problem.unavailable;
+  @override
+  Future<T?> canonicalRequest<T>(Future<T> Function(Session) action) async =>
+      null;
+}
+
 void main() {
+  testWidgets(
+    'Manager guides handle a missing directory, pause, recovery and workspace isolation',
+    (t) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final api = Gateway('http://127.0.0.1:38091');
+      addTearDown(api.close);
+      final session = _ManagerSession();
+      Future<void> open(String key) async {
+        await t.pumpWidget(
+          MaterialApp(
+            theme: ownestoTheme(Brightness.light),
+            home: Scaffold(
+              body: ManagerPanel(
+                key: ValueKey(key),
+                session: session,
+                workspace: session.current,
+                api: api,
+                picking: (_) {},
+                guide: WorkspaceGuide(prefs, WorkspaceScope('account', key)),
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+      }
+
+      Future<void> tap(String label) async {
+        final f = find.text(label);
+        await t.ensureVisible(f);
+        await t.pumpAndSettle();
+        await t.tap(f);
+        await t.pumpAndSettle();
+      }
+
+      await open('A');
+      await tap('Manager guides');
+      await tap('Request a manager appointment');
+      expect(find.textContaining('1 of 7'), findsOneWidget);
+      await tap('Next step');
+      expect(find.textContaining('Preview · 2 of 7'), findsOneWidget);
+      await tap('Back a step');
+      expect(find.textContaining('1 of 7'), findsOneWidget);
+      await tap('Find a manager');
+      expect(find.textContaining('No matching control here.'), findsOneWidget);
+      await tap('Pause guide');
+      await open('B');
+      expect(find.text('Resume guide'), findsNothing);
+      await open('A');
+      await tap('Resume guide');
+      await tap('Skip guide');
+      await tap('Manager guides');
+      await tap('Review a manager report');
+      expect(find.textContaining('1 of 5'), findsOneWidget);
+    },
+  );
+
   testWidgets(
     'Professional coach follows real controls, scopes progress and waits for a successful submission',
     (t) async {

@@ -169,7 +169,7 @@ class _MandatesState extends State<_Mandates> {
         ),
       SelectableText('Mandate · ${m.id}'),
       const Divider(),
-      _Spot(
+      GuideSpot(
         'mandate-terms',
         Text(
           'Agreed fee · ${formatAmount(m.currency, m.fee)}',
@@ -397,7 +397,7 @@ class _MandatesState extends State<_Mandates> {
                       onTap: () => load(entry: row.id),
                     );
                     return result.rows.first == row
-                        ? _Spot('mandate-item', tile)
+                        ? GuideSpot('mandate-item', tile)
                         : tile;
                   },
                 ),

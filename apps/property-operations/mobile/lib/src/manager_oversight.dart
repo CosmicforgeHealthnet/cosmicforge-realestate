@@ -364,7 +364,7 @@ class _ManagerOversightState extends State<_ManagerOversight> {
     Text(
       '${p.date(r["window_start"])} to ${p.date(r["window_end"])}\n${r["freshness"]} · ${r["currency"] ?? ""}',
     ),
-    Text(r['summary']),
+    GuideSpot('pm-summary', Text(r['summary'])),
     evidence(r['content']),
     ExpansionTile(
       title: const Text('Evidence and version'),
@@ -425,19 +425,23 @@ class _ManagerOversightState extends State<_ManagerOversight> {
         if (records != null && records!.isEmpty)
           const Text('No records available.'),
         for (final r in records ?? <InboxRow>[])
-          ListTile(
-            title: Text(
-              fees
-                  ? '${displayWords(r["charge_type"])} · ${feeAmount(r)}'
-                  : displayWords(r['kind']),
+          guideFirst(
+            reports && r == records!.first,
+            'pm-read',
+            ListTile(
+              title: Text(
+                fees
+                    ? '${displayWords(r["charge_type"])} · ${feeAmount(r)}'
+                    : displayWords(r['kind']),
+              ),
+              subtitle: Text(
+                fees
+                    ? '${r["period_start"]} to ${r["period_end"]} · Due ${r["due_on"]}\n${displayWords(r["state"])}'
+                    : '${displayWords(r["state"])} · ${p.date(r["submitted_at"])}\n${r["summary"]}',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: busy ? null : () => load(r['id']),
             ),
-            subtitle: Text(
-              fees
-                  ? '${r["period_start"]} to ${r["period_end"]} · Due ${r["due_on"]}\n${displayWords(r["state"])}'
-                  : '${displayWords(r["state"])} · ${p.date(r["submitted_at"])}\n${r["summary"]}',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: busy ? null : () => load(r['id']),
           ),
       ] else if (fees)
         ...invoice(current!)

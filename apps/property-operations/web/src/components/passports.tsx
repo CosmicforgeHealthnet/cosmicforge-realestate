@@ -6,7 +6,7 @@ import {BookOpenCheck,ChevronRight,ShieldCheck} from "lucide-react";
 import {v7} from "uuid";
 import {call,ApiProblem} from "@/lib/browser-api";
 import type {Workspace} from "@/lib/contracts";
-import type {Entry,PassportData,PassportPage,PassportPlace} from "@/lib/passport-data";
+import type {ConstructionHistory,Entry,PassportData,PassportPage,PassportPlace} from "@/lib/passport-data";
 import type {Delivered} from "@/lib/delivered-reports";
 import {AgreementFile} from "./agreements";
 import {ContactStepUp} from "./account-security";
@@ -91,7 +91,8 @@ function Reader({place,target,back}:{place:PassportPlace;target:Target;back:()=>
     {Object.entries(data.view.sections).map(([name,lines])=>Array.isArray(lines)&&lines.length>0&&<details key={name}>
      <summary>{words(name)} · {lines.length} shown</summary>
      <ul className="section-list">{lines.map(line=><li key={line.id}>
-      {Object.entries(line).map(([k,v])=>v?<p key={k}><strong>{words(k)}</strong> · {k.endsWith("_at")?date(String(v)):String(v)}</p>:null)}
+      {Object.entries(line).map(([k,v])=>v&&!Array.isArray(v)?<p key={k}><strong>{words(k)}</strong> · {k.endsWith("_at")?date(String(v)):String(v)}</p>:null)}
+      {name==="construction"&&<Construction line={line} target={target} mayDownload={data.mayDownload}/>}
      </li>)}</ul></details>)}
     <h3>Professional records</h3>
     {!data.view.components.length&&<p>No professional records have been synced.</p>}
@@ -221,4 +222,32 @@ function Command({target,title,task:t,close}:{target:Target;title:string;task:Ta
     finally{work(false);}
   }}/>}
  </section>;
+}
+
+function Construction({line,target,mayDownload}:{line:ConstructionHistory;target:Target;mayDownload:boolean}){
+ return <div className="stack">
+  {!!line.units?.length&&<details><summary>Built units · {line.units.length}</summary>
+   {line.units.map(u=><div key={u.code} className="customer-row"><strong>{u.code} · {u.name}</strong>
+    <p>{[words(u.kind),u.floor!=null&&"Floor "+u.floor,u.bedrooms!=null&&u.bedrooms+" bedrooms",u.area_sqm!=null&&u.area_sqm+" m²"].filter(Boolean).join(" · ")}</p>
+    {u.record_id&&<p>Record · {u.record_id}</p>}</div>)}</details>}
+  {line.warranties?.map((v,i)=><details key={i}><summary>Workmanship warranty · {v.warranty_id??i+1}</summary>
+   <p>{v.terms}</p><p>{v.starts_at&&"From "+date(v.starts_at)} {v.ends_at&&"Until "+date(v.ends_at)}</p></details>)}
+  {line.papers?.map(f=><div className="customer-row stack" key={f.id}>
+    <strong>{f.title}</strong><p>{words(f.kind)} · {words(f.standing)} · {date(f.given_at)}</p>
+    {mayDownload?<BuildingPaper title={f.title} target={target} projectId={line.id} fileId={f.id}/>:<p>Property management read access is required to open this document.</p>}
+  </div>)}
+ </div>;
+}
+
+function BuildingPaper({title,target,projectId,fileId}:{title:string;target:Target;projectId:string;fileId:string}){
+ const link=useQuery({queryKey:["construction-paper",target,projectId,fileId],enabled:false,retry:false,gcTime:0,
+  queryFn:({signal})=>call<{url:string;expires_at:string}>("passport-construction",{...target,projectId,fileId},signal)});
+ const [expired,expire]=useState(false);
+ const data=link.isFetching||link.isError?undefined:link.data;
+ return <>
+  <Button variant="secondary" disabled={link.isFetching} onClick={()=>{expire(false);void link.refetch();}}>{link.isFetching?"Checking access…":"Request access link for "+title}</Button>
+  {link.isError&&<Problem value={link.error}/>}
+  {expired?<p role="status">This link expired. Request a new one.</p>:data&&<a href={data.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+   onClick={e=>{if(Date.parse(data.expires_at)<=Date.now()){e.preventDefault();expire(true);}}}>Open {title} · Expires {date(data.expires_at)}</a>}
+ </>;
 }

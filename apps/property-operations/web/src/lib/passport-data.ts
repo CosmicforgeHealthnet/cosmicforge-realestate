@@ -2,7 +2,7 @@ import {z} from "zod";
 import {id,type Workspace} from "./contracts";
 import {checked,gateway,GatewayError,prefix} from "./gateway";
 import {governance,type Authority} from "./governance";
-import {permits} from "./customer-data";
+import {permits,safeAttachment} from "./customer-data";
 import {identityData} from "./verification-data";
 import {readSignedReport} from "./delivered-reports";
 
@@ -19,10 +19,14 @@ const check=z.object({code:str,outcome:str,method:str});
 const review=z.object({id,source_domain:origin,property_id:id,state:str,intended_use:str,evidence:z.array(id),note:str,checks:z.array(check).nullish(),
  signals:z.array(z.object({code:str})).nullish(),limitations:str,reason:str,created_at:stamp,valid_until:stamp.nullish()});
 const issue=z.object({id,category:str,state:str,notice:str,answer:str,held:yes,can_answer:yes,can_appeal:yes,version:rev,updated_at:stamp});
-const line=z.object({id,status:str.optional(),claim_type:str.optional(),verified_at:stamp.nullish(),expires_at:stamp.nullish(),
+const paper=z.object({id,kind:str,title:str,standing:str,given_at:stamp});
+const unit=z.object({code:str,name:str,kind:str,floor:z.union([str,z.number()]).nullish(),bedrooms:z.int().nullish(),area_sqm:z.union([str,z.number()]).nullish(),record_id:id.nullish()});
+const warranty=z.object({warranty_id:str.nullish(),terms:str.nullish(),starts_at:str.nullish(),ends_at:str.nullish()});
+const line=z.object({id,title:str.nullish(),units:z.array(unit).optional(),papers:z.array(paper).optional(),warranties:z.array(warranty).optional(),status:str.optional(),claim_type:str.optional(),verified_at:stamp.nullish(),expires_at:stamp.nullish(),
  case_type:str.optional(),completed_at:stamp.nullish(),parcel_ref:str.nullish(),title_type:str.nullish(),zoning:str.nullish(),
  category:str.nullish(),accepted_at:stamp.nullish(),asset_type:str.nullish(),kind:str.nullish(),state:str.nullish(),ends_at:stamp.nullish(),scope:str.nullish(),project_id:id.optional()});
 const history=z.array(line).optional();
+export type ConstructionHistory=z.infer<typeof line>;
 const view=z.object({source:origin,property_id:id,audience:z.literal("OWNER"),notice:str,synced_at:stamp.nullable(),
  sections:z.object({known:z.literal(true),ownership_verified:yes,completed_maintenance:z.int().nonnegative(),
  ownership:history,transfers:history,parcels:history,equipment:history,maintenance:history,insurance:history,construction:history}),
@@ -31,7 +35,7 @@ export type PassportPlace=z.infer<typeof place>&{property:boolean;content:boolea
 export type PassportPage={items:PassportPlace[];next_cursor?:string};
 export type Entry=z.infer<typeof entry>;
 export type PassportData={write:boolean}&(
- {tab:"overview";view:z.infer<typeof view>}|{tab:"offers";items:Entry[]}|{tab:"grants";items:z.infer<typeof grant>[]}
+ {tab:"overview";mayDownload:boolean;view:z.infer<typeof view>}|{tab:"offers";items:Entry[]}|{tab:"grants";items:z.infer<typeof grant>[]}
  |{tab:"legal-reviews";items:z.infer<typeof review>[]}|{tab:"cases";items:z.infer<typeof issue>[]});
 const base=z.strictObject({workspaceId:id});
 const target=base.extend({propertyId:id,sourceId:id});
@@ -40,7 +44,7 @@ const evidence=z.array(id).max(20).refine(v=>new Set(v).size===v.length);
 const text=(min:number,max:number)=>str.trim().min(min).refine(t=>Buffer.byteLength(t)<=max);
 const tabs=z.enum(["overview","offers","grants","legal-reviews","cases"]);
 const upload=["passport-upload","passport-upload-complete","passport-file"];
-export const passportActions=new Set(["report-consents","report-consent",...upload,"passport-places","passport-read","passport-report","passport-decide","passport-share","passport-end","passport-review","passport-answer"]);
+export const passportActions=new Set(["report-consents","report-consent",...upload,"passport-places","passport-read","passport-construction","passport-report","passport-decide","passport-share","passport-end","passport-review","passport-answer"]);
 
 export async function passportData(action:string,value:unknown,scope:{workspace:Workspace;access_token:string},
  account:(path:string,method:string,data?:unknown)=>Promise<unknown>){
@@ -62,7 +66,7 @@ export async function passportData(action:string,value:unknown,scope:{workspace:
  const tab=action==="passport-read"?target.extend({tab:tabs}).parse(value).tab:undefined;
  const category=upload.includes(action)||tab==="legal-reviews"||tab==="cases"||action==="passport-review"||action==="passport-answer"?"content":"property";
  const write=permits(member,category+":write",sourceId);
- if(!permits(member,category+":read",sourceId)||(!tab&&action!=="passport-report"&&!write))throw deny();
+ if(!permits(member,category+":read",sourceId)||(!tab&&action!=="passport-report"&&action!=="passport-construction"&&!write))throw deny();
  const source=member?"business-operations":"individual-owner";
  const url=prefix+(member?"/business":"/personal")+"/properties/"+propertyId+"/passport";
  const get=(route:string)=>gateway(url+route,"GET",undefined,token,{canonicalProperty:propertyId});
@@ -78,7 +82,15 @@ export async function passportData(action:string,value:unknown,scope:{workspace:
    const data=Object.fromEntries(Object.entries(target.loose().parse(value)).filter(([k])=>!(k in target.shape)));
    return identityData(action.replace("passport-","identity-"),data,proof.access_token,z.literal("PASSPORT_EVIDENCE"));
  }
- if(tab==="overview")return {tab,write,view:checked(view.refine(r=>r.source===source&&r.property_id===sourceId&&r.components.every(matches)),await get(""))};
+ if(tab==="overview"||action==="passport-construction"){
+   const mayDownload=permits(member,"pms:read",sourceId);
+   if(!mayDownload&&action==="passport-construction")throw deny();
+   const passport=checked(view.refine(r=>r.source===source&&r.property_id===sourceId&&r.components.every(matches)),await get(""));
+   if(tab==="overview")return {tab,write,mayDownload,view:passport};
+   const {projectId,fileId}=target.extend({projectId:id,fileId:id}).parse(value);
+   if(!passport.sections.construction?.some(v=>v.id===projectId&&v.papers?.some(f=>f.id===fileId)))throw deny();
+   return safeAttachment(await gateway(prefix+"/workspaces/"+w.id+"/construction-files/"+fileId,"GET",undefined,token));
+ }
  if(tab==="offers")return {tab,write,...checked(z.object({items:z.array(entry.refine(e=>matches(e)&&e.state==="PROPOSED")).max(200).nullable().transform(r=>r??[])}),await get("/offers"))};
  if(tab==="grants")return {tab,write,...checked(z.object({items:z.array(bound).max(200)}),await get("/grants"))};
  if(tab==="legal-reviews")return {tab,write,...checked(z.object({items:z.array(legal).max(50)}),await get("/legal-reviews"))};

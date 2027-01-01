@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cosmicforge_property_operations/src/gateway.dart';
 import 'package:cosmicforge_property_operations/src/models.dart';
@@ -43,6 +44,70 @@ InboxRow view() => {
 };
 
 void main() {
+  test(
+    'Construction paper checks current passport and keeps workspace credentials out of object storage',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final url = 'http://127.0.0.1:${server.port}';
+      final client = Gateway(url);
+      addTearDown(client.close);
+      addTearDown(() => server.close(force: true));
+      var attached = true;
+      int opened = 0;
+      server.listen((req) async {
+        if (req.uri.path == '/private') {
+          expect(req.headers.value('Authorization'), isNull);
+          req.response.add(utf8.encode('%PDF-1.7 fixture'));
+        } else {
+          expect(req.headers.value('Authorization'), 'Bearer test-scoped');
+          req.response.headers.contentType = ContentType.json;
+          if (req.uri.path.endsWith('/passport')) {
+            req.response.headers.add('X-Canonical-Property-ID', mapped);
+            final data = view();
+            data['sections']['construction'] = [
+              {
+                'id': id,
+                'papers': [
+                  if (attached) {'id': record},
+                ],
+              },
+            ];
+            req.response.write(jsonEncode({'data': data}));
+          } else {
+            expect(
+              req.uri.path,
+              '/api/v1/property-operations/workspaces/$id/construction-files/$record',
+            );
+            opened++;
+            req.response.write(
+              jsonEncode({
+                'data': {
+                  'method': 'GET',
+                  'expires_at': '2035-01-01T10:00:00Z',
+                  'url': '$url/private',
+                },
+              }),
+            );
+          }
+        }
+        await req.response.close();
+      });
+      final bytes = await client.passportPaper(
+        session,
+        scope,
+        id,
+        record,
+        CancelToken(),
+      );
+      expect(utf8.decode(bytes), '%PDF-1.7 fixture');
+      attached = false;
+      await expectLater(
+        client.passportPaper(session, scope, id, record, CancelToken()),
+        throwsA(Problem.denied),
+      );
+      expect(opened, 1);
+    },
+  );
   test(
     'Report consent stays separate from accepting the property record and checks the exact revision',
     () async {

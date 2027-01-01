@@ -301,7 +301,7 @@ class _ReviewState extends State<_QuoteReview> {
       if (item.quotes.isEmpty) const Text('No quotes have been issued.'),
       for (final q in item.quotes) ...[
         if (q == item.quotes.first)
-          _Spot(
+          GuideSpot(
             'terms',
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

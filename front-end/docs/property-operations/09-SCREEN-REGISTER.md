@@ -163,3 +163,5 @@ Personal → Property managers → Find a manager → Management agreements. Ope
 Personal → Property managers → Choose property → Manager reports, with evidence, history, PDF access, acknowledgement and escalation. Assignment details include public rating and complaint submission. Management agreements → Review management fees opens invoice details, approval, disputes, payment authorisation and checkout status.
 
 Customer inbox → Customer records opens one property's access passes, deal documents, financing status and remedies. A pass has its own lifecycle and history. Sharing requires a reviewed deal reference and scanned file. Withdrawal is a separate confirmation.
+
+Property passports → Records → Construction now shows handed-over units, warranties and papers. Opening a document rechecks the current passport. The web client presents an expiring access link and Flutter checks content before saving. Manager appointment and report screens support in-context guides.

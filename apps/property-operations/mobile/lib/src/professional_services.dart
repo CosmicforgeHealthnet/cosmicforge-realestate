@@ -6,6 +6,7 @@ import 'evidence_review.dart' show pickProof;
 import 'gateway.dart';
 import 'models.dart';
 import 'portfolio_home.dart';
+import 'professional_guide.dart';
 import 'session_controller.dart';
 
 part 'quote_review.dart';
@@ -19,7 +20,6 @@ part 'room_documents.dart';
 part 'file_handover.dart';
 part 'service_feedback.dart';
 part 'practice_schedule.dart';
-part 'professional_guide.dart';
 
 class ProfessionalServices extends StatefulWidget {
   const ProfessionalServices({
@@ -39,8 +39,10 @@ class ProfessionalServices extends StatefulWidget {
   State<ProfessionalServices> createState() => _ProfessionalServicesState();
 }
 
-class _ProfessionalServicesState extends State<ProfessionalServices> {
-  late final _Tour tour = _Tour(widget.guide);
+class _ProfessionalServicesState extends State<ProfessionalServices>
+    implements GuideOwner {
+  @override
+  late final TaskGuide tour = TaskGuide(widget.guide);
   final name = TextEditingController(),
       purpose = TextEditingController(),
       scope = TextEditingController(),
@@ -212,8 +214,8 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
         reference = null;
         last = null;
       });
-      if (tour.live && tour.route == _Path.request) {
-        tour.change(_Mode.complete);
+      if (tour.live && tour.route == GuidePath.request) {
+        tour.change(GuideMode.complete);
       }
     }
   }
@@ -238,7 +240,7 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
     ),
   );
   Widget mark(bool eligible, String name, Widget child) =>
-      eligible ? _Spot(name, child) : child;
+      eligible ? GuideSpot(name, child) : child;
   List<Widget> browse() => [
     mark(
       !requests,
@@ -248,7 +250,7 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
         child: Text(requests ? 'Find professionals' : 'My quote requests'),
       ),
     ),
-    _Spot(
+    GuideSpot(
       'mandates',
       OutlinedButton(
         onPressed: () => setState(() => mandates = true),
@@ -355,7 +357,7 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
     if (!item.accepting || item.regions.isEmpty)
       const Text('This service is currently unavailable for quote requests.')
     else if (!form)
-      _Spot(
+      GuideSpot(
         'brief',
         FilledButton(
           onPressed: () => choose(null),
@@ -446,7 +448,7 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
     children: [
       Expanded(child: body(context)),
       if (MediaQuery.viewInsetsOf(context).bottom == 0)
-        _TourBar(tour, workspace.role == 'STAFF'),
+        TaskGuideBar(tour, workspace.role == 'STAFF'),
     ],
   );
   Widget body(BuildContext context) => showTimeline != null
@@ -494,7 +496,7 @@ class _ProfessionalServicesState extends State<ProfessionalServices> {
                 children: receipt != null
                     ? [
                         const Text('Quote request received'),
-                        _Spot('request-item', request(receipt!)),
+                        GuideSpot('request-item', request(receipt!)),
                         TextButton(
                           onPressed: () => reset(true),
                           child: const Text('My quote requests'),

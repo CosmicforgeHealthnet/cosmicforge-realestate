@@ -272,6 +272,11 @@ class _ManagerFinderState extends State<_ManagerFinder> {
     if (!active || result == null) return;
     key = last = null;
     if (result.containsKey('quote_id')) {
+      if (op == 'request' &&
+          p.tour.live &&
+          p.tour.route == GuidePath.appointment) {
+        p.tour.change(GuideMode.complete);
+      }
       appointment = result;
       input('reason').clear();
       show('appointment');
@@ -410,7 +415,10 @@ class _ManagerFinderState extends State<_ManagerFinder> {
           if (b['expires_at'] != null) 'Expires ${date(b["expires_at"])}',
         ].join('\n'),
       ),
-    primary('Packages and prices', () => load('prices')),
+    GuideSpot(
+      'pm-prices',
+      primary('Packages and prices', () => load('prices')),
+    ),
     button('Check capacity', () => load('capacity')),
   ];
   List<Widget> appointmentView(InboxRow a) => [
@@ -522,10 +530,14 @@ class _ManagerFinderState extends State<_ManagerFinder> {
             Text(
               '${displayWords(o["service_code"])} · ${o["region_code"]} ${o["from_price_minor"] == null ? "" : " · From ${formatAmount(o["currency"], o["from_price_minor"])}"} · ${displayWords(o["interval"])}',
             ),
-          button('View ${r["display_name"]}', () {
-            profile = r;
-            load('profile');
-          }),
+          guideFirst(
+            r == rows.first,
+            'pm-profile',
+            button('View ${r["display_name"]}', () {
+              profile = r;
+              load('profile');
+            }),
+          ),
           const Divider(),
         ],
       ],
@@ -553,13 +565,17 @@ class _ManagerFinderState extends State<_ManagerFinder> {
           Text(r['terms'] ?? ''),
           for (final b in r['price_books']) ...[
             ...price(b),
-            primary(
-              'Choose property for ${r["name"]} · ${b["region_code"]}',
-              () {
-                book = b;
-                pack = r;
-                load('properties');
-              },
+            guideFirst(
+              r == rows.first && b == r['price_books'].first,
+              'pm-package',
+              primary(
+                'Choose property for ${r["name"]} · ${b["region_code"]}',
+                () {
+                  book = b;
+                  pack = r;
+                  load('properties');
+                },
+              ),
             ),
           ],
         ],
@@ -568,19 +584,23 @@ class _ManagerFinderState extends State<_ManagerFinder> {
         title('Choose the property to be managed'),
         if (sites.isEmpty) const Text('No properties on this page.'),
         for (final s in sites)
-          ListTile(
-            title: Text(s.title),
-            subtitle: Text(s.id),
-            onTap: busy
-                ? null
-                : () {
-                    site = s;
-                    selected.clear();
-                    extras.clear();
-                    subset = false;
-                    start = null;
-                    show('terms');
-                  },
+          guideFirst(
+            s == sites.first,
+            'pm-property',
+            ListTile(
+              title: Text(s.title),
+              subtitle: Text(s.id),
+              onTap: busy
+                  ? null
+                  : () {
+                      site = s;
+                      selected.clear();
+                      extras.clear();
+                      subset = false;
+                      start = null;
+                      show('terms');
+                    },
+            ),
           ),
       ],
       if (view == 'terms') ...[
@@ -625,7 +645,10 @@ class _ManagerFinderState extends State<_ManagerFinder> {
         const Text(
           'Locking a quote does not appoint the manager or authorise payment.',
         ),
-        primary('Lock quote', () => send('lock'), disabled: p.proof),
+        GuideSpot(
+          'pm-lock',
+          primary('Lock quote', () => send('lock'), disabled: p.proof),
+        ),
       ],
       if (view == 'lookup') ...[
         menu(
@@ -646,10 +669,13 @@ class _ManagerFinderState extends State<_ManagerFinder> {
             confirmed,
             (v) => confirmed = v,
           ),
-          primary(
-            'Request appointment',
-            () => send('request'),
-            disabled: !confirmed || p.proof,
+          GuideSpot(
+            'pm-request',
+            primary(
+              'Request appointment',
+              () => send('request'),
+              disabled: !confirmed || p.proof,
+            ),
           ),
         ],
       ],

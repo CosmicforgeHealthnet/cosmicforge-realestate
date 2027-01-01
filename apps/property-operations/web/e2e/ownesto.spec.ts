@@ -50,6 +50,20 @@ test("rejects an invalid code before restoring a signed-in browser session", asy
   await expect(page.getByRole("heading", { name: "Your workspaces" })).toBeVisible();
 });
 
+test("blocks a removed membership before switching or reading property data", async ({ page }) => {
+  await enter(page);
+  await confirm(page);
+  const stale="0193bc5e-f780-7000-8000-000000000099";
+  await page.route("**/api/ownesto/switch", route => route.continue({postData: JSON.stringify({workspaceId:stale})}));
+  await page.getByRole("button", { name: /Lagoon Homes/ }).click();
+  await expect(page.getByRole("alert").filter({hasText:"Your workspace access changed"})).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Overview", exact: true })).toHaveCount(0);
+  await page.unroute("**/api/ownesto/switch");
+  await page.getByRole("button",{name:"Refresh workspaces"}).click();
+  await page.getByRole("button", { name: /Lagoon Homes/ }).click();
+  await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
+});
+
 test("switches between personal and two company scopes", async ({ page }) => {
   await enter(page);
   await confirm(page);
@@ -1363,6 +1377,13 @@ test("property passport binds evidence, limits report visibility and confirms re
  await button("Property passports").click();
  await button("Passport for Acacia Court").click();
  await expect(page.getByText("Ownership evidence verified")).toBeVisible();
+ await page.getByText("Construction · 1 shown").click();
+ await page.getByText("Built units · 1").click();
+ await expect(page.getByText(/Floor 0 · 2 bedrooms · 75 m²/)).toBeVisible();
+ await page.getByText(/Workmanship warranty/).click();
+ await expect(page.getByText("Exterior finishes")).toBeVisible();
+ await button("Request access link for Site plan").click();
+ await expect(page.getByRole("link",{name:/^Open Site plan/})).toHaveAttribute("href","https://media.example.test/plan.pdf");
  await capture(page,run.project.name+"-passport");
  await button("Report offers").click();
  await button("Review acceptance").click();
@@ -2253,7 +2274,18 @@ test("published manager packages lock a quote before appointment and cancellatio
  await page.getByRole("button",{name:/^Personal Personal/}).click();
  await button("Maybe later").click();
  await button("Property managers").click();
+ await button("Manager guides").click();
+ await button("Request a manager appointment").click();
+ await expect(button("Find a manager")).toHaveAttribute("data-coached","");
+ await button("Next step").click();
+ await expect(page.getByText(/Preview · 2 of 7/)).toBeVisible();
+ await expect(button("Find a manager")).toHaveAttribute("data-coached","");
+ await button("Back a step").click();
  await button("Find a manager").click();
+ await expect(button("View Ikeja Lettings")).toHaveAttribute("data-coached","");
+ await button("Pause guide").click();
+ await expect(button("View Ikeja Lettings")).not.toHaveAttribute("data-coached","");
+ await button("Resume manager guide").click();
  await button("View Ikeja Lettings").click();
  await expect(page.getByRole("heading",{name:"Ikeja Lettings"})).toBeVisible();
  await button("Find a manager").click();
@@ -2272,9 +2304,11 @@ test("published manager packages lock a quote before appointment and cancellatio
  await button("Request appointment").click();
  await expect(page.getByLabel(/I agree to the quoted terms/)).not.toBeChecked();
  await capture(page,run.project.name+"-manager-quote");
+ await expect(button("Request appointment")).toHaveAttribute("data-coached","");
  await page.getByLabel(/I agree to the quoted terms/).check();
  await button("Request appointment").click();
  await expect(page.getByRole("heading",{name:"Appointment · Requested"})).toBeVisible();
+ await expect(page.getByText("Request a manager appointment · Guide complete")).toBeVisible();
  await button("Track quote or appointment").click();
  await page.getByLabel("Reference type").selectOption("pm-appointment");
  await page.getByLabel("Reference",{exact:true}).fill("0193bc5e-f780-7000-8000-000000009458");
@@ -2330,10 +2364,18 @@ test("manager reports, additional service approval and pending checkout remain s
  await page.getByRole("button",{name:/^Personal Personal/}).click();
  await button("Maybe later").click();
  await button("Property managers").click();
+ await button("Manager guides").click();
+ await button("Review a manager report").click();
+ await expect(button("Choose property")).toHaveAttribute("data-coached","");
  await button("Choose property").click();
  await button("Manage Test apartment").click();
  await button("Manager reports").click();
  await page.getByRole("button",{name:/^Read report/}).click();
+ await expect(page.getByText("Review the inspection record",{exact:true})).toHaveAttribute("data-coached","");
+ await button("Finish review").click();
+ await button("Manager guides").click();
+ await button("Replay · Review a manager report").click();
+ await button("Skip guide").click();
  await button("Request report PDF").click();
  await expect(page.getByRole("link",{name:/Open PDF/})).toHaveAttribute("href","https://media.example.test/report");
  const consent=async(label:string)=>{

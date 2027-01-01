@@ -91,6 +91,27 @@ async function body(request: NextRequest): Promise<unknown> {
   try { return JSON.parse(source); } catch { throw new GatewayError(400, "INVALID_REQUEST"); }
 }
 
+// Match the Flutter chooser. An origin can be offered for setup even when
+// the account no longer has a usable membership. Check again on selection.
+async function membership(workspaceId: string, read: (path: string, method: string) => Promise<unknown>) {
+  const page = z.object({items:z.array(workspace).max(50), next_cursor:id.nullish()});
+  let after: string | undefined;
+  for (;;) {
+    const path = prefix + "/workspaces" + (after ? "?after=" + after : "");
+    const {items, next_cursor: cursor} = checked(page, await read(path, "GET"));
+    let previous = after;
+    for (const item of items) {
+      if (previous && item.id <= previous) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
+      previous = item.id;
+    }
+    if (cursor && cursor !== items.at(-1)?.id) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
+    const result = items.find(item => item.id === workspaceId);
+    if (result) return result;
+    if (!cursor || cursor >= workspaceId) throw new GatewayError(403, "MEMBERSHIP_CHANGED");
+    after = cursor;
+  }
+}
+
 async function dispatch(request: NextRequest, action: string) {
   const sessionKey = request.cookies.get(sessionCookie)?.value;
   const secure = cookieOptions(request);
@@ -272,11 +293,18 @@ async function dispatch(request: NextRequest, action: string) {
   }
   if (action === "switch" || action === "properties" || action === "property") {
     const input = z.strictObject({ workspaceId: id, after: id.optional(), propertyId: id.optional() }).parse(await body(request));
+    const listed = action === "switch" ? await membership(input.workspaceId, accountCall) : undefined;
     const scope = checked(z.object({ workspace, access_token: token }), await accountCall(
       prefix + "/workspaces/" + input.workspaceId + "/switch", "POST",
     ));
     if (scope.workspace.id !== input.workspaceId) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
-    if (action === "switch") return reply({ data: scope.workspace });
+    if (listed) {
+      if (listed.role !== scope.workspace.role || listed.kind !== scope.workspace.kind ||
+          listed.membership_version !== scope.workspace.membership_version) {
+        throw new GatewayError(403, "MEMBERSHIP_CHANGED");
+      }
+      return reply({ data: scope.workspace });
+    }
     const path = prefix + "/workspaces/" + input.workspaceId + "/properties";
     if (action === "properties") {
       const query = input.after ? `?after=${input.after}` : "";

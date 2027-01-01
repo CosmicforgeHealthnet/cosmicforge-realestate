@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:dio/dio.dart';
+import 'package:file_picker/file_picker.dart';
 import 'evidence_review.dart';
 import 'gateway.dart';
 import 'models.dart';
@@ -552,13 +553,14 @@ class _PassportsState extends State<Passports> {
               '${_title(name)} · ${_rows(sections[name]).length} shown',
             ),
             children: [
-              for (final line in _rows(sections[name]))
+              for (final line in _rows(sections[name])) ...[
                 ListTile(
                   title: SelectableText('${line["id"]}'),
                   subtitle: Text(
                     [
                       for (final key in [
                         'status',
+                        'title',
                         'claim_type',
                         'verified_at',
                         'expires_at',
@@ -581,6 +583,8 @@ class _PassportsState extends State<Passports> {
                     ].join('\n'),
                   ),
                 ),
+                if (name == 'construction') ...construction(line),
+              ],
             ],
           ),
       heading('Professional records'),
@@ -589,6 +593,98 @@ class _PassportsState extends State<Passports> {
       for (final e in _rows(r['components'])) entry(e),
     ];
   }
+
+  List<Widget> construction(InboxRow project) {
+    final units = _rows(project['units']);
+    return [
+      if (units.isNotEmpty)
+        ExpansionTile(
+          title: Text('Built units · ${units.length}'),
+          children: [
+            for (final u in units)
+              ListTile(
+                title: Text('${u["code"]} · ${u["name"]}'),
+                subtitle: Text(
+                  [
+                    _title(u['kind']),
+                    if (u['floor'] != null) 'Floor ${u["floor"]}',
+                    if (u['bedrooms'] != null) '${u["bedrooms"]} bedrooms',
+                    if (u['area_sqm'] != null) '${u["area_sqm"]} m²',
+                    if (u['record_id'] != null) '${u["record_id"]}',
+                  ].join(' · '),
+                ),
+              ),
+          ],
+        ),
+      for (final v in _rows(project['warranties']))
+        ExpansionTile(
+          title: const Text('Workmanship warranty'),
+          children: [
+            if (v['warranty_id'] != null) SelectableText('${v["warranty_id"]}'),
+            if (v['terms'] != null) Text('${v["terms"]}'),
+            if (v['starts_at'] != null) Text('From ${_date(v["starts_at"])}'),
+            if (v['ends_at'] != null) Text('Until ${_date(v["ends_at"])}'),
+          ],
+        ),
+      for (final f in _rows(project['papers'])) ...[
+        ListTile(
+          title: Text('${f["title"]}'),
+          subtitle: Text(
+            '${_title(f["kind"])} · ${_title(f["standing"])} · ${_date(f["given_at"])}',
+          ),
+        ),
+        if (scope.access.permits('pms:read', scope.place.source))
+          action('Save ${f["title"]}', () => savePaper(project['id'], f['id']))
+        else
+          const Text(
+            'Property management read access is required to open this document.',
+          ),
+      ],
+    ];
+  }
+
+  Future<void> savePaper(String project, String file) => run(() async {
+    final token = CancelToken();
+    setState(() => transfer = token);
+    try {
+      final bytes = await scoped(
+        (s) => api.passportPaper(s, scope, project, file, token),
+      );
+      if (!active || token.isCancelled) return;
+      if (bytes.length < 5) throw Problem.contract;
+      final ext = String.fromCharCodes(bytes.take(5)) == '%PDF-'
+          ? 'pdf'
+          : bytes[0] == 255 && bytes[1] == 216 && bytes[2] == 255
+          ? 'jpg'
+          : bytes[0] == 137 &&
+                String.fromCharCodes(bytes.skip(1).take(3)) == 'PNG'
+          ? 'png'
+          : null;
+      if (ext == null) {
+        error = 'Only PDF, JPEG and PNG files can be saved here.';
+        return;
+      }
+      widget.picking?.call(true);
+      try {
+        final path = await FilePicker.saveFile(
+          fileName: 'Ownesto-paper-${file.substring(28)}.$ext',
+          bytes: bytes,
+          mimeType: ext == 'pdf'
+              ? 'application/pdf'
+              : ext == 'jpg'
+              ? 'image/jpeg'
+              : 'image/png',
+        );
+        message = path == null
+            ? 'Save cancelled.'
+            : 'Saved to your selected location.';
+      } finally {
+        widget.picking?.call(false);
+      }
+    } finally {
+      transfer = null;
+    }
+  });
 
   Widget entry(InboxRow row) {
     final write = scope.can(tab, write: true);
@@ -727,6 +823,11 @@ class _PassportsState extends State<Passports> {
                   if (place != null)
                     SelectableText('Workspace reference · ${place.canonical}'),
                   if (busy) const LinearProgressIndicator(),
+                  if (transfer != null && command == null)
+                    TextButton(
+                      onPressed: () => transfer?.cancel(),
+                      child: const Text('Cancel download'),
+                    ),
                   if (message != null)
                     Semantics(liveRegion: true, child: Text(message!)),
                   if (error != null)

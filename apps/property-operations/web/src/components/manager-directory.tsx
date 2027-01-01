@@ -77,7 +77,7 @@ export function ManagerDirectory({workspaceId,back}:{workspaceId:string;back:()=
    const r=await call<ManagerQuote|ManagerAppointment>(action,{...scope,...payload,...(write?{intent:attempt.current.id}:{})},ctrl.signal);
    if(ctrl.signal.aborted)return;
    if(write)attempt.current={key:"",id:""};
-   if("quote_id" in r){appointment(r);go("appointment");}else{quote(r);go("quote");}
+   if("quote_id" in r){appointment(r);go("appointment");if(action==="pm-request")window.dispatchEvent(new CustomEvent("ownesto:manager-requested",{detail:workspaceId}));}else{quote(r);go("quote");}
   }catch(e){
    if(ctrl.signal.aborted)return;
    if(e instanceof ApiProblem&&[401,403,404,409].includes(e.status)&&e.code!=="STEP_UP_REQUIRED"){
@@ -137,7 +137,7 @@ export function ManagerDirectory({workspaceId,back}:{workspaceId:string;back:()=
    {data?.page?.items.map(r=><article className="customer-row stack" key={r.profile_id}>
     <h3>{r.display_name}</h3><p>{r.years_experience} years’ experience · {r.region_codes?.join(", ")}</p>
     {r.offers?.map(o=><p key={o.price_book_id}>{words(o.service_code)} · {o.region_code} {o.from_price_minor!=null?" · From "+money(o.currency,o.from_price_minor):""} · {words(o.interval)}</p>)}
-    <div><Button variant="secondary" onClick={()=>{remember({id:r.profile_id,name:r.display_name});select(r.profile_id);go("profile");}}>View {r.display_name}</Button></div>
+    <div><Button data-manager-step="pm-profile" variant="secondary" onClick={()=>{remember({id:r.profile_id,name:r.display_name});select(r.profile_id);go("profile");}}>View {r.display_name}</Button></div>
    </article>)}
   </>}
   {profile&&<>
@@ -145,7 +145,7 @@ export function ManagerDirectory({workspaceId,back}:{workspaceId:string;back:()=
    <p>{profile.years_experience} years’ experience · {profile.languages?.join(", ")}<br/>{profile.specialisations?.join(" · ")}<br/>{profile.region_codes?.join(", ")}</p>
    {profile.emergency_coverage&&<p>Emergency coverage · {profile.emergency_hours}</p>}
    {profile.badges?.map((b,i)=><div key={i}><strong>{words(b.kind)}</strong> · {b.source} {b.verified_at&&" · Checked "+date(b.verified_at)} {b.expires_at&&" · Expires "+date(b.expires_at)}</div>)}
-   <div className="cluster"><Button onClick={()=>go("prices")}>Packages and prices</Button><Button variant="secondary" onClick={()=>go("capacity")}>Check capacity</Button></div>
+   <div className="cluster"><Button data-manager-step="pm-prices" onClick={()=>go("prices")}>Packages and prices</Button><Button variant="secondary" onClick={()=>go("capacity")}>Check capacity</Button></div>
   </>}
   {data?.capacity&&<><h2>Remaining capacity</h2><p>Capacity can change until a reservation is confirmed.</p>
    {!data.capacity.length&&<p>No capacity information available.</p>}
@@ -157,13 +157,13 @@ export function ManagerDirectory({workspaceId,back}:{workspaceId:string;back:()=
     <p>{s.description}</p>{!!s.inclusions?.length&&<p>Includes · {s.inclusions.join(", ")}</p>}
     {!!s.exclusions?.length&&<p>Excludes · {s.exclusions.join(", ")}</p>}<p>{s.terms}</p>
     {s.price_books.map(b=><div key={b.price_book_id} className="customer-row stack"><Price book={b}/>
-     <Button onClick={()=>{choose({book:b,service:s});go("property");}}>Choose property for {s.name} · {b.region_code}</Button></div>)}
+     <Button data-manager-step="pm-package" onClick={()=>{choose({book:b,service:s});go("property");}}>Choose property for {s.name} · {b.region_code}</Button></div>)}
    </article>)}</>}
   {data?.properties&&<>
    <h2>Choose the property to be managed</h2>
    {!data.properties.items.length&&<p>No properties on this page.</p>}
    {data.properties.items.map(s=><div className="customer-row split" key={s.id}><p>{s.title} · {s.id}</p>
-    <Button onClick={()=>{pick(s);go("terms");}}>Quote for {s.title}</Button></div>)}
+    <Button data-manager-step="pm-property" onClick={()=>{pick(s);go("terms");}}>Quote for {s.title}</Button></div>)}
   </>}
   {view==="terms"&&choice&&property&&<form className="stack" onSubmit={submit}>
    <h2>{choice.service.name} · {property.title}</h2><p>{property.id}</p><Price book={choice.book}/>
@@ -174,7 +174,7 @@ export function ManagerDirectory({workspaceId,back}:{workspaceId:string;back:()=
     <label className="check-label" key={u.id}><input type="checkbox" name="units" value={u.id}/>{u.label} · {u.id.slice(-8)}</label>)}
    {choice.book.version.addons?.map(x=><div key={x.key}><label className="check-label"><input type="checkbox" name="extra" value={x.key}/>{x.name}</label><Rate rule={x.rule}/></div>)}
    <p>Locking a quote does not appoint the manager or authorise payment.</p>
-   <Button type="submit" disabled={busy||step||subset&&!data?.units}>Lock quote</Button>
+   <Button data-manager-step="pm-lock" type="submit" disabled={busy||step||subset&&!data?.units}>Lock quote</Button>
   </form>}
   {view==="lookup"&&<form onSubmit={submit} className="stack"><h2>Track a request</h2>
    <label className="field">Reference type<select name="type"><option value="pm-quote">Quote</option><option value="pm-appointment">Appointment</option></select></label>
@@ -184,7 +184,7 @@ export function ManagerDirectory({workspaceId,back}:{workspaceId:string;back:()=
    <Quote q={q} property={property} manager={managerName?.id===q.profile_id?managerName.name:undefined}/><Button variant="secondary" disabled={busy} onClick={()=>send("pm-quote",{reference:q.id})}>Refresh quote</Button>
    {q.state==="LOCKED"&&<form key={JSON.stringify(q)} className="stack" onSubmit={submit}>
     <label className="check-label"><input type="checkbox" required/>I agree to the quoted terms for the property and units shown. This requests an appointment and holds capacity.</label>
-    <Button disabled={busy||step} type="submit">Request appointment</Button>
+    <Button data-manager-step="pm-request" disabled={busy||step} type="submit">Request appointment</Button>
    </form>}
   </>}
   {view==="appointment"&&a&&<>
