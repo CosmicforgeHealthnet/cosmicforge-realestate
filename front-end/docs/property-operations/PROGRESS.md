@@ -403,3 +403,7 @@ Parent 84377b076a115fa8a16791adb214c646a2b4546b. Resolve delivery with `git log 
 ### iOS setup and verification timeouts
 
 Parent 4156137af5ba195fd43fc828e7e88212e122442a. Separated iOS runner setup from sign-in verification. Inspect the new macOS run. See 19 for local simulated checks. Continue with the company offer bindings and both clients. No coverage counts changed.
+
+### Reconcile assignment-scoped changes
+
+Merged staging 47b0caee and iOS timeout split 7cfa2652 in 315c4007e2fb83224cb6fa97b5c3627c8e48800a. Regenerated the public register after changes to 59 revisions across three public contracts. Zero method/path additions or removals. Inventory and directory checks passed. Check new managed professional assignment decisions and dispute/appeal fields against the clients. Existing acceptance status unchanged. CI follow-up, company offers and the remaining matrix are open.
