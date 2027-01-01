@@ -1,5 +1,6 @@
 "use client";
 
+import {CompanyAdvice} from "./company-advice";
 import {PropertyAdvice} from "./property-advice";
 import {PracticeCalendar,PracticeTimeline} from "./practice-calendar";
 import {ProfessionalQuality} from "./professional-quality";
@@ -38,6 +39,7 @@ export function Professionals({ accountId, workspace }: { accountId: string; wor
     enabled: !advice && !selected && !review && !mandates && !reports && !consents && !cases && !agenda,
   });
 
+  if(advice&&workspace.kind==="BUSINESS")return <CompanyAdvice workspace={workspace} back={()=>showAdvice(false)}/>;
   if(advice)return <PropertyAdvice workspace={workspace} back={()=>showAdvice(false)}/>;
   if(agenda==="visits")return <PracticeCalendar workspace={workspace} back={()=>open(undefined)}/>;
   if(agenda==="timeline")return <PracticeTimeline workspace={workspace} back={()=>open(undefined)}/>;
@@ -60,6 +62,7 @@ export function Professionals({ accountId, workspace }: { accountId: string; wor
     </div>
     <div className="cluster">
       <Button variant="secondary" onClick={()=>open("visits")}>Professional appointments</Button>
+      {workspace.kind==="BUSINESS"&&<Button variant="secondary" onClick={()=>showAdvice(true)}>Company advice and diligence</Button>}
       {workspace.kind==="INDIVIDUAL"&&workspace.role==="OWNER"&&<Button variant="secondary" onClick={()=>showAdvice(true)}>Property and sale advice</Button>}
       <Button variant="secondary" onClick={()=>open("timeline")}>Work timeline</Button>
       <Button variant="secondary" onClick={()=>showCases(true)}>My complaints</Button>
@@ -121,6 +124,7 @@ function ProfessionalDetail({ accountId, workspace, id, close }: {
     enabled: form,
   });
   const card = selected.data;
+  if(advice&&card&&workspace.kind==="BUSINESS")return <CompanyAdvice workspace={workspace} card={card} back={()=>showAdvice(false)}/>;
   if(advice&&card)return <PropertyAdvice workspace={workspace} card={card} back={()=>showAdvice(false)}/>;
   return <section className="panel stack">
     <div className="split">
@@ -134,6 +138,7 @@ function ProfessionalDetail({ accountId, workspace, id, close }: {
       <p>{card.description}</p>
       <p className="caption muted">{card.jurisdictions.join(", ")} · {card.consultation_modes.map(words).join(", ")}</p>
       {card.practitioners.map((p,i)=><div key={i}><strong>{p.name} · {words(p.profession)}</strong><p className="caption muted">{p.issuing_body} · {p.region} · Credential expires {p.valid_until.slice(0,10)}</p></div>)}
+      {!form&&card.accepting&&card.practitioners.length>0&&workspace.kind==="BUSINESS"&&<div><Button variant="secondary" onClick={()=>showAdvice(true)}>Request company appointment</Button></div>}
       {!form&&card.accepting&&card.practitioners.length>0&&workspace.kind==="INDIVIDUAL"&&workspace.role==="OWNER"&&<div><Button variant="secondary" onClick={()=>showAdvice(true)}>Request property or sale advice</Button></div>}
       {card.notice && <p className="caption muted">{card.notice}</p>}
       {card.accepting && !form && <div><Button data-professional-step="brief" onClick={() => setForm(true)}>Request a quote</Button></div>}

@@ -171,3 +171,7 @@ Business Portfolio → Property details offers summary, hierarchy, unit, room, r
 Customer inbox → Guest requests for a registered company property. The waiting list prioritises urgent requests. All requests includes guest withdrawals and resolved issues. Open a row for reservation, request details, last reply and outcome, then explicitly acknowledge, resolve or decline. Reload to reconcile an interrupted response.
 
 Professionals → Property and sale advice lists recent personal appointments and filters by state. From a directory service with named practitioners, select a practitioner, registered property or sale, scope, purpose, currency and optional due date. In the detail view review the quote, licence reference, conflict, fee basis, report and findings. Choose categories and duration for sale access. Grant and revoke are distinct actions.
+
+### Company advice and diligence
+
+On web and Flutter, open Professionals, choose Company advice and diligence and select a registered company property. The appointment record opens its access grants and findings. Data rooms and transaction conditions have separate status filters and pages. Start a request from a directory service with a current practitioner.

@@ -324,6 +324,7 @@ func TestProfessionalUnifiedIdentityRealProcess(t *testing.T) {
 	}
 	drawing := p.upload(architect, "DOCUMENT", "design.pdf", "application/pdf", pdf("Garden wall design"), fields{"document_type": "SURVEY_REPORT"})
 	mustStatus(t, p.as(architect, "POST", own+"/appointments/"+offered+"/report", fields{"report_reference": drawing}), 200)
+	checkCompanyAdvice(t, ada, ben, stranger, b, hotel, design, drawing)
 	done := ben.ok("GET", "/professional-appointments/"+design, nil)["record"].(fields)
 	ben.confirms()
 	ben.ok("POST", "/professional-appointments/"+design+"/transitions", fields{"version": done["version"], "action": "COMPLETE", "reason": "Design accepted"})
@@ -435,4 +436,50 @@ func TestProfessionalUnifiedIdentityRealProcess(t *testing.T) {
 	p.t, b.t = t, t
 
 	p.delivered(t)
+}
+
+// checkCompanyAdvice keeps professional decisions, access and condition
+// resolution separate even when they concern the same property and report.
+func checkCompanyAdvice(t *testing.T, ada, ben, outsider *unified, b *bizEnv, property, visit string, drawing ids.ID) {
+	t.Helper()
+	root := "/professional-appointments/" + visit
+	verify := func(path, id string) fields {
+		t.Helper()
+		page := mustStatus(t, ada.p.as(ada.token, "GET", ada.base+path+"?scope_id="+property+"&limit=20&offset=0", nil), 200)
+		if page.header.Get("X-Canonical-Property-ID") != property || !strings.Contains(string(page.body), id) {
+			t.Fatalf("missing list binding for %s", path)
+		}
+		detail := mustStatus(t, ada.p.as(ada.token, "GET", ada.base+path+"/"+id, nil), 200)
+		record := dataOf[fields](t, detail)["record"].(fields)
+		if detail.header.Get("X-Canonical-Property-ID") != property || record["scope_id"] != b.property.String() || record["id"] != id {
+			t.Fatalf("missing record binding for %s", path)
+		}
+		outsider.refused(404, "", "GET", path+"/"+id, nil)
+		return record
+	}
+	verify("/professional-appointments", visit)
+	room := ada.ok("POST", "/data-rooms", fields{"scope_id": property, "kind": "DEVELOPMENT", "title": "Design documents", "reason": "Review design evidence"})
+	roomID := idIn(room)
+	verify("/data-rooms", roomID)
+	end := time.Now().UTC().Truncate(time.Second).Add(24 * time.Hour)
+	kind := "VIEW_ONLY"
+	operation := fields{"domain": "data_room_grant", "action": "CREATE", "scope_id": b.property, "parent_id": visit, "subject_id": roomID, "ends_at": end, "kind": kind}
+	approval := b.approval("PROFESSIONAL_DATA_ROOM_GRANT", "approvals:decide", "", nil, "", operation, "PROPERTY", b.property)
+	ada.confirms()
+	grants := root + "/data-room-grants"
+	access := ada.ok("POST", grants, fields{"subject_id": roomID, "kind": kind, "title": "Review access", "ends_at": end, "approval_id": approval, "attributes": fields{"purpose": "Review design documents"}, "reason": "Independent approval"})
+	grant := verify(grants, idIn(access))
+	ada.ok("POST", grants+"/"+idIn(access)+"/transitions", fields{"version": grant["version"], "action": "REVOKE", "reason": "Review ended"})
+	ada.ok("POST", "/data-rooms/"+roomID+"/transitions", fields{"version": room["version"], "action": "LOCK", "reason": "Close access after review"})
+	sale := b.opsCreate(b.owner, "/sales", fields{"scope_id": b.property, "kind": "BULK_DISPOSAL", "title": "Future disposal"})
+	condition := ada.ok("POST", "/due-diligence", fields{"scope_id": property, "kind": "TECHNICAL", "subject_id": sale.ID, "title": "Design check", "reason": "Check before transfer"})
+	check := verify("/due-diligence", idIn(condition))
+	ada.ok("POST", "/due-diligence/"+idIn(condition)+"/transitions", fields{"version": check["version"], "action": "START_REVIEW", "external_reference": visit, "reason": "Review with architect"})
+	findings := root + "/findings"
+	item := ada.ok("POST", findings, fields{"kind": "OBSERVATION", "title": "Check design dimensions", "evidence_refs": []ids.ID{drawing}, "reason": "Review signed evidence"})
+	finding := verify(findings, idIn(item))
+	action := fields{"action": "ACCEPT", "version": finding["version"], "reason": "Reviewed against original design"}
+	ada.refused(403, "", "POST", findings+"/"+idIn(item)+"/transitions", action)
+	accepted := ben.ok("POST", findings+"/"+idIn(item)+"/transitions", action)
+	ada.ok("POST", findings+"/"+idIn(item)+"/transitions", fields{"version": accepted["version"], "action": "LINK_CONDITION", "external_reference": idIn(condition), "reason": "Track review before disposal"})
 }

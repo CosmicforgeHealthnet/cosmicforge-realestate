@@ -156,3 +156,5 @@ Sixteen property reads mapped to both clients. Ten new signed browser reads. Pre
 J19 guest desk checkpoint. INTERNAL_BLOCKER_REMAINS. All 5,017 declarations classified, 1,920 required, 661 mapped on each client, 1,259 unmapped and 432 with some gateway evidence. Browser, native and cross-service acceptance remain distinct.
 
 Personal advice checkpoint. INTERNAL_BLOCKER_REMAINS. All 5,017 declarations classified, 1,915 required after reconciling five owner aliases, 666 mapped on each client, 1,249 unmapped, 436 with some signed gateway evidence. Native review and full CI on this change still pending.
+
+Company advice checkpoint · INTERNAL_BLOCKER_REMAINS. All 5,017 declarations classified, 1,899 required including 11 background operations. Each client maps 686, with 1,213 unmapped and 456 rows carrying gateway evidence. Sixteen verified duplicate origin routes now refer to the canonical appointment, finding, access and data room operations. Signed service tests do not certify UI or device acceptance.

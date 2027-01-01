@@ -12,6 +12,7 @@ import {agreementManagerActions,managerAgreementData} from "./manager-agreements
 import {directoryActions,directoryData} from "./manager-directory";
 import {managementActions,managementData} from "./management-data";
 import {transferActions,transferData} from "./transfer-data";
+import {caseActions,companyCase} from "./company-work";
 import {saleActions,saleData} from "./sale-data";
 import { claimData,claimActions } from "./claim-data";
 import { agreementActions, agreementData } from "./agreement-data";
@@ -44,7 +45,7 @@ const loginProof = z.object({ access_token: z.string().min(1), organisation_id: 
 const companySource = z.object({ organisation_id: id, workspace_id: id.optional() });
 const cursor = z.string().max(512).optional();
 export const portfolioActions = new Set([
-  ...rightsActions,...disputeActions,...directoryActions,...agreementManagerActions,...oversightActions,...managementActions,...transferActions,...saleActions,...supplyActions,...projectActions,...passportActions,...customerActions,...governanceActions, ...claimActions, "property-register", ...agreementActions, ...rentalActions, ...visitActions, ...slotActions, ...inquiryActions, ...photoActions, ...propertyActions, ...staffActions, ...ownershipActions, ...chargeActions,...utilityActions,...tenancyActions, ...professionalActions, ...operationsActions, ...reportActions,
+  ...caseActions,...rightsActions,...disputeActions,...directoryActions,...agreementManagerActions,...oversightActions,...managementActions,...transferActions,...saleActions,...supplyActions,...projectActions,...passportActions,...customerActions,...governanceActions, ...claimActions, "property-register", ...agreementActions, ...rentalActions, ...visitActions, ...slotActions, ...inquiryActions, ...photoActions, ...propertyActions, ...staffActions, ...ownershipActions, ...chargeActions,...utilityActions,...tenancyActions, ...professionalActions, ...operationsActions, ...reportActions,
   "registered-records", "company-stock", "dashboard-layout", "owner-dashboard", "owner-properties", "owner-property", "owner-create-property", "owner-listings",
   "business-dashboard", "owner-listing", "owner-create-listing", "owner-edit-listing",
   "listing-pricing", "listing-set-price", "listing-preview", "listing-transition",
@@ -58,6 +59,7 @@ export async function scopedData(action: string, payload: unknown, accountCall: 
   if (scope.workspace.id !== request.workspaceId) throw new GatewayError(502, "INVALID_GATEWAY_RESPONSE");
   if(action==="registered-records")return registerData(payload,scope);
   if(action==="company-stock")return inventoryData(payload,scope);
+  if(caseActions.has(action))return companyCase(action,payload,scope,accountCall);
   if(saleActions.has(action)){
     if(scope.workspace.kind!=="INDIVIDUAL"||scope.workspace.role!=="OWNER")throw new GatewayError(403,"PERMISSION_DENIED");
     return saleData(action,payload,scope.access_token,async()=>checked(loginProof,await accountCall(prefix+"/auth/origin-access","POST",{origin:"OWNER"})).access_token);

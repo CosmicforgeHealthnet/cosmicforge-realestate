@@ -146,3 +146,5 @@ J05 and J06 recheck the selected canonical property before reading the matching 
 J19 guest requests. The hotel responds from Customer inbox in the authorised workspace. The booking stays unchanged until the underlying reservation action has been recorded. The recipient can check the answer through Marketplace. Tests cover a premature completion, acknowledgement, stale version, all requests and guest withdrawal.
 
 J12 personal advice links an identified practitioner to a property or a sale. The owner can request, appoint, cancel, grant or revoke access, accept or dispute a report, rate and link a finding to an existing maintenance request or due diligence item. A link does not resolve an issue. The collection choice records fee terms. It does not authorise a payment.
+
+J12 company work covers named appointments, independent completion, time-limited room grants, revocation, room locking, evidence findings and linking to a transaction condition. Each decision refreshes the record. Professional acceptance, starting work and report submission remain with the practitioner.

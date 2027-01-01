@@ -965,7 +965,7 @@ export const fixture=createServer(async (req, res) => {
       if(auth==="Bearer fixture-lagoon")return output(200,{account_id:uuid(390),role_name:"Guest services",status:"ACTIVE",grants:[]});
       assert.equal(auth,"Bearer fixture-company-token");
       return output(200,{staff_id:uuid(37),account_id:uuid(380),role_name:"Company representative",status:"ACTIVE",grants:
-        ["property:read","pms:read","pms:write","maintenance:read","maintenance:write","finance:read","finance:write","professional:read","policies:read",...(state.approver?["policies:write"]:[]),"approvals:read","approvals:decide","approvals:create","finance:approve","hierarchy:read","hierarchy:write","staff:read","staff:write"].map(capability=>({
+        ["property:read","pms:read","pms:write","maintenance:read","maintenance:write","finance:read","finance:write","professional:read","professional:write","data_room:grant","sales:read","sales:write","policies:read",...(state.approver?["policies:write"]:[]),"approvals:read","approvals:decide","approvals:create","finance:approve","hierarchy:read","hierarchy:write","staff:read","staff:write"].map(capability=>({
           capability,scope_id:uuid(101),scope_kind:"COMPANY",inherit:true,deny:false,require_mfa:true,effective_at:"2025-01-01T00:00:00Z",
           ...(capability==="finance:approve"&&!state.approver?{amount_limit_minor:5000000,currency:"NGN"}:{})
         }))});
@@ -1645,6 +1645,43 @@ export const fixture=createServer(async (req, res) => {
          return output(200,{id:report.id,state:report.state});
         }
       }
+    }
+    if(path.startsWith(root+"/business/professional-appointments")||path.startsWith(root+"/business/data-rooms")||path.startsWith(root+"/business/due-diligence")){
+     assert.equal(auth,"Bearer scope-"+companyA);
+     res.setHeader("X-Canonical-Property-ID",propertyA);
+     const make=(key,kind,status,title,extra={})=>({id:uuid(key),scope_id:uuid(981),property_id:uuid(981),scope_kind:"PROPERTY",title,kind,state:status,created_at:"2026-03-01T10:00:00Z",version:1,...extra});
+     const base=root+"/business/professional-appointments";
+     const records=chatState.companyCases??={
+       [base]:[make(942,"ARCHITECT","IN_PROGRESS","Garden layout")],
+       [base+"/"+uuid(942)+"/findings"]:[make(943,"DEFECT","RECORDED","Service door clearance",{last_actor_id:uuid(380),parent_id:uuid(942),evidence_refs:[uuid(946)]})],
+       [base+"/"+uuid(942)+"/data-room-grants"]:[make(944,"VIEW_ONLY","ACTIVE","Plan review",{parent_id:uuid(942),subject_id:uuid(945),ends_at:"2035-09-11T00:00:00Z"})],
+       [root+"/business/data-rooms"]:[make(945,"DEVELOPMENT","OPEN","Floor plans")],
+       [root+"/business/due-diligence"]:[make(947,"TECHNICAL","OPEN","Check access",{subject_id:uuid(948)})],
+     };
+     const group=records[path];
+     if(group&&req.method==="GET"){
+      assert.equal(url.searchParams.get("scope_id"),propertyA);
+      return output(200,{items:group,limit:20,offset:0});
+     }
+     if(req.method!=="GET")assert.ok(req.headers["idempotency-key"]);
+     if(group&&path===base){
+      assert.equal(input.scope_id,propertyA);
+      assert.equal(input.counterparty_reference,"professional-services-service:account:"+uuid(933));
+      const row=make(949,input.kind,"REQUESTED",input.title,{counterparty_reference:input.counterparty_reference});
+      group.push(row);return output(201,row);
+     }
+     for(const [name,rows] of Object.entries(records)){
+      for(const row of rows){
+       if(path===name+"/"+row.id)return output(200,{record:row,history:[]});
+       if(path!==name+"/"+row.id+"/transitions")continue;
+       assert.equal(input.version,row.version);
+       assert.equal(req.method,"POST");
+       assert.ok(["REVOKE","LOCK","START_REVIEW"].includes(input.action));
+       if(input.action==="START_REVIEW")assert.equal(input.external_reference,"Design 001");
+       row.version++;row.state={REVOKE:"REVOKED",LOCK:"LOCKED",START_REVIEW:"IN_REVIEW"}[input.action];
+       return output(200,row);
+      }
+     }
     }
     const advice=root+"/personal/professional-appointments";
     if(path===advice||path.startsWith(advice+"/")){

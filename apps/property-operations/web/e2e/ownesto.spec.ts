@@ -2573,6 +2573,48 @@ test("registered personal records preserve property, history and meter scope",as
  await expect(page.getByText("Ownership evidence verified")).toBeVisible();
 });
 
+test("company advice binds property, independent findings, room and transaction review",async({page},run)=>{
+ const click=(name:string)=>page.getByRole("button",{name,exact:true}).click();
+ await enter(page);await confirm(page);
+ await page.getByRole("button",{name:/^Iroko Estates Company/}).click();
+ await page.getByRole("navigation",{name:"Workspace"}).getByRole("button",{name:"Professionals"}).click();
+ await click("Company advice and diligence");
+ await click("Open records for Marina Tower");
+ await click("Review Garden layout");
+ await click("Report findings");
+ await click("Review Service door clearance");
+ await expect(page.getByText(/independent colleague/)).toBeVisible();
+ await expect(page.getByRole("button",{name:"Accept",exact:true})).toHaveCount(0);
+ await capture(page,run.project.name+"-company-finding");
+ await click("Back to records");await click("Back to appointment");
+ await click("Document access");await click("Review Plan review");
+ const decide=async(action:string)=>{
+  await click(action);
+  if(action==="Start review")await page.getByLabel("Review reference").fill("Design 001");
+  await page.getByLabel("Reason for the audit record").fill("Reviewed with the project team");
+  await page.getByLabel(/I have checked the decision/).check();
+  await click("Confirm "+action.toLowerCase());
+ };
+ await decide("Revoke");
+ await expect(page.getByText("Plan review · Revoked")).toBeVisible();
+ await click("Back to records");await click("Back to appointment");await click("Back to records");
+ await click("Data rooms");await click("Review Floor plans");await decide("Lock");
+ await expect(page.getByText("Floor plans · Locked")).toBeVisible();
+ await click("Back to records");await click("Due diligence");await click("Review Check access");
+ await decide("Start review");
+ await expect(page.getByText("Check access · In review")).toBeVisible();
+ await click("Back to records");await click("Change property");await click("Back to professionals");
+ await click("View service Test valuation service");await click("Request company appointment");
+ await click("Open records for Marina Tower");
+ await page.getByRole("combobox",{name:"Named practitioner"}).selectOption({index:1});
+ await page.getByLabel("Record title").fill("Boundary verification");
+ await page.getByLabel("Purpose",{exact:true}).fill("Survey the north boundary");
+ await page.getByLabel("Reason for the audit record").fill("Confirm the boundary before design");
+ await page.getByLabel(/I have checked the decision/).check();
+ await click("Request appointment");
+ await expect(page.getByText("Boundary verification · Requested")).toBeVisible();
+});
+
 test("guest desk refuses unrecorded booking changes and confirms replies independently",async({page},run)=>{
  const button=(name:string)=>page.getByRole("button",{name,exact:true});
  await enter(page);await confirm(page);

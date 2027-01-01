@@ -133,3 +133,5 @@ Business inventory needs a signed journey with a real company property and autho
 Customer inbox guest requests have client fixture tests and separate service coverage. A signed end-to-end client test from hotel login through guest reply remains outstanding. Guest replies never amend a reservation.
 
 Personal property advice still needs signed client and device acceptance including report decisions, grant lifecycle and finding linkage. The owner query ListAppointmentsForAccount limits each status to 200 rows and its handler ignores cursor. The UI discloses the limit. Report references are visible. Secure inline preview needs an authorised read contract for these report files.
+
+Company advice still needs signed client coverage, initiating approval from the room grant form, file selection for findings and non-property condition scopes. The four business origin due diligence operations remain required for parcels. Investigate canonical market and development offer dispatch before exposing them.

@@ -1,5 +1,6 @@
 import 'dart:convert' show utf8, jsonDecode;
 import 'owner_grants.dart';
+import 'company_rules.dart';
 import 'dart:math';
 import 'dart:typed_data' show BytesBuilder;
 
@@ -44,6 +45,7 @@ part 'hierarchy_gateway.dart';
 part 'staff_transition_gateway.dart';
 part 'professional_gateway.dart';
 part 'property_advice_gateway.dart';
+part 'company_work_gateway.dart';
 part 'delivered_gateway.dart';
 part 'room_gateway.dart';
 part 'handover_gateway.dart';

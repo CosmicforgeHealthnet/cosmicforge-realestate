@@ -11,6 +11,7 @@ on:
       - 'front-end/**'
       - 'contracts/public/openapi/**'
       - 'scripts/operations/property_operations/frontend_*.py'
+      - 'scripts/contracts/business_ops_domains.py'
       - '.github/workflows/ownesto-frontend.yml'
   push:
     branches: [staging]
@@ -23,6 +24,7 @@ on:
       - 'front-end/**'
       - 'contracts/public/openapi/**'
       - 'scripts/operations/property_operations/frontend_*.py'
+      - 'scripts/contracts/business_ops_domains.py'
       - '.github/workflows/ownesto-frontend.yml'
 
 permissions:
@@ -64,6 +66,7 @@ jobs:
       - run: python scripts/operations/property_operations/frontend_inventory.py --check
       - run: python scripts/operations/property_operations/frontend_policies.py --check
       - run: python scripts/operations/property_operations/frontend_grants.py --check
+      - run: python scripts/operations/property_operations/frontend_company_work.py --check
   android:
     runs-on: ubuntu-latest
     defaults:

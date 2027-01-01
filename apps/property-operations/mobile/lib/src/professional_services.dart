@@ -4,6 +4,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'evidence_review.dart' show pickProof;
 import 'gateway.dart';
+import 'company_rules.dart';
+import 'security_proof.dart';
 import 'models.dart';
 import 'portfolio_home.dart';
 import 'professional_guide.dart';
@@ -21,6 +23,7 @@ part 'file_handover.dart';
 part 'service_feedback.dart';
 part 'practice_schedule.dart';
 part 'property_advice.dart';
+part 'company_advice.dart';
 
 class ProfessionalServices extends StatefulWidget {
   const ProfessionalServices({
@@ -281,6 +284,11 @@ class _ProfessionalServicesState extends State<ProfessionalServices>
       onPressed: () => setState(() => reports = true),
       child: const Text('Delivered reports'),
     ),
+    if (workspace.kind == WorkspaceKind.business)
+      OutlinedButton(
+        onPressed: () => setState(() => advice = true),
+        child: const Text('Company advice and diligence'),
+      ),
     if (personalOwner)
       OutlinedButton(
         onPressed: () => setState(() => advice = true),
@@ -369,6 +377,14 @@ class _ProfessionalServicesState extends State<ProfessionalServices>
         subtitle: Text(
           '${displayWords(p.profession)} · ${p.issuer} · ${p.region} · Credential expires ${p.expiry.toIso8601String().split("T").first}',
         ),
+      ),
+    if (!form &&
+        workspace.kind == WorkspaceKind.business &&
+        item.people.isNotEmpty &&
+        item.accepting)
+      OutlinedButton(
+        onPressed: () => setState(() => advice = true),
+        child: const Text('Request company appointment'),
       ),
     if (!form && personalOwner && item.people.isNotEmpty && item.accepting)
       OutlinedButton(
@@ -474,7 +490,13 @@ class _ProfessionalServicesState extends State<ProfessionalServices>
     ],
   );
   Widget body(BuildContext context) => advice
-      ? _Advice(widget, offering, () => setState(() => advice = false))
+      ? workspace.kind == WorkspaceKind.business
+            ? _CompanyAdvice(
+                widget,
+                offering,
+                () => setState(() => advice = false),
+              )
+            : _Advice(widget, offering, () => setState(() => advice = false))
       : showTimeline != null
       ? _PracticeSchedule(
           area: widget,

@@ -115,3 +115,5 @@ Personal records verify the selected canonical mapping and original property ide
 Guest requests require current business membership, a mapped property and pms:read. Sending also requires pms:write. The gateway translates the canonical property filter. For an answer the service looks up the stored request in the same organisation, checks the property grant, then delegates to the existing booking rules.
 
 Personal advice requires the active OWNER workspace. The service uses portfolio read for the register and the property professional capability for appointment decisions. Both clients recheck the selected practitioner and current appointment. The service enforces property and sale authority, version and grant lifetime. Professionals retain their own sign-in.
+
+Company advice checks professional:read and professional:write, data_room:grant for access changes, sales:read and sales:write for transaction conditions, and effective property scope. Generated owner actions in frontend_company_work.py preserve second-factor, separation, evidence and reference rules from business_ops_domains.py.
