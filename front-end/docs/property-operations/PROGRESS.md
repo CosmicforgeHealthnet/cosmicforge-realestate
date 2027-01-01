@@ -399,3 +399,7 @@ Parent a731ca957dfe32bb7c926bf9ec0d7ad34d48b464. Resolve delivery with `git log 
 ### Document room policy and dispute isolation
 
 Parent 84377b076a115fa8a16791adb214c646a2b4546b. Resolve delivery with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/mobile/lib/src/company_approval_terms.dart`. Connected request, policy preview and independent decision through the gateway. Fixed personal dispute routing and read-only coverage. See 19 for regression results. Register has 5,017 classified, 1,899 required, 686 linked on each client, 1,213 unmapped and 459 with gateway evidence. Inspect CI and simulator timeout, address canonical company market and development offers next, then remaining origin workflows. Full parity, staging and device certification pending.
+
+### iOS setup and verification timeouts
+
+Parent 4156137af5ba195fd43fc828e7e88212e122442a. Separated iOS runner setup from sign-in verification. Inspect the new macOS run. See 19 for local simulated checks. Continue with the company offer bindings and both clients. No coverage counts changed.

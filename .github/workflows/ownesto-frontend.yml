@@ -120,8 +120,13 @@ jobs:
           name: ownesto-ios-simulator
           path: ${{ runner.temp }}/ownesto-ios-simulator.zip
           if-no-files-found: error
-      - name: Smoke test on an iPhone simulator
-        timeout-minutes: 12
+      # Compile Vision before boot so a slow simulator cannot starve the
+      # compiler or use up the time reserved for the sign-in assertion.
+      - name: Compile the sign-in screen check
+        timeout-minutes: 5
+        run: xcrun swiftc ../../../scripts/ci/ownesto-ios-ready.swift -o "$RUNNER_TEMP/ownesto-ios-ready"
+      - name: Boot the iPhone simulator
+        timeout-minutes: 8
         run: |
           set -x
           simulator=$(xcrun simctl list devices available --json | python3 -c '
@@ -137,12 +142,22 @@ jobs:
           sys.exit("No iPhone simulator is available")')
           xcrun simctl boot "$simulator"
           xcrun simctl bootstatus "$simulator" -b
+          echo "OWNESTO_SIMULATOR=$simulator" >> "$GITHUB_ENV"
+      - name: Install and launch the simulator app
+        timeout-minutes: 10
+        run: |
+          set -eux
+          simulator="${OWNESTO_SIMULATOR:?}"
           app="$PWD/build/ios/iphonesimulator/Runner.app"
           xcrun simctl ui "$simulator" appearance light
           xcrun simctl install "$simulator" "$app"
           xcrun simctl launch "$simulator" com.cosmicforge.propertyOperations
+      - name: Smoke test on an iPhone simulator
+        timeout-minutes: 8
+        run: |
+          set -eux
+          simulator="${OWNESTO_SIMULATOR:?}"
           mkdir -p "$RUNNER_TEMP/ownesto-ios-review"
-          xcrun swiftc ../../../scripts/ci/ownesto-ios-ready.swift -o "$RUNNER_TEMP/ownesto-ios-ready"
           image="$RUNNER_TEMP/ownesto-ios-review/ownesto-ios-welcome.png"
           for attempt in {1..30}; do
             xcrun simctl io "$simulator" screenshot "$image"
