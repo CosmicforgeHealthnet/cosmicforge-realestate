@@ -1,13 +1,12 @@
 {
- "commit": "fbe245d7f87d557e2de95f17177797cee52f8ba9",
+ "commit": "10e36b14f6c2fdacfad152a318969b710e5a6802",
  "summary": {
-  "IMPLEMENTED_AND_VERIFIED": 1481,
+  "IMPLEMENTED_AND_VERIFIED": 1484,
   "CREDENTIALS_PENDING": 12,
   "EXTERNAL_CAPABILITY_UNAVAILABLE": 46,
   "DEPLOYMENT_PENDING": 5,
   "DEFERRED_SCOPE": 8,
-  "EQUIVALENT_IMPLEMENTATION_VERIFIED": 22,
-  "INTERNAL_GAP_REMAINS": 4
+  "EQUIVALENT_IMPLEMENTATION_VERIFIED": 23
  },
  "requirements": [
   {
@@ -4196,9 +4195,9 @@
       "TestANewDeviceIsAnnounced",
       "TestCustomerDailyLifeRealProcess"
     ],
-    "result": "0 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestSigningOutEndsOneDeviceOrAll: not run; TestANewDeviceIsAnnounced: not run; TestCustomerDailyLifeRealProcess: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-02.21",
@@ -6339,9 +6338,9 @@
       "TestMarketRoommateComesFromTheTenantsGroup",
       "TestCustomerRentalRealProcess"
     ],
-    "result": "1 of 3 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestRoommateIsReplacedWithTheHoldersApproval: not run; TestMarketRoommateComesFromTheTenantsGroup: not run"
+    "result": "3 of 3 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-12.06",
@@ -6908,9 +6907,9 @@
       "TestMarketJointVentureNeedsACompanyThatAsks",
       "TestCustomerCompanyLeaseRealProcess"
     ],
-    "result": "1 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "TestMarketJointVentureNeedsACompanyThatAsks: not run"
+    "result": "2 of 2 passed",
+    "status": "IMPLEMENTED_AND_VERIFIED",
+    "remaining": ""
   },
   {
     "id": "OM-16.01",
@@ -8956,9 +8955,9 @@
       "TestSigningOutEndsOneDeviceOrAll",
       "TestANewDeviceIsAnnounced"
     ],
-    "result": "0 of 2 passed",
-    "status": "INTERNAL_GAP_REMAINS",
-    "remaining": "sessions end by themselves and from any device, answers to private pages are never cached, and contacts and identity numbers are masked; what a shared screen shows is decided by the app; TestSigningOutEndsOneDeviceOrAll: not run; TestANewDeviceIsAnnounced: not run"
+    "result": "2 of 2 passed",
+    "status": "EQUIVALENT_IMPLEMENTATION_VERIFIED",
+    "remaining": "sessions end by themselves and from any device, answers to private pages are never cached, and contacts and identity numbers are masked; what a shared screen shows is decided by the app"
   },
   {
     "id": "OM-26.06",

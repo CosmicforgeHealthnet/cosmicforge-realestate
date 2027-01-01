@@ -86,7 +86,7 @@ What was wrong behind some of them is in [32](32-BACKEND-CORRECTIONS.md).
 | `GET /projects/{id}/charges/{charge_id}/refunds/{refund_id}` | only refused | 200 400 404 | `TestCustomerConstructionRealProcess` | payment provider | verified with a labelled double of an outside provider |
 | `POST /rentals/{id}/breakdown` | never called | 200 404 409 | `TestVendorHireRecoveryRealProcess` | — | verified by the real internal services |
 | `POST /rentals/{id}/receive` | never called | 200 404 409 | `TestVendorHireRecoveryRealProcess` | — | verified by the real internal services |
-| `POST /rentals/{id}/reserve` | only refused | 200 404 409 | `TestVendorHireRecoveryRealProcess` | — | verified by the real internal services |
+| `POST /rentals/{id}/reserve` | only refused | 200 404 | `TestVendorHireRecoveryRealProcess` | — | verified by the real internal services |
 | `POST /reviews/{id}/challenge` | never called | 202 404 409 | `TestVendorRentalAndVerifiedReviewRealProcess` | — | verified by the real internal services |
 | `POST /service-bookings/{id}/visit/decline-change` | never called | 200 404 | `TestVendorEmergencyAndRecurringRealProcess` | — | verified by the real internal services |
 | `POST /service-bookings/{id}/visit/decline-return` | never called | 200 404 | `TestVendorEmergencyAndRecurringRealProcess` | — | verified by the real internal services |

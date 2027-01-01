@@ -2,12 +2,12 @@
 
 # Test evidence
 
-219 tests prove the Marketplace requirements. The results are those of the full run recorded for commit `fbe245d7f87d557e2de95f17177797cee52f8ba9`.
+219 tests prove the Marketplace requirements. The results are those of the full run recorded for commit `10e36b14f6c2fdacfad152a318969b710e5a6802`.
 
 | Test | Where | Requirements | Result |
 | --- | --- | --- | --- |
 | `TestA09OffPlanIndependentConstructionCertification` | `services/payment-service/tests/integration/sections15_acceptance_test.go` | 17.05 | pass |
-| `TestANewDeviceIsAnnounced` | `shared/go/domainkit/account_sessions_test.go` | 02.20, 26.05 | not run |
+| `TestANewDeviceIsAnnounced` | `shared/go/domainkit/account_sessions_test.go` | 02.20, 26.05 | pass |
 | `TestAccessControl` | `services/media-document-service/tests/integration/media_test.go` | 26.03 | pass |
 | `TestAccountLinksAcrossServices` | `tests/e2e/account_links_test.go` | E04.03, E05.01, E05.02, E06.02, E15.01, AT01, AT02, AT03, 02.12, SC-J | pass |
 | `TestAccountRecovery` | `services/marketplace-service/tests/integration/account_recovery_test.go` | 02.10, 02.13, 02.14 | pass |
@@ -66,7 +66,7 @@
 | `TestCustomerBuyersRealProcess` | `tests/e2e/customer_purchase_test.go` | E01.03, E03.01, E07.01, E07.02, E07.03, E08.01, E08.02, E08.03, E11.01, E12.01, E15.01, AT06 and 20 more | pass |
 | `TestCustomerCompanyLeaseRealProcess` | `tests/e2e/customer_company_lease_test.go` | E01.03, E02.02, E03.01, E11.01, E15.01, AT09, 01.02, 02.07, 04.05, 05.04, 07.05, 14.01 and 12 more | pass |
 | `TestCustomerConstructionRealProcess` | `tests/e2e/customer_construction_test.go` | E01.03, E03.01, E07.01, E07.02, E08.01, E08.02, E08.03, E09.01, E09.02, E10.01, E10.02, E11.01 and 26 more | pass |
-| `TestCustomerDailyLifeRealProcess` | `tests/e2e/customer_daily_test.go` | 02.20 | not run |
+| `TestCustomerDailyLifeRealProcess` | `tests/e2e/customer_daily_test.go` | 02.20 | pass |
 | `TestCustomerIncidentEvidenceAndClaim` | `services/marketplace-service/tests/integration/insurance_test.go` | 30.04, 30.07 | pass |
 | `TestCustomerOpensACode` | `services/marketplace-service/tests/integration/market_benefits_test.go` | 09.05, 11.04, 31.01, 31.02, 31.03, 31.04, 31.06 | pass |
 | `TestCustomerProtectionRealProcess` | `tests/e2e/customer_protection_test.go` | E03.01, E12.02, E15.01, AT08, AT09, 02.04, 02.10, 02.22, 06.01, 06.03, 06.08, 06.09 and 7 more | pass |
@@ -122,11 +122,11 @@
 | `TestMarketCompanyRequestsKeepTheOffer` | `services/marketplace-service/tests/integration/market_customer_test.go` | 01.01, 14.04, 14.05 | pass |
 | `TestMarketDiscoveryFindsOwnersAndCompanies` | `services/marketplace-service/tests/integration/market_places_test.go` | E11.02, 02.22, 04.01, 04.02, 04.03, 04.04, 04.05, 04.06, 04.08, 05.01, 05.02, 05.03 and 18 more | pass |
 | `TestMarketGroupsShareOnlyWhatTheyShould` | `services/marketplace-service/tests/integration/market_customer_test.go` | AT04, 01.01, 01.02, 01.04, 01.05, 10.03, 12.01, 12.02, 12.03, 12.04, 12.06, 14.02 | pass |
-| `TestMarketJointVentureNeedsACompanyThatAsks` | `services/marketplace-service/tests/integration/market_living_test.go` | 15.07 | not run |
+| `TestMarketJointVentureNeedsACompanyThatAsks` | `services/marketplace-service/tests/integration/market_living_test.go` | 15.07 | pass |
 | `TestMarketProjectsBindTheCustomer` | `services/marketplace-service/tests/integration/market_projects_test.go` | E10.01, E10.02, 09.09 | pass |
 | `TestMarketRentalApplicationIsDraftedAndSubmittedOnce` | `services/marketplace-service/tests/integration/market_customer_test.go` | E13.01, AT04, 03.04, 10.01, 10.02, 10.03, 10.04, 10.05, 12.06 | pass |
 | `TestMarketReportsPassOnFraudAndKeepSafety` | `services/marketplace-service/tests/integration/market_customer_test.go` | 02.19, 03.08, 06.09, 09.06, 09.08, 18.07, 19.08, 25.01, 25.02, 25.03 | pass |
-| `TestMarketRoommateComesFromTheTenantsGroup` | `services/marketplace-service/tests/integration/market_living_test.go` | 12.05 | not run |
+| `TestMarketRoommateComesFromTheTenantsGroup` | `services/marketplace-service/tests/integration/market_living_test.go` | 12.05 | pass |
 | `TestMarketSavedSearchAlertsAndComparisons` | `services/marketplace-service/tests/integration/market_places_test.go` | 01.03, 02.11, 05.01, 05.03, 05.08, 05.09, 05.10, 06.06, 07.01, 07.02, 07.03, 07.04 and 9 more | pass |
 | `TestMarketTransactionsWithAnOwner` | `services/marketplace-service/tests/integration/market_customer_test.go` | E13.01, 01.01, 01.03, 01.06, 02.11, 06.07, 09.01, 09.02, 09.03, 09.05, 09.08, 10.06 and 4 more | pass |
 | `TestMarketTrustPassportProvesOnlyWhatWasChecked` | `services/marketplace-service/tests/integration/market_customer_test.go` | E09.03, 02.01, 02.02, 02.07, 02.08, 02.09, 02.15, 02.16, 02.22, 02.23, 03.01, 03.02 and 15 more | pass |
@@ -196,7 +196,7 @@
 | `TestResumableDrawing` | `services/media-document-service/tests/integration/parts_test.go` | 27.02 | pass |
 | `TestReviewEvidenceAndDelegation` | `services/marketplace-service/tests/integration/reviews_test.go` | 21.08, 24.02 | pass |
 | `TestRewardsArePaidOnceForRealEvents` | `services/marketplace-service/tests/integration/market_benefits_test.go` | 24.01, 24.05, 24.06 | pass |
-| `TestRoommateIsReplacedWithTheHoldersApproval` | `services/property-operations-service/tests/integration/customer_projects_test.go` | 12.05 | not run |
+| `TestRoommateIsReplacedWithTheHoldersApproval` | `services/property-operations-service/tests/integration/customer_projects_test.go` | 12.05 | pass |
 | `TestSaleDiligenceFindingScope` | `services/property-operations-service/origins/owner/tests/integration/sale_finding_scope_test.go` | 16.04 | pass |
 | `TestSalePlatformMilestonesAndCancellation` | `archive/individual-owner-service/tests/integration/sale_test.go` | 16.08 | pass |
 | `TestServiceAppointments` | `services/vendor-artisan-service/tests/integration/service_bookings_test.go` | 13.06 | pass |
@@ -210,7 +210,7 @@
 | `TestShortletPropertyClockAndAccessWindow` | `archive/individual-owner-service/tests/integration/shortlet_test.go` | 18.05 | pass |
 | `TestShortletRefundsAndOverrides` | `archive/individual-owner-service/internal/domain/tenancy_test.go` | 18.06 | pass |
 | `TestShortletStayExtensionPlatformPayment` | `archive/individual-owner-service/tests/integration/shortlet_extension_test.go` | 18.06 | pass |
-| `TestSigningOutEndsOneDeviceOrAll` | `shared/go/domainkit/account_sessions_test.go` | 02.20, 26.05 | not run |
+| `TestSigningOutEndsOneDeviceOrAll` | `shared/go/domainkit/account_sessions_test.go` | 02.20, 26.05 | pass |
 | `TestSmallAndMarkedCopies` | `services/media-document-service/tests/integration/copies_test.go` | 26.06, 27.02 | pass |
 | `TestSmallCopies` | `services/media-document-service/internal/pictures/pictures_test.go` | 06.04 | pass |
 | `TestSmartAccessGrantsLifecycle` | `archive/individual-owner-service/tests/integration/partners_test.go` | 31.01, 31.02 | pass |

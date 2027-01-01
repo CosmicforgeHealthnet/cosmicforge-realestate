@@ -26,7 +26,7 @@ DIGESTS = {name.upper().replace("-", "_") + "_DIGEST" for name in IMAGES}
 MODULES = {"shared/go", "gateway/api-gateway", *("services/" + name for name in OWNERS)}
 SUITES = ("manager", "ownesto", "platform", "professional", "provider")
 CARRIER_PACKAGE = "services/vendor-artisan-service/internal/usecases"
-CARRIER_TEST = "TestCarrierFixtureIsolation"
+CARRIER_TESTS = {"TestCarrierFixtureIsolation", "TestCarrierFixtureIsolationOfInsurer"}
 LOGS = {f"backend-tests-{index}" for index in range(12)} | {"backend-tests-e2e-" + s for s in SUITES}
 INPUTS = ("docs/architecture/DATABASE_OWNERSHIP.md", ".github/workflows/images.yml",
           ".github/workflows/backend.yml", ".github/workflows/security.yml")
@@ -185,7 +185,7 @@ def verify_origins(matrix, read_source):
 
 def result_logs(folder, modules):
     expected = {name + "/test-results.jsonl" for name in LOGS}
-    expected.update(f"backend-tests-e2e-{s}/test-inventory.jsonl" for s in SUITES)
+    expected.update(f"backend-tests-e2e-{s}/{name}.jsonl" for s in SUITES for name in ("test-inventory", "calls"))
     actual = {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()}
     require(actual == expected and not any(p.is_symlink() for p in folder.rglob("*")),
             "Missing, extra, or misplaced backend evidence")
@@ -240,11 +240,11 @@ class LogAudit:
         if not test:
             if action == "start":
                 if key in self.seen_packages:
-                    # Backend appends one build-tagged carrier check in the same Go
+                    # Backend appends the build-tagged carrier checks in the same Go
                     # package after the ordinary, untagged Vendor test invocation.
                     require(package == self.prefix + CARRIER_PACKAGE and key in self.passing_packages
                             and key not in self.started_packages and not self.carrier_replay
-                            and (package, CARRIER_TEST) not in self.starts, "Duplicate package records")
+                            and not any((package, name) in self.starts for name in CARRIER_TESTS), "Duplicate package records")
                     self.carrier_replay = True
                 self.started_packages.add(key)
                 self.seen_packages.add(key)
@@ -262,7 +262,7 @@ class LogAudit:
             return
         require(key in self.started_packages and action != "skip", "Missing package start or skipped test")
         if self.carrier_replay and package == self.prefix + CARRIER_PACKAGE:
-            require(test.split("/")[0] == CARRIER_TEST, "Unexpected test in tagged carrier invocation")
+            require(test.split("/")[0] in CARRIER_TESTS, "Unexpected test in tagged carrier invocation")
         self.tested.add(key)
         case = package, test
         if action == "run":
@@ -278,7 +278,7 @@ class LogAudit:
             require(case in self.starts and case not in self.finishes, "Unbound test observation")
 
     def verify(self):
-        require(self.carrier_replay and (self.prefix + CARRIER_PACKAGE, CARRIER_TEST) in self.finishes,
+        require(self.carrier_replay and {(self.prefix + CARRIER_PACKAGE, name) for name in CARRIER_TESTS} <= self.finishes,
                 "Missing isolated tagged carrier invocation")
         require(not self.started_packages and self.tested <= self.passing_packages and self.starts == self.finishes,
                 "Unfinished package or test")

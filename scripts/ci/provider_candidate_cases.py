@@ -175,13 +175,13 @@ class CandidateEvidenceTest(unittest.TestCase):
                 result.append({"Action":"pass", "Test":test})
             result.append({"Action":"pass"})
             return [dict(row, Package=GO + package) for row in result]
-        named[profile.CARRIER_PACKAGE].discard(profile.CARRIER_TEST)
+        named[profile.CARRIER_PACKAGE] -= profile.CARRIER_TESTS
         named[profile.CARRIER_PACKAGE].add("TestOrdinaryVendorInvocation")
         for i, module in enumerate(self.modules):
             records = [r for p, names in named.items() if p == module or p.startswith(module + "/")
                        for r in results(p, names)]
             if module == "services/vendor-artisan-service":
-                records += results(profile.CARRIER_PACKAGE, {profile.CARRIER_TEST})
+                records += results(profile.CARRIER_PACKAGE, profile.CARRIER_TESTS)
                 self.vendor = self.root / f"backend-tests-{i}" / "test-results.jsonl"
             write(f"backend-tests-{i}", "test-results.jsonl", records or results(module, {"TestFixture"}))
         named["tests/e2e"].update({"TestProfessionalRemoteOwnerRealProcess", "TestOwnestoAndroidSignInRealProcess", "TestOwnestoBrowserRegistrationRealProcess"})
@@ -191,6 +191,7 @@ class CandidateEvidenceTest(unittest.TestCase):
                                                 for name in sorted(named["tests/e2e"])])
             selected = {name for name in named["tests/e2e"] if profile.suite_of(name) == suite}
             write(log, "test-results.jsonl", results("tests/e2e", selected))
+            write(log, "calls.jsonl", [])
         self.host = self.root / ("backend-tests-" + str(self.modules.index(profile.HOST))) / "test-results.jsonl"
 
     def review(self):
@@ -237,7 +238,7 @@ class CandidateEvidenceTest(unittest.TestCase):
                 self.review()
         self.host.write_text(text)
         tagged = self.vendor.read_text()
-        self.vendor.write_text(tagged.replace(profile.CARRIER_TEST, "TestUnrelatedTag"))
+        self.vendor.write_text(tagged.replace("TestCarrierFixtureIsolationOfInsurer", "TestUnrelatedTag"))
         with self.assertRaises(ValueError):
             self.review()
         self.vendor.write_text(tagged)
@@ -246,6 +247,11 @@ class CandidateEvidenceTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.review()
         self.source[path] = source
+        calls = self.root / "backend-tests-e2e-provider/calls.jsonl"
+        calls.rename(calls.with_name("other.jsonl"))
+        with self.assertRaises(ValueError):
+            self.review()
+        calls.with_name("other.jsonl").rename(calls)
         (self.root / "backend-tests-e2e-provider/test-inventory.jsonl").write_text("")
         with self.assertRaises(ValueError):
             self.review()
