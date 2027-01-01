@@ -375,3 +375,7 @@ Parent 5b1551fb2d7f75c3f6894ca31a1ebf7ae0d9d557. Resolve delivery with `git log 
 ### Milestone 4 · Property and inventory records
 
 Parent ac77a41eef49bb86ee554990a82817b5ab596ad7. Find this commit with `git log --diff-filter=A -1 --format=%H -- apps/property-operations/web/src/components/company-stock.tsx`. Sixteen new reads across both clients. Personal register passed ten signed browser reads in 281.68 s. Six business reads have fixtures only. Web layout and compact navigation passed ten targeted Chromium checks. Flutter suites passed (45 and 9 with overlap), analysis and contract drift checks clean. 5,017 classified, 1,920 required, 659 web, 659 Flutter, 1,261 unmapped, 424 with gateway evidence. Next deliver the company guest queue and answer workflow, verify workspace routing, then continue company sales, professional appointments and remaining native, gateway and CI checks.
+
+### Register regression on fd485d77
+
+Reproduced the missing workspace in three native CI failures in run 53121092911. The owner fixture now exercises the new action. Four local register tests passed and analysis was clean. Native CI rerun required. The guest desk changes are still under gateway verification.

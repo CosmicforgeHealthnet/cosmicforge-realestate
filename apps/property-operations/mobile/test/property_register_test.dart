@@ -8,6 +8,17 @@ import 'package:cosmicforge_property_operations/src/property_register.dart';
 const id = '0193bc5e-f780-7000-8000-000000000001';
 
 class _Session extends Fake implements SessionController {
+  @override
+  Workspace get current => const Workspace(
+    id: '0193bc5e-f780-7000-8000-000000000002',
+    title: 'Personal',
+    kind: WorkspaceKind.individual,
+    status: 'ACTIVE',
+    role: 'OWNER',
+    verification: 'VERIFIED',
+    membershipVersion: 1,
+  );
+
   int reads = 0;
   @override
   Future<void> waitUntilIdle() async {}
@@ -89,6 +100,10 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        expect(
+          find.text('Use this property for professional services'),
+          findsOneWidget,
+        );
         await tester.ensureVisible(find.text(entry.key));
         await tester.tap(find.text(entry.key));
         await tester.pump();
