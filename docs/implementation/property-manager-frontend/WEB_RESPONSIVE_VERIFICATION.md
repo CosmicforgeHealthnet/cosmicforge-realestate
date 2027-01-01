@@ -87,3 +87,7 @@ Signed Chromium at 1366 × 960 recorded [survey](evidence/pm-professional-eviden
 pm-principal-fixture passed 18 tests across Chromium, WebKit and Firefox before adding the optional complaint evidence picker. These were local gateway fixtures.
 
 pm-complaint-fixture passed all 18 tests in 5.5 minutes after the evidence changes. Chromium also passed TestPropertyManagerProfessionalBrowserRealProcess separately through the signed gateway in the pm-both-principals run.
+
+The refresh guard run passed 18 Playwright cases across Chromium, Firefox and WebKit. Each engine exercised a mismatched mandate source, hidden controls and recovery on the correct Owner response. These browser tests use the gateway fixture. The [screen review](SCREEN_REVIEW.html) was separately checked at 320, 390, 820 and 1440 pixels for reflow, dialog controls, search, full-size scrolling and keyboard navigation.
+
+The later dashboard and payout build passed seven tests per engine in Chromium, Firefox and WebKit. New fixture captures include [phone](evidence/chromium-390.png), [tablet](evidence/chromium-820.png), [desktop](evidence/chromium-1440.png) and [dark](evidence/chromium-dark.png). The interactive prototype has a different isolated runner. See [prototype checks](PROTOTYPE.md).

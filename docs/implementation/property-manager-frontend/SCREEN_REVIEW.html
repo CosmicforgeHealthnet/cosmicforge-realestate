@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Property Manager · Screen review</title>
+<style>
+@font-face{font-family:DM;src:url(../../../apps/property-manager/web/public/DMSans_400Regular.ttf)}
+@font-face{font-family:Fraunces;src:url(../../../apps/property-manager/web/public/Fraunces_400Regular.ttf)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#faf7ee;color:#103f32;font:1rem/1.5 DM,system-ui,sans-serif}
+header{background:#103f32;color:#faf7ee;padding:26px 5vw}
+header img{width:128px;vertical-align:middle;margin-right:18px}h1{font:400 clamp(2rem,4vw,3rem) Fraunces,Georgia,serif;margin:20px 0 6px}
+p{margin:0;max-width:70ch}main{width:90vw;margin:22px auto 80px}
+nav,.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,button,a{font:inherit;background:white;color:#103f32;padding:10px 14px;border:1px solid #bdcfc5;border-radius:12px;min-height:44px}
+button,a{cursor:pointer}button:hover,a:hover{background:#ecf2ed}
+[aria-pressed=true]{color:white;background:#103f32}output{margin-left:auto}
+:focus-visible{outline:3px solid #906808;outline-offset:3px}
+nav{margin:16px 0 22px}.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,302px),1fr));gap:18px}
+.tile{padding:0;text-align:left;overflow:hidden;border-radius:18px}
+.tile img{width:100%;height:230px;display:block;object-fit:contain;object-position:center top;background:#e8eee8}
+.tile strong,.tile small{display:block;margin:10px 16px}.tile small{color:#486155}
+dialog{background:#faf7ee;border:none;border-radius:18px;padding:14px;width:min(96vw,1550px);max-width:96vw;color:inherit}
+dialog::backdrop{background:#071d17cc}dialog .controls{justify-content:center;margin-bottom:12px}
+#caption{margin-right:auto}.preview{max-height:70dvh;overflow:auto;text-align:center;background:#e8eee8}
+#full{display:block;margin:auto;max-height:69dvh;max-width:100%;object-fit:contain}#full.zoom{max-height:none;max-width:none}
+@media(max-width:600px){#caption{width:100%}input{width:100%}output{margin:0}dialog button,dialog a{padding:8px}dialog{padding:8px}}
+</style></head>
+<body><header><img src="../../../apps/property-manager/web/public/wordmark.png" alt="Ownesto"> Property Manager
+<h1>Screen review</h1>
+<p>Browse captures from test accounts across builds. These images show individual states. For test results, see the acceptance report.</p></header>
+<main><div class="controls"><input type="search" aria-label="Find a screen" placeholder="Find a screen"><select aria-label="Platform"><option>All platforms</option><option>Web</option><option>Android</option><option>iOS</option></select><output aria-live="polite"></output></div>
+<nav aria-label="Workflow"></nav><div class="tiles"></div>
+<dialog aria-labelledby="caption"><div class="controls">
+<strong id="caption"></strong>
+<button id="prev" aria-label="Previous screen">←</button><button id="next" aria-label="Next screen">→</button>
+<button id="zoom">Full size</button><a id="open" target="_blank" rel="noopener">Open image</a><button id="close">Close</button>
+</div><div class="preview" tabindex="0" role="region" aria-label="Screenshot"><img id="full" alt=""></div></dialog></main>
+<script>
+const groups={"Dashboard":[["chromium-1440","Desktop overview"],["chromium-dark","Dark mode"],["chromium-820","Tablet overview"],["chromium-390","Phone overview"],["android-device-home","Android overview"],["pm-ios-dashboard","iOS overview"],["chromium-custom-dashboard","Widget settings"],["chromium-activity","Task activity"],["chromium-activity-dark","Task activity in dark mode"],["chromium-comparison","Period comparison"],["pm-week-signed","Weekly schedule"],["android-performance","Performance"]],"Getting started":[["pm-login","Sign in"],["android-api35-login","Android sign-in"],["ios-simulator-login","iOS sign-in"],["chromium-guide","First visit"],["chromium-guided","Guided action"],["android-guide","Android guide"],["android-progress","Learning progress"],["pm-help-phone","Help centre"],["pm-android-practice","Android practice"],["pm-ios-practice","iOS practice"],["pm-price-terms","Pricing terms"],["chromium-agreement","Management agreement"],["pm-terms","Agreement terms"]],"Fieldwork":[["chromium-task","Visit details"],["chromium-checklist","Inspection checklist"],["chromium-inspection","Inspection review"],["pm-inspection-signed","Independent inspection"],["pm-business-inspection","Company inspection"],["pm-android-field","Android visit"],["pm-ios-field","iOS visit"],["pm-android-offline-photo","Android offline photo"],["pm-ios-photo","iOS photo"],["business-offline","Company offline queue"],["pm-android-issue","Android conflict"],["pm-reconcile","Reconciliation"],["pm-supervision","Staff supervision"],["business-report","Company report"],["chromium-report","Report details"]],"Property":[["pm-listings","Listing activity"],["pm-android-listing","Android listing"],["pm-ios-listing","iOS listing"],["pm-applications","Applicant review"],["pm-tenancy","Tenancy"],["pm-deposits","Deposits"],["pm-rent","Rent obligations"],["chromium-renewal","Renewal"],["pm-stay","Short stays"],["pm-hotel-service","Guest services"],["pm-hotel-audit","Night audit"],["pm-sale-completed","Completed sale"],["pm-land-terms","Land terms"],["pm-handover-signed","Handover"]],"Maintenance":[["pm-regional-plumbing","Artisan search"],["pm-artisan-quote","Artisan quote"],["pm-artisan-completed","Work completion"],["pm-artisan-settled","Service settlement"],["pm-equipment-released","Equipment return"],["pm-purchase-dispatched","Purchase dispatch"],["pm-service-request","Service booking"],["pm-service-complaint","Service complaint"]],"Professionals":[["chromium-professional","Professional services"],["pm-professional-quote","Professional quote"],["pm-professional-active","Active engagement"],["pm-professional-evidence","Evidence"],["pm-professional-safety","Conflicts and safety"],["pm-professional-report","Final report"],["pm-survey-report","Survey report"],["pm-professional-invoice","Invoice"],["pm-professional-appeal","Appeal"]],"Finance":[["chromium-finance","Fee overview"],["pm-finance-signed","Fee details"],["pm-extra-fee","Additional service fee"],["pm-transfer-confirmed","Transfer readback"]],"Account and inbox":[["pm-link-cleared","Account links"],["pm-devices","Recognised devices"],["pm-delivery","Notification delivery"],["pm-conversation-closed","Closed conversation"],["chromium-pending","Pending decisions"],["pm-appeal-overturned","Appeal decision"],["pm-restored","Account recovery"]]};
+const get=s=>document.querySelector(s), modal=get("dialog"),full=get("#full");
+const list=Object.entries(groups).flatMap(([group,items])=>items.map(([id,title])=>{
+const platform=id.includes("android")?"Android":id.includes("ios-")?"iOS":"Web";
+return {group,title,platform,source:"evidence/"+id+".png",detail:platform+" · "+group+(id.startsWith("chromium-")?" · Fixture":"")};
+}));
+let current="All screens", filtered=[], pos=0;
+function view(index){
+pos=(index+filtered.length)%filtered.length;
+const item=filtered[pos];
+get("#caption").textContent=item.title+" · "+(pos+1)+" / "+filtered.length;
+full.src=get("#open").href=item.source;full.alt=item.title+" · "+item.detail;
+full.classList.remove("zoom");get("#zoom").textContent="Full size";
+get(".preview").scrollTo(0,0);
+if(!modal.open)modal.showModal();
+}
+get("#prev").onclick=()=>view(pos-1);get("#next").onclick=()=>view(pos+1);
+get("#close").onclick=()=>modal.close();
+get("#zoom").onclick=event=>{event.target.textContent=full.classList.toggle("zoom")?"Fit":"Full size"};
+modal.onkeydown=e=>{if(full.classList.contains("zoom"))return;if(e.key==="ArrowLeft")view(pos-1);if(e.key==="ArrowRight")view(pos+1)};
+function update(){
+const platform=get("select").value,term=get("input").value.trim().toLowerCase();
+filtered=list.filter(item=>(current==="All screens"||item.group===current)&&(platform==="All platforms"||platform===item.platform)&&(item.title+" "+item.detail).toLowerCase().includes(term));
+for(const button of document.querySelectorAll("nav button"))button.setAttribute("aria-pressed",button.textContent===current);
+get("output").textContent=filtered.length===0?"No matches. Try another filter.":filtered.length+(filtered.length===1?" screen":" screens");
+get(".tiles").replaceChildren(...filtered.map((item,index)=>{
+const button=document.createElement("button"),img=new Image(),title=document.createElement("strong"),label=document.createElement("small");
+img.loading="lazy";img.alt="";img.src=item.source;title.textContent=item.title;label.textContent=item.detail;
+button.className="tile";button.append(img,title,label);button.onclick=()=>view(index);return button;
+}));
+}
+for(const label of ["All screens",...Object.keys(groups)]){
+const button=document.createElement("button");button.textContent=label;button.onclick=()=>{current=label;update()};get("nav").append(button);
+}
+get("input").oninput=get("select").onchange=update;update();
+</script></body></html>

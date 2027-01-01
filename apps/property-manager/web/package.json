@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:preview": "tsc -p preview && vite build --config preview.config.ts",
+    "prototype": "vite preview --config preview.config.ts",
     "build": "tsc --noEmit && vite build",
     "start": "node server.mjs",
     "dev": "node server.mjs --dev",

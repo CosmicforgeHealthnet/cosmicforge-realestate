@@ -16,6 +16,7 @@ android {
 
     defaultConfig {
         applicationId = "com.ownesto.property_manager"
+        manifestPlaceholders["managerLabel"] = "Ownesto Manager"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -25,6 +26,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (System.getenv("PM_PREVIEW_BUILD") == "1" ||
+                project.findProperty("target")?.toString()?.replace('\\', '/')?.endsWith("preview/main.dart") == true) {
+                manifestPlaceholders["managerLabel"] = "Ownesto Preview"
+                applicationIdSuffix = ".preview"
+            }
+        }
         release {
             if (project.hasProperty("pmTestSigning")) signingConfig = signingConfigs.getByName("debug")
         }

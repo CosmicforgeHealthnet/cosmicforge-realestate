@@ -43,6 +43,7 @@ jobs:
       - name: Check client and register drift
         run: |
           python3 apps/property-manager/generate.py
+          python3 apps/property-manager/preview/generate.py --check
           python3 docs/implementation/property-manager-frontend/coverage.py
           git diff --exit-code
       - name: Install locked web dependencies
@@ -61,6 +62,24 @@ jobs:
       - name: Install Chromium, Firefox and WebKit
         working-directory: apps/property-manager/web
         run: npx playwright install --with-deps chromium firefox webkit
+      - name: Check the isolated responsive prototype
+        timeout-minutes: 12
+        working-directory: apps/property-manager/web
+        run: |
+          npm run build:preview
+          node preview/offline.mjs
+          node node_modules/vite/bin/vite.js preview --config preview.config.ts &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4366/ > /dev/null
+          node preview/check.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pm-web-preview
+          path: |
+            apps/property-manager/web/dist-preview/Ownesto-Manager.html
+            apps/property-manager/web/dist-preview/reviews/*.png
+          retention-days: 7
       - name: Run cross-browser workflows
         working-directory: apps/property-manager/web
         env:
@@ -137,10 +156,31 @@ jobs:
               sleep "$((attempt * 60))"
             done
           }
+          PM_PREVIEW_BUILD=1 build_apk --debug --no-pub -t preview/main.dart
+          cp build/app/outputs/flutter-apk/app-debug.apk build/pm-android-preview.apk
           build_apk --debug --no-pub
           build_apk --release --dart-define=PM_GATEWAY=https://gateway.invalid
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: pm-android-preview
+          path: apps/property-manager/mobile/build/pm-android-preview.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Build the separate offline preview for iOS Simulator
+        if: runner.os == 'macOS'
+        run: |
+          flutter build ios --simulator --debug --no-pub -t preview/main.dart
+          ditto -c -k --keepParent build/ios/iphonesimulator/Runner.app build/ios/pm-preview.zip
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: pm-ios-preview
+          path: apps/property-manager/mobile/build/ios/pm-preview.zip
+          if-no-files-found: error
+          retention-days: 7
       - if: runner.os == 'macOS'
-        run: flutter build ios --simulator --debug --no-pub
+        run: flutter build ios --simulator --debug --no-pub -t lib/main.dart
       - name: Archive simulator app before runtime verification
         if: runner.os == 'macOS'
         run: ditto -c -k --keepParent build/ios/iphonesimulator/Runner.app build/ios/pm-simulator.zip
@@ -169,6 +209,22 @@ jobs:
           echo "PM_SIMULATOR=$device" >> "$GITHUB_ENV"
           python3 tool/simctl.py 90 boot "$device"
           python3 tool/simctl.py 360 bootstatus "$device" -b
+          xcrun swiftc tool/check_sign_in.swift -o "$RUNNER_TEMP/pm-screen"
+          ditto -x -k build/ios/pm-preview.zip "$RUNNER_TEMP/pm-review"
+          preview="$RUNNER_TEMP/pm-review/Runner.app"
+          identifier=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$preview/Info.plist")
+          python3 tool/simctl.py 300 install "$device" "$preview"
+          for attempt in 1 2 3; do
+            python3 tool/simctl.py 100 launch --terminate-running-process "$device" "$identifier" || echo "Checking preview after launch timeout"
+            sleep $((10 * attempt))
+            python3 tool/simctl.py 35 io "$device" screenshot build/ios/preview-check.png || continue
+            if "$RUNNER_TEMP/pm-screen" build/ios/preview-check.png preview; then
+              mv build/ios/preview-check.png build/ios/pm-preview-home.png
+              break
+            fi
+          done
+          test -s build/ios/pm-preview-home.png
+          python3 tool/simctl.py 90 uninstall "$device" "$identifier"
           app="$PWD/build/ios/iphonesimulator/Runner.app"
           bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
           # CoreSimulator can finish installing after the client times out.
@@ -179,7 +235,6 @@ jobs:
               python3 tool/simctl.py 300 install "$device" "$app"
             fi
           fi
-          xcrun swiftc tool/check_sign_in.swift -o "$RUNNER_TEMP/pm-screen"
           for attempt in 1 2 3; do
             if [[ "$attempt" != 1 ]]; then
               python3 tool/simctl.py 30 terminate "$device" "$bundle" || true
@@ -223,6 +278,7 @@ jobs:
           name: pm-debug-${{ runner.os }}
           path: |
             apps/property-manager/mobile/build/app/outputs/flutter-apk/app-debug.apk
+            apps/property-manager/mobile/build/ios/pm-preview-home.png
             apps/property-manager/mobile/build/ios/pm-login.png
             apps/property-manager/mobile/build/ios/pm-ios-dashboard.png
             apps/property-manager/mobile/build/ios/pm-ios-listing.png

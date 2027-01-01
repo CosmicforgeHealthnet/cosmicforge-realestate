@@ -5,3 +5,5 @@ metrics-work/
 playwright-report/
 .env*
 !.env.example
+
+/dist-preview/

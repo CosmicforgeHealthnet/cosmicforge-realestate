@@ -8,7 +8,9 @@ request.recognitionLanguages = ["en-US"]
 let handler = VNImageRequestHandler(url: URL(fileURLWithPath: CommandLine.arguments[1]), options: [:])
 try handler.perform([request])
 let words = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ").lowercased()
-guard words.contains("welcome back") && words.contains("send code") else {
+let preview = CommandLine.arguments.dropFirst(2).first == "preview"
+let expected = preview ? ["mandates", "overdue", "approvals"] : ["welcome back", "send code"]
+guard expected.allSatisfy({ words.contains($0) }) else {
     exit(1)
 }
-print("Property Manager sign-in screen verified.")
+print(preview ? "Preview dashboard verified." : "Property Manager sign-in screen verified.")
