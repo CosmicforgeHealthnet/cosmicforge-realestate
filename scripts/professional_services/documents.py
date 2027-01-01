@@ -207,10 +207,16 @@ def model():
 
 def migration():
     old, new = catalogue["original"], catalogue["current"]
-    text = [HEAD, prose("migration.md"), "## Every original table and column\n", "All columns stay in place with the same type, default and NULL rule; this\ngenerator fails when that stops being true.\n"]
+    text = [HEAD, prose("migration.md"), "## Every original table and column\n", "Migration 00024 removes the password hash. The version 9 comparison schema comes from a downgrade and contains its empty rollback default. All other columns retain their types, defaults and nullability.\n"]
     for t, b in old.items():
         now = {c["name"]: c for c in new[t]["columns"]}
-        changed = [c["name"] for c in b["columns"] if now.get(c["name"]) != c]
+        retained = b["columns"]
+        if t == "domain_accounts":
+            retired = [c for c in retained if c["name"] == "password_hash"]
+            if len(retired) != 1 or retired[0]["type"] != "text" or "password_hash" in now:
+                sys.exit("00024 must remove the legacy password hash")
+            retained = [c for c in retained if c["name"] != "password_hash"]
+        changed = [c["name"] for c in retained if now.get(c["name"]) != c]
         if changed:
             sys.exit(f"{t}: original columns changed: {changed}")
         added = [c["name"] for c in new[t]["columns"] if c["name"] not in {x["name"] for x in b["columns"]}]
@@ -223,7 +229,7 @@ def migration():
         if lost or gained:
             text.append("Changed rules: " + "; ".join([f"removed `{r}`" for r in lost] + [f"added `{r}`" for r in gained]) + ".")
         key = next((re.search(r"\((.*)\)", r)[1] for r in b["rules"] if r.startswith("PRIMARY")), "")
-        text.append(f"Reconciliation: `SELECT count(*),md5(string_agg(x::text,'' ORDER BY {key})) FROM (SELECT {','.join(c['name'] for c in b['columns'])} FROM {t}) x` gives the same answer before and after.\n")
+        text.append(f"Reconciliation: `SELECT count(*),md5(string_agg(x::text,'' ORDER BY {key})) FROM (SELECT {','.join(c['name'] for c in retained)} FROM {t}) x` gives the same answer before and after.\n")
     return {"MIGRATION_RECONCILIATION.md": "\n".join(text)}
 
 

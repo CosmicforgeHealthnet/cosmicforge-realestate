@@ -199,7 +199,9 @@ class _AttachState extends State<AttachProof> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(
-            camera
+            widget.incident != null
+                ? 'Attach this incident photo?'
+                : camera
                 ? 'Attach this visit photo?'
                 : 'Share evidence for verification?',
           ),

@@ -155,7 +155,7 @@ func (m *Module) Routes() []core.Route {
 		}
 		return m.detail(c, r, true)
 	}
-	out := slices.Concat(fileRoutes(), core.Tagged("Clients and leads",
+	out := slices.Concat(m.managedRoutes(), fileRoutes(), core.Tagged("Clients and leads",
 		core.Get("/clients", "client.view", "List clients", filter[Client]("clients", ""), state, core.Paging()),
 		core.Get("/clients/{id}", "client.view", "One client", func(c *core.C) (Client, error) { return core.Own[Client](c, "clients", "client", c.ID("id")) }),
 		core.Post("/clients", "client.manage", "Add an off-platform client; no platform identity is created", m.createClient, core.Status(201)),
@@ -260,7 +260,7 @@ func (m *Module) Routes() []core.Route {
 		Both("/quotes/{id}/accept", "Accept one exact quote; this does not authorise a payment", func(c *core.C, p Party, in Accept) (Mandate, error) { return m.accept(c, p, c.ID("id"), in) }, core.Status(201)),
 		Both("/quotes/{id}/decline", "Decline a quote", func(c *core.C, p Party, in Reason) (Request, error) { return m.decline(c, p, c.ID("id"), in) }),
 		Reads("/mandates", "List my mandates", func(c *core.C, p Party) (core.Page[Mandate], error) {
-			cond, args := p.Match(1)
+			cond, args := p.MatchMandates(1)
 			return core.List[Mandate](c, "mandates", cond, args...)
 		}, core.Paging()),
 		Reads("/mandates/{id}", "One mandate with its team and changes", func(c *core.C, p Party) (MandateDetail, error) {

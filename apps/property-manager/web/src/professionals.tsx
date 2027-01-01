@@ -930,22 +930,33 @@ function Engagement({ ctx, path: base, id }: Detail) {
                     <p>
                       {c.reason} {c.dispute}
                     </p>
-                    <Action
-                      name={
-                        c.disputed_at ? "Withdraw dispute" : "Dispute charge"
-                      }
-                      confirm
-                      done={ctx.refresh}
-                      run={(v, key) =>
-                        call("P187", {
-                          path: { ...base, id: charge },
-                          key,
-                          body: { open: !c.disputed_at, reason: v.note },
-                        })
-                      }
-                    >
-                      {note("Reason for this decision", "note", 5, 2000)}
-                    </Action>
+                    {c.disputed_at && !c.disputed_by_manager ? (
+                      <p>
+                        The principal opened this dispute. Only they can change
+                        it.
+                      </p>
+                    ) : (
+                      !["FAILED", "CANCELLED"].includes(c.state || "") && (
+                        <Action
+                          name={
+                            c.disputed_at
+                              ? "Withdraw dispute"
+                              : "Dispute charge"
+                          }
+                          confirm
+                          done={ctx.refresh}
+                          run={(v, key) =>
+                            call("P187", {
+                              path: { ...base, id: charge },
+                              key,
+                              body: { open: !c.disputed_at, reason: v.note },
+                            })
+                          }
+                        >
+                          {note("Reason for this decision", "note", 5, 2000)}
+                        </Action>
+                      )
+                    )}
                   </>
                 )}
               </Panel>
@@ -1134,7 +1145,8 @@ function Complaints({ ctx, path }: Props) {
                     {note("Reason", "note", 1, 2000)}
                   </Action>
                 )}
-              {x.id && x.state === "DISMISSED" && (
+              {x.appeal_state && <Row title="Appeal" state={x.appeal_state} />}
+              {x.id && !x.appeal_state && x.state === "DISMISSED" && (
                 <Action
                   name="Appeal dismissal"
                   confirm

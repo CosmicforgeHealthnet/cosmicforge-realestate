@@ -13,7 +13,9 @@ are ids together with the name of the service that owns them.
 |---|---|---:|---|---|
 | `access_log` | PS-05, PS-19 | 11 |  | access_log_fixed |
 | `account_codes` | PS-21 | 5 | workspaces |  |
+| `account_platform_decisions` | legacy | 7 | domain_accounts | account_platform_decisions_fixed |
 | `account_preferences` | PS-18 | 19 | domain_accounts |  |
+| `account_recoveries` | legacy | 23 | domain_accounts |  |
 | `account_security_events` | PS-02 | 8 | domain_accounts | account_security_events_fixed |
 | `accounting_exports` | PS-21 | 14 | workspaces | accounting_exports_guard |
 | `ai_consents` | PS-26 | 7 | mandates |  |
@@ -23,7 +25,6 @@ are ids together with the name of the service that owns them.
 | `approvals` | PS-11, PS-12, PS-22, PS-24 | 18 | mandates, workspaces | approvals_guard |
 | `assistants` | PS-20 | 12 | domain_accounts, workspaces | assistants_guard |
 | `audit_events` | PS-32 | 15 |  | audit_events_no_update |
-| `auth_challenges` | PS-02 | 14 | auth_sessions, domain_accounts |  |
 | `auth_devices` | PS-02 | 8 | domain_accounts |  |
 | `auth_factors` | PS-02 | 9 | domain_accounts |  |
 | `auth_mfa_logins` | PS-02 | 7 | domain_accounts |  |
@@ -48,7 +49,7 @@ are ids together with the name of the service that owns them.
 | `certificates` | PS-29 | 20 | certificates, domain_accounts, enrolments, signing_keys, workspaces | certificates_guard |
 | `certification_requests` | PS-12 | 12 | domain_accounts | certification_requests_guard |
 | `challenges` | PS-17 | 13 | workspaces | challenges_guard |
-| `charges` | PS-16, PS-28 | 33 | invoices, mandates, payees, workspaces | charges_guard |
+| `charges` | PS-16, PS-28 | 34 | invoices, mandates, payees, workspaces | charges_guard |
 | `client_access` | PS-21 | 9 | clients, workspaces |  |
 | `client_usage` | PS-30 | 3 | institution_clients |  |
 | `clients` | PS-21 | 19 | workspaces | clients_guard |
@@ -67,7 +68,7 @@ are ids together with the name of the service that owns them.
 | `credentials` | PS-01, PS-02 | 26 | domain_accounts | credentials_guard |
 | `credit_notes` | PS-16 | 16 | charges, invoices, workspaces | credit_notes_guard |
 | `document_numbers` | PS-16 | 3 | workspaces |  |
-| `domain_accounts` | PS-02 | 12 |  | account_status_guard, personal_workspace |
+| `domain_accounts` | PS-02 | 14 |  | account_status_guard, ownesto_profile_changed, ownesto_profile_opened, personal_workspace |
 | `enrolments` | PS-29 | 17 | charges, courses, domain_accounts, mandates, workspaces | enrolments_guard, enrolments_seat |
 | `escalations` | PS-10, PS-13 | 18 | case_entries, cases, mandates, workspaces | escalations_guard |
 | `evidence_grants` | PS-05 | 11 | domain_accounts, evidence_items, mandates, workspaces |  |
@@ -105,6 +106,8 @@ are ids together with the name of the service that owns them.
 | `outbox_events` | PS-32 | 20 |  |  |
 | `owner_engagement_updates` | PS-04 | 6 | domain_accounts, owner_engagements | owner_engagement_updates_immutable |
 | `owner_engagements` | PS-04 | 14 | domain_accounts | owner_engagements_guard |
+| `ownesto_contact_codes` | legacy | 10 | auth_sessions, domain_accounts |  |
+| `ownesto_profiles` | legacy | 8 | domain_accounts | ownesto_id_permanent |
 | `passport_components` | PS-25 | 25 | domain_accounts, mandates, reports, workspaces | passport_components_guard |
 | `payees` | PS-16 | 14 | workspaces |  |
 | `payouts` | PS-16 | 18 | charges, domain_accounts, payees, workspaces | payouts_guard |
@@ -147,6 +150,7 @@ are ids together with the name of the service that owns them.
 | `room_questions` | PS-05 | 14 | evidence_items, mandates, workspaces | room_questions_guard |
 | `service_catalogue` | PS-01 | 13 |  | service_catalogue_fixed |
 | `service_requests` | PS-04 | 34 | clients, domain_accounts, offerings, workspaces | service_requests_guard |
+| `sign_in_codes` | legacy | 14 | auth_sessions |  |
 | `signing_keys` | PS-14 | 4 |  | signing_keys_fixed |
 | `standing_agreements` | PS-30 | 20 | domain_accounts, workspaces | standing_agreements_guard |
 | `subscription_bills` | PS-31 | 23 | domain_accounts, plans, subscriptions, workspaces | subscription_bills_guard |
@@ -179,9 +183,17 @@ are ids together with the name of the service that owns them.
 
 `workspace_id` uuid, `category` text, `code` text, `updated_by` uuid, `updated_at` timestamp with time zone
 
+### account_platform_decisions
+
+`id` uuid, `account_id` uuid, `decision` text, `reason` text, `reference` text, `decided_by` uuid, `decided_at` timestamp with time zone
+
 ### account_preferences
 
 `account_id` uuid, `version` bigint, `preferred_name` text, `phone` text, `photo_media_id` uuid (optional), `high_contrast` boolean, `large_text` boolean, `screen_reader` boolean, `captions` boolean, `plain_language` boolean, `muted` text[], `push` boolean, `email` boolean, `sms_consent` boolean, `whatsapp_consent` boolean, `messaging_consent_at` timestamp with time zone (optional), `quiet_from` text, `quiet_to` text, `updated_at` timestamp with time zone
+
+### account_recoveries
+
+`id` uuid, `account_id` uuid (optional), `lost_key` text, `channel` text, `address` text, `code_digest` text, `code_attempts` integer, `code_expires_at` timestamp with time zone, `token_hash` text (optional), `cancel_hash` text (optional), `claimed_name` text (optional), `evidence` jsonb, `uploads` integer, `verification_id` uuid (optional), `state` text, `reason` text (optional), `attempts` integer, `next_attempt_at` timestamp with time zone (optional), `completes_at` timestamp with time zone (optional), `created_at` timestamp with time zone, `updated_at` timestamp with time zone, `expires_at` timestamp with time zone, `closed_at` timestamp with time zone (optional)
 
 ### account_security_events
 
@@ -218,10 +230,6 @@ are ids together with the name of the service that owns them.
 ### audit_events
 
 `audit_id` uuid, `occurred_at` timestamp with time zone, `service` text, `action` text, `actor_type` text, `actor_domain` text (optional), `actor_id` uuid (optional), `calling_service` text (optional), `target_type` text, `target_id` uuid, `request_id` text (optional), `trace_id` text (optional), `result` text, `changes` jsonb (optional), `metadata` jsonb (optional)
-
-### auth_challenges
-
-`id` uuid, `account_id` uuid, `purpose` text, `email` text, `code_hash` text, `session_id` uuid (optional), `attempts` integer, `max_attempts` integer, `delivery_state` text, `delivery_attempts` integer, `created_at` timestamp with time zone, `expires_at` timestamp with time zone, `consumed_at` timestamp with time zone (optional), `superseded_at` timestamp with time zone (optional)
 
 ### auth_devices
 
@@ -321,7 +329,7 @@ are ids together with the name of the service that owns them.
 
 ### charges
 
-`id` uuid, `version` bigint, `workspace_id` uuid, `invoice_id` uuid, `mandate_id` uuid, `sequence` integer, `label` text, `component` text, `amount_minor` bigint, `currency` text, `due_on` date, `digest` text, `approved_by` text, `approved_at` timestamp with time zone (optional), `reason` text, `payee_id` uuid (optional), `authority_until` timestamp with time zone (optional), `intent_id` uuid (optional), `allocation_id` uuid (optional), `line_id` uuid (optional), `net_minor` bigint, `released_minor` bigint, `reserved_minor` bigint, `paid_out_minor` bigint, `refunded_minor` bigint, `line_state` text, `checked_at` timestamp with time zone (optional), `disputed_at` timestamp with time zone (optional), `dispute` text, `reminded_at` timestamp with time zone (optional), `state` text, `created_at` timestamp with time zone, `updated_at` timestamp with time zone
+`id` uuid, `version` bigint, `workspace_id` uuid, `invoice_id` uuid, `mandate_id` uuid, `sequence` integer, `label` text, `component` text, `amount_minor` bigint, `currency` text, `due_on` date, `digest` text, `approved_by` text, `approved_at` timestamp with time zone (optional), `reason` text, `payee_id` uuid (optional), `authority_until` timestamp with time zone (optional), `intent_id` uuid (optional), `allocation_id` uuid (optional), `line_id` uuid (optional), `net_minor` bigint, `released_minor` bigint, `reserved_minor` bigint, `paid_out_minor` bigint, `refunded_minor` bigint, `line_state` text, `checked_at` timestamp with time zone (optional), `disputed_at` timestamp with time zone (optional), `dispute` text, `reminded_at` timestamp with time zone (optional), `state` text, `created_at` timestamp with time zone, `updated_at` timestamp with time zone, `disputed_by_manager` boolean
 
 ### client_access
 
@@ -397,7 +405,7 @@ are ids together with the name of the service that owns them.
 
 ### domain_accounts
 
-`id` uuid, `email` text, `password_hash` text, `display_name` text, `roles` text[], `status` text, `version` bigint, `created_at` timestamp with time zone, `updated_at` timestamp with time zone, `email_confirmed_at` timestamp with time zone (optional), `locale` text, `timezone` text
+`id` uuid, `email` text, `display_name` text, `roles` text[], `status` text, `version` bigint, `created_at` timestamp with time zone, `updated_at` timestamp with time zone, `email_verified_at` timestamp with time zone (optional), `locale` text, `timezone` text, `phone` text (optional), `phone_verified_at` timestamp with time zone (optional), `held_status` text (optional)
 
 ### enrolments
 
@@ -546,6 +554,14 @@ are ids together with the name of the service that owns them.
 ### owner_engagements
 
 `id` uuid, `owner_appointment_id` uuid, `professional_account_id` uuid, `professional_ref` uuid, `property_id` uuid (optional), `sale_id` uuid (optional), `purpose` text, `scope` text, `status` text, `data_room_grant_id` uuid (optional), `due_by` date (optional), `owner_version` bigint, `created_at` timestamp with time zone, `updated_at` timestamp with time zone
+
+### ownesto_contact_codes
+
+`id` uuid, `account_id` uuid, `session_id` uuid, `contact_digest` text, `code_digest` text, `attempts` integer, `created_at` timestamp with time zone, `expires_at` timestamp with time zone, `proved_at` timestamp with time zone (optional), `used_at` timestamp with time zone (optional)
+
+### ownesto_profiles
+
+`account_id` uuid, `ownesto_id` text (optional), `revision` bigint, `synced_revision` bigint, `attempts` integer, `next_attempt_at` timestamp with time zone (optional), `created_at` timestamp with time zone, `updated_at` timestamp with time zone
 
 ### passport_components
 
@@ -714,6 +730,10 @@ are ids together with the name of the service that owns them.
 ### service_requests
 
 `id` uuid, `version` bigint, `workspace_id` uuid, `client_id` uuid, `offering_id` uuid (optional), `service` text, `jurisdiction` text, `assignee_id` uuid (optional), `party_domain` text, `party_id` uuid (optional), `party_org` uuid (optional), `party_role` text, `authority_reference` text, `origin_type` text, `origin_id` uuid, `property_ref` uuid (optional), `property_label` text, `project_ref` uuid (optional), `sale_ref` uuid (optional), `purpose` text, `scope` text, `deliverables` text[], `deadline` date (optional), `currency` text, `confidential` boolean, `joint_group` uuid (optional), `joint_lead` boolean, `answer_reason` text, `expires_at` timestamp with time zone, `state` text, `created_at` timestamp with time zone, `updated_at` timestamp with time zone, `agreed_minor` bigint (optional), `agreed_expense_minor` bigint (optional)
+
+### sign_in_codes
+
+`id` uuid, `purpose` text, `channel` text, `destination` text, `recipient_id` uuid (optional), `session_id` uuid (optional), `phone` text (optional), `display_name` text (optional), `details` jsonb, `code_digest` text, `attempts` integer, `created_at` timestamp with time zone, `expires_at` timestamp with time zone, `closed_at` timestamp with time zone (optional)
 
 ### signing_keys
 

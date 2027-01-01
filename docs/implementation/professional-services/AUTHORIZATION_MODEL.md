@@ -210,5 +210,5 @@ service; `public` needs no account.
 | client | `batch.submit` | 1 | 0 |
 | client | `export.read` | 1 | 0 |
 | client | `portfolio.read` | 2 | 0 |
-| internal | own record or party check | 118 | 0 |
+| internal | own record or party check | 121 | 0 |
 | public | own record or party check | 81 | 0 |

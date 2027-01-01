@@ -895,6 +895,9 @@
                             "null"
                           ]
                         },
+                        "disputed_by_manager": {
+                          "type": "boolean"
+                        },
                         "due_on": {
                           "format": "date-time",
                           "type": "string"
@@ -1108,6 +1111,9 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "disputed_by_manager": {
+                          "type": "boolean"
                         },
                         "due_on": {
                           "format": "date-time",
@@ -1354,6 +1360,9 @@
                             "null"
                           ]
                         },
+                        "disputed_by_manager": {
+                          "type": "boolean"
+                        },
                         "due_on": {
                           "format": "date-time",
                           "type": "string"
@@ -1538,6 +1547,12 @@
                         "items": {
                           "items": {
                             "properties": {
+                              "appeal_state": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "client_id": {
                                 "format": "uuid",
                                 "type": "string"
@@ -3841,6 +3856,9 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "disputed_by_manager": {
+                                "type": "boolean"
                               },
                               "due_on": {
                                 "format": "date-time",
@@ -9352,6 +9370,16 @@
             }
           },
           {
+            "name": "manager_assignment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Review a manager enquiry for this active assignment. The source verifies the principal, property and professionals.appoint. Acceptance requires fresh step-up and the exact issued quote digest. It does not authorise payment."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -10852,6 +10880,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "manager_assignment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Review a manager enquiry for this active assignment. The source verifies the principal, property and professionals.appoint. Acceptance requires fresh step-up and the exact issued quote digest. It does not authorise payment."
           }
         ],
         "responses": {
@@ -11444,6 +11482,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "manager_assignment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Review a manager enquiry for this active assignment. The source verifies the principal, property and professionals.appoint. Acceptance requires fresh step-up and the exact issued quote digest. It does not authorise payment."
           }
         ],
         "responses": {
@@ -18444,6 +18492,9 @@
                             "null"
                           ]
                         },
+                        "disputed_by_manager": {
+                          "type": "boolean"
+                        },
                         "due_on": {
                           "format": "date-time",
                           "type": "string"
@@ -18657,6 +18708,9 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "disputed_by_manager": {
+                          "type": "boolean"
                         },
                         "due_on": {
                           "format": "date-time",
@@ -18906,6 +18960,9 @@
                             "null"
                           ]
                         },
+                        "disputed_by_manager": {
+                          "type": "boolean"
+                        },
                         "due_on": {
                           "format": "date-time",
                           "type": "string"
@@ -19090,6 +19147,12 @@
                         "items": {
                           "items": {
                             "properties": {
+                              "appeal_state": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "client_id": {
                                 "format": "uuid",
                                 "type": "string"
@@ -21393,6 +21456,9 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "disputed_by_manager": {
+                                "type": "boolean"
                               },
                               "due_on": {
                                 "format": "date-time",
@@ -26904,6 +26970,16 @@
             }
           },
           {
+            "name": "manager_assignment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Review a manager enquiry for this active assignment. The source verifies the principal, property and professionals.appoint. Acceptance requires fresh step-up and the exact issued quote digest. It does not authorise payment."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -28404,6 +28480,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "manager_assignment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Review a manager enquiry for this active assignment. The source verifies the principal, property and professionals.appoint. Acceptance requires fresh step-up and the exact issued quote digest. It does not authorise payment."
           }
         ],
         "responses": {
@@ -28996,6 +29082,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "manager_assignment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Review a manager enquiry for this active assignment. The source verifies the principal, property and professionals.appoint. Acceptance requires fresh step-up and the exact issued quote digest. It does not authorise payment."
           }
         ],
         "responses": {
@@ -36087,6 +36183,9 @@
                             "null"
                           ]
                         },
+                        "disputed_by_manager": {
+                          "type": "boolean"
+                        },
                         "due_on": {
                           "format": "date-time",
                           "type": "string"
@@ -36300,6 +36399,9 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "disputed_by_manager": {
+                          "type": "boolean"
                         },
                         "due_on": {
                           "format": "date-time",
@@ -36546,6 +36648,9 @@
                             "null"
                           ]
                         },
+                        "disputed_by_manager": {
+                          "type": "boolean"
+                        },
                         "due_on": {
                           "format": "date-time",
                           "type": "string"
@@ -36730,6 +36835,12 @@
                         "items": {
                           "items": {
                             "properties": {
+                              "appeal_state": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "client_id": {
                                 "format": "uuid",
                                 "type": "string"
@@ -39033,6 +39144,9 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "disputed_by_manager": {
+                                "type": "boolean"
                               },
                               "due_on": {
                                 "format": "date-time",
@@ -44544,6 +44658,16 @@
             }
           },
           {
+            "name": "manager_assignment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Review a manager enquiry for this active assignment. The source verifies the principal, property and professionals.appoint. Acceptance requires fresh step-up and the exact issued quote digest. It does not authorise payment."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -46044,6 +46168,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "manager_assignment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Review a manager enquiry for this active assignment. The source verifies the principal, property and professionals.appoint. Acceptance requires fresh step-up and the exact issued quote digest. It does not authorise payment."
           }
         ],
         "responses": {
@@ -46636,6 +46770,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "manager_assignment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Review a manager enquiry for this active assignment. The source verifies the principal, property and professionals.appoint. Acceptance requires fresh step-up and the exact issued quote digest. It does not authorise payment."
           }
         ],
         "responses": {
@@ -53636,6 +53780,9 @@
                             "null"
                           ]
                         },
+                        "disputed_by_manager": {
+                          "type": "boolean"
+                        },
                         "due_on": {
                           "format": "date-time",
                           "type": "string"
@@ -53849,6 +53996,9 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "disputed_by_manager": {
+                          "type": "boolean"
                         },
                         "due_on": {
                           "format": "date-time",
@@ -54098,6 +54248,9 @@
                             "null"
                           ]
                         },
+                        "disputed_by_manager": {
+                          "type": "boolean"
+                        },
                         "due_on": {
                           "format": "date-time",
                           "type": "string"
@@ -54282,6 +54435,12 @@
                         "items": {
                           "items": {
                             "properties": {
+                              "appeal_state": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "client_id": {
                                 "format": "uuid",
                                 "type": "string"
@@ -56585,6 +56744,9 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "disputed_by_manager": {
+                                "type": "boolean"
                               },
                               "due_on": {
                                 "format": "date-time",
@@ -62096,6 +62258,16 @@
             }
           },
           {
+            "name": "manager_assignment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Review a manager enquiry for this active assignment. The source verifies the principal, property and professionals.appoint. Acceptance requires fresh step-up and the exact issued quote digest. It does not authorise payment."
+          },
+          {
             "name": "Idempotency-Key",
             "in": "header",
             "required": true,
@@ -63596,6 +63768,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "manager_assignment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Review a manager enquiry for this active assignment. The source verifies the principal, property and professionals.appoint. Acceptance requires fresh step-up and the exact issued quote digest. It does not authorise payment."
           }
         ],
         "responses": {
@@ -64188,6 +64370,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "manager_assignment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Review a manager enquiry for this active assignment. The source verifies the principal, property and professionals.appoint. Acceptance requires fresh step-up and the exact issued quote digest. It does not authorise payment."
           }
         ],
         "responses": {

@@ -37,3 +37,9 @@ Test `node --test sessions.test.mjs` with PM_TEST_SESSION_DATABASE_URL pointing 
 Apply Professional Services 00029 before accepting repeat enquiries from PM. The previous application can run against the new index. Rolling the database down can be blocked once multiple enquiries share a mandate and practice. Retain the history and use a forward migration in that case. No production changes were made.
 
 Apply manager migration 00034 before deploying the new service. Existing receipts are preserved. Pre-migration receipts for evidence and answers cannot attest which content was submitted. Check the original task before any further work. Keep the new column when rolling the application back. Dropping it discards retry binding information.
+
+## Principal approval for managed professional work
+
+Apply Professional Services migration 00030_manager_disputes before the service change. Existing disputes default to principal control. Deploy Professional Services, then Property Operations and Property Manager before the new clients. Roll back clients and services in reverse order. Keep the additive column while any new process is running. Monitor the assignment readback errors, rejected quote digests, dispute ownership rejections, evidence completion and appeal errors. Never retry a charge using a fresh key following a timeout.
+
+Property Operations can pass the optional manager_assignment_id to its professional request list, detail and quote acceptance routes. The approved principal remains the contractual and billing client. The internal assignment and property path is constructed server-side. The manager clients never send a principal identifier or this override. Coordinate the optional selector with the separate Operations frontend team.

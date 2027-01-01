@@ -20,7 +20,7 @@
       "media-document-service": 4,
       "notification-service": 22,
       "payment-service": 16,
-      "professional-services-service": 29,
+      "professional-services-service": 30,
       "property-manager-service": 34,
       "property-operations-service": 16,
       "vendor-artisan-service": 215,
@@ -1932,6 +1932,10 @@
       {
         "file": "00029_manager_repeat_requests.sql",
         "sha256_lf": "e4aec0df43b029b8e3eb627c26b90d47e475031e27725c6ebeb0e2b554a0744e"
+      },
+      {
+        "file": "00030_manager_disputes.sql",
+        "sha256_lf": "75f1ecda8ebe6f24325c49d136e4a425d03c7c06fea13180a6c9337c3cd81cce"
       }
     ],
     "property-manager-service": [

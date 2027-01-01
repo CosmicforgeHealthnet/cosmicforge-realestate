@@ -56603,13 +56603,13 @@
               "schema": {
                 "properties": {
                   "allows_access": {
+                    "description": "A visit confirmation does not grant entry.",
+                    "enum": [
+                      false
+                    ],
                     "type": "boolean"
                   },
                   "reason": {
-                    "maxLength": 500,
-                    "type": "string"
-                  },
-                  "scope": {
                     "maxLength": 500,
                     "type": "string"
                   },
@@ -56885,6 +56885,9 @@
                             "null"
                           ]
                         },
+                        "disputed_by_manager": {
+                          "type": "boolean"
+                        },
                         "due_on": {
                           "format": "date-time",
                           "type": "string"
@@ -57131,6 +57134,9 @@
                             "null"
                           ]
                         },
+                        "disputed_by_manager": {
+                          "type": "boolean"
+                        },
                         "due_on": {
                           "format": "date-time",
                           "type": "string"
@@ -57297,6 +57303,12 @@
                         "items": {
                           "items": {
                             "properties": {
+                              "appeal_state": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
                               "client_id": {
                                 "format": "uuid",
                                 "type": "string"
@@ -59503,6 +59515,9 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "disputed_by_manager": {
+                                "type": "boolean"
                               },
                               "due_on": {
                                 "format": "date-time",

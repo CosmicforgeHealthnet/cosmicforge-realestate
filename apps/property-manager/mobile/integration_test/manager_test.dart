@@ -563,6 +563,47 @@ void main() {
           ),
         );
       }
+      Future<void> incidents() async {
+        await top();
+        await tap('Owner · ${property.substring(28)}');
+        await tap('Access and incidents');
+        await read('Insurance incidents', 'P117');
+      }
+
+      await read('Insurance incidents', 'P117');
+      await tap('Choose incident date and time');
+      await tap('OK');
+      await tap('OK');
+      const report = 'Report an incident';
+      const damage = 'Water entered through the kitchen ceiling.';
+      await tap(report);
+      await fill('Description', damage);
+      await tap('Incident type');
+      await tap('Water damage', last: true);
+      await commit(report, 'P118');
+      await incidents();
+      await tap('Water damage');
+      await waitFor(find.text(damage));
+      await waitFor(find.text('0 supporting files'));
+      final incidentCamera = camera.ImagePickerPlatform.instance;
+      final evidence = _Camera();
+      try {
+        camera.ImagePickerPlatform.instance = evidence;
+        await tap('Take incident photo');
+        await waitFor(find.text('Attach this incident photo?'));
+        await tap('Cancel');
+        expect(await evidence.output.exists(), isFalse);
+        expect(seen, isNot(contains('P119')));
+        await tap('Take incident photo');
+        await read('Upload', 'P119');
+      } finally {
+        camera.ImagePickerPlatform.instance = incidentCamera;
+      }
+      expect(await evidence.output.exists(), isFalse);
+      await incidents();
+      await tap('Water damage');
+      await waitFor(find.text('1 supporting file'));
+      expect(find.text(damage), findsOneWidget);
       await top();
       await tap('Owner · ${property.substring(28)}');
       const topic = 'Courtyard visit notes';

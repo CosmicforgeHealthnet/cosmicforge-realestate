@@ -98,6 +98,17 @@ func (m *Module) confirmAppointmentPower(r *http.Request, md commands.Mandate) e
 
 // bind ties a request to the property of the mandate, whatever the body says.
 func bind(md commands.Mandate, o professionalclient.Operation, body []byte) ([]byte, error) {
+	if o.Method == http.MethodPost && o.Path == "/bookings/{id}/answer" {
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(body, &fields) != nil || fields == nil {
+			return nil, apperrors.InvalidRequest("Send a booking response.")
+		}
+		for field, value := range fields {
+			if strings.EqualFold(field, "scope") || strings.EqualFold(field, "allows_access") && string(value) != "false" {
+				return nil, apperrors.PermissionDenied("Confirm the visit separately from permission to enter the property.")
+			}
+		}
+	}
 	if o.Method != http.MethodPost || o.Path != "/requests" {
 		return body, nil
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -80,6 +81,37 @@ func (s *Service) ProveProfessionalClaims(ctx context.Context, subj authz.Subjec
 		}
 	}
 	return nil
+}
+
+// ManagedProfessionalProperty binds an owner enquiry to an active, delegated
+// assignment. Normal account and step-up checks still apply to acceptance.
+func (s *Service) ManagedProfessionalProperty(ctx context.Context, subj authz.Subject, owner, assignment ids.ID) (ids.ID, error) {
+	hidden := apperrors.NotFound("ASSIGNMENT_NOT_FOUND", "Manager assignment not found.")
+	if subj.Kind != authz.KindOwnerSession || owner.IsZero() || accountOf(subj) != owner {
+		return ids.Nil, hidden
+	}
+	var property, manager ids.ID
+	err := s.Pool.QueryRow(ctx, `SELECT a.property_id,a.manager_ref_id FROM manager_assignments a
+	JOIN properties p ON p.id=a.property_id AND p.status='ACTIVE' AND p.owner_account_id=$2
+	JOIN owner_accounts u ON u.account_id=p.owner_account_id AND u.status='ACTIVE'
+	WHERE a.id=$1 AND a.manager_domain='property-manager' AND a.created_by_account=$2`, assignment, owner).Scan(&property, &manager)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ids.Nil, hidden
+	}
+	if err != nil {
+		return ids.Nil, err
+	}
+	_, permission, err := s.liveManagerAssignment(ctx, s.Pool, manager, assignment, property)
+	if err != nil {
+		return ids.Nil, err
+	}
+	if !slices.Contains(permission.Capabilities, string(authz.CapProfessionals)) {
+		return ids.Nil, hidden
+	}
+	if _, err = s.authorize(ctx, subj, authz.Do(authz.CapProfessionals), property); err != nil {
+		return ids.Nil, err
+	}
+	return property, nil
 }
 
 // FinishProfessionalPayments completes payments whose owner closed the app.

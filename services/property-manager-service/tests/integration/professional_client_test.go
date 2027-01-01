@@ -82,6 +82,9 @@ func TestManagerWorksWithProfessionalsUnderMandate(t *testing.T) {
 	}
 	status("reports", k.Actor(mgr, "GET", at(mandate)+"/reports", "", nil), 200)
 	status("visit", k.Actor(mgr, "POST", at(mandate)+"/bookings/"+ids.New().String()+"/answer", "b1", map[string]any{}), 200)
+	for _, entry := range []map[string]any{{"allows_access": true}, {"ALLOWS_ACCESS": true}, {"scope": "whole site"}} {
+		status("booking cannot grant entry", k.Actor(mgr, "POST", at(mandate)+"/bookings/"+ids.New().String()+"/answer", ids.New().String(), entry), 403)
+	}
 	status("offerings", k.Actor(mgr, "GET", at(mandate)+"/offerings?accepting=true", "", nil), 200)
 	status("offering readback", k.Actor(mgr, "GET", at(mandate)+"/offerings/"+ids.New().String(), "", nil), 200)
 	waive := "/requests/" + ids.New().String() + "/conflict/waive"

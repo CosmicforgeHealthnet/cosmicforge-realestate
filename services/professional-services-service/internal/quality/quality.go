@@ -280,6 +280,13 @@ type Complaint struct {
 	ClosedAt    *time.Time `json:"closed_at"`
 }
 
+// ClientComplaint includes the client side's own appeal status. A
+// dismissal can only be challenged once, including across devices.
+type ClientComplaint struct {
+	Complaint
+	AppealState *string `json:"appeal_state"`
+}
+
 // ComplaintInput opens a complaint.
 type ComplaintInput struct {
 	Kind        string   `json:"kind" schema:"required,enum=SERVICE|DELAY|BILLING|CONDUCT|CONFLICT_OF_INTEREST|CONFIDENTIALITY|REPORT_QUALITY|OTHER"`
@@ -306,7 +313,22 @@ func (m *Module) complain(c *core.C, p engagements.Party, in ComplaintInput) (Co
 	if in.EvidenceIDs == nil {
 		in.EvidenceIDs = []ids.ID{}
 	}
-	x, err := core.Insert(c, "complaints", Complaint{Base: core.Base{ID: ids.New(), WorkspaceID: v.WorkspaceID, State: "OPEN"}, who: client(v), MandateID: v.ID, Kind: in.Kind, Statement: in.Statement, Wanted: in.Wanted, EvidenceIDs: in.EvidenceIDs, RespondBy: c.Now().AddDate(0, 0, answerDays)})
+	complainant := client(v)
+	// A manager may only settle or appeal a complaint made for its
+	// mandate, never the independent principal's own complaint.
+	if p.Domain == platform.DomainPropertyManager && !p.Org.IsZero() {
+		complainant.PartyDomain, complainant.PartyID, complainant.PartyOrg = string(p.Domain), &p.ID, &p.Org
+		if v.PartyDomain != string(p.Domain) {
+			found, err := c.Scan([]any{&complainant.ClientID}, `SELECT client_id FROM service_requests WHERE id=$1 AND party_domain=$2 AND party_org=$3 AND workspace_id=$4`, v.RequestID, p.Domain, p.Org, v.WorkspaceID)
+			if err != nil {
+				return Complaint{}, err
+			}
+			if !found {
+				return Complaint{}, core.Missing("request")
+			}
+		}
+	}
+	x, err := core.Insert(c, "complaints", Complaint{Base: core.Base{ID: ids.New(), WorkspaceID: v.WorkspaceID, State: "OPEN"}, who: complainant, MandateID: v.ID, Kind: in.Kind, Statement: in.Statement, Wanted: in.Wanted, EvidenceIDs: in.EvidenceIDs, RespondBy: c.Now().AddDate(0, 0, answerDays)})
 	if err != nil {
 		return x, err
 	}
@@ -809,9 +831,11 @@ func (m *Module) Routes() []core.Route {
 		engagements.Both("/mandates/{id}/review/withdraw", "Withdraw my review", m.withdrawReview),
 		engagements.Both("/mandates/{id}/review/object", "Object to the hiding of my review", m.partyObjectReview, core.Status(201)),
 		engagements.Both("/mandates/{id}/complaints", "Complain about a mandate; its records are then kept", m.complain, core.Status(201)),
-		engagements.Reads("/complaints", "My complaints", func(c *core.C, p engagements.Party) (core.Page[Complaint], error) {
+		engagements.Reads("/complaints", "My complaints", func(c *core.C, p engagements.Party) (core.Page[ClientComplaint], error) {
 			cond, args := p.Match(1)
-			return core.List[Complaint](c, "complaints", cond, args...)
+			return core.List[ClientComplaint](c, `(SELECT complaint.*, (SELECT state FROM challenges
+			    WHERE subject_type='COMPLAINT' AND subject_id=complaint.id AND side='CLIENT') AS appeal_state
+			    FROM complaints complaint) AS mine`, cond, args...)
 		}, core.Paging()),
 		engagements.Both("/complaints/{id}/settle", "Accept the proposal, withdraw or escalate", m.settle),
 		engagements.Both("/complaints/{id}/appeal", "Appeal a dismissed complaint once", func(c *core.C, p engagements.Party, in Objection) (Challenge, error) {

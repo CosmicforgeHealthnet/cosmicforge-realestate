@@ -190,12 +190,15 @@ func (e *expert) title(mandate string) string {
 }
 
 // report drafts, freezes, reviews, signs with a second factor and delivers.
-func (e *expert) report(mandate, kind, discipline string, more fields) fields {
+func (e *expert) report(mandate, kind, discipline string, more fields, attachments ...string) fields {
 	e.p.t.Helper()
 	m := fields{"kind": kind, "title": "Report on the property", "language": "en", "body": fields{"summary": "The professional examined the matter.", "plain_summary": "It is mostly fine.", "methodology": "Visit and document review.", "assumptions": []string{"Papers are complete."},
 		"conclusion": "Proceed.", "limitations": "Visible parts only.", "reliance": "Only the named client may rely on it.", "findings": []any{fields{"title": "Roof", "detail": "Two tiles are missing.", "severity": "MEDIUM", "recommendation": "Replace them."}}}}
 	for k, v := range more {
 		m[k] = v
+	}
+	if len(attachments) > 0 {
+		m["body"].(fields)["attachments"] = attachments
 	}
 	id := idIn(e.ok("POST", "/mandates/"+mandate+"/reports", m))
 	path := "/reports/" + id

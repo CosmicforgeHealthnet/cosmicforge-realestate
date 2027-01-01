@@ -91,6 +91,9 @@ def specification():
             full = f"{base}/professional-services{path}"
             parameters = [{"name": n, "in": "path", "required": True, "schema": {"type": "string"} if n == "section" else UUID} for n in re.findall(r"{(\w+)}", path)]
             parameters += [{"name": q["name"], "in": "query", "description": q.get("description", ""), "schema": {"type": "string"}} for q in query or []]
+            if (method, path) in {("GET", "/requests"), ("GET", "/requests/{id}"), ("POST", "/quotes/{id}/accept")}:
+                parameters.append({"name": "manager_assignment_id", "in": "query", "required": False, "schema": UUID,
+                                   "description": "Review a manager enquiry for this active assignment. The source verifies the principal, property and professionals.appoint. Acceptance requires fresh step-up and the exact issued quote digest. It does not authorise payment."})
             if method != "GET":
                 parameters.append({"name": "Idempotency-Key", "in": "header", "required": True, "schema": {"type": "string", "minLength": 1, "maxLength": 200}})
             o = {"operationId": tag + "_" + method.lower() + "_" + re.sub(r"\W+", "_", path).strip("_"), "tags": [name + ": professional services"], "summary": summary, "description": need,

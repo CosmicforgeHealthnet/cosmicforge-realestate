@@ -1122,7 +1122,7 @@ func (m *Module) Routes() []core.Route {
 	)
 	client := slices.Concat(
 		engagements.Reads("/reports", "Reports delivered to me", func(c *core.C, p engagements.Party) (core.Page[Row], error) {
-			cond, args := p.Match(1)
+			cond, args := p.MatchMandates(1)
 			return core.List[Row](c, "reports", `delivered_at IS NOT NULL AND mandate_id IN (SELECT id FROM mandates WHERE `+cond+`)`, args...)
 		}, core.Paging()),
 		engagements.Reads("/reports/{id}", "A delivered report with its proof; the reading is recorded", m.partyRead),

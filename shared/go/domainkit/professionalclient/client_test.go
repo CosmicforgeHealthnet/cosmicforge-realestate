@@ -246,3 +246,67 @@ func TestPayAndFinishOnce(t *testing.T) {
 		t.Fatalf("paid sync %v", out)
 	}
 }
+
+// An optional selector narrows a principal read to one source-confirmed
+// assignment. It cannot confer a commit permission or alter payment routes.
+func TestPrincipalReviewsManagedQuote(t *testing.T) {
+	for _, domain := range []platform.Domain{platform.DomainIndividualOwner, platform.DomainBusinessOperations} {
+		t.Run(string(domain), func(t *testing.T) {
+			ps := &remote{}
+			principal := Party{Domain: domain, Account: ids.New()}
+			if domain == platform.DomainBusinessOperations {
+				principal.Organization = ids.New()
+			}
+			allow := false
+			property, assignment, id := ids.New(), ids.New(), ids.New().String()
+			g := Gateway{Professionals: client(t, ps), Authorize: func(_ *http.Request, k Kind) (Party, error) {
+				if k == Commit && !allow {
+					return Party{}, apperrors.PermissionDenied("Confirm the session.")
+				}
+				return principal, nil
+			}, ManagedProperty: func(_ *http.Request, p Party, a ids.ID, k Kind) (ids.ID, error) {
+				if p != principal || a != assignment || k != Read && k != Commit {
+					return ids.Nil, apperrors.NotFound("NOT_FOUND", "Select an assignment.")
+				}
+				return property, nil
+			}}
+			h := serve(g)
+			selector := "?manager_assignment_id=" + assignment.String()
+			accept := "/quotes/" + id + "/accept"
+			check := func(method, path string, want int) {
+				t.Helper()
+				before := len(ps.calls)
+				code, _ := do(h, method, "/mine"+path, "request-1", "{}")
+				if code != want || want != 200 && len(ps.calls) != before {
+					t.Fatalf("%s %s: %d (%d forwarded)", method, path, code, len(ps.calls)-before)
+				}
+			}
+			check("GET", "/requests?manager_assignment_id=bad", 400)
+			check("GET", "/requests"+selector+"&manager_assignment_id="+assignment.String(), 400)
+			check("GET", "/requests?manager_assignment_id="+ids.New().String(), 404)
+			check("GET", "/requests"+selector+"&limit=7", 200)
+			prefix := "/managed-professional-requests/" + assignment.String() + "/" + property.String()
+			if c := ps.last(); c.Query != "limit=7" || c.Path != prefix+"/requests" {
+				t.Fatal(c.Path, c.Query)
+			}
+			check("GET", "/requests/"+id+selector, 200)
+			if ps.last().Path != prefix+"/requests/"+id {
+				t.Fatal("request was not scoped")
+			}
+			check("POST", accept+selector, 403)
+			allow = true
+			check("POST", "/charges/"+id+"/answer"+selector, 400)
+			check("POST", accept+selector, 200)
+			if c := ps.last(); c.Path != prefix+accept || c.Key == "" || c.Actor != string(domain)+"/"+principal.Account.String()+"/"+principal.Organization.String() {
+				t.Fatal("wrong principal")
+			}
+			check("GET", "/requests", 200)
+			if ps.last().Path != "/professionals/requests" {
+				t.Fatal("ordinary scope changed")
+			}
+			g.ManagedProperty = nil
+			h = serve(g)
+			check("POST", accept+selector, 400)
+		})
+	}
+}
