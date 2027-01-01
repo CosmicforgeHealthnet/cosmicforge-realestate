@@ -393,8 +393,14 @@ try {
   await submitClaim.click();
   await wait(page.getByText("Claim submitted for review.", { exact: true }));
   await wait(checkCase);
-  await checkCase.click();
-  await wait(page.getByText("Verified", { exact: true }));
+  const titleOutcome=page.getByText("Verified", {exact:true});
+  // The verification worker can still be processing the claim after submission.
+  // Refresh only via the owner control. Any failed sync still fails the test.
+  for(let attempt=0;attempt<20&&!await titleOutcome.isVisible();attempt++){
+    await throughGateway("Check status","ownership-sync");
+    await delay(800);
+  }
+  await wait(titleOutcome);
   await button("Back to property").click();
   await page.getByText("Use this property for professional services", { exact: true }).click();
   await throughGateway("Register verified property", "property-register");
@@ -1712,6 +1718,56 @@ try {
     assert.equal(answer.status(),422);
     assert.equal((await answer.json()).error.code,"NO_CONSENT_REQUIRED");
     await wait(page.getByText(/There are no other principals/));
+  }
+  {
+    await throughGateway("Property managers","managers-assignments");
+    await throughGateway("Choose property","owner-properties");
+    await throughGateway("Manage Ownesto Browser Test Apartment","managers-proposals");
+    await throughGateway("Manager approvals","managers-approvals");
+    await throughGateway("Proposals","managers-proposals");
+    const grant=()=>page.getByLabel("I confirm this management action and its scope").check();
+    const propose=async()=>{
+      await button("New proposal").click();
+      await page.getByLabel("Recipient reference").fill("0193bc5e-f780-7000-8000-000000009351");
+      await page.getByLabel("Manager name").fill("Test inspector");
+      await page.getByLabel("property.view",{exact:true}).check();
+      await grant();
+      const offered=(await throughGateway("Confirm new proposal","managers-propose")).data;
+      assert.deepEqual(offered.capabilities,["property.view"]);
+      assert.equal(offered.status,"SUBMITTED");
+      return offered.id;
+    };
+    const first=await propose();
+    await button("Withdraw proposal").click();
+    await grant();
+    const cancelled=(await throughGateway("Confirm withdraw proposal","managers-withdraw")).data;
+    assert.equal(cancelled.id,first);
+    assert.equal(cancelled.status,"WITHDRAWN");
+    const active=await propose();
+    await button("Create assignment").click();
+    const date=days=>new Date(Date.now()+days*86400000).toISOString().slice(0,16);
+    await page.getByLabel("Start (local time)").fill(date(2));
+    await page.getByLabel("End (local time)").fill(date(60));
+    await page.getByLabel("Monthly limit").fill("0");
+    await grant();
+    const result=(await throughGateway("Confirm create assignment","managers-assign")).data;
+    assert.equal(result.proposal_id,active);
+    assert.equal(result.status,"PROPOSED");
+    await wait(button("Change authority"));
+    await throughGateway("Assignment activity","managers-activity");
+    await throughGateway("Assignment details","managers-assignment");
+    await button("Change authority").click();
+    await page.getByRole("combobox",{name:"Reporting"}).selectOption("WEEKLY");
+    await grant();
+    const changed=(await throughGateway("Confirm change authority","managers-edit")).data;
+    assert.equal(changed.report_schedule,"WEEKLY");
+    await button("Revoke assignment").click();
+    await page.getByRole("combobox",{name:"Reason",exact:true}).selectOption("OWNER_REQUEST");
+    await grant();
+    const closed=(await throughGateway("Confirm revoke assignment","managers-revoke")).data;
+    assert.equal(closed.id,result.id);
+    assert.equal(closed.status,"TERMINATED");
+    await wait(heading("Test inspector · Terminated"));
   }
   {
     const current=(await throughGateway("Disputes","case-list")).data;

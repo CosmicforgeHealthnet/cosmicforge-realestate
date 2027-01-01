@@ -60,7 +60,8 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
       _sales = false,
       _transfers = false,
       _rights = false,
-      _disputes = false;
+      _disputes = false,
+      _managers = false;
   bool _supply = false;
   bool _projects = false;
   bool _passports = false;
@@ -111,6 +112,10 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
     }
     if (_professionals) {
       setState(() => _professionals = false);
+      return;
+    }
+    if (_managers) {
+      setState(() => _managers = false);
       return;
     }
     if (_disputes) {
@@ -212,6 +217,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
       _authority = false;
       _professionals = false;
       _reports = false;
+      _managers = false;
       _disputes = false;
       _rights = false;
       _transfers = false;
@@ -398,6 +404,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
             _authority ||
             _professionals ||
             _reports ||
+            _managers ||
             _disputes ||
             _rights ||
             _transfers ||
@@ -439,6 +446,7 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                     !_authority &&
                     !_professionals &&
                     !_reports &&
+                    !_managers &&
                     !_disputes &&
                     !_rights &&
                     !_transfers &&
@@ -547,10 +555,21 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                 status: _toolStatus,
                               )
                             : current != null && _session.area == Area.dashboard
-                            ? _disputes &&
+                            ? _managers &&
                                       current.kind ==
                                           WorkspaceKind.individual &&
                                       current.role == 'OWNER'
+                                  ? ManagerPanel(
+                                      picking: (v) => _picking = v,
+                                      key: ValueKey(_session.scope),
+                                      session: _session,
+                                      api: widget.gateway,
+                                      workspace: current,
+                                    )
+                                  : _disputes &&
+                                        current.kind ==
+                                            WorkspaceKind.individual &&
+                                        current.role == 'OWNER'
                                   ? DisputesPanel(
                                       picking: (v) => _picking = v,
                                       key: ValueKey(_session.scope),
@@ -671,6 +690,8 @@ class _OwnestoAppState extends State<OwnestoApp> with WidgetsBindingObserver {
                                           setState(() => _professionals = true),
                                       disputes: () =>
                                           setState(() => _disputes = true),
+                                      managers: () =>
+                                          setState(() => _managers = true),
                                       rights: () =>
                                           setState(() => _rights = true),
                                       transfers: () =>

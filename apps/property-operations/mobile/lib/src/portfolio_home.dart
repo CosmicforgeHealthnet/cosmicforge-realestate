@@ -79,6 +79,7 @@ class PortfolioHome extends StatefulWidget {
     required this.team,
     this.operations,
     this.disputes,
+    this.managers,
     this.rights,
     this.transfers,
     this.sales,
@@ -99,6 +100,7 @@ class PortfolioHome extends StatefulWidget {
   final VoidCallback? reports,
       professionals,
       disputes,
+      managers,
       rights,
       transfers,
       sales,
@@ -197,6 +199,8 @@ class _PortfolioHomeState extends State<PortfolioHome> {
     },
     if (personal && w.role == "OWNER" && widget.disputes != null)
       WorkspaceTool.disputes: widget.disputes!,
+    if (personal && w.role == "OWNER" && widget.managers != null)
+      WorkspaceTool.managers: widget.managers!,
     if (personal && w.role == "OWNER" && widget.rights != null)
       WorkspaceTool.rights: widget.rights!,
     if (personal && w.role == "OWNER" && widget.transfers != null)

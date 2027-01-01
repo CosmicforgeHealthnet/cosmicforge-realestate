@@ -129,6 +129,12 @@ def classify(contract, method, path, operation, declared):
             purpose = "appeal a closed or restricted Marketplace account" if feature == "account-appeals" else "explain processing by Marketplace"
             return exclude(OTHER, "Marketplace customer", "Public Marketplace customer account route",
                            f"{source} assigns {path} to customer privacy to {purpose}. Property Operations accounts are independent.")
+        if feature == "safety-shares/open":
+            return required("Trusted visit recipient", "Public", "Visit token only, omit all account credentials",
+                            "Marketplace visit safety / open shared visit")
+        if feature in {"finance/products", "insurance/products", "partner-products/illustrations"}:
+            return required("Public visitor", "Public", "Public partner information, omit all account credentials",
+                            "Marketplace partner research / " + feature)
         if feature in {"trust-shares/open", "trust-shares/document", "references/open", "references/answer", "property-comparisons/shared"}:
             actor = "Invited referee" if feature.startswith("references/") else "Share recipient"
             return required(actor, "Public", "Recipient link only, no owner or company bearer",

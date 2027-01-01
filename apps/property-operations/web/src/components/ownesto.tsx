@@ -7,6 +7,7 @@ import { Viewings } from "./viewings";
 import { Applications } from "./rental-applications";
 import {Rights} from "./rights";
 import {Disputes} from "./disputes";
+import {Managers} from "./managers";
 import {Transfers} from "./transfers";
 import {Sales} from "./sales";
 import { Agreements } from "./agreements";
@@ -34,7 +35,7 @@ import {ProfessionalGuide} from "./professional-guide";
 import { WorkspaceGuide } from "./workspace-guide";
 
 const logoutMarker = "ownesto:logout-pending";
-type Section = "disputes" | "rights" | "transfers" | "sales" | "supply" | "projects" | "passports" | "inbox" | "authority" | "claims" | "agreements" | "applications" | "viewings" | "inquiries" | "home" | "portfolio" | "listings" | "tenancies" | "professionals" | "maintenance" | "stays" | "reports" | "help" | "team";
+type Section = "managers" | "disputes" | "rights" | "transfers" | "sales" | "supply" | "projects" | "passports" | "inbox" | "authority" | "claims" | "agreements" | "applications" | "viewings" | "inquiries" | "home" | "portfolio" | "listings" | "tenancies" | "professionals" | "maintenance" | "stays" | "reports" | "help" | "team";
 import { Brand, Button, Problem } from "./ui";
 
 type Account = { id: string; state: string };
@@ -218,6 +219,7 @@ function Application() {
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "agreements" ? "page" : undefined} variant="ghost" onClick={() => navigate("agreements")}><FileSignature size={18} aria-hidden /> Agreements</Button>}
           {workspace.kind === "INDIVIDUAL" && workspace.role==="OWNER" && <Button aria-current={!settings && section === "sales" ? "page" : undefined} variant="ghost" onClick={() => navigate("sales")}><HandCoins size={18} aria-hidden /> Sales</Button>}
           {workspace.kind === "INDIVIDUAL" && workspace.role==="OWNER" && <Button aria-current={!settings && section === "transfers" ? "page" : undefined} variant="ghost" onClick={() => navigate("transfers")}><FileSignature size={18} aria-hidden /> Ownership transfers</Button>}
+          {workspace.kind === "INDIVIDUAL" && workspace.role==="OWNER" && <Button aria-current={!settings && section === "managers" ? "page" : undefined} variant="ghost" onClick={() => navigate("managers")}><Users size={18} aria-hidden /> Property managers</Button>}
           {workspace.kind === "INDIVIDUAL" && workspace.role==="OWNER" && <Button aria-current={!settings && section === "disputes" ? "page" : undefined} variant="ghost" onClick={() => navigate("disputes")}><FileUser size={18} aria-hidden /> Disputes</Button>}
           {workspace.kind === "INDIVIDUAL" && workspace.role==="OWNER" && <Button aria-current={!settings && section === "rights" ? "page" : undefined} variant="ghost" onClick={() => navigate("rights")}><Users size={18} aria-hidden /> Co-ownership and consent</Button>}
           {workspace.kind === "INDIVIDUAL" && <Button aria-current={!settings && section === "tenancies" ? "page" : undefined} variant="ghost" onClick={() => navigate("tenancies")}><KeyRound size={18} aria-hidden /> Tenancies</Button>}
@@ -234,7 +236,7 @@ function Application() {
         </nav>}
         <main className="workspace-content stack" id="main">
           <h1>{settings ? "Settings" : !workspace ? "Your workspaces" : {
-            rights:"Co-ownership and consent",disputes:"Disputes",transfers:"Ownership transfers",sales:"Sales",supply:"Orders and suppliers",projects:"Construction projects",passports:"Property passports",inbox:"Customer inbox",authority:"My authority", claims:"Property claims", inquiries:"Enquiries", viewings:"Viewings", applications:"Applications", agreements:"Agreements", team:"Team and access", home: "Overview", portfolio: "Portfolio", listings: "Listings", tenancies: "Tenancies", professionals: "Professionals", maintenance: "Maintenance", stays: "Short lets", reports: "Reports", help: "Help",
+            rights:"Co-ownership and consent",disputes:"Disputes",managers:"Property managers",transfers:"Ownership transfers",sales:"Sales",supply:"Orders and suppliers",projects:"Construction projects",passports:"Property passports",inbox:"Customer inbox",authority:"My authority", claims:"Property claims", inquiries:"Enquiries", viewings:"Viewings", applications:"Applications", agreements:"Agreements", team:"Team and access", home: "Overview", portfolio: "Portfolio", listings: "Listings", tenancies: "Tenancies", professionals: "Professionals", maintenance: "Maintenance", stays: "Short lets", reports: "Reports", help: "Help",
           }[section]}</h1>
           {workspace && !settings && <WorkspaceGuide
             key={"guide:" + account.id + ":" + workspace.id} scope={account.id + ":" + workspace.id}
@@ -259,6 +261,7 @@ function Application() {
             : section === "applications" ? workspace.kind==="INDIVIDUAL" && <Applications key={account.id+workspace.id} workspaceId={workspace.id}/>
             : section==="sales" ? workspace.kind==="INDIVIDUAL" && workspace.role==="OWNER" && <Sales key={account.id+":"+workspace.id} workspaceId={workspace.id}/>
             : section==="transfers" ? workspace.kind==="INDIVIDUAL" && workspace.role==="OWNER" && <Transfers key={account.id+":"+workspace.id} workspaceId={workspace.id}/>
+            : section==="managers" ? workspace.kind==="INDIVIDUAL" && workspace.role==="OWNER" && <Managers key={account.id+":"+workspace.id} workspaceId={workspace.id}/>
             : section==="disputes" ? workspace.kind==="INDIVIDUAL" && workspace.role==="OWNER" && <Disputes key={account.id+":"+workspace.id} workspaceId={workspace.id}/>
             : section==="rights" ? workspace.kind==="INDIVIDUAL" && workspace.role==="OWNER" && <Rights key={account.id+":"+workspace.id} workspaceId={workspace.id}/>
             : section === "agreements" ? workspace.kind==="INDIVIDUAL" && <Agreements key={account.id+workspace.id} workspaceId={workspace.id}/>

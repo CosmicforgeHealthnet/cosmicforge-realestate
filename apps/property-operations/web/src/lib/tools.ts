@@ -57,6 +57,13 @@ export const tools = [
     "scope": "personal"
   },
   {
+    "key": "managers",
+    "title": "Property managers",
+    "detail": "Set property responsibilities, limits and approval rules",
+    "keywords": "management proposal assignment permissions activity oversight spending",
+    "scope": "personal"
+  },
+  {
     "key": "transfers",
     "title": "Ownership transfers",
     "detail": "Open a case, accept an invitation or submit evidence",

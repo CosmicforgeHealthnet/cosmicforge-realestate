@@ -153,3 +153,5 @@ Personal → Co-ownership and consent. Verified email role invitations, decision
 Settings → Privacy on both clients shows personal owner consents, expiry, a versioned notice, withdrawal, request list, submission, review, requester verification and linked export status.
 
 Personal → Disputes on both clients includes status filtering, new cases across 15 supported target types, reviewer questions, private evidence history, additional information, withdrawal and decision details. Property selection is paged. Other record types use exact source references, and the account target is resolved on the server.
+
+Personal → Property managers lists assignments and activity with cursor navigation, immutable permission history, proposal and decision registers by property, terms, spending limits and status actions.

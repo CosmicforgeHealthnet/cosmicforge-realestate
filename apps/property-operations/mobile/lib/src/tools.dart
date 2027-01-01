@@ -48,6 +48,12 @@ enum WorkspaceTool {
     "fraud case evidence safety disputes",
     "personal",
   ),
+  managers(
+    "Property managers",
+    "Set property responsibilities, limits and approval rules",
+    "management proposal assignment permissions activity oversight spending",
+    "personal",
+  ),
   transfers(
     "Ownership transfers",
     "Open a case, accept an invitation or submit evidence",

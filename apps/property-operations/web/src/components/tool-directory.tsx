@@ -6,7 +6,7 @@ import { HandCoins, PackageSearch, HardHat, BookOpenCheck, FileSignature, FileUs
 import { tools, type ToolKey } from "@/lib/tools";
 import { Button } from "./ui";
 
-const icons = { disputes:FileUser, rights:Users, transfers:FileSignature, sales:HandCoins, claims:FileUser, agreements:FileSignature, applications:FileUser, viewings:CalendarCheck, inquiries:MessageSquareText, portfolio: Building2, listings: ClipboardList, tenancies: KeyRound, stays: CalendarDays,
+const icons = { managers:Users, disputes:FileUser, rights:Users, transfers:FileSignature, sales:HandCoins, claims:FileUser, agreements:FileSignature, applications:FileUser, viewings:CalendarCheck, inquiries:MessageSquareText, portfolio: Building2, listings: ClipboardList, tenancies: KeyRound, stays: CalendarDays,
   maintenance: Wrench, reports: FileChartColumn, professionals: BriefcaseBusiness, settings: Settings,
   supply:PackageSearch, projects:HardHat, passports:BookOpenCheck, inbox: MessageSquareText, authority: FileSignature, team: Users, help: CircleHelp };
 const key = (scope: string, field: string) => "ownesto:tools:v1:" + scope + ":" + field;

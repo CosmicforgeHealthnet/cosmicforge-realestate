@@ -936,6 +936,45 @@ export const fixture=createServer(async (req, res) => {
       else {assert.equal(input.action,"ADD_INFORMATION");row.evidence.push({note:input.note,created_at,submitted_by:"OWNER"});}
       return output(200,row);
     }
+    const managerRoot="/api/v1/owner/manager-";
+    if(path.startsWith(managerRoot)){
+      assert.equal(auth,"Bearer fixture-owner-token");
+      const suffix=path.substring(managerRoot.length);
+      const created_at="2026-03-01T10:00:00Z",expires_at="2035-09-10T09:30:00Z";
+      state.managementOffers??=[];
+      const row=state.managerAssignment;
+      if(suffix==="assignments"&&req.method==="GET")return collection(row?[row]:[]);
+      if(suffix==="proposals"&&req.method==="GET")return collection(state.managementOffers);
+      if(suffix==="approval-requests")return output(200,[]);
+      if(req.method!=="GET")assert.ok(req.headers["idempotency-key"]);
+      if(suffix==="proposals"){
+        assert.deepEqual(input.capabilities,["property.view"]);
+        const offer={...input,id:uuid(9352+state.managementOffers.length),created_at,expires_at,status:"SUBMITTED"};
+        state.managementOffers.push(offer);
+        return output(201,offer);
+      }
+      if(suffix.startsWith("proposals/")){
+        const v=state.managementOffers.find(o=>suffix==="proposals/"+o.id+"/withdraw");
+        v.status="WITHDRAWN";
+        return output(200,v);
+      }
+      if(suffix==="assignments"){
+        const offer=state.managementOffers.find(o=>o.id===input.proposal_id);
+        offer.status="ACCEPTED";
+        state.managerAssignment={...offer,...input,id:uuid(9361),version:1,status:"PROPOSED",permissions:{...input,created_at,version_no:1},permission_history:[],allowed_next_statuses:["ACCEPTED","TERMINATED"]};
+        return output(201,state.managerAssignment);
+      }
+      if(suffix==="assignments/"+row.id+"/activity")return collection([]);
+      if(suffix==="assignments/"+row.id+"/revoke"){
+        row.status="TERMINATED";row.version++;row.allowed_next_statuses=[];return output(200,row);
+      }
+      assert.equal(suffix,"assignments/"+row.id);
+      if(req.method==="PATCH"){
+        assert.ok(req.headers["if-match"]);
+        row.report_schedule=input.report_schedule;row.version++;
+      }
+      return output(200,row);
+    }
     const roleRoot="/api/v1/owner/co-owner-invitations",consentRoot="/api/v1/owner/consents";
     if(path.startsWith(roleRoot)||path.startsWith(consentRoot)||path.startsWith(propertyPath+"/co-owners")||path===propertyPath+"/ownership"||path===propertyPath+"/consents"){
       assert.equal(auth,"Bearer fixture-owner-token");

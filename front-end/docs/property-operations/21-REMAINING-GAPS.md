@@ -115,3 +115,5 @@ No signed recipient invitation decision or successful multi-owner consent vote. 
 Privacy request verification still needs a signed session outside the fresh proof window. Test final export delivery with an authorised fixture. Native device coverage and an approved privacy notice remain open.
 
 J23 still requires native device runs and an authorised operator fixture for the review, request-for-information and final resolution sequence. Direct target references outside the account and property picker need contextual selectors.
+
+J11 active mandate, manager-side acceptance, positive approval decisions, native gateway evidence and cross-company delegation still need verification. The pending assignment case covers neither manager acceptance nor an active mandate. Four new public Marketplace endpoints require work, including product illustrations and token-scoped visit safety.

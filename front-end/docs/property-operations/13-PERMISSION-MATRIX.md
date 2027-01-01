@@ -99,3 +99,5 @@ The 30 representative capabilities are generated directly from DelegableCapabili
 Privacy uses the signed-in personal owner's origin access. ActPrivacyRequest covers records and preferences. ActPrivacyVerify requires step-up. Case decisions belong to operators.
 
 Disputes require personal OWNER context. The service verifies ActAccountDispute and record ownership for existing cases. Creating a property case requires CapDisputesManage on its resolved property. Only personal account and payout targets use ActAccountDispute on creation.
+
+Manager proposals and assignment writes use manager.assign and co-owner consent where required by the service. Generate the five role ceilings from delegation.go and intersect with the 30 delegable permissions in frontend_grants.py. Empty selections are invalid. Review requests use their current property, version and digest.
