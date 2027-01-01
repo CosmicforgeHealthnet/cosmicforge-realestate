@@ -22,7 +22,11 @@ import (
 
 // Capabilities an external manager may be delegated (never ownership,
 // finance, payout, staff or approval authority).
-var managerDelegableCapabilities = []string{"listings:read", "content:write", "reservations:read", "reservations:write", "pms:read", "pms:write", "housekeeping:write", "maintenance:write", "leads:write", "residential:write", "inbox:reply"}
+// professionals.appoint is an explicit agency permission, not a company
+// role. It is never inferred from maintenance, property or finance access.
+const professionalAgency = "professionals.appoint"
+
+var managerDelegableCapabilities = []string{"listings:read", "content:write", "reservations:read", "reservations:write", "pms:read", "pms:write", "housekeeping:write", "maintenance:write", "leads:write", "residential:write", "inbox:reply", professionalAgency}
 
 // Protected characteristics never feed risk decisions.
 var protectedRiskAttributes = []string{"race", "ethnicity", "religion", "gender", "sex", "sexual_orientation", "nationality", "national_origin", "disability", "age", "marital_status", "pregnancy", "political_opinion", "tribe"}
@@ -639,16 +643,26 @@ func (h *Handler) internalManagerAuthorization(w http.ResponseWriter, r *http.Re
 		reply(w, r, 0, nil, e)
 		return
 	}
+	allowed := managerAssignmentAllows(rec, property, capability, h.Auth.Service.Now().UTC())
+	reply(w, r, 200, map[string]any{"assignment_id": rec.ID, "allowed": allowed, "state": rec.State, "expires_at": rec.EndsAt}, nil)
+}
+
+// Manager-facing and principal-facing professional routes must agree on
+// the active interval and must never treat company-wide authority as a grant.
+func managerAssignmentAllows(rec OpsRecord, property ids.ID, capability string, now time.Time) bool {
+	if rec.ScopeKind != "PROPERTY" || property.IsZero() || rec.ScopeID != property ||
+		(rec.State != "ACTIVE" && rec.State != "EXPIRING") ||
+		rec.StartsAt != nil && now.Before(*rec.StartsAt) || rec.EndsAt == nil || !now.Before(*rec.EndsAt) ||
+		!slices.Contains(managerDelegableCapabilities, capability) {
+		return false
+	}
 	caps, _ := attr(&rec)["capabilities"].([]any)
-	allowed := false
-	for _, c := range caps {
-		if c == capability {
-			allowed = true
+	for _, v := range caps {
+		if v == capability {
+			return true
 		}
 	}
-	now := h.Auth.Service.Now().UTC()
-	allowed = allowed && (rec.State == "ACTIVE" || rec.State == "EXPIRING") && rec.ScopeID == property && rec.EndsAt != nil && now.Before(*rec.EndsAt)
-	reply(w, r, 200, map[string]any{"assignment_id": rec.ID, "allowed": allowed, "state": rec.State, "expires_at": rec.EndsAt}, nil)
+	return false
 }
 
 // internalDataRoomAuthorization lets Media & Document Service enforce a

@@ -37665,5 +37665,19 @@
     "Test": "TestPropertyManagerProfessionalBrowserRealProcess",
     "Action": "pass",
     "Elapsed": 337.16
+  },
+  {
+    "run": "pm-biz-principal2",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerBusinessProfessionalPrincipalRealProcess",
+    "Action": "fail",
+    "Elapsed": 116.64
+  },
+  {
+    "run": "pm-biz-principal3",
+    "Package": "github.com/CosmicforgeHealthnet/cosmicforge-realestate/tests/e2e",
+    "Test": "TestPropertyManagerBusinessProfessionalPrincipalRealProcess",
+    "Action": "pass",
+    "Elapsed": 111.9
   }
 ]

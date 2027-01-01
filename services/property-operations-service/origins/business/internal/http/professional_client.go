@@ -222,16 +222,7 @@ func (h *Handler) managedProfessionalProperty(r *http.Request, p professionalcli
 	if err != nil {
 		return ids.Nil, err
 	}
-	now := h.Auth.Service.Now().UTC()
-	caps, _ := attr(&rec)["capabilities"].([]any)
-	allowed := false
-	for _, cap := range caps {
-		if cap == "professionals.appoint" {
-			allowed = true
-		}
-	}
-	if !allowed || rec.ScopeKind != "PROPERTY" || rec.ScopeID.IsZero() || (rec.State != "ACTIVE" && rec.State != "EXPIRING") ||
-		rec.StartsAt != nil && now.Before(*rec.StartsAt) || rec.EndsAt == nil || !now.Before(*rec.EndsAt) {
+	if !managerAssignmentAllows(rec, rec.ScopeID, professionalAgency, h.Auth.Service.Now().UTC()) {
 		return ids.Nil, apperrors.PermissionDenied("This professional assignment is not active.")
 	}
 	t, _, err := h.authorize(ctx, db, professionalPermission[k], "PROPERTY", rec.ScopeID, k == professionalclient.Commit)
